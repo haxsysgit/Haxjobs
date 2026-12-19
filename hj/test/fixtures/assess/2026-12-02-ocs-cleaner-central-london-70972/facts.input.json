@@ -1,0 +1,93 @@
+{
+ "employer": {
+  "name": "OCS Group",
+  "domain": "ocs.com",
+  "board": null
+ },
+ "title": "Cleaner",
+ "duties": [
+  {
+   "text": "Tidying up work areas, cleaning floors and communal areas.",
+   "type": "physical"
+  },
+  {
+   "text": "Vacuuming carpeted areas if there are any onsite scheduled for cleaning, sweeping, mopping (if required), emptying bins and other tasks such as potentially washroom cleaning.",
+   "type": "physical"
+  },
+  {
+   "text": "you may come into regular contact with customers so you must be able to assist them if needed",
+   "type": "front"
+  },
+  {
+   "text": "You must complete all relevant Health & Safety records and attend training courses when needed.",
+   "type": "support"
+  },
+  {
+   "text": "tasks allocated to you which will require you to use the Timegate app i.e. to record cleaning entries",
+   "type": "physical"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "You must have Right to Work in the UK."
+  },
+  {
+   "text": "A smart phone is required to use our Timegate Time and Attendance system to pin in and out onsite when you are scheduled to work."
+  },
+  {
+   "text": "A background in cleaning would be advantageous, but full training is required"
+  },
+  {
+   "text": "Attention to detail and thoroughness in completing tasks."
+  }
+ ],
+ "entry_bar": {
+  "quote": "A background in cleaning would be advantageous, but full training is required",
+  "value": "none"
+ },
+ "pay": {
+  "quote": "Pay: £14.80 per hour",
+  "source": null
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": "Shift Pattern: Monday, Tuesday, Saturday and Sunday 22:00 - 07:00",
+  "shifts": [
+   [
+    "22:00",
+    "07:00"
+   ]
+  ],
+  "rota": true
+ },
+ "contract": {
+  "quote": "Employment type: Permanent",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Location: Belvedere Road, London, SE18XX, United Kingdom",
+  "value": "on-site",
+  "site": "public"
+ },
+ "place": {
+  "quote": "Location: Belvedere Road, London",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

@@ -1,0 +1,628 @@
+{
+  "url": "https://jobs.smartrecruiters.com/oneclick-ui/company/Version1/publication/e429ed70-9cc2-4966-90b5-dd7316c893f7",
+  "title": "Easy apply - Business Analyst - Version 1",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Easy apply - Business Analyst - Version 1",
+    "props": {
+      "url": "https://jobs.smartrecruiters.com/oneclick-ui/company/Version1/publication/e429ed70-9cc2-4966-90b5-dd7316c893f7"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "image",
+        "name": "Version 1 Logo",
+        "props": {
+          "url": "https://c.smartrecruiters.com/sr-company-logo-prod-aws-dc5/593fe2a3e4b0ac9d00fb37f8?r=s3-eu-central-1&_1788524012725"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_2",
+        "role": "StaticText",
+        "name": "London, Birmingham, Manchester, Newcastle upon Tyne, Edinburgh, Belfast, United Kingdom",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_3",
+        "role": "banner",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_4",
+            "role": "heading",
+            "name": "Business Analyst",
+            "props": {
+              "level": "1"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_5",
+        "role": "main",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_6",
+            "role": "heading",
+            "name": "Easy Apply",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_7",
+            "role": "StaticText",
+            "name": "Choose an option to autocomplete your application. You can still fill your profile manually.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_8",
+            "role": "StaticText",
+            "name": "Choose a file",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_9",
+            "role": "StaticText",
+            "name": "or drop it here",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_10",
+            "role": "button",
+            "name": "Choose a file or drop it here",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_11",
+            "role": "StaticText",
+            "name": "10MB size limit",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_12",
+            "role": "separator",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_13",
+            "role": "StaticText",
+            "name": "or",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_14",
+            "role": "separator",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_15",
+            "role": "button",
+            "name": "Apply With Indeed",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_16",
+            "role": "heading",
+            "name": "Personal information",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_17",
+            "role": "StaticText",
+            "name": "Fields marked with * are required.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_18",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_19",
+            "role": "button",
+            "name": "Upload profile image",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_20",
+            "role": "StaticText",
+            "name": "First name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_21",
+            "role": "textbox",
+            "name": "First name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_22",
+            "role": "StaticText",
+            "name": "Last name",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_23",
+            "role": "textbox",
+            "name": "Last name",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_24",
+            "role": "StaticText",
+            "name": "Email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_25",
+            "role": "textbox",
+            "name": "Email",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_26",
+            "role": "StaticText",
+            "name": "Confirm your email",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_27",
+            "role": "textbox",
+            "name": "Confirm your email",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_28",
+            "role": "status",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_29",
+            "role": "StaticText",
+            "name": "City",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_30",
+            "role": "combobox",
+            "name": "City",
+            "props": {
+              "required": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_31",
+            "role": "status",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_32",
+            "role": "StaticText",
+            "name": "Phone number",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_33",
+            "role": "group",
+            "name": "Phone number",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_34",
+                "role": "combobox",
+                "name": "Country code",
+                "props": {
+                  "value": ""
+                },
+                "depth": 3,
+                "children": [
+                  {
+                    "ref": "1_35",
+                    "role": "image",
+                    "name": "United Kingdom",
+                    "props": {
+                      "url": "https://av-www.smartrecruiters.com/@sr/spl-core-components@2.214.29/gb.svg"
+                    },
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_36",
+                    "role": "StaticText",
+                    "name": "+",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  },
+                  {
+                    "ref": "1_37",
+                    "role": "StaticText",
+                    "name": "44",
+                    "props": {},
+                    "depth": 4,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "ref": "1_38",
+                "role": "status",
+                "name": "",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_39",
+                "role": "textbox",
+                "name": "Phone number",
+                "props": {
+                  "required": true
+                },
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_40",
+            "role": "heading",
+            "name": "Experience",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_41",
+            "role": "button",
+            "name": "Add",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_42",
+            "role": "heading",
+            "name": "Education",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_43",
+            "role": "button",
+            "name": "Add",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_44",
+            "role": "heading",
+            "name": "Your Profiles",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_45",
+            "role": "StaticText",
+            "name": "Fields marked with * are required.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_46",
+            "role": "StaticText",
+            "name": "LinkedIn",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_47",
+            "role": "textbox",
+            "name": "LinkedIn",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_48",
+            "role": "StaticText",
+            "name": "Facebook",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_49",
+            "role": "textbox",
+            "name": "Facebook",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_50",
+            "role": "StaticText",
+            "name": "X (fka Twitter)",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_51",
+            "role": "textbox",
+            "name": "X (fka Twitter)",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_52",
+            "role": "StaticText",
+            "name": "Website",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_53",
+            "role": "textbox",
+            "name": "Website",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_54",
+            "role": "heading",
+            "name": "Resume",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_55",
+            "role": "StaticText",
+            "name": "Choose a file",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_56",
+            "role": "StaticText",
+            "name": "or drop it here",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_57",
+            "role": "button",
+            "name": "Choose a file or drop it here",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_58",
+            "role": "StaticText",
+            "name": "10MB size limit",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_59",
+            "role": "heading",
+            "name": "Message to the Hiring Team",
+            "props": {
+              "level": "3"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_60",
+            "role": "StaticText",
+            "name": "Let the company know about your interest working there",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_61",
+            "role": "textbox",
+            "name": "Let the company know about your interest working there",
+            "props": {
+              "multiline": true
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_62",
+            "role": "sectionfooter",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_63",
+                "role": "button",
+                "name": "Next",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_64",
+            "role": "link",
+            "name": "Privacy Notice, opens in new tab",
+            "props": {
+              "url": "https://www.version1.com/data-retention-policy-recruitment/"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_65",
+        "role": "StaticText",
+        "name": "powered by",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_66",
+        "role": "image",
+        "name": "SmartRecruiters - Logo",
+        "props": {
+          "url": "https://av-www.smartrecruiters.com/sr-logo/1.0.21/sr-sap/wordmark.svg"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_67",
+        "role": "button",
+        "name": "Cookie Settings",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_68",
+        "role": "status",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_69",
+        "role": "alert",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_70",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

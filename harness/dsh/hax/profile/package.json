@@ -1,0 +1,18 @@
+{
+  "name": "dsh-profile-HaxJobs",
+  "private": true,
+  "dependencies": {
+    "@local/dsh-hax": "link:$HAXJOBS_ROOT/harness/dsh/hax"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "dsh-community-market",
+        "@local/dsh-hax",
+        "@agents-anywhere/dsh-bridge-next"
+      ]
+    }
+  }
+}

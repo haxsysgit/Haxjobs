@@ -1,0 +1,96 @@
+/* Network: the page frame and the people, events, agencies and communities views. Reuses the Jobs and A job
+   vocabulary (jobs-bar, tabs, jrow, jmark, job-progress, fold); only what is new is here. v3 tokens, light and dark. */
+.hj3 .network-page, .hj3 .page.network-page { width: 100%; max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; container-type: inline-size; }
+.hj3 .network-page > * { min-width: 0; }
+.hj3 .network-page .network-loading { font-size: 12.5px; color: var(--ink-3); padding: 8px 0; }
+.hj3 .network-page .network-read-error { margin: 0; padding: 8px 12px; border: 1px solid var(--red); border-radius: 10px; background: var(--red-wash); color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }
+.hj3 .ne { display: flex; flex-direction: column; gap: 16px; }
+
+.hj3 .ne-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 0; align-items: start; }
+
+/* The list: one row per person */
+.hj3 .ne-list { position: sticky; top: 0; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 18px; }
+.hj3 .ne-list section + section { margin-top: 14px; }
+.hj3 .ne-group { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.hj3 .ne-group b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.hj3 .ne-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 11px; align-items: start; width: 100%; padding: 10px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hj3 .ne-row:hover { background: var(--wash); }
+.hj3 .ne-row.on { background: var(--blue-wash); }
+.hj3 .ne-row.on .jmark { border-color: var(--action); }
+.hj3 .ne-row:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.hj3 .ne-rtop { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.hj3 .ne-rname { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj3 .ne-rword { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.hj3 .ne-rpeople { font-size: 12px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+
+/* The chosen person */
+.hj3 .ne-detail { min-width: 0; max-width: 720px; padding-top: 6px; padding-left: 26px; border-left: 1px solid var(--rule); }
+.hj3 .ne-title { font-family: var(--font-display); font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin: 6px 0 14px; }
+.hj3 .ne-progress { margin-top: 16px; }
+.hj3 .ne-sec { margin-top: 30px; }
+.hj3 .ne-sec .sec-head { margin-bottom: 4px; }
+.hj3 .ne-sec .h2 { font-size: 17px; }
+.hj3 .ne-detail .fold:first-of-type { margin-top: 18px; }
+
+/* Agencies and events: single column, Jobs rows */
+.hj3 .ne-narrow { max-width: 860px; }
+.hj3 .ne-static { cursor: default; grid-template-columns: 36px minmax(0, 1fr) 190px; }
+.hj3 .ne-static:hover { background: none; }
+.hj3 .ne-erow { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; font: inherit; }
+.hj3 .ne-event:last-child .ne-erow { border-bottom: 0; }
+.hj3 .ne-date { font-family: var(--font-display); font-size: 10px; line-height: 1.1; text-align: center; padding: 2px; }
+.hj3 .ne-edetail { padding: 2px 8px 16px 56px; border-bottom: 1px solid var(--rule); }
+.hj3 .ne-edetail p { font-size: 13px; line-height: 1.55; max-width: 68ch; margin-bottom: 6px; }
+.hj3 .ne-more { margin-top: 12px; }
+.hj3 .ne-empty-card { display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px dashed var(--rule-2); border-radius: 16px; background: color-mix(in srgb, var(--card) 60%, transparent); padding: 26px 22px; margin: 4px 0 6px; max-width: 620px; }
+.hj3 .ne-empty-ic { width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); margin-bottom: 10px; }
+.hj3 .ne-empty-card b { font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+.hj3 .ne-empty-card p { font-size: 12px; line-height: 1.5; color: var(--ink-3); max-width: 48ch; margin-top: 4px; }
+.hj3 .ne-past { margin-top: 8px; opacity: .72; }
+
+@media (max-width: 1180px) {
+  .hj3 .ne-split { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+  .hj3 .ne-list { padding-right: 14px; }
+  .hj3 .ne-detail { padding-left: 18px; }
+  .hj3 .ne-title { font-size: 28px; }
+}
+
+/* People: the filter, round marks for people, the role line, the actions and the body text. */
+.hj3 .ne-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 16px; }
+.hj3 .ne-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 12.5px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.hj3 .ne-chip b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.hj3 .ne-chip:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-3); }
+.hj3 .ne-chip.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.hj3 .ne-chip.on b { color: inherit; opacity: .75; }
+.hj3 .ne-chip:disabled { opacity: .45; cursor: default; }
+.hj3 .ne-chip:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .ne-round { border-radius: 50%; }
+.hj3 .ne-role { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: -6px; margin-bottom: 14px; font-size: 13.5px; color: var(--ink-2); }
+.hj3 .ne-role .link { font-size: inherit; }
+.hj3 .ne-from { color: var(--ink-3); }
+.hj3 .ne-detail .pp-next { margin-top: 14px; }
+.hj3 .ne-detail .pp-acts { margin-top: 10px; }
+.hj3 .ne-fold { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; }
+.hj3 .ne-fold svg { margin-left: auto; }
+@media (max-width: 760px) {
+  .hj3 .ne-split { grid-template-columns: 1fr; gap: 20px; }
+  .hj3 .ne-detail { border-left: 0; padding-left: 0; }
+  .hj3 .ne-list { position: static; max-height: none; }
+}
+.hj3 .ne-back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+.hj3 .ne-back svg { transform: rotate(180deg); }
+
+/* Distilled rows (2026-12-15): the group heading says where they stand, so a row is the name, its due as a mark, and
+   the company with the job or their role. */
+.hj3 .ne-rdue { flex: none; font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hj3 .ne-rdue.late { color: var(--ink-3); }
+.hj3 .ne-row { align-items: center; padding: 9px 8px; }
+.hj3 .ne-also { margin-top: 2px; }
+.hj3 .ne-source { margin-left: auto; }
+
+/* When Needs you is docked, the page can be narrow even on a wide window: the list and the person take turns. */
+@container (max-width: 700px) {
+  .hj3 .ne-split { grid-template-columns: 1fr; gap: 20px; }
+  .hj3 .ne-list { position: static; max-height: none; padding-right: 0; }
+  .hj3 .ne-detail { border-left: 0; padding-left: 0; max-width: none; }
+}

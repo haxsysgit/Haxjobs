@@ -1,0 +1,101 @@
+/* UI-1, 16 December 2026: Needs you is a temporary docked sidebar (it exists only while blocking needs wait); the
+   bell opens Notifications, the general feed. Rows follow Slack Activity and Linear Inbox: quiet, one title, one
+   reason, time on the right. v3 tokens, light and dark. */
+@keyframes hj-needs-in { from { transform: translateX(26px); opacity: .55; } to { transform: none; opacity: 1; } }
+@keyframes hj-strip-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The docked sidebar. On a wide window the page keeps its room; on a phone it is the full width. */
+.hj3.v3-root.has-needs .top,
+.hj3.v3-root.has-needs .scroll,
+.hj3.v3-root.has-needs .dock { margin-right: 360px; }
+.hj3 .needs-side { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 55; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: -18px 0 44px rgba(8, 16, 20, .16); animation: hj-needs-in .24s cubic-bezier(.22, 1, .36, 1); }
+.hj3 .needs-side-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 12px 13px 18px; border-bottom: 1px solid var(--rule); }
+.hj3 .needs-side-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.hj3 .needs-side-mark { flex: none; margin-top: 1px; }
+.hj3 .needs-side-mark .mark { --mark-paper: var(--card); }
+.hj3 .needs-side-head h2 { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; display: flex; align-items: center; gap: 8px; }
+.hj3 .needs-side-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--action); color: var(--on-action); font-family: var(--font-ui); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.hj3 .needs-side-head p { margin-top: 4px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.hj3 .needs-side-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 24px; }
+.hj3 .needs-side-body .ny-groups { padding-top: 4px; gap: 16px; }
+.hj3 .needs-side-body .ny-group-head { padding: 2px 2px 6px; }
+.hj3 .needs-side-body .fy-list { background: var(--paper); border-color: var(--rule); }
+.hj3 .needs-side-body .need.open { background: var(--wash); }
+.hj3 .needs-side-body .need-ask { font-size: 13px; }
+.hj3 .needs-side-body .need-work { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.hj3 .needs-side-body .need-when { padding-top: 1px; }
+.hj3 .needs-side-body .ny-putaway { margin-top: 14px; }
+.hj3 .needs-side-body .fy-paper { margin-bottom: 12px; }
+
+/* Collapsed: a thin edge strip that exists only while needs remain. */
+.hj3 .needs-strip { position: fixed; top: 84px; right: 0; z-index: 55; animation: hj-strip-in .2s ease-out; }
+.hj3 .needs-strip-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 44px; padding: 10px 0 12px; border: 1px solid var(--rule-2); border-right: 0; border-radius: 12px 0 0 12px; background: var(--card); color: var(--ink); box-shadow: -8px 2px 22px rgba(8, 16, 20, .14); }
+.hj3 .needs-strip-btn:hover { background: var(--wash); }
+.hj3 .needs-strip-mark .mark { --mark-paper: var(--card); }
+.hj3 .needs-strip-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hj3 .needs-strip-word { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; letter-spacing: .05em; color: var(--ink-2); }
+@media (max-width: 1180px) {
+  .hj3.v3-root.has-needs .top,
+  .hj3.v3-root.has-needs .scroll,
+  .hj3.v3-root.has-needs .dock { margin-right: 320px; }
+  .hj3 .needs-side { width: 320px; }
+}
+@media (max-width: 760px) {
+  .hj3.v3-root.has-needs .top,
+  .hj3.v3-root.has-needs .scroll,
+  .hj3.v3-root.has-needs .dock { margin-right: 0; }
+  .hj3 .needs-side { width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }
+  .hj3 .needs-strip { top: auto; bottom: 70px; }
+  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }
+  .hj3.v3-root.has-needs-strip .top { padding-right: 58px; }
+}
+@media (min-width: 761px) and (max-width: 1020px) {
+  .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }
+}
+
+/* Notifications: the general feed behind the bell. */
+.hj3 .notif-sheet { width: min(460px, 100vw); }
+.hj3 .nt-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 18px 2px; }
+.hj3 .nt-switch { display: flex; gap: 4px; }
+.hj3 .nt-switch .ny-tab { padding: 0 9px; }
+.hj3 .nt-switch .ny-tab b { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .65; margin-left: 1px; }
+.hj3 .nt-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.hj3 .nt-actlink { font-size: 11.5px; }
+.hj3 .nt-actlink:disabled { opacity: .45; cursor: default; }
+.hj3 .nt-clearall { height: 26px; padding: 0 9px; font-size: 11.5px; }
+.hj3 .nt-filters { padding: 6px 18px 8px; flex: none; }
+.hj3 .nt-body { padding: 0 18px 24px; }
+.hj3 .nt-day { margin-top: 4px; }
+.hj3 .nt-day .ny-day-head { margin: 4px 0 0; padding: 9px 2px 6px; border-bottom: 1px solid var(--rule); font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--ink-3); }
+.hj3 .nt-rows { display: flex; flex-direction: column; }
+.hj3 .nt-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }
+.hj3 .nt-row:hover { background: var(--wash); }
+.hj3 .nt-row.is-unread { background: color-mix(in srgb, var(--blue-wash) 48%, transparent); }
+.hj3 .nt-row.is-unread:hover { background: var(--blue-wash); }
+.hj3 .nt-row.is-finished .nt-title { color: var(--ink-2); }
+.hj3 .nt-dotbtn { flex: none; width: 24px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; align-self: flex-start; height: 44px; }
+.hj3 .nt-dot { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--rule-2); transition: background .15s ease, box-shadow .15s ease; }
+.hj3 .nt-dot.on { background: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent); }
+.hj3 .nt-dotbtn:hover .nt-dot { box-shadow: inset 0 0 0 1.5px var(--ink-2); }
+.hj3 .nt-row-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 9px; align-items: start; padding: 11px 2px 11px 0; border: 0; background: transparent; color: var(--ink); text-align: left; }
+.hj3 .nt-ic { display: grid; place-items: center; color: var(--ink-2); margin-top: 1px; }
+.hj3 .nt-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hj3 .nt-title { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hj3 .nt-say { font-size: 11.5px; line-height: 1.4; color: var(--ink-3); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hj3 .nt-time { font-size: 11px; line-height: 1.4; color: var(--ink-3); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.hj3 .nt-clear { flex: none; width: 28px; align-self: flex-start; height: 28px; margin-top: 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); display: grid; place-items: center; opacity: 0; transition: opacity .15s ease, background .15s ease; }
+.hj3 .nt-row:hover .nt-clear, .hj3 .nt-row:focus-within .nt-clear { opacity: 1; }
+.hj3 .nt-clear:hover { background: var(--paper-2); color: var(--ink); }
+@media (hover: none) { .hj3 .nt-clear { opacity: .55; } }
+.hj3 .nt-foot { margin: 10px 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--ink-3); }
+@media (max-width: 520px) {
+  .hj3 .nt-bar { padding: 10px 14px 2px; }
+  .hj3 .nt-filters { padding: 6px 14px 8px; }
+  .hj3 .nt-body { padding: 0 14px 24px; }
+}
+
+/* In the Hax conversation the whole conversation panel narrows beside the docked sidebar, so the composer and
+   messages stay clear of it. The DSH conversation root is the flex panel that holds header, messages and composer. */
+html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 360px; }
+@media (max-width: 1180px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 320px; } }
+@media (max-width: 760px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 0; } }

@@ -1,0 +1,30 @@
+{
+  "name": "@local/dsh-hax",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "persona.md",
+    "snapshot.mjs",
+    "locale/*.json",
+    "icon.svg",
+    "hax-activity",
+    "hax-label",
+    "profile"
+  ],
+  "scripts": {
+    "test": "node --test \"hax-activity/test/*.test.mjs\" \"test/*.test.mjs\""
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

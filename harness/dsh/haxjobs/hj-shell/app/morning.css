@@ -1,0 +1,59 @@
+/* Plan 032 S3: the morning row inside DSH's conversation column. Tokens only; the urgent pair is the one literal
+   colour, matching For you. Hax blue is the business primary token. */
+.hx-morning {
+  --hx-ink: var(--dsw-alias-label-primary);
+  --hx-ink-2: var(--dsw-alias-label-secondary);
+  --hx-ink-3: var(--dsw-alias-label-tertiary);
+  --hx-line: var(--dsw-alias-border-l1);
+  --hx-line-2: var(--dsw-alias-border-l2);
+  --hx-surface: var(--dsw-alias-bg-layer-1);
+  --hx-sunk: var(--dsw-alias-bg-layer-2);
+  --hx-hover: var(--dsw-alias-interactive-bg-hover);
+  --hx-accent: var(--dsw-alias-state-business-primary);
+  --hx-done: var(--dsw-alias-state-success-primary);
+  --hx-urgent: #d92d3a;
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 4px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hx-line);
+  border-radius: 12px;
+  background: var(--hx-surface);
+  color: var(--hx-ink);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hx-morning[data-theme='dark'] { --hx-urgent: #f2555f; }
+.hx-morning * { box-sizing: border-box; }
+.hx-morning-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hx-morning-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--hx-ink); }
+.hx-morning-head time { color: var(--hx-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.hx-morning-text { margin: 8px 0 0; color: var(--hx-ink); font-size: 13.5px; line-height: 1.55; }
+.hx-morning-sec { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hx-line); }
+.hx-morning-sec > h4 { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--hx-ink-2); }
+.hx-morning-counts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; }
+.hx-morning-counts div { display: flex; align-items: baseline; gap: 5px; }
+.hx-morning-counts dt { color: var(--hx-ink-3); font-size: 12px; }
+.hx-morning-counts dd { margin: 0; color: var(--hx-ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hx-morning-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.hx-morning-list li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.hx-morning-kind { flex: none; color: var(--hx-ink-3); font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.hx-morning-reply, .hx-morning-did-text { min-width: 0; color: var(--hx-ink-2); overflow-wrap: anywhere; }
+.hx-morning-fold { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 2px 4px; margin: -2px -4px 2px; border-radius: 6px; color: var(--hx-ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.hx-morning-fold:hover { color: var(--hx-ink); background: var(--hx-hover); }
+.hx-morning-fold-mark { color: var(--hx-ink-3); font-size: 10px; }
+.hx-morning-need { align-items: baseline; justify-content: space-between; gap: 10px; }
+.hx-morning-need-title { min-width: 0; color: var(--hx-ink); overflow-wrap: anywhere; }
+.hx-morning-link { flex: none; border: 0; background: none; padding: 2px 5px; border-radius: 6px; color: var(--hx-accent); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.hx-morning-link:hover { background: var(--hx-hover); text-decoration: underline; }
+.hx-morning-need.is-settled .hx-morning-need-title { color: var(--hx-ink-3); }
+.hx-morning-need-state { flex: none; color: var(--hx-done); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.hx-morning-need-state.is-urgent { color: var(--hx-urgent); }
+.hx-morning-standing { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.hx-morning-standing span { color: var(--hx-ink-3); font-size: 12px; }
+.hx-morning-standing strong { color: var(--hx-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.hx-morning-summary { margin: 10px 0 0; color: var(--hx-ink-3); font-size: 12px; line-height: 1.45; }
+.hx-morning-note, .hx-morning-error { margin: 8px 0 0; font-size: 12.5px; }
+.hx-morning-note { color: var(--hx-ink-3); }
+.hx-morning-error { color: var(--hx-urgent); }

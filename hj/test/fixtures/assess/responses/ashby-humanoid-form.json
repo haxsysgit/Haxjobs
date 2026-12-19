@@ -1,0 +1,68 @@
+{
+ "data": {
+  "jobPosting": {
+   "applicationForm": {
+    "sections": [
+     {
+      "fieldEntries": [
+       {
+        "field": {
+         "id": "1",
+         "title": "Name",
+         "isNullable": false,
+         "type": "String"
+        }
+       },
+       {
+        "field": {
+         "id": "2",
+         "title": "Email",
+         "isNullable": false,
+         "type": "Email"
+        }
+       },
+       {
+        "field": {
+         "id": "3",
+         "title": "Resume",
+         "isNullable": false,
+         "type": "File"
+        }
+       },
+       {
+        "field": {
+         "id": "4",
+         "title": "What is your work authorization status for the country where this role is based?",
+         "isNullable": false,
+         "type": "ValueSelect",
+         "selectableValues": [
+          {
+           "label": "Authorized to work without employer sponsorship",
+           "value": "Authorized to work without employer sponsorship"
+          },
+          {
+           "label": "Authorized to work now, but will require employer sponsorship in the future (e.g. on a time-limited visa)",
+           "value": "Authorized to work now, but will require employer sponsorship in the future (e.g. on a time-limited visa)"
+          },
+          {
+           "label": "Not currently authorized to work and would require employer sponsorship to begin working",
+           "value": "Not currently authorized to work and would require employer sponsorship to begin working"
+          }
+         ]
+        }
+       },
+       {
+        "field": {
+         "id": "5",
+         "title": "What are your salary expectations?",
+         "isNullable": false,
+         "type": "Number"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

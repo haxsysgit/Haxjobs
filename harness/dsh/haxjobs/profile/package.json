@@ -1,0 +1,30 @@
+{
+  "name": "dsh-profile-Haxjobs",
+  "private": true,
+  "dependencies": {
+    "@changfenhuang/dsh-annotation": "1.4.11",
+    "@local/dsh-hax": "link:$HAXJOBS_ROOT/harness/dsh/hax",
+    "@local/dsh-haxjobs": "link:$HAXJOBS_ROOT/harness/dsh/haxjobs",
+    "dsh-mask": "0.2.29"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@local/dsh-hax",
+        "@local/dsh-haxjobs",
+        "dshmarket",
+        "@agents-anywhere/dsh-bridge-next",
+        "@changfenhuang/dsh-annotation",
+        "dsh-mask"
+      ]
+    },
+    "desktopNextScheduleBundle": 2,
+    "desktopNextPlugins": 1,
+    "desktopNextOnboarding": {
+      "version": 1,
+      "outcome": "completed"
+    }
+  }
+}

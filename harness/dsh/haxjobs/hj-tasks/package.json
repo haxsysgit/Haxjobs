@@ -1,0 +1,14 @@
+{
+  "name": "@local/dsh-hj-tasks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HaxJobs' task projection: a Hax chat's steps and actions, read from its session log (Plan 017b S4).",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js"
+  ]
+}

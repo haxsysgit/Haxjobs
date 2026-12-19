@@ -1,0 +1,87 @@
+{
+ "employer": {
+  "name": "Mitie",
+  "domain": "mitie.com",
+  "board": null
+ },
+ "title": "Cleaning and Waste Operative",
+ "duties": [
+  {
+   "text": "general cleaning and tidying of all areas within the warehouse including washrooms and canteens",
+   "type": "physical"
+  },
+  {
+   "text": "You'll use appropriate cleaning equipment, materials, and cleaning products.",
+   "type": "physical"
+  },
+  {
+   "text": "You will ensure all equipment is kept clean, well maintained and in safe working order.",
+   "type": "physical"
+  },
+  {
+   "text": "You'll need to react quickly to call-outs from the client and comply with all Health & Safety legislation and policies",
+   "type": "support"
+  },
+  {
+   "text": "You will manage waste disposal.",
+   "type": "physical"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "You'll need to react quickly to call-outs from the client"
+  },
+  {
+   "text": "comply with all Health & Safety legislation and policies"
+  }
+ ],
+ "entry_bar": {
+  "quote": "all training will be provided",
+  "value": "none"
+ },
+ "pay": {
+  "quote": "Salary: £14.13 / hour",
+  "source": null
+ },
+ "hours": {
+  "quote": "Hours: 8 hours/ day"
+ },
+ "schedule": {
+  "quote": "Shift Pattern: 02:00 pm to 10:00 pm, 4 on / 2 off",
+  "shifts": [
+   [
+    "14:00",
+    "22:00"
+   ]
+  ],
+  "rota": true
+ },
+ "contract": {
+  "quote": "Contract: Fixed Term",
+  "value": "fixed-term"
+ },
+ "workplace": {
+  "quote": "working within a warehouse environment",
+  "value": "on-site",
+  "site": "industrial"
+ },
+ "place": {
+  "quote": "London",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": null,
+  "value": "none"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

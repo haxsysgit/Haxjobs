@@ -1,0 +1,360 @@
+{
+  "note": "The surfaces HaxJobs ships on, one registry for the upgrade loop. `port-verdict.mjs` checks every row, service and slot below against the installed DSH; `fork-sync.mjs` diffs every fork against the installed package. A surface that goes MISSING is a port, not a patch: it is where an upgrade broke us. Written 13 December 2026 against desktop 2.0.25-next, kernel 0.2.3-alpha.4. Keep this file true; it is the one list the loop and the drift check share.",
+  "rows": [
+    {
+      "surface": "app",
+      "id": "hj-shell",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-shell/index.js",
+      "why": "the window: places, pages, thread, views"
+    },
+    {
+      "surface": "app",
+      "id": "hj-data",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-data/index.js",
+      "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation"
+    },
+    {
+      "surface": "app",
+      "id": "hj-tasks",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-tasks/index.js",
+      "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)"
+    },
+    {
+      "surface": "app",
+      "id": "hj-sites",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-sites/index.js",
+      "why": "site_fill"
+    },
+    {
+      "surface": "app",
+      "id": "hj-context",
+      "name": "file://$HOME/Haxjobs/harness/dsh/haxjobs/hj-context/index.js",
+      "why": "site guidance by action"
+    },
+    {
+      "surface": "hax",
+      "id": "hax-activity",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-activity/index.js",
+      "why": "the work log of every tool call"
+    },
+    {
+      "surface": "hax",
+      "id": "hax-label",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hax/hax-label/index.js",
+      "why": "the profile label"
+    },
+    {
+      "surface": "hax",
+      "id": "preset-hax",
+      "name": "@deepseek-ai/dsh-agent-preset",
+      "why": "Hax: persona, tools, skills"
+    },
+    {
+      "surface": "hax",
+      "id": "mcp-hj",
+      "name": "@deepseek-ai/dsh-mcp-client",
+      "why": "the hj tools Hax calls"
+    },
+    {
+      "surface": "hax",
+      "id": "tool-ask-user",
+      "name": "@deepseek-ai/dsh-tool-ask-user",
+      "why": "ask_user_question in timed mode: Hax asks, says what it does meanwhile and carries on (Plan 032 S2)"
+    },
+    {
+      "surface": "foundation",
+      "id": "session",
+      "name": "@deepseek-ai/dsh-session-store",
+      "why": "the session store under every chat"
+    },
+    {
+      "surface": "foundation",
+      "id": "session-data-persisted",
+      "name": "@deepseek-ai/dsh-session-data-persisted",
+      "why": "the conversation assembly folds through it"
+    },
+    {
+      "surface": "foundation",
+      "id": "agent-loop",
+      "name": "@deepseek-ai/dsh-agent-loop",
+      "why": "Hax's turns"
+    },
+    {
+      "surface": "foundation",
+      "id": "tools",
+      "name": "@deepseek-ai/dsh-tools",
+      "why": "the tool registry the app and Hax share"
+    },
+    {
+      "surface": "foundation",
+      "id": "tool-registry-native",
+      "name": "@deepseek-ai/dsh-tool-registry-native",
+      "why": "the native root Hax's tools mount on"
+    },
+    {
+      "surface": "foundation",
+      "id": "deepseek-auth",
+      "name": "@deepseek-ai/dsh-deepseek-auth",
+      "why": "the model credential the turns need"
+    },
+    {
+      "surface": "foundation",
+      "id": "hj-conversation",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hj-conversation/lib/index.js",
+      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-chat",
+      "name": "@deepseek-ai/dsh-client-ui-chat",
+      "why": "the chat renderer, useChat and the turn-tail list the run receipt uses (Plan 032 H2)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-tool",
+      "name": "@deepseek-ai/dsh-client-ui-tool",
+      "why": "the tool call tree and the keyed tool.call.toolview seat our hj and browser tool rows use (Plan 032 H2)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-layout",
+      "name": "@deepseek-ai/dsh-client-ui-layout",
+      "why": "the frame, main panel and sidebar seat"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-slots",
+      "name": "@deepseek-ai/dsh-client-ui-slots",
+      "why": "the slot system our client plugins register through"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-primitives",
+      "name": "@deepseek-ai/dsh-client-ui-primitives",
+      "why": "the components the chat and our views draw with"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-dockkit",
+      "name": "@deepseek-ai/dsh-client-ui-dockkit",
+      "why": "the composer dock"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-react",
+      "name": "@deepseek-ai/dsh-client-ui-react",
+      "why": "React and React DOM in the page"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-responsive",
+      "name": "@deepseek-ai/dsh-client-ui-responsive",
+      "why": "the standard hooks every slot component receives, including useDocumentPortal and useDocumentViewport for For you's sheet (Plan 032 S2)"
+    },
+    {
+      "surface": "foundation",
+      "id": "connection",
+      "name": "@deepseek-ai/dsh-client-connection",
+      "why": "the API transport every read and op crosses"
+    },
+    {
+      "surface": "foundation",
+      "id": "session-controller",
+      "name": "@deepseek-ai/dsh-api-session-controller",
+      "why": "sessions, retain, the facet our thread retains"
+    },
+    {
+      "surface": "foundation",
+      "id": "hj-sidebar",
+      "name": "file://$HOME/Haxjobs/harness/dsh/hj-sidebar/lib/index.js",
+      "why": "the left column shell, HaxJobs' fork of ui-sidebar without New session; the rail fills sidebar.workspaces with Hax, Track team, Jobs and Network (Plan 033)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-workspace",
+      "name": "@deepseek-ai/dsh-client-ui-workspace",
+      "why": "opens sessions through openSession in the rail and the Hax home keeper (Plan 032 H1)"
+    },
+    {
+      "surface": "foundation",
+      "id": "ui-theme",
+      "name": "@deepseek-ai/dsh-client-ui-theme",
+      "why": "light and dark for the column and the places, set from the foot (Plan 032 S1)"
+    }
+  ],
+  "services": [
+    {
+      "surface": "foundation",
+      "plugin": "hj-conversation",
+      "service": "uiConversation",
+      "why": "the conversation assembly our thread reads and uiConversation.events for the morning event definition (Plan 032 S3)"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "session",
+      "service": "sessions",
+      "why": "retain, create and the session list"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "session-data-persisted",
+      "service": "sessionData",
+      "why": "session data creation and opening"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "agent-loop",
+      "service": "agents",
+      "why": "creating Hax's agent for a chat"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "tools",
+      "service": "tools",
+      "why": "site_fill and the hj tools"
+    },
+    {
+      "surface": "foundation",
+      "plugin": "user-questions",
+      "service": "userQuestions",
+      "why": "Hax's timed questions joined into For you and answered through the sheet, and waiting questions in run receipts (Plan 032 H2)"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-shell",
+      "service": "webServer",
+      "why": "the fonts route and the index injection"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-data",
+      "service": "agentPresets",
+      "why": "mounting the hax preset on a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-data",
+      "service": "permissionPresets",
+      "why": "the campaign permission on a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-data",
+      "service": "sessionTitle",
+      "why": "naming a chat"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-data",
+      "service": "workspaceRegistry",
+      "why": "the person's folder as a workspace"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-data",
+      "service": "agentDefaultModel",
+      "why": "the model a chat runs"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-tasks",
+      "service": "sessionProjections",
+      "why": "the task and receipt projections"
+    },
+    {
+      "surface": "app",
+      "plugin": "hj-context",
+      "service": "skills",
+      "why": "the site guidance skills"
+    }
+  ],
+  "slots": [
+    {
+      "surface": "app",
+      "slot": "main",
+      "why": "the places' panels; DSH's own conversation panel is not shadowed (Plan 032 H1)"
+    },
+    {
+      "surface": "app",
+      "slot": "hj-hax.app",
+      "why": "the app's own session-scoped seat (the retired custom Hax page, kept as the fallback seat while Hax moves to the conversation panel)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.brand.mark",
+      "why": "Hax's mark in the column (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.brand.name",
+      "why": "the HaxJobs name in the column (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.settings",
+      "why": "the foot: the person and light or dark (Plan 032 S1)"
+    },
+    {
+      "surface": "app",
+      "slot": "sidebar.workspaces",
+      "why": "the column's rows and the At work session list (Plan 032 H1)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.header.leading",
+      "why": "For you's button and the profile pill in DSH's conversation header, the Hax place (Plan 032 S2)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.session.header.actions",
+      "why": "the run header layer beside DSH's title: status, job link and Stop (Plan 032 H2)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.chat.turnTail",
+      "why": "the run receipt under the run's last turn: what changed and what is waiting (Plan 032 H2)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.input.dock",
+      "why": "the dock above the composer: the folded plan and live working step plus the native todo/queue rows (Plan 033)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.hero.frame",
+      "why": "the layer around the Hax hero and scroll body: the folded report line at the top of Hax (Plan 033)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.history.before",
+      "why": "earlier days of the lead line above today inside the conversation's one scrollport, loaded read-only as the person scrolls up (Plan 033 one Hax)"
+    },
+    {
+      "surface": "app",
+      "slot": "conversation.chat.node",
+      "why": "the morning's row, keyed haxjobs-morning, drawn from GET /haxjobs/read?q=morning; registered but dormant while the event append is gated off (Plan 032 S3; seat checked in S0)"
+    },
+    {
+      "surface": "app",
+      "slot": "tool.call.toolview",
+      "why": "tool rows in the person's words for every hj and browser tool, with the raw call one fold below (Plan 032 H2)"
+    }
+  ],
+  "forks": [
+    {
+      "path": "harness/dsh/hj-conversation",
+      "package": "@deepseek-ai/dsh-client-ui-conversation",
+      "installedVersion": "0.3.0-rc.1",
+      "budgetLines": 250,
+      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15)"
+    },
+    {
+      "path": "harness/dsh/hj-sidebar",
+      "package": "@deepseek-ai/dsh-client-ui-sidebar",
+      "installedVersion": "0.3.0-rc.1",
+      "budgetLines": 100,
+      "why": "Plan 033: the left column shell without New session anywhere (the person has one Hax)"
+    }
+  ],
+  "forksNote": "Forks loaded with the owner's word: harness/dsh/hj-conversation (2026-12-15, the conversation plugin mounted as row hj-conversation) and harness/dsh/hj-sidebar (Plan 033, the sidebar without New session, mounted as row hj-sidebar), both in the generated haxjobs-web roster. The 018.5 forks stay retired (haxjobs-base, haxjobs-conversation, haxjobs-layout deleted 2026-12-13 with 031); any further fork needs a declared line budget here."
+}

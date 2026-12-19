@@ -1,0 +1,13 @@
+/* 033 distill: DSH's composer tokens while Hax's conversation is open. DSH's body tokens cannot read the .hj3
+   variables, so the v3 action and card values are written here (v3.css: --action, --card, --on-action). */
+html.hax-conversation body {
+  --dsw-alias-button-info-fill: #0B6EA8;
+  --dsw-alias-state-business-primary: #0B6EA8;
+  --dsw-specific-input-major: #FFFFFF;
+}
+html.hax-conversation body[data-ds-dark-theme] {
+  --dsw-alias-button-info-fill: #2AA5E6;
+  --dsw-alias-state-business-primary: #2AA5E6;
+  --dsw-specific-input-major: #1E1B18;
+}
+html.hax-conversation body[data-ds-dark-theme] .InputBar_primary { color: #0C1A21; }

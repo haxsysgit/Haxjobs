@@ -1,0 +1,206 @@
+{
+  "url": "https://jobs.smartrecruiters.com/oneclick-ui/company/Version1/publication/e429ed70-9cc2-4966-90b5-dd7316c893f7",
+  "title": "Preliminary questions - Business Analyst - Version 1",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Preliminary questions - Business Analyst - Version 1",
+    "props": {
+      "url": "https://jobs.smartrecruiters.com/oneclick-ui/company/Version1/publication/e429ed70-9cc2-4966-90b5-dd7316c893f7"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Preliminary questions - Business Analyst - Version 1",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "First name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Last name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Confirm your email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "City",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "textbox",
+        "name": "Phone number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "LinkedIn",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "button",
+        "name": "Resume",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f8",
+        "role": "textbox",
+        "name": "What is your current base salary?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f9",
+        "role": "combobox",
+        "name": "What is your expected salary range for this role?",
+        "props": {}
+      },
+      {
+        "ref": "f10",
+        "role": "textbox",
+        "name": "Given the salary range provided, what figure would align best with your expectations?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f11",
+        "role": "combobox",
+        "name": "What is your current notice period?",
+        "props": {}
+      },
+      {
+        "ref": "f12",
+        "role": "radiogroup",
+        "name": "Are you currently living in the United Kingdom?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f12a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f12b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f13",
+        "role": "textbox",
+        "name": "What is your postcode?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f14",
+        "role": "combobox",
+        "name": "Eligibility to work in the United Kingdom. Please select from the following:",
+        "props": {}
+      },
+      {
+        "ref": "f15",
+        "role": "combobox",
+        "name": "Please specify the visa you currently hold:",
+        "props": {}
+      },
+      {
+        "ref": "f16",
+        "role": "combobox",
+        "name": "Please select your Gender Identity",
+        "props": {}
+      },
+      {
+        "ref": "f17",
+        "role": "combobox",
+        "name": "What is your sexual orientation?",
+        "props": {}
+      },
+      {
+        "ref": "f18",
+        "role": "combobox",
+        "name": "What are your caring responsibilities?",
+        "props": {}
+      },
+      {
+        "ref": "f19",
+        "role": "combobox",
+        "name": "Do you identify as having a disability, long-term health condition, or are you neurodivergent?",
+        "props": {}
+      },
+      {
+        "ref": "f20",
+        "role": "combobox",
+        "name": "What is your ethnic background?",
+        "props": {}
+      },
+      {
+        "ref": "f21",
+        "role": "combobox",
+        "name": "Please indicate the religious community to which you belong",
+        "props": {}
+      },
+      {
+        "ref": "f22",
+        "role": "checkbox",
+        "name": "You declare that you have read and agree to the privacy notice of Version 1.",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

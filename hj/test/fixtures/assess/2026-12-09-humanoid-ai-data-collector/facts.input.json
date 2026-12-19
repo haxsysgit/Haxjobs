@@ -1,0 +1,101 @@
+{
+ "employer": {
+  "name": "Humanoid",
+  "domain": "thehumanoid.ai",
+  "board": "ashby:humanoid"
+ },
+ "title": "AI Data Collector",
+ "duties": [
+  {
+   "text": "Teleoperate humanoid robots with consistency, precision, and a strong sense of ownership over data quality.",
+   "type": "operate"
+  },
+  {
+   "text": "Perform on-site data collection using tools such as the Universal Manipulator Interface (UMI).",
+   "type": "collect"
+  },
+  {
+   "text": "Capture and organise multimodal data (e.g., video, motion trajectories, task logs) with high accuracy and attention to detail.",
+   "type": "collect"
+  },
+  {
+   "text": "Annotate and label data following strict guidelines, treating the work as a high-skill technical discipline.",
+   "type": "label"
+  },
+  {
+   "text": "Identify anomalies or issues proactively and escalate or solve them at the lowest responsible level.",
+   "type": "support"
+  },
+  {
+   "text": "Maintain clear, transparent documentation of progress and dataset quality.",
+   "type": "support"
+  }
+ ],
+ "requirements": [
+  {
+   "text": "Comfortable using computers and digital interfaces."
+  },
+  {
+   "text": "Exceptional attention to detail and ability to follow precise instructions."
+  },
+  {
+   "text": "Strong time management, urgency, and reliability in meeting daily/weekly targets."
+  },
+  {
+   "text": "Clear, transparent communication skills for reporting findings and collaborating with the team."
+  }
+ ],
+ "entry_bar": {
+  "quote": "No technical background or formal education is required; full training is provided.",
+  "value": "none"
+ },
+ "pay": {
+  "quote": "£26K - £32K",
+  "source": "sources/1-glassdoor-pay.md"
+ },
+ "hours": {
+  "quote": null
+ },
+ "schedule": {
+  "quote": "The position is shift-based on a weekly rota (06:30 am – 2:30 pm and 2:30 pm –10:30 pm)",
+  "shifts": [
+   [
+    "06:30",
+    "14:30"
+   ],
+   [
+    "14:30",
+    "22:30"
+   ]
+  ],
+  "rota": true
+ },
+ "contract": {
+  "quote": "Employment type: FullTime",
+  "value": "permanent"
+ },
+ "workplace": {
+  "quote": "Workplace: OnSite",
+  "value": "on-site",
+  "site": "public"
+ },
+ "place": {
+  "quote": "Location: UK, London",
+  "city": "London"
+ },
+ "travel_away": {
+  "quote": "includes travel requirements in line with business needs",
+  "value": "open"
+ },
+ "terms_quote": null,
+ "contact_quote": null,
+ "process": {
+  "quote": null,
+  "unpaid_task_hours": null
+ },
+ "reviews": {
+  "source": null,
+  "quote": null,
+  "count_quote": null
+ }
+}

@@ -1,0 +1,422 @@
+/* Plan 033: HaxJobs v3 transcript over DSH's chat DOM. Scoped under html.hax-conversation (set by HaxHeader while a
+   Hax chat is mounted), so task runs and DSH's own coding chat keep their own look. Tokens mirror v3.css; DSH's
+   module hashes are avoided in favour of its stable data attributes. No DSH chrome is left visible in Hax: blue user
+   bubbles, Hax mark and time on replies, calm process folds, v3 code blocks and quiet turn controls. */
+
+html.hax-conversation {
+  --paper: #ECEEEC; --paper-2: #E2E6E3; --paper-3: #D7DCD8; --card: #F7F9F7;
+  --ink: #0F1A20; --ink-2: #3B4B53; --ink-3: #55666E;
+  --rule: #CDD3CE; --rule-2: #B0B9B3; --wash: #E2E6E3;
+  --blue: #1C9CE5; --action: #0B6EA8; --action-hover: #095D8F; --on-action: #FFFFFF;
+  --blue-ink: #075B8A; --blue-wash: #E4F2FA;
+  --red: #C42834; --green: #1B7448; --amber: #96580B;
+  --mark-blue: #1C9CE5; --mark-ink: #1B1B1B; --mark-edge: #000; --mark-paper: #FFFFFF; --mark-dots: #3A3A3A;
+  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --shadow: 0 1px 2px rgba(12, 22, 27, .08), 0 16px 44px rgba(12, 22, 27, .18);
+  color-scheme: light;
+}
+html.hax-conversation[data-ds-theme-source='dark'],
+html.hax-conversation:has(body[data-ds-dark-theme]) {
+  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18;
+  --ink: #F3EEE4; --ink-2: #CFC7BA; --ink-3: #A79E90;
+  --rule: #322D27; --rule-2: #463F37; --wash: #25211D;
+  --blue: #5BB9ED; --action: #2AA5E6; --action-hover: #49B6EF; --on-action: #0C1A21;
+  --blue-ink: #82CCF2; --blue-wash: #1A2C36;
+  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55);
+  color-scheme: dark;
+}
+
+/* The conversation canvas matches HaxHeader's paper so the transcript, report and composer read as one page. */
+html.hax-conversation .ConversationRoot_root,
+html.hax-conversation [data-conversation-content] {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+}
+html.hax-conversation [data-conversation-content] {
+  font-family: var(--font-ui);
+}
+html.hax-conversation ::selection { background: var(--blue-wash); color: var(--ink); }
+
+/* Message column and vertical rhythm. */
+html.hax-conversation [data-slot="conversation.chat.flow"] {
+  font-family: var(--font-ui);
+  color: var(--ink);
+}
+html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="user"] { margin-top: 18px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="user"]:first-child { margin-top: 10px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="turn-process"] { margin-top: 8px !important; padding-left: 38px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-group-part="response"] { margin-top: 4px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="turn-tail"] { margin-top: 0 !important; min-height: 0 !important; }
+
+/* User message: a blue right-aligned bubble, the time quiet beneath it, copy only on hover or focus. */
+html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] {
+  background: var(--action) !important;
+  color: var(--on-action) !important;
+  border: 0 !important;
+  border-radius: 18px 18px 6px 18px !important;
+  padding: 9px 14px !important;
+  font-family: var(--font-ui) !important;
+  font-size: 15px !important;
+  line-height: 1.45 !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  box-shadow: none !important;
+  overflow-wrap: anywhere;
+}
+html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] * { color: inherit !important; }
+html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] a { text-decoration: underline; text-underline-offset: 2px; }
+html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] code {
+  font-family: var(--font-mono) !important; font-size: 13px !important;
+  background: color-mix(in srgb, var(--on-action) 14%, transparent) !important;
+  border: 0 !important; border-radius: 5px; padding: 1px 4px;
+}
+html.hax-conversation [data-chat-flow-kind="user"] [class*="_userStack"] { max-width: min(78%, 560px) !important; }
+html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] {
+  position: relative; height: 24px; min-height: 24px; gap: 6px; margin-top: 0 !important; align-items: center;
+  justify-content: flex-end !important; padding-right: 0 !important;
+  font-family: var(--font-ui); color: var(--ink-3) !important;
+}
+html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] [class*="_timeStart"] {
+  padding-right: 0 !important;
+  font-family: var(--font-ui) !important; font-size: 11px !important; line-height: 16px !important; color: var(--ink-3) !important;
+}
+html.hax-conversation [data-clock] button {
+  width: 24px !important; height: 24px !important; min-height: 24px !important; padding: 0 !important;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important;
+  color: var(--ink-3) !important; display: inline-grid !important; place-items: center !important;
+}
+html.hax-conversation [data-clock] button:hover { background: var(--wash) !important; color: var(--ink) !important; }
+html.hax-conversation [data-clock] button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+/* The copy button sits in the row before the time (order -1), so the two can never overlap; it only fades on hover. */
+html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { order: -1; position: static; opacity: 0; transition: opacity .14s ease; }
+html.hax-conversation [data-chat-flow-kind="user"]:hover [data-clock="start"] button,
+html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"]:focus-within button { opacity: 1; }
+@media (hover: none) {
+  html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { opacity: .65; }
+}
+
+/* Hax's reply: mark avatar, "Hax" and the turn clock at the left, then the markdown body. */
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
+  position: relative;
+  padding-left: 38px;
+  padding-top: 20px;
+  min-height: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22242%22%20height%3D%22242%22%20viewBox%3D%220%200%20242%20242%22%3E%3Cg%20transform%3D%22translate%2810%2C10%29%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%22210%22%20height%3D%22210%22%20rx%3D%2234%22%20fill%3D%22%231C9CE5%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%22204%22%20height%3D%22204%22%20rx%3D%2231%22%20fill%3D%22%231B1B1B%22%20stroke%3D%22%23000%22%20stroke-width%3D%226%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2258%22%20width%3D%22198%22%20height%3D%2298%22%20rx%3D%2249%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.016%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2262%22%20width%3D%22190%22%20height%3D%2290%22%20rx%3D%2245%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.034%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2266%22%20width%3D%22182%22%20height%3D%2282%22%20rx%3D%2241%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.052%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2270%22%20width%3D%22174%22%20height%3D%2274%22%20rx%3D%2237%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.070%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2274%22%20width%3D%22166%22%20height%3D%2266%22%20rx%3D%2233%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.088%22%2F%3E%3Crect%20x%3D%2230%22%20y%3D%2278%22%20width%3D%22158%22%20height%3D%2258%22%20rx%3D%2229%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.106%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2282%22%20width%3D%22150%22%20height%3D%2250%22%20rx%3D%2225%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.124%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2286%22%20width%3D%22142%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.142%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2290%22%20width%3D%22134%22%20height%3D%2234%22%20rx%3D%2217%22%20fill%3D%22%231C9CE5%22%2F%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22107%22%20r%3D%2214%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2271%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3Ccircle%20cx%3D%22151%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-repeat: no-repeat;
+  background-position: -2px -2px;
+  background-size: 32px 32px;
+}
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before {
+  content: "Hax";
+  position: absolute; left: 38px; top: 0;
+  font-family: var(--font-ui); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--ink);
+  letter-spacing: 0;
+}
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::after {
+  content: attr(data-hj-time);
+  position: absolute; left: 66px; top: 1px;
+  font-family: var(--font-ui); font-size: 11px; font-weight: 400; line-height: 16px; color: var(--ink-3);
+}
+html.hax-conversation [data-chat-group-part="response"] [data-slot="conversation.chat.node"] { display: contents; }
+
+/* Assistant markdown: v3 body type, lists, links, tables and quotes. */
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] {
+  font-family: var(--font-ui) !important;
+  font-size: 15px !important;
+  line-height: 1.52 !important;
+  color: var(--ink) !important;
+  letter-spacing: 0 !important;
+  overflow-wrap: anywhere;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 10px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :last-child { margin-bottom: 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1,
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2,
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3,
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 {
+  font-family: var(--font-display) !important; font-weight: 700 !important; color: var(--ink) !important;
+  line-height: 1.25 !important; margin: 16px 0 8px !important;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 21px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 18px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 16px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 { font-size: 14.5px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul,
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol {
+  margin: 8px 0 10px !important; padding-left: 22px !important;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 4px 0 !important; line-height: 1.5 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li::marker { color: var(--ink-3); }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] strong { font-weight: 600 !important; color: var(--ink) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a {
+  color: var(--blue-ink) !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a:hover { color: var(--action); }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] :not(pre) > code {
+  font-family: var(--font-mono) !important; font-size: 12.5px !important;
+  background: var(--wash) !important; color: var(--ink) !important;
+  padding: 1px 5px !important; border-radius: 5px !important; border: 1px solid var(--rule) !important;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote {
+  margin: 10px 0 !important; padding: 2px 0 2px 12px !important;
+  border-left: 2px solid var(--rule-2) !important; color: var(--ink-2) !important;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 14px 0; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse; font-size: 13.5px; margin: 10px 0; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th,
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td {
+  border: 1px solid var(--rule); padding: 5px 8px; text-align: left;
+}
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th { background: var(--wash); font-weight: 600; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] img { max-width: 100%; border-radius: 12px; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] [class*="_fenceSeat"] { margin: 10px 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] [data-slot="conversation.chat.markdown.fence"] { display: contents; }
+
+/* Plain code blocks: v3 card tokens, quiet language label, no "Code block" header when it is only noise. */
+html.hax-conversation [data-code-wrap] {
+  background: var(--card) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 14px !important;
+  margin: 12px 0 !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+html.hax-conversation [data-code-wrap] > div:has(> [data-code-block-banner]) {
+  background: var(--card) !important;
+  border-radius: 14px 14px 0 0 !important;
+}
+html.hax-conversation [data-code-block-banner] {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  padding: 5px 8px 5px 12px !important;
+  min-height: 32px !important;
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
+}
+html.hax-conversation [data-code-block-banner] [class*="language"] {
+  font-family: var(--font-ui) !important; font-size: 11px !important; font-weight: 500 !important;
+  line-height: 16px !important; color: var(--ink-3) !important; letter-spacing: .01em !important;
+  text-transform: lowercase;
+}
+html.hax-conversation [data-code-wrap][data-hj-plain] [data-code-block-banner] [class*="language"] { display: none !important; }
+html.hax-conversation [data-code-wrap][data-hj-plain] { position: relative; }
+html.hax-conversation [data-code-wrap][data-hj-plain] > div:has(> [data-code-block-banner]) { background: transparent !important; }
+html.hax-conversation [data-code-wrap][data-hj-plain] [data-code-block-banner] {
+  position: absolute !important; top: 4px !important; right: 4px !important; left: auto !important;
+  min-height: 0 !important; height: 26px !important; padding: 0 !important; border: 0 !important;
+  background: transparent !important; opacity: 0; transition: opacity .14s ease;
+}
+html.hax-conversation [data-code-wrap][data-hj-plain]:hover [data-code-block-banner],
+html.hax-conversation [data-code-wrap][data-hj-plain]:focus-within [data-code-block-banner] { opacity: 1; }
+@media (hover: none) {
+  html.hax-conversation [data-code-wrap][data-hj-plain] [data-code-block-banner] { opacity: .65; }
+}
+html.hax-conversation [data-code-block-banner] button {
+  width: 22px !important; height: 22px !important; padding: 0 !important; border: 0 !important;
+  border-radius: 6px !important; background: transparent !important; color: var(--ink-3) !important;
+  opacity: .55; display: inline-grid !important; place-items: center !important;
+}
+html.hax-conversation [data-code-block-banner] button:hover { opacity: 1; background: var(--wash) !important; color: var(--ink) !important; }
+html.hax-conversation [data-code-block-banner] button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; opacity: 1; }
+html.hax-conversation [data-code-block-banner] button svg { width: 13px !important; height: 13px !important; }
+html.hax-conversation [data-code-block-content] pre {
+  font-family: var(--font-mono) !important; font-size: 12.5px !important; line-height: 1.55 !important;
+  padding: 11px 14px !important; margin: 0 !important; color: var(--ink) !important;
+  background: transparent !important; border-radius: 0 0 14px 14px !important;
+  white-space: pre-wrap !important; word-break: normal !important; overflow-wrap: anywhere !important;
+}
+html.hax-conversation [data-code-block-content] pre code { font: inherit !important; color: inherit !important; }
+
+/* Turn process fold: a quiet "Completed in 5s" line, aligned with Hax's body. */
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] {
+  display: inline-flex !important; align-items: center !important; gap: 2px !important;
+  height: 26px !important; min-height: 0 !important; padding: 0 8px 0 0 !important;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important;
+  color: var(--ink-3) !important; font-family: var(--font-ui) !important;
+  font-size: 12px !important; font-weight: 500 !important; line-height: 18px !important; letter-spacing: 0 !important;
+}
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process]:hover { color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process]:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] span {
+  font: inherit !important; color: inherit !important; font-variant-numeric: tabular-nums;
+}
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] svg { width: 13px !important; height: 13px !important; opacity: .65; }
+
+/* Running status: DSH's whale and "Deep diving" are not shown in Hax; the plan dock names the current step. */
+html.hax-conversation [data-chat-running] { display: none !important; }
+
+/* Process group when a turn is unfolded: a calm indented thread of tool and thinking rows. */
+html.hax-conversation [data-step-process] {
+  margin: 2px 0 10px 38px !important;
+  padding: 0 0 0 10px !important;
+  border-left: 1px solid var(--rule);
+}
+html.hax-conversation [data-step-process] > div > button {
+  display: inline-flex !important; align-items: center !important; gap: 5px !important;
+  height: 26px !important; min-height: 0 !important; padding: 0 6px 0 0 !important; margin-left: -6px;
+  border: 0 !important; border-radius: 6px !important; background: transparent !important;
+  color: var(--ink-3) !important; font-family: var(--font-ui) !important;
+  font-size: 12px !important; font-weight: 500 !important; line-height: 18px !important;
+}
+html.hax-conversation [data-step-process] > div > button:hover { color: var(--ink-2) !important; }
+html.hax-conversation [data-step-process] > div > button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+html.hax-conversation [data-step-process] [data-step-process-icon] { display: none !important; }
+html.hax-conversation [data-step-process] [data-step-process-chevron] { display: inline-flex !important; align-items: center; }
+html.hax-conversation [data-step-process] [data-step-process-chevron] svg { width: 13px !important; height: 13px !important; opacity: .65; }
+html.hax-conversation [data-step-process-content] [data-chat-flow-kind] { margin-top: 2px !important; }
+html.hax-conversation [data-chat-flow-kind="context"] { display: none !important; }
+
+/* Tool calls and thinking folds: compact readable rows, not DSH disclosure chrome. */
+html.hax-conversation [data-step-process-content] [data-chat-flow-kind="tool-call"],
+html.hax-conversation [data-step-process-content] [data-chat-group-part="reasoning"] { padding: 0 !important; }
+html.hax-conversation [data-chat-flow-kind="tool-call"] [data-disclosure-row],
+html.hax-conversation [data-chat-group-part="reasoning"] [data-disclosure-row] {
+  min-height: 26px !important; height: 26px !important; padding: 0 6px !important; margin-left: -6px;
+  gap: 6px !important; border-radius: 6px !important; background: transparent !important;
+  color: var(--ink-2) !important; font-family: var(--font-ui) !important;
+  font-size: 12px !important; font-weight: 400 !important; line-height: 18px !important;
+}
+html.hax-conversation [data-chat-flow-kind="tool-call"] [data-disclosure-row]:hover,
+html.hax-conversation [data-chat-group-part="reasoning"] [data-disclosure-row]:hover {
+  background: var(--wash) !important; color: var(--ink) !important;
+}
+html.hax-conversation [data-chat-flow-kind="tool-call"] [data-disclosure-row]:focus-visible,
+html.hax-conversation [data-chat-group-part="reasoning"] [data-disclosure-row]:focus-visible {
+  outline: 2px solid var(--action); outline-offset: 1px;
+}
+html.hax-conversation [data-chat-flow-kind="tool-call"] [data-disclosure-row] span,
+html.hax-conversation [data-chat-group-part="reasoning"] [data-disclosure-row] span { font: inherit !important; }
+html.hax-conversation [data-chat-flow-kind="tool-call"] [data-disclosure-row] svg,
+html.hax-conversation [data-chat-group-part="reasoning"] [data-disclosure-row] svg {
+  width: 13px !important; height: 13px !important; opacity: .62;
+}
+html.hax-conversation [data-variant="think"] [data-shimmer-decoration] { display: none !important; }
+html.hax-conversation [data-variant="think"] [data-shimmer-decoration] ~ span { display: none !important; }
+html.hax-conversation [data-variant="think"] [class*="thinkBody"] {
+  padding: 4px 0 4px 22px !important;
+}
+html.hax-conversation [data-variant="think"] [class*="thinkBody"] [class*="markdown"] {
+  margin: 2px 0 6px; padding: 8px 10px;
+  background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px;
+  font-family: var(--font-ui) !important; font-size: 12.5px !important; line-height: 1.5 !important;
+  color: var(--ink-2) !important; max-height: 260px; overflow: auto;
+}
+html.hax-conversation [data-variant="think"] [class*="thinkBody"] [class*="markdown"] p { margin: 0 0 6px !important; }
+html.hax-conversation [data-variant="think"] [class*="thinkBody"] [class*="markdown"] p:last-child { margin-bottom: 0 !important; }
+html.hax-conversation [data-variant="think"] [class*="thinkBody"] [class*="markdown"] :not(pre) > code {
+  font-family: var(--font-mono) !important; font-size: 11.5px !important; background: var(--wash) !important;
+  color: var(--ink) !important; padding: 1px 4px !important; border-radius: 4px !important; border: 1px solid var(--rule) !important;
+}
+html.hax-conversation [data-chat-flow-kind="tool-call"] [class*="_title"] { color: var(--ink-3) !important; }
+html.hax-conversation [data-chat-flow-kind="tool-call"] [class*="description"] { color: var(--ink-2) !important; }
+html.hax-conversation [data-variant="think"][data-expanded] [data-disclosure-header] { background: transparent !important; }
+
+/* Our own hj tool rows (run.css rides the same style host): the same compact v3 look. */
+html.hax-conversation .hx-tool { font-family: var(--font-ui); color: var(--ink-2); }
+html.hax-conversation .hx-tool-row {
+  min-height: 26px !important; height: 26px !important; padding: 0 6px !important; margin: 0 0 0 -6px;
+  gap: 6px !important; border-radius: 6px !important; color: var(--ink-2) !important;
+  font-size: 12px !important; line-height: 18px !important;
+}
+html.hax-conversation .hx-tool-row:hover { background: var(--wash) !important; color: var(--ink) !important; }
+html.hax-conversation .hx-tool-row:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+html.hax-conversation .hx-tool-lead { width: 16px !important; }
+html.hax-conversation .hx-tool-say { font-size: 12px !important; color: var(--ink-2) !important; }
+html.hax-conversation .hx-tool-chev { color: var(--ink-3) !important; font-size: 13px !important; }
+html.hax-conversation .hx-tool-body {
+  margin: 2px 0 8px 22px; padding: 8px 10px;
+  background: var(--paper-2); border: 1px solid var(--rule); border-radius: 10px;
+}
+html.hax-conversation .hx-tool-label { color: var(--ink-3) !important; font-family: var(--font-ui) !important; }
+html.hax-conversation .hx-tool-pre {
+  background: transparent !important; color: var(--ink-2) !important;
+  font-family: var(--font-mono) !important; font-size: 11.5px !important; line-height: 1.5 !important;
+}
+html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font-family: var(--font-ui) !important; }
+
+/* Turn tail: no DSH usage, branch, clock or always-on toolbar; copy appears on hover or focus. */
+/* Plan 033: one thread. Earlier days sit above today inside the one scrollport, read-only, behind quiet day dividers. */
+html.hax-conversation [data-hj-history] { display: flex; flex-direction: column; min-width: 0; }
+html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
+html.hax-conversation .hj-day-divider {
+  display: flex; align-items: center; gap: 10px; width: 100%; flex: none;
+  margin: 16px 0 4px !important; box-sizing: border-box; padding: 0;
+  font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3);
+}
+html.hax-conversation .hj-day-divider::before,
+html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
+html.hax-conversation .hj-earlier-day [class*="_frame"] > :not([class*="_root"]) { display: none !important; }
+html.hax-conversation .hj-earlier-day [class*="_older"],
+html.hax-conversation .hj-earlier-day [class*="_asideSlot"] { display: none !important; }
+html.hax-conversation .hj-earlier-day [class*="_scroll"] { padding-top: 4px !important; padding-bottom: 4px !important; }
+html.hax-conversation .hj-earlier-day button,
+html.hax-conversation .hj-earlier-day a,
+html.hax-conversation .hj-earlier-day input,
+html.hax-conversation .hj-earlier-day textarea,
+html.hax-conversation .hj-earlier-day select,
+html.hax-conversation .hj-earlier-day [contenteditable] { pointer-events: none !important; }
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-turn-tail] { margin-top: 0 !important; }
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] {
+  height: 22px !important; min-height: 22px !important; margin-top: 2px !important; gap: 2px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important;
+  opacity: 0; transition: opacity .14s ease;
+}
+html.hax-conversation [data-chat-flow-kind="turn-tail"]:hover [data-clock="end"],
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"]:focus-within,
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"]:has([data-action-ongoing]) { opacity: 1; }
+@media (hover: none) {
+  html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] { opacity: .7; }
+}
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] > span { display: none !important; }
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] > button:not(:first-of-type) { display: none !important; }
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] button { opacity: 1 !important; }
+html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-slot="conversation.chat.turnTail"] { display: contents; }
+
+/* Shared scrollbars and motion hygiene. */
+html.hax-conversation [data-slot="conversation.chat.flow"] * { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+html.hax-conversation [data-slot="conversation.chat.flow"] *::-webkit-scrollbar { width: 8px; height: 8px; }
+html.hax-conversation [data-slot="conversation.chat.flow"] *::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 5px; border: 2px solid var(--paper); }
+html.hax-conversation [data-chat-flow-kind] { text-wrap: pretty; }
+
+/* Smaller screens: 390px keeps room for the mark, the bubble and the code. */
+@media (max-width: 600px) {
+  html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
+    padding-left: 32px;
+    padding-top: 18px;
+    background-size: 28px 28px;
+    background-position: -2px -2px;
+  }
+  html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before { left: 32px; font-size: 12px; }
+  html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::after { left: 58px; }
+  html.hax-conversation [data-chat-flow-kind="turn-process"] { padding-left: 32px !important; }
+  html.hax-conversation [data-step-process] { margin-left: 32px !important; }
+  html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] { font-size: 15px !important; }
+  html.hax-conversation [data-chat-flow-kind="user"] [class*="_userStack"] { max-width: 86% !important; }
+  html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] { padding: 8px 12px !important; }
+  html.hax-conversation [data-code-block-content] pre { font-size: 12px !important; padding: 10px 12px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.hax-conversation *,
+  html.hax-conversation *::before,
+  html.hax-conversation *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Owner UI: the turn fold and step rows speak HaxJobs words, not DSH's "Completed in Ns" / "Ran code" copy. */
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child { font: inherit !important; font-size: 0 !important; }
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child > * { display: none !important; }
+html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child::before { content: 'What Hax did'; font: inherit !important; font-size: 11px !important; letter-spacing: .02em; margin-right: 2px; }
+html.hax-conversation [data-step-process] > div > button > span:last-child { font: inherit !important; font-size: 0 !important; }
+html.hax-conversation [data-step-process] > div > button > span:last-child > * { display: none !important; }
+html.hax-conversation [data-step-process] > div > button > span:last-child::before { content: 'Hax worked'; font: inherit !important; font-size: 11px !important; letter-spacing: .02em; }

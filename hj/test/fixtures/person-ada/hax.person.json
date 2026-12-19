@@ -1,0 +1,26 @@
+{
+  "schema": "hax.person/1",
+  "person": {
+    "id": "ada",
+    "full_name": "Ada Example",
+    "file_stem": "Ada_Example"
+  },
+  "campaign": {
+    "id": "t1"
+  },
+  "paths": {
+    "applicant_model": "Ada_Example_Applicant_Model.json",
+    "model_sources": "model",
+    "answer_bank": "Ada_Example_Answer_Bank.json",
+    "targeting": "campaign/targeting.md",
+    "decisions": "campaign/surfaces/DECISIONS.md",
+    "person_rules": "campaign/person-rules.md",
+    "owner_actions": "campaign/owner-actions.md",
+    "policy": "campaign/surfaces/policy.json",
+    "cv_dir": "campaign/cv",
+    "cv_style": "campaign/cv/cv-style.html",
+    "applications": "campaign/applications",
+    "timeline": "campaign/timeline.jsonl",
+    "watch_inbox": "campaign/watch/inbox"
+  }
+}

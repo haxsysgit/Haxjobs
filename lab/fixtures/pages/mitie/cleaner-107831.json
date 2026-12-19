@@ -1,0 +1,173 @@
+{
+  "url": "https://careers.mitie.com/jobs/vacancy/cleaner-107812/107831/description/",
+  "title": "Your application for Cleaner",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Your application for Cleaner",
+    "props": {
+      "url": "https://careers.mitie.com/jobs/vacancy/cleaner-107812/107831/description/"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Your application for Cleaner",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "Email address",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Mobile number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Address 1",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "textbox",
+        "name": "Address 2",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "textbox",
+        "name": "City",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f5",
+        "role": "textbox",
+        "name": "Country",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "Post Code",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "radiogroup",
+        "name": "Do you have a current (Valid and In date) British or Irish Passport, or a valid digital Share Code issued by the UK Home Office?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f7a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f7b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f8",
+        "role": "button",
+        "name": "CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f9",
+        "role": "combobox",
+        "name": "Where did you hear about this job?",
+        "props": {}
+      },
+      {
+        "ref": "f10",
+        "role": "textbox",
+        "name": "Please Specify?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f11",
+        "role": "textbox",
+        "name": "Referred",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f12",
+        "role": "checkbox",
+        "name": "I agree with the statement above (terms of application and declaration)",
+        "props": {
+          "checked": false,
+          "required": true
+        }
+      },
+      {
+        "ref": "f13",
+        "role": "checkbox",
+        "name": "I am happy to be considered for other vacancies",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "f14",
+        "role": "checkbox",
+        "name": "I confirm that I am eligible to work in the UK",
+        "props": {
+          "checked": false,
+          "required": true
+        }
+      },
+      {
+        "ref": "f15",
+        "role": "checkbox",
+        "name": "I consent to Mitie processing my data under the privacy policy",
+        "props": {
+          "checked": false,
+          "required": true
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

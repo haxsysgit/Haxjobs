@@ -1,0 +1,2944 @@
+{
+  "url": "https://jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply",
+  "title": "Spotify - Fullstack Engineer - Backstage",
+  "root": {
+    "ref": "1_0",
+    "role": "RootWebArea",
+    "name": "Spotify - Fullstack Engineer - Backstage",
+    "props": {
+      "url": "https://jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply"
+    },
+    "depth": 0,
+    "children": [
+      {
+        "ref": "1_1",
+        "role": "dialog",
+        "name": "cookieconsent",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_2",
+            "role": "StaticText",
+            "name": "🍪",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_3",
+            "role": "button",
+            "name": "deny",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_4",
+            "role": "button",
+            "name": "accept",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_5",
+            "role": "heading",
+            "name": "Privacy Notice",
+            "props": {
+              "level": "4"
+            },
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_6",
+            "role": "StaticText",
+            "name": "This website uses cookies to improve your web experience. By clicking ",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_7",
+            "role": "StaticText",
+            "name": "Accept",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_8",
+            "role": "StaticText",
+            "name": ", you agree to the use of cookies.",
+            "props": {},
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_9",
+        "role": "link",
+        "name": "Spotify logo",
+        "props": {
+          "url": "http://spotifyjobs.com/"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_10",
+            "role": "image",
+            "name": "Spotify logo",
+            "props": {
+              "url": "https://lever-client-logos.s3.us-west-2.amazonaws.com/0f50cbb4-b98b-444e-bf90-e2e61463d146-1738001993645.png"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_11",
+        "role": "heading",
+        "name": "Fullstack Engineer - Backstage",
+        "props": {
+          "level": "2"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_12",
+        "role": "StaticText",
+        "name": "Stockholm /",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_13",
+        "role": "StaticText",
+        "name": " London",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_14",
+        "role": "StaticText",
+        "name": "Engineering – Platform /",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_15",
+        "role": "StaticText",
+        "name": "Permanent /",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_16",
+        "role": "StaticText",
+        "name": "Hybrid",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_17",
+        "role": "heading",
+        "name": "SUBMIT YOUR APPLICATION",
+        "props": {
+          "level": "4"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_18",
+        "role": "StaticText",
+        "name": "Are you interested in working out of any of the following office locations? Our job description will have location eligibility for the role. If the role is remote eligible and you wish to be remote, please leave blank.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_19",
+        "role": "combobox",
+        "name": "",
+        "props": {
+          "value": ""
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_20",
+            "role": "MenuListPopup",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_21",
+                "role": "option",
+                "name": "Select...",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_22",
+                "role": "option",
+                "name": "Stockholm",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_23",
+                "role": "option",
+                "name": "London",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_24",
+        "role": "StaticText",
+        "name": "Resume/CV",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_25",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_26",
+        "role": "link",
+        "name": "ATTACH RESUME/CV Resume/CV ✱: No file chosen",
+        "props": {
+          "url": "https://jobs.lever.co/spotify/ac7b1bb0-2300-47a4-8d9d-f80e9392bd19/apply#"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_27",
+            "role": "image",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": []
+          },
+          {
+            "ref": "1_28",
+            "role": "button",
+            "name": "Resume/CV ✱ ATTACH RESUME/CV",
+            "props": {
+              "value": "",
+              "file": true
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_29",
+        "role": "StaticText",
+        "name": "Full name",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_30",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_31",
+        "role": "textbox",
+        "name": "Full name ✱",
+        "props": {
+          "required": true
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_32",
+        "role": "StaticText",
+        "name": "Pronouns",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_33",
+        "role": "LayoutTable",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_34",
+            "role": "LayoutTableRow",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_35",
+                "role": "checkbox",
+                "name": "He/him",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_36",
+                "role": "StaticText",
+                "name": "He/him",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_37",
+                "role": "checkbox",
+                "name": "She/her",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_38",
+                "role": "StaticText",
+                "name": "She/her",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_39",
+                "role": "checkbox",
+                "name": "They/them",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_40",
+                "role": "StaticText",
+                "name": "They/them",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_41",
+            "role": "LayoutTableRow",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_42",
+                "role": "checkbox",
+                "name": "Xe/xem",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_43",
+                "role": "StaticText",
+                "name": "Xe/xem",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_44",
+                "role": "checkbox",
+                "name": "Ze/hir",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_45",
+                "role": "StaticText",
+                "name": "Ze/hir",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_46",
+                "role": "checkbox",
+                "name": "Ey/em",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_47",
+                "role": "StaticText",
+                "name": "Ey/em",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          },
+          {
+            "ref": "1_48",
+            "role": "LayoutTableRow",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_49",
+                "role": "checkbox",
+                "name": "Hir/hir",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_50",
+                "role": "StaticText",
+                "name": "Hir/hir",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_51",
+                "role": "checkbox",
+                "name": "Fae/faer",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_52",
+                "role": "StaticText",
+                "name": "Fae/faer",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_53",
+                "role": "checkbox",
+                "name": "Hu/hu",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_54",
+                "role": "StaticText",
+                "name": "Hu/hu",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_55",
+        "role": "separator",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_56",
+        "role": "checkbox",
+        "name": "Use name only",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_57",
+        "role": "StaticText",
+        "name": "Use name only",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_58",
+        "role": "separator",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_59",
+        "role": "checkbox",
+        "name": "Custom",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_60",
+        "role": "StaticText",
+        "name": "Custom",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_61",
+        "role": "StaticText",
+        "name": "Let the employer know what pronouns you use so that they can address you correctly.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_62",
+        "role": "StaticText",
+        "name": "Email",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_63",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_64",
+        "role": "textbox",
+        "name": "Email ✱",
+        "props": {
+          "required": true
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_65",
+        "role": "StaticText",
+        "name": "Phone",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_66",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_67",
+        "role": "textbox",
+        "name": "Phone ✱",
+        "props": {
+          "required": true
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_68",
+        "role": "StaticText",
+        "name": "Current location",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_69",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_70",
+        "role": "textbox",
+        "name": "Current location ✱",
+        "props": {
+          "required": true
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_71",
+        "role": "StaticText",
+        "name": "Current company",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_72",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_73",
+        "role": "textbox",
+        "name": "Current company ✱",
+        "props": {
+          "required": true
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_74",
+        "role": "heading",
+        "name": "LINKS",
+        "props": {
+          "level": "4"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_75",
+        "role": "StaticText",
+        "name": "LinkedIn URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_76",
+        "role": "textbox",
+        "name": "LinkedIn URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_77",
+        "role": "StaticText",
+        "name": "GitHub URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_78",
+        "role": "textbox",
+        "name": "GitHub URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_79",
+        "role": "StaticText",
+        "name": "Portfolio URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_80",
+        "role": "textbox",
+        "name": "Portfolio URL",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_81",
+        "role": "StaticText",
+        "name": "Other website",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_82",
+        "role": "textbox",
+        "name": "Other website",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_83",
+        "role": "heading",
+        "name": "PREVIOUS SPOTIFY EMPLOYMENT",
+        "props": {
+          "level": "4"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_84",
+        "role": "StaticText",
+        "name": "Have you ever been previously employed by Spotify?",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_85",
+        "role": "StaticText",
+        "name": "✱",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_86",
+        "role": "checkbox",
+        "name": "No",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_87",
+        "role": "StaticText",
+        "name": "No",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_88",
+        "role": "checkbox",
+        "name": "Yes - Intern",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_89",
+        "role": "StaticText",
+        "name": "Yes - Intern",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_90",
+        "role": "checkbox",
+        "name": "Yes - Full Time Employment",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_91",
+        "role": "StaticText",
+        "name": "Yes - Full Time Employment",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_92",
+        "role": "separator",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_93",
+        "role": "heading",
+        "name": "DEMOGRAPHIC SURVEY",
+        "props": {
+          "level": "4"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_94",
+        "role": "StaticText",
+        "name": "What is your location?",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_95",
+        "role": "combobox",
+        "name": "What is your location?",
+        "props": {
+          "value": ""
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_96",
+            "role": "MenuListPopup",
+            "name": "",
+            "props": {},
+            "depth": 2,
+            "children": [
+              {
+                "ref": "1_97",
+                "role": "option",
+                "name": "Select...",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_98",
+                "role": "option",
+                "name": "Afghanistan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_99",
+                "role": "option",
+                "name": "Albania",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_100",
+                "role": "option",
+                "name": "Algeria",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_101",
+                "role": "option",
+                "name": "American Samoa",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_102",
+                "role": "option",
+                "name": "Andorra",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_103",
+                "role": "option",
+                "name": "Angola",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_104",
+                "role": "option",
+                "name": "Anguilla",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_105",
+                "role": "option",
+                "name": "Antarctica",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_106",
+                "role": "option",
+                "name": "Antigua and Barbuda",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_107",
+                "role": "option",
+                "name": "Argentina",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_108",
+                "role": "option",
+                "name": "Armenia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_109",
+                "role": "option",
+                "name": "Aruba",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_110",
+                "role": "option",
+                "name": "Australia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_111",
+                "role": "option",
+                "name": "Austria",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_112",
+                "role": "option",
+                "name": "Azerbaijan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_113",
+                "role": "option",
+                "name": "Bahamas",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_114",
+                "role": "option",
+                "name": "Bahrain",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_115",
+                "role": "option",
+                "name": "Bangladesh",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_116",
+                "role": "option",
+                "name": "Barbados",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_117",
+                "role": "option",
+                "name": "Belarus",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_118",
+                "role": "option",
+                "name": "Belgium",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_119",
+                "role": "option",
+                "name": "Belize",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_120",
+                "role": "option",
+                "name": "Benin",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_121",
+                "role": "option",
+                "name": "Bermuda",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_122",
+                "role": "option",
+                "name": "Bhutan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_123",
+                "role": "option",
+                "name": "Bolivia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_124",
+                "role": "option",
+                "name": "Bonaire, Sint Eustatius and Saba",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_125",
+                "role": "option",
+                "name": "Bosnia and Herzegovina",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_126",
+                "role": "option",
+                "name": "Botswana",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_127",
+                "role": "option",
+                "name": "Bouvet Island",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_128",
+                "role": "option",
+                "name": "Brazil",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_129",
+                "role": "option",
+                "name": "British Indian Ocean Territory",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_130",
+                "role": "option",
+                "name": "Brunei",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_131",
+                "role": "option",
+                "name": "Bulgaria",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_132",
+                "role": "option",
+                "name": "Burkina Faso",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_133",
+                "role": "option",
+                "name": "Burundi",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_134",
+                "role": "option",
+                "name": "Cambodia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_135",
+                "role": "option",
+                "name": "Cameroon",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_136",
+                "role": "option",
+                "name": "Canada",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_137",
+                "role": "option",
+                "name": "Cape Verde",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_138",
+                "role": "option",
+                "name": "Cayman Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_139",
+                "role": "option",
+                "name": "Central African Republic",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_140",
+                "role": "option",
+                "name": "Chad",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_141",
+                "role": "option",
+                "name": "Chile",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_142",
+                "role": "option",
+                "name": "China",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_143",
+                "role": "option",
+                "name": "Christmas Island",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_144",
+                "role": "option",
+                "name": "Cocos (Keeling) Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_145",
+                "role": "option",
+                "name": "Colombia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_146",
+                "role": "option",
+                "name": "Comoros",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_147",
+                "role": "option",
+                "name": "Congo",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_148",
+                "role": "option",
+                "name": "Congo, the Democratic Republic of the",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_149",
+                "role": "option",
+                "name": "Cook Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_150",
+                "role": "option",
+                "name": "Costa Rica",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_151",
+                "role": "option",
+                "name": "Croatia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_152",
+                "role": "option",
+                "name": "Cuba",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_153",
+                "role": "option",
+                "name": "Curaçao",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_154",
+                "role": "option",
+                "name": "Cyprus",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_155",
+                "role": "option",
+                "name": "Czech Republic",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_156",
+                "role": "option",
+                "name": "Denmark",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_157",
+                "role": "option",
+                "name": "Djibouti",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_158",
+                "role": "option",
+                "name": "Dominica",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_159",
+                "role": "option",
+                "name": "Dominican Republic",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_160",
+                "role": "option",
+                "name": "Ecuador",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_161",
+                "role": "option",
+                "name": "Egypt",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_162",
+                "role": "option",
+                "name": "El Salvador",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_163",
+                "role": "option",
+                "name": "Equatorial Guinea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_164",
+                "role": "option",
+                "name": "Eritrea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_165",
+                "role": "option",
+                "name": "Estonia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_166",
+                "role": "option",
+                "name": "Eswatini",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_167",
+                "role": "option",
+                "name": "Ethiopia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_168",
+                "role": "option",
+                "name": "Falkland Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_169",
+                "role": "option",
+                "name": "Faroe Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_170",
+                "role": "option",
+                "name": "Fiji",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_171",
+                "role": "option",
+                "name": "Finland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_172",
+                "role": "option",
+                "name": "France",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_173",
+                "role": "option",
+                "name": "French Guiana",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_174",
+                "role": "option",
+                "name": "French Polynesia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_175",
+                "role": "option",
+                "name": "French Southern Territories",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_176",
+                "role": "option",
+                "name": "Gabon",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_177",
+                "role": "option",
+                "name": "Gambia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_178",
+                "role": "option",
+                "name": "Georgia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_179",
+                "role": "option",
+                "name": "Germany",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_180",
+                "role": "option",
+                "name": "Ghana",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_181",
+                "role": "option",
+                "name": "Gibraltar",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_182",
+                "role": "option",
+                "name": "Greece",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_183",
+                "role": "option",
+                "name": "Greenland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_184",
+                "role": "option",
+                "name": "Grenada",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_185",
+                "role": "option",
+                "name": "Guadeloupe",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_186",
+                "role": "option",
+                "name": "Guam",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_187",
+                "role": "option",
+                "name": "Guatemala",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_188",
+                "role": "option",
+                "name": "Guernsey",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_189",
+                "role": "option",
+                "name": "Guinea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_190",
+                "role": "option",
+                "name": "Guinea-Bissau",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_191",
+                "role": "option",
+                "name": "Guyana",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_192",
+                "role": "option",
+                "name": "Haiti",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_193",
+                "role": "option",
+                "name": "Heard Island and McDonald Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_194",
+                "role": "option",
+                "name": "Holy See (Vatican City State)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_195",
+                "role": "option",
+                "name": "Honduras",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_196",
+                "role": "option",
+                "name": "Hong Kong",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_197",
+                "role": "option",
+                "name": "Hungary",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_198",
+                "role": "option",
+                "name": "Iceland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_199",
+                "role": "option",
+                "name": "India",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_200",
+                "role": "option",
+                "name": "Indonesia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_201",
+                "role": "option",
+                "name": "Iran",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_202",
+                "role": "option",
+                "name": "Iraq",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_203",
+                "role": "option",
+                "name": "Ireland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_204",
+                "role": "option",
+                "name": "Isle of Man",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_205",
+                "role": "option",
+                "name": "Israel",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_206",
+                "role": "option",
+                "name": "Italy",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_207",
+                "role": "option",
+                "name": "Ivory Coast",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_208",
+                "role": "option",
+                "name": "Jamaica",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_209",
+                "role": "option",
+                "name": "Japan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_210",
+                "role": "option",
+                "name": "Jersey",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_211",
+                "role": "option",
+                "name": "Jordan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_212",
+                "role": "option",
+                "name": "Kazakhstan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_213",
+                "role": "option",
+                "name": "Kenya",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_214",
+                "role": "option",
+                "name": "Kiribati",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_215",
+                "role": "option",
+                "name": "Kosovo",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_216",
+                "role": "option",
+                "name": "Kuwait",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_217",
+                "role": "option",
+                "name": "Kyrgyzstan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_218",
+                "role": "option",
+                "name": "Laos",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_219",
+                "role": "option",
+                "name": "Latvia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_220",
+                "role": "option",
+                "name": "Lebanon",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_221",
+                "role": "option",
+                "name": "Lesotho",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_222",
+                "role": "option",
+                "name": "Liberia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_223",
+                "role": "option",
+                "name": "Libya",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_224",
+                "role": "option",
+                "name": "Liechtenstein",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_225",
+                "role": "option",
+                "name": "Lithuania",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_226",
+                "role": "option",
+                "name": "Luxembourg",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_227",
+                "role": "option",
+                "name": "Macao",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_228",
+                "role": "option",
+                "name": "Macedonia, the Former Yugoslav Republic of",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_229",
+                "role": "option",
+                "name": "Madagascar",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_230",
+                "role": "option",
+                "name": "Malawi",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_231",
+                "role": "option",
+                "name": "Malaysia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_232",
+                "role": "option",
+                "name": "Maldives",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_233",
+                "role": "option",
+                "name": "Mali",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_234",
+                "role": "option",
+                "name": "Malta",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_235",
+                "role": "option",
+                "name": "Marshall Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_236",
+                "role": "option",
+                "name": "Martinique",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_237",
+                "role": "option",
+                "name": "Mauritania",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_238",
+                "role": "option",
+                "name": "Mauritius",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_239",
+                "role": "option",
+                "name": "Mayotte",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_240",
+                "role": "option",
+                "name": "Mexico",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_241",
+                "role": "option",
+                "name": "Micronesia, Federated States of",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_242",
+                "role": "option",
+                "name": "Moldova",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_243",
+                "role": "option",
+                "name": "Monaco",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_244",
+                "role": "option",
+                "name": "Mongolia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_245",
+                "role": "option",
+                "name": "Montenegro",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_246",
+                "role": "option",
+                "name": "Montserrat",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_247",
+                "role": "option",
+                "name": "Morocco",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_248",
+                "role": "option",
+                "name": "Mozambique",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_249",
+                "role": "option",
+                "name": "Myanmar",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_250",
+                "role": "option",
+                "name": "Namibia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_251",
+                "role": "option",
+                "name": "Nauru",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_252",
+                "role": "option",
+                "name": "Nepal",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_253",
+                "role": "option",
+                "name": "Netherlands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_254",
+                "role": "option",
+                "name": "New Caledonia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_255",
+                "role": "option",
+                "name": "New Zealand",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_256",
+                "role": "option",
+                "name": "Nicaragua",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_257",
+                "role": "option",
+                "name": "Niger",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_258",
+                "role": "option",
+                "name": "Nigeria",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_259",
+                "role": "option",
+                "name": "Niue",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_260",
+                "role": "option",
+                "name": "Norfolk Island",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_261",
+                "role": "option",
+                "name": "North Korea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_262",
+                "role": "option",
+                "name": "Northern Mariana Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_263",
+                "role": "option",
+                "name": "Norway",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_264",
+                "role": "option",
+                "name": "Oman",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_265",
+                "role": "option",
+                "name": "Pakistan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_266",
+                "role": "option",
+                "name": "Palau",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_267",
+                "role": "option",
+                "name": "Palestine, State of",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_268",
+                "role": "option",
+                "name": "Panama",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_269",
+                "role": "option",
+                "name": "Papua New Guinea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_270",
+                "role": "option",
+                "name": "Paraguay",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_271",
+                "role": "option",
+                "name": "Peru",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_272",
+                "role": "option",
+                "name": "Philippines",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_273",
+                "role": "option",
+                "name": "Pitcairn",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_274",
+                "role": "option",
+                "name": "Poland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_275",
+                "role": "option",
+                "name": "Portugal",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_276",
+                "role": "option",
+                "name": "Puerto Rico",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_277",
+                "role": "option",
+                "name": "Qatar",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_278",
+                "role": "option",
+                "name": "Romania",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_279",
+                "role": "option",
+                "name": "Russia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_280",
+                "role": "option",
+                "name": "Rwanda",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_281",
+                "role": "option",
+                "name": "Réunion",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_282",
+                "role": "option",
+                "name": "Saint Barthélemy",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_283",
+                "role": "option",
+                "name": "Saint Helena, Ascension and Tristan da Cunha",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_284",
+                "role": "option",
+                "name": "Saint Kitts and Nevis",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_285",
+                "role": "option",
+                "name": "Saint Lucia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_286",
+                "role": "option",
+                "name": "Saint Martin (French part)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_287",
+                "role": "option",
+                "name": "Saint Pierre and Miquelon",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_288",
+                "role": "option",
+                "name": "Saint Vincent and the Grenadines",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_289",
+                "role": "option",
+                "name": "Samoa",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_290",
+                "role": "option",
+                "name": "San Marino",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_291",
+                "role": "option",
+                "name": "Sao Tome and Principe",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_292",
+                "role": "option",
+                "name": "Saudi Arabia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_293",
+                "role": "option",
+                "name": "Senegal",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_294",
+                "role": "option",
+                "name": "Serbia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_295",
+                "role": "option",
+                "name": "Seychelles",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_296",
+                "role": "option",
+                "name": "Sierra Leone",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_297",
+                "role": "option",
+                "name": "Singapore",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_298",
+                "role": "option",
+                "name": "Sint Maarten (Dutch part)",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_299",
+                "role": "option",
+                "name": "Slovakia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_300",
+                "role": "option",
+                "name": "Slovenia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_301",
+                "role": "option",
+                "name": "Solomon Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_302",
+                "role": "option",
+                "name": "Somalia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_303",
+                "role": "option",
+                "name": "South Africa",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_304",
+                "role": "option",
+                "name": "South Georgia and the South Sandwich Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_305",
+                "role": "option",
+                "name": "South Korea",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_306",
+                "role": "option",
+                "name": "South Sudan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_307",
+                "role": "option",
+                "name": "Spain",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_308",
+                "role": "option",
+                "name": "Sri Lanka",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_309",
+                "role": "option",
+                "name": "Sudan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_310",
+                "role": "option",
+                "name": "Suriname",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_311",
+                "role": "option",
+                "name": "Svalbard and Jan Mayen",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_312",
+                "role": "option",
+                "name": "Sweden",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_313",
+                "role": "option",
+                "name": "Switzerland",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_314",
+                "role": "option",
+                "name": "Syria",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_315",
+                "role": "option",
+                "name": "Taiwan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_316",
+                "role": "option",
+                "name": "Tajikistan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_317",
+                "role": "option",
+                "name": "Tanzania",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_318",
+                "role": "option",
+                "name": "Thailand",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_319",
+                "role": "option",
+                "name": "Timor-Leste",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_320",
+                "role": "option",
+                "name": "Togo",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_321",
+                "role": "option",
+                "name": "Tokelau",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_322",
+                "role": "option",
+                "name": "Tonga",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_323",
+                "role": "option",
+                "name": "Trinidad and Tobago",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_324",
+                "role": "option",
+                "name": "Tunisia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_325",
+                "role": "option",
+                "name": "Turkey",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_326",
+                "role": "option",
+                "name": "Turkmenistan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_327",
+                "role": "option",
+                "name": "Turks and Caicos Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_328",
+                "role": "option",
+                "name": "Tuvalu",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_329",
+                "role": "option",
+                "name": "Uganda",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_330",
+                "role": "option",
+                "name": "Ukraine",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_331",
+                "role": "option",
+                "name": "United Arab Emirates",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_332",
+                "role": "option",
+                "name": "United Kingdom",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_333",
+                "role": "option",
+                "name": "United States",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_334",
+                "role": "option",
+                "name": "United States Minor Outlying Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_335",
+                "role": "option",
+                "name": "Uruguay",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_336",
+                "role": "option",
+                "name": "Uzbekistan",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_337",
+                "role": "option",
+                "name": "Vanuatu",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_338",
+                "role": "option",
+                "name": "Venezuela",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_339",
+                "role": "option",
+                "name": "Vietnam",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_340",
+                "role": "option",
+                "name": "Virgin Islands, British",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_341",
+                "role": "option",
+                "name": "Virgin Islands, U.S.",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_342",
+                "role": "option",
+                "name": "Wallis and Futuna",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_343",
+                "role": "option",
+                "name": "Western Sahara",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_344",
+                "role": "option",
+                "name": "Yemen",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_345",
+                "role": "option",
+                "name": "Zambia",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_346",
+                "role": "option",
+                "name": "Zimbabwe",
+                "props": {},
+                "depth": 3,
+                "children": []
+              },
+              {
+                "ref": "1_347",
+                "role": "option",
+                "name": "Åland Islands",
+                "props": {},
+                "depth": 3,
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "ref": "1_348",
+        "role": "separator",
+        "name": "",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_349",
+        "role": "StaticText",
+        "name": "By applying for this position, your data will be processed as per Spotify's ",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_350",
+        "role": "link",
+        "name": "Privacy Policy",
+        "props": {
+          "url": "https://www.spotifyjobs.com/candidate-privacy-policy"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_351",
+        "role": "StaticText",
+        "name": ".",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_352",
+        "role": "StaticText",
+        "name": "Spotify has my consent to contact me about future job opportunities.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_353",
+        "role": "checkbox",
+        "name": "Spotify has my consent to contact me about future job opportunities.",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_354",
+        "role": "button",
+        "name": "SUBMIT APPLICATION",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_355",
+        "role": "link",
+        "name": "Spotify Home Page",
+        "props": {
+          "url": "http://spotifyjobs.com/"
+        },
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_356",
+        "role": "StaticText",
+        "name": "We may use artificial intelligence (AI) tools to support parts of the hiring process, such as reviewing applications, analyzing resumes, or assessing responses. These tools assist our recruitment team but do not replace human judgment. Final hiring decisions are ultimately made by humans. If you would like more information about how your data is processed, please contact us. Find our AI notice here: https://lifeatspotify.com/ai-notice",
+        "props": {},
+        "depth": 1,
+        "children": []
+      },
+      {
+        "ref": "1_357",
+        "role": "link",
+        "name": "Jobs powered by Lever logo",
+        "props": {
+          "url": "https://www.lever.co/job-seeker-support/"
+        },
+        "depth": 1,
+        "children": [
+          {
+            "ref": "1_358",
+            "role": "image",
+            "name": "Lever logo",
+            "props": {
+              "url": "https://jobs.lever.co/img/lever-logo-refresh.svg"
+            },
+            "depth": 2,
+            "children": []
+          }
+        ]
+      },
+      {
+        "ref": "1_359",
+        "role": "RootWebArea",
+        "name": "",
+        "props": {
+          "url": "about:blank"
+        },
+        "depth": 1,
+        "children": []
+      }
+    ]
+  }
+}

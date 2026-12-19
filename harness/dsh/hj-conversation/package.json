@@ -1,0 +1,53 @@
+{
+  "name": "@local/dsh-hj-conversation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): DSH's conversation assembly, composer and hero, fitted to HaxJobs with a compact composer and the developer chrome stripped.",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "locale",
+    "src",
+    "build.mjs",
+    "LICENSE",
+    "README.md"
+  ],
+  "dsh": {
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-file-upload",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-responsive"
+      ],
+      "platform": "web"
+    }
+  },
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "@lexical/history": "0.49.0",
+    "@lexical/plain-text": "0.49.0",
+    "@lexical/text": "0.49.0",
+    "@lexical/utils": "0.49.0",
+    "esbuild": "0.28.2",
+    "lexical": "0.49.0"
+  }
+}

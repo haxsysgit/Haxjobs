@@ -1,0 +1,27 @@
+{
+  "revision": 3,
+  "entries": [
+    {
+      "id": "question/start-date",
+      "category": "availability",
+      "autonomy": "agent_fills",
+      "wordings": [
+        "When could you start?",
+        "What is your notice period?"
+      ],
+      "answer_from": "person/availability.earliest_start",
+      "render": "As it is.",
+      "notes": "Made up for the Ada Example fixture."
+    },
+    {
+      "id": "question/salary-expectations",
+      "category": "pay",
+      "autonomy": "owner_only",
+      "wordings": [
+        "What are your salary expectations?"
+      ],
+      "answer_from": null,
+      "notes": "The owner answers this one."
+    }
+  ]
+}

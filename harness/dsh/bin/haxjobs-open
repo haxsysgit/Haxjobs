@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# haxjobs-open: opens HaxJobs in its own window (Chrome's app window: no address bar or tabs, HaxJobs' name and icon).
+#   haxjobs-open        your Haxjobs (port 3181), the live app
+#   haxjobs-open live   the same live app
+#   haxjobs-open dev    HaxjobsDev (port 3182), the build on the sandbox copy
+# The server must be running (its launch entry); serve.mjs keeps its current sign-in link in ~/.dsh/haxjobs-open.
+case "${1:-}" in
+  dev) PROFILE=HaxjobsDev ;;
+  ""|live|real) PROFILE=Haxjobs ;;
+  -h|--help|help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) echo "haxjobs-open: use no argument (or live) for Haxjobs, or dev for HaxjobsDev" >&2; exit 2 ;;
+esac
+FILE="$HOME/.dsh/haxjobs-open/$PROFILE.url"
+if [ ! -s "$FILE" ]; then
+  echo "haxjobs-open: $PROFILE is not running, or was started before serve.mjs; start or restart its launch entry" >&2
+  command -v notify-send >/dev/null && notify-send "HaxJobs" "$PROFILE is not running yet."
+  exit 1
+fi
+CHROME="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"
+[ -n "$CHROME" ] || { echo "haxjobs-open: Chrome not found" >&2; exit 127; }
+"$CHROME" --app="$(cat "$FILE")" >/dev/null 2>&1 & disown

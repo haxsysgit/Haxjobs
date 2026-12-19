@@ -1,0 +1,857 @@
+{
+  "schema": "hax.gmail-fixture/1",
+  "about": "Invented sandbox inbox recorded in the shapes of Gmail API v1 responses (users.getProfile, users.labels.list, users.messages.get, users.threads.get, users.history.list, users.messages.attachments.get). No real mail, person or secret; addresses use example.test, example and the public ATS domains the recognition rules expect.",
+  "profile": {
+    "emailAddress": "applicant@example.test",
+    "messagesTotal": 12,
+    "threadsTotal": 9,
+    "historyId": "1004"
+  },
+  "baselineHistoryId": "1000",
+  "labels": [
+    {
+      "id": "INBOX",
+      "name": "INBOX",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "SENT",
+      "name": "SENT",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "DRAFT",
+      "name": "DRAFT",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "SPAM",
+      "name": "SPAM",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "TRASH",
+      "name": "TRASH",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "UNREAD",
+      "name": "UNREAD",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "STARRED",
+      "name": "STARRED",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "IMPORTANT",
+      "name": "IMPORTANT",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "CATEGORY_PERSONAL",
+      "name": "CATEGORY_PERSONAL",
+      "type": "system",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "Label_1",
+      "name": "HaxJobs/Applied",
+      "type": "user",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    },
+    {
+      "id": "Label_2",
+      "name": "HaxJobs/Interviews",
+      "type": "user",
+      "messageListVisibility": "show",
+      "labelListVisibility": "labelShow"
+    }
+  ],
+  "messages": {
+    "msg-northwind-ack": {
+      "id": "msg-northwind-ack",
+      "threadId": "t-northwind-ack",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Hello, Thank you for applying for the Junior Data Engineer role at Northwind. We have received your application and will review it shortly. ",
+      "historyId": "950",
+      "internalDate": "1794301200000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Northwind Talent <no-reply@us.greenhouse-mail.io>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Application received: Junior Data Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Tue, 10 Nov 2026 09:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<northwind-ack-1@us.greenhouse-mail.io>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 164,
+          "data": "SGVsbG8sCgpUaGFuayB5b3UgZm9yIGFwcGx5aW5nIGZvciB0aGUgSnVuaW9yIERhdGEgRW5naW5lZXIgcm9sZSBhdCBOb3J0aHdpbmQuIFdlIGhhdmUgcmVjZWl2ZWQgeW91ciBhcHBsaWNhdGlvbiBhbmQgd2lsbCByZXZpZXcgaXQgc2hvcnRseS4KCk5vcnRod2luZCBUYWxlbnQgVGVhbQo"
+        }
+      },
+      "sizeEstimate": 725
+    },
+    "msg-helio-task": {
+      "id": "msg-helio-task",
+      "threadId": "t-helio-task",
+      "labelIds": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "snippet": "Hello, We would like to invite you to complete the following assessment for the Backend Engineer role at Helio Systems. Please complete it b",
+      "historyId": "960",
+      "internalDate": "1794477600000",
+      "payload": {
+        "partId": "",
+        "mimeType": "multipart/mixed",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Helio Systems Careers <careers@helio.example>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Next steps: online assessment for Backend Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Thu, 12 Nov 2026 10:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<helio-task-1@helio.example>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "multipart/mixed; boundary=\"----haxjobs-sandbox-boundary\""
+          }
+        ],
+        "body": {
+          "size": 0
+        },
+        "parts": [
+          {
+            "partId": "0",
+            "mimeType": "text/plain",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=\"UTF-8\""
+              }
+            ],
+            "body": {
+              "size": 239,
+              "data": "SGVsbG8sCgpXZSB3b3VsZCBsaWtlIHRvIGludml0ZSB5b3UgdG8gY29tcGxldGUgdGhlIGZvbGxvd2luZyBhc3Nlc3NtZW50IGZvciB0aGUgQmFja2VuZCBFbmdpbmVlciByb2xlIGF0IEhlbGlvIFN5c3RlbXMuIFBsZWFzZSBjb21wbGV0ZSBpdCBieSAyMCBOb3ZlbWJlciAyMDI2LgoKWW91IGNhbiBzdGFydCBoZXJlOiBodHRwczovL2FwcC5jb2RpbGl0eS5jb20vYy9hYmMxMjMKCkhlbGlvIFN5c3RlbXMgQ2FyZWVycwo"
+            }
+          },
+          {
+            "partId": "1",
+            "mimeType": "application/pdf",
+            "filename": "helio-assessment-instructions.pdf",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/pdf; name=\"helio-assessment-instructions.pdf\""
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "attachment; filename=\"helio-assessment-instructions.pdf\""
+              }
+            ],
+            "body": {
+              "attachmentId": "att-helio-1",
+              "size": 125
+            }
+          }
+        ]
+      },
+      "sizeEstimate": 1466
+    },
+    "msg-meridian-interview": {
+      "id": "msg-meridian-interview",
+      "threadId": "t-meridian-interview",
+      "labelIds": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "snippet": "Hello, Thank you for your interest in Meridian Labs. We would like to invite you to a technical interview with the team for the Data Scienti",
+      "historyId": "970",
+      "internalDate": "1794837600000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Meridian Labs Hiring <hiring@meridian.example>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Interview invitation: technical interview for Data Scientist"
+          },
+          {
+            "name": "Date",
+            "value": "Mon, 16 Nov 2026 14:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<meridian-interview-1@meridian.example>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 295,
+          "data": "SGVsbG8sCgpUaGFuayB5b3UgZm9yIHlvdXIgaW50ZXJlc3QgaW4gTWVyaWRpYW4gTGFicy4gV2Ugd291bGQgbGlrZSB0byBpbnZpdGUgeW91IHRvIGEgdGVjaG5pY2FsIGludGVydmlldyB3aXRoIHRoZSB0ZWFtIGZvciB0aGUgRGF0YSBTY2llbnRpc3Qgcm9sZS4gUGxlYXNlIHNoYXJlIHlvdXIgYXZhaWxhYmlsaXR5IGZvciBuZXh0IHdlZWsuCgpZb3UgY2FuIHBpY2sgYSB0aW1lIGhlcmU6IGh0dHBzOi8vY2FsZW5kbHkuY29tL21lcmlkaWFuLWxhYnMvaW50ZXJ2aWV3CgpNZXJpZGlhbiBMYWJzIEhpcmluZyBUZWFtCg"
+        }
+      },
+      "sizeEstimate": 915
+    },
+    "msg-oakfield-rejection": {
+      "id": "msg-oakfield-rejection",
+      "threadId": "t-oakfield-rejection",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Hello, Thank you for your interest in Oakfield. Unfortunately, after careful consideration, we have decided not to move forward with your ap",
+      "historyId": "975",
+      "internalDate": "1795510800000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Oakfield Recruiting <no-reply@hire.lever.co>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Your application to Oakfield - Software Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Tue, 24 Nov 2026 09:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<oakfield-rejection-1@hire.lever.co>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 204,
+          "data": "SGVsbG8sCgpUaGFuayB5b3UgZm9yIHlvdXIgaW50ZXJlc3QgaW4gT2FrZmllbGQuIFVuZm9ydHVuYXRlbHksIGFmdGVyIGNhcmVmdWwgY29uc2lkZXJhdGlvbiwgd2UgaGF2ZSBkZWNpZGVkIG5vdCB0byBtb3ZlIGZvcndhcmQgd2l0aCB5b3VyIGFwcGxpY2F0aW9uIGZvciB0aGUgU29mdHdhcmUgRW5naW5lZXIgcm9sZS4KCk9ha2ZpZWxkIFJlY3J1aXRpbmcK"
+        }
+      },
+      "sizeEstimate": 776
+    },
+    "msg-linkedin-alert": {
+      "id": "msg-linkedin-alert",
+      "threadId": "t-linkedin-alert",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Recommended jobs for you this week: AI Engineer at Acme, Data Analyst at Northwind, and more. See all jobs: https://www.linkedin.com/jobs/vi",
+      "historyId": "980",
+      "internalDate": "1794380400000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "20 new jobs for you: AI Engineer in London"
+          },
+          {
+            "name": "Date",
+            "value": "Wed, 11 Nov 2026 07:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<linkedin-alert-1@linkedin.com>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          },
+          {
+            "name": "List-Unsubscribe",
+            "value": "<mailto:unsubscribe@linkedin.com>"
+          },
+          {
+            "name": "Precedence",
+            "value": "bulk"
+          }
+        ],
+        "body": {
+          "size": 151,
+          "data": "UmVjb21tZW5kZWQgam9icyBmb3IgeW91IHRoaXMgd2VlazogQUkgRW5naW5lZXIgYXQgQWNtZSwgRGF0YSBBbmFseXN0IGF0IE5vcnRod2luZCwgYW5kIG1vcmUuCgpTZWUgYWxsIGpvYnM6IGh0dHBzOi8vd3d3LmxpbmtlZGluLmNvbS9qb2JzL3ZpZXcvMTIzNDU2Cg"
+        }
+      },
+      "sizeEstimate": 812
+    },
+    "msg-adviser-lead": {
+      "id": "msg-adviser-lead",
+      "threadId": "t-adviser-lead",
+      "labelIds": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "snippet": "Hello, I came across your profile on LinkedIn and I am recruiting for a fintech client looking for an AI Engineer. Would you be open to a ch",
+      "historyId": "985",
+      "internalDate": "1795089600000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Maya Shah <maya.shah@talentbridge.example>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "AI Engineer opportunity at a fintech client"
+          },
+          {
+            "name": "Date",
+            "value": "Thu, 19 Nov 2026 12:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<adviser-lead-1@talentbridge.example>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 186,
+          "data": "SGVsbG8sCgpJIGNhbWUgYWNyb3NzIHlvdXIgcHJvZmlsZSBvbiBMaW5rZWRJbiBhbmQgSSBhbSByZWNydWl0aW5nIGZvciBhIGZpbnRlY2ggY2xpZW50IGxvb2tpbmcgZm9yIGFuIEFJIEVuZ2luZWVyLiBXb3VsZCB5b3UgYmUgb3BlbiB0byBhIGNoYXQgdGhpcyB3ZWVrPwoKQmVzdCwKTWF5YSBTaGFoClRhbGVudCBCcmlkZ2UK"
+        }
+      },
+      "sizeEstimate": 746
+    },
+    "msg-acme-1": {
+      "id": "msg-acme-1",
+      "threadId": "t-acme-ai-engineer",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Hello, Thank you for applying for the AI Engineer role at Acme. We have received your application and will be reviewing it over the coming d",
+      "historyId": "1001",
+      "internalDate": "1794303000000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Acme Talent <no-reply@ashbyhq.com>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Your application to Acme - AI Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Tue, 10 Nov 2026 09:30:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<acme-ack-1@ashbyhq.com>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 164,
+          "data": "SGVsbG8sCgpUaGFuayB5b3UgZm9yIGFwcGx5aW5nIGZvciB0aGUgQUkgRW5naW5lZXIgcm9sZSBhdCBBY21lLiBXZSBoYXZlIHJlY2VpdmVkIHlvdXIgYXBwbGljYXRpb24gYW5kIHdpbGwgYmUgcmV2aWV3aW5nIGl0IG92ZXIgdGhlIGNvbWluZyBkYXlzLgoKQWNtZSBUYWxlbnQgVGVhbQo"
+        }
+      },
+      "sizeEstimate": 691
+    },
+    "msg-acme-2": {
+      "id": "msg-acme-2",
+      "threadId": "t-acme-ai-engineer",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Hello, As the next step for the AI Engineer role, we would like you to complete the following assessment. Please complete it by 20 November ",
+      "historyId": "1002",
+      "internalDate": "1794470400000",
+      "payload": {
+        "partId": "",
+        "mimeType": "multipart/mixed",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Acme Talent <no-reply@ashbyhq.com>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Re: Your application to Acme - AI Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Thu, 12 Nov 2026 08:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<acme-task-2@ashbyhq.com>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "multipart/mixed; boundary=\"----haxjobs-sandbox-boundary\""
+          }
+        ],
+        "body": {
+          "size": 0
+        },
+        "parts": [
+          {
+            "partId": "0",
+            "mimeType": "text/plain",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain; charset=\"UTF-8\""
+              }
+            ],
+            "body": {
+              "size": 222,
+              "data": "SGVsbG8sCgpBcyB0aGUgbmV4dCBzdGVwIGZvciB0aGUgQUkgRW5naW5lZXIgcm9sZSwgd2Ugd291bGQgbGlrZSB5b3UgdG8gY29tcGxldGUgdGhlIGZvbGxvd2luZyBhc3Nlc3NtZW50LiBQbGVhc2UgY29tcGxldGUgaXQgYnkgMjAgTm92ZW1iZXIgMjAyNiB1c2luZyB0aGUgbGluayBiZWxvdy4KCmh0dHBzOi8vYXBwLmNvZGlsaXR5LmNvbS9jL2FjbWU0NTYKCkFjbWUgVGFsZW50IFRlYW0K"
+            }
+          },
+          {
+            "partId": "1",
+            "mimeType": "application/pdf",
+            "filename": "acme-assessment-brief.pdf",
+            "headers": [
+              {
+                "name": "Content-Type",
+                "value": "application/pdf; name=\"acme-assessment-brief.pdf\""
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "attachment; filename=\"acme-assessment-brief.pdf\""
+              }
+            ],
+            "body": {
+              "attachmentId": "att-acme-2",
+              "size": 87
+            }
+          }
+        ]
+      },
+      "sizeEstimate": 1357
+    },
+    "msg-acme-3": {
+      "id": "msg-acme-3",
+      "threadId": "t-acme-ai-engineer",
+      "labelIds": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "snippet": "Hello, We are pleased to invite you to a technical interview with the team for the AI Engineer position at Acme. Please share your availabil",
+      "historyId": "1003",
+      "internalDate": "1794909600000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Acme Talent <no-reply@ashbyhq.com>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Re: Your application to Acme - AI Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Tue, 17 Nov 2026 10:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<acme-interview-3@ashbyhq.com>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 260,
+          "data": "SGVsbG8sCgpXZSBhcmUgcGxlYXNlZCB0byBpbnZpdGUgeW91IHRvIGEgdGVjaG5pY2FsIGludGVydmlldyB3aXRoIHRoZSB0ZWFtIGZvciB0aGUgQUkgRW5naW5lZXIgcG9zaXRpb24gYXQgQWNtZS4gUGxlYXNlIHNoYXJlIHlvdXIgYXZhaWxhYmlsaXR5IGZvciBuZXh0IHdlZWsuCgpZb3UgY2FuIGJvb2sgYSB0aW1lIGhlcmU6IGh0dHBzOi8vY2FsZW5kbHkuY29tL2FjbWUtdGFsZW50L2FpLWVuZ2luZWVyLWludGVydmlldwoKQWNtZSBUYWxlbnQgVGVhbQo"
+        }
+      },
+      "sizeEstimate": 829
+    },
+    "msg-acme-4": {
+      "id": "msg-acme-4",
+      "threadId": "t-acme-ai-engineer",
+      "labelIds": [
+        "INBOX"
+      ],
+      "snippet": "Hello, Thank you for your interest in Acme. After careful consideration, we have decided not to move forward with your application for the A",
+      "historyId": "1004",
+      "internalDate": "1795597200000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Acme Talent <no-reply@ashbyhq.com>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Re: Your application to Acme - AI Engineer"
+          },
+          {
+            "name": "Date",
+            "value": "Wed, 25 Nov 2026 09:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<acme-rejection-4@ashbyhq.com>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 216,
+          "data": "SGVsbG8sCgpUaGFuayB5b3UgZm9yIHlvdXIgaW50ZXJlc3QgaW4gQWNtZS4gQWZ0ZXIgY2FyZWZ1bCBjb25zaWRlcmF0aW9uLCB3ZSBoYXZlIGRlY2lkZWQgbm90IHRvIG1vdmUgZm9yd2FyZCB3aXRoIHlvdXIgYXBwbGljYXRpb24gZm9yIHRoZSBBSSBFbmdpbmVlciByb2xlIGF0IHRoaXMgdGltZS4KCldlIHdpc2ggeW91IGFsbCB0aGUgYmVzdC4KCkFjbWUgVGFsZW50IFRlYW0K"
+        }
+      },
+      "sizeEstimate": 770
+    },
+    "msg-spam-1": {
+      "id": "msg-spam-1",
+      "threadId": "t-spam-1",
+      "labelIds": [
+        "SPAM",
+        "UNREAD"
+      ],
+      "snippet": "Claim your gift card now. This is an invented sandbox spam message.",
+      "historyId": "990",
+      "internalDate": "1794625200000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Prize Giveaway <promo@spam.example>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "You have won a prize"
+          },
+          {
+            "name": "Date",
+            "value": "Sat, 14 Nov 2026 03:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<spam-1@spam.example>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 68,
+          "data": "Q2xhaW0geW91ciBnaWZ0IGNhcmQgbm93LiBUaGlzIGlzIGFuIGludmVudGVkIHNhbmRib3ggc3BhbSBtZXNzYWdlLgo"
+        }
+      },
+      "sizeEstimate": 542
+    },
+    "msg-trash-1": {
+      "id": "msg-trash-1",
+      "threadId": "t-trash-1",
+      "labelIds": [
+        "TRASH",
+        "UNREAD"
+      ],
+      "snippet": "Big savings this week in our invented sandbox shop.",
+      "historyId": "991",
+      "internalDate": "1794711600000",
+      "payload": {
+        "partId": "",
+        "mimeType": "text/plain",
+        "headers": [
+          {
+            "name": "From",
+            "value": "Old Newsletter <news@shop.example>"
+          },
+          {
+            "name": "To",
+            "value": "applicant@example.test"
+          },
+          {
+            "name": "Subject",
+            "value": "Weekly deals"
+          },
+          {
+            "name": "Date",
+            "value": "Sun, 15 Nov 2026 03:00:00 +0000"
+          },
+          {
+            "name": "Message-ID",
+            "value": "<trash-1@shop.example>"
+          },
+          {
+            "name": "MIME-Version",
+            "value": "1.0"
+          },
+          {
+            "name": "Content-Type",
+            "value": "text/plain; charset=\"UTF-8\""
+          }
+        ],
+        "body": {
+          "size": 52,
+          "data": "QmlnIHNhdmluZ3MgdGhpcyB3ZWVrIGluIG91ciBpbnZlbnRlZCBzYW5kYm94IHNob3AuCg"
+        }
+      },
+      "sizeEstimate": 513
+    }
+  },
+  "history": [
+    {
+      "id": "1001",
+      "messages": [
+        {
+          "id": "msg-acme-1",
+          "threadId": "t-acme-ai-engineer"
+        }
+      ],
+      "messagesAdded": [
+        {
+          "message": {
+            "id": "msg-acme-1",
+            "threadId": "t-acme-ai-engineer",
+            "labelIds": [
+              "INBOX"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1002",
+      "messages": [
+        {
+          "id": "msg-acme-2",
+          "threadId": "t-acme-ai-engineer"
+        }
+      ],
+      "messagesAdded": [
+        {
+          "message": {
+            "id": "msg-acme-2",
+            "threadId": "t-acme-ai-engineer",
+            "labelIds": [
+              "INBOX"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1003",
+      "messages": [
+        {
+          "id": "msg-acme-3",
+          "threadId": "t-acme-ai-engineer"
+        }
+      ],
+      "messagesAdded": [
+        {
+          "message": {
+            "id": "msg-acme-3",
+            "threadId": "t-acme-ai-engineer",
+            "labelIds": [
+              "INBOX",
+              "UNREAD"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "1004",
+      "messages": [
+        {
+          "id": "msg-acme-4",
+          "threadId": "t-acme-ai-engineer"
+        }
+      ],
+      "messagesAdded": [
+        {
+          "message": {
+            "id": "msg-acme-4",
+            "threadId": "t-acme-ai-engineer",
+            "labelIds": [
+              "INBOX"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "attachments": {
+    "att-helio-1": {
+      "attachmentId": "att-helio-1",
+      "size": 125,
+      "data": "JVBERi0xLjQKJSBIYXhKb2JzIHNhbmRib3ggZml4dHVyZSwgbm90IGEgcmVhbCBkb2N1bWVudC4KMSAwIG9iaiA8PCAvVHlwZSAvQ2F0YWxvZyA-PiBlbmRvYmoKdHJhaWxlciA8PCAvUm9vdCAxIDAgUiA-PgolJUVPRgo"
+    },
+    "att-acme-2": {
+      "attachmentId": "att-acme-2",
+      "size": 87,
+      "data": "JVBERi0xLjQKJSBIYXhKb2JzIHNhbmRib3ggZml4dHVyZSAoQWNtZSBhc3Nlc3NtZW50IGJyaWVmKSwgbm90IGEgcmVhbCBkb2N1bWVudC4KJSVFT0YK"
+    }
+  }
+}

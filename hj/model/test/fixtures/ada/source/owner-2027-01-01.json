@@ -1,0 +1,17 @@
+{
+  "id": "source/owner-2027-01-01",
+  "values": {
+    "kind": "owner_said",
+    "date": "2027-01-01",
+    "where": "chat",
+    "summary": "Ada gave her details for the fixture."
+  },
+  "meta": {
+    "default": {
+      "source": "source/owner-2027-01-01",
+      "status": "user_reported",
+      "usage": "history_only"
+    }
+  },
+  "history": []
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@local/hax-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The HaxJobs browser tool server (Plan 009): chrome-devtools-mcp's 24 tools, served through the HaxJobs browser extension in the owner's own Chrome. No dependencies.",
+  "bin": { "hax-browser-mcp": "bin/hax-browser-mcp.mjs" },
+  "scripts": { "test": "node --test --test-timeout=60000 test/*.test.mjs" }
+}

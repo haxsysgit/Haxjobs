@@ -1,0 +1,599 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://haxjobs.local/schema/campaign-state-1.json",
+  "title": "HaxJobs canonical campaign state",
+  "description": "Plan 035. Built deterministically by `hj data rebuild` from the campaign files. The event envelope and per-event rules are validated by hj/lib/timeline.mjs; this schema defines the canonical entities and projections.",
+  "type": "object",
+  "required": [
+    "schema",
+    "at",
+    "campaign",
+    "sources",
+    "entities",
+    "projections",
+    "digest",
+    "checksum"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hax.campaign-state/1"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z$"
+    },
+    "campaign": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "object",
+      "required": [
+        "timeline",
+        "model",
+        "bank"
+      ],
+      "properties": {
+        "timeline": {
+          "type": "object",
+          "required": [
+            "lines",
+            "sha256"
+          ]
+        },
+        "model": {
+          "type": "object",
+          "required": [
+            "revision"
+          ]
+        },
+        "bank": {
+          "type": "object",
+          "required": [
+            "revision",
+            "entries"
+          ]
+        }
+      }
+    },
+    "entities": {
+      "type": "object",
+      "required": [
+        "roles",
+        "applications",
+        "contacts",
+        "followups",
+        "network",
+        "mail",
+        "rules",
+        "bank",
+        "model"
+      ],
+      "properties": {
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "applications": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Application"
+          }
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id"
+            ]
+          }
+        },
+        "followups": {
+          "type": "object",
+          "required": [
+            "ways",
+            "counts"
+          ],
+          "properties": {
+            "ways": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Followup"
+              }
+            },
+            "counts": {
+              "type": "object"
+            }
+          }
+        },
+        "network": {
+          "type": "object",
+          "required": [
+            "counts"
+          ]
+        },
+        "mail": {
+          "$ref": "#/$defs/MailSummary"
+        },
+        "rules": {
+          "type": "object",
+          "required": [
+            "standing",
+            "right_to_work",
+            "voice",
+            "nameable"
+          ]
+        },
+        "bank": {
+          "type": "object",
+          "required": [
+            "revision",
+            "entries"
+          ]
+        },
+        "model": {
+          "type": "object",
+          "required": [
+            "revision",
+            "objects"
+          ]
+        }
+      }
+    },
+    "projections": {
+      "type": "object",
+      "required": [
+        "brief",
+        "jobs",
+        "foryou",
+        "network",
+        "mail",
+        "rules",
+        "bank",
+        "model"
+      ],
+      "properties": {
+        "brief": {
+          "type": "object",
+          "required": [
+            "roles",
+            "mail"
+          ],
+          "properties": {
+            "roles": {
+              "type": "object",
+              "required": [
+                "total",
+                "new",
+                "worth",
+                "ready",
+                "sent",
+                "back",
+                "later",
+                "aside",
+                "to_send",
+                "overdue",
+                "waiting",
+                "replied",
+                "saved",
+                "held",
+                "skipped",
+                "closed",
+                "other"
+              ],
+              "properties": {
+                "total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "new": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "worth": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ready": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sent": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "back": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "later": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "aside": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "to_send": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "overdue": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "waiting": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "replied": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "saved": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "held": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "skipped": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "closed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "other": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "mail": {
+              "type": "object",
+              "required": [
+                "to_decide"
+              ]
+            }
+          }
+        },
+        "jobs": {
+          "type": "object",
+          "required": [
+            "tabs",
+            "total"
+          ],
+          "properties": {
+            "tabs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "count"
+                ],
+                "properties": {
+                  "id": {
+                    "enum": [
+                      "new",
+                      "worth",
+                      "ready",
+                      "sent",
+                      "back",
+                      "later",
+                      "aside"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "foryou": {
+          "type": "object",
+          "required": [
+            "pipeline",
+            "people"
+          ]
+        },
+        "network": {
+          "type": "object",
+          "required": [
+            "people",
+            "overdue",
+            "dueNow",
+            "talking"
+          ]
+        },
+        "mail": {
+          "type": "object",
+          "required": [
+            "to_decide",
+            "records"
+          ]
+        },
+        "rules": {
+          "type": "object"
+        },
+        "bank": {
+          "type": "object"
+        },
+        "model": {
+          "type": "object"
+        }
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "checksum": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "$defs": {
+    "Role": {
+      "type": "object",
+      "required": [
+        "app_id",
+        "source",
+        "tab",
+        "state"
+      ],
+      "properties": {
+        "app_id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "enum": [
+            "timeline",
+            "watch"
+          ]
+        },
+        "tab": {
+          "enum": [
+            "new",
+            "worth",
+            "ready",
+            "sent",
+            "back",
+            "later",
+            "aside"
+          ]
+        },
+        "state": {
+          "enum": [
+            "new",
+            "worth",
+            "ready",
+            "sent",
+            "back",
+            "saved",
+            "held",
+            "skipped",
+            "closed",
+            "other"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "APPLY",
+            "MAYBE",
+            "SKIP",
+            null
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "to_send": {
+          "type": "boolean"
+        },
+        "overdue": {
+          "type": "boolean"
+        },
+        "first_seen_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Application": {
+      "type": "object",
+      "required": [
+        "app_id",
+        "dir_exists",
+        "role_exists"
+      ],
+      "properties": {
+        "app_id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "dir_exists": {
+          "type": "boolean"
+        },
+        "role_exists": {
+          "type": "boolean"
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scored": {
+          "type": "boolean"
+        },
+        "staged": {
+          "type": "boolean"
+        },
+        "submitted": {
+          "type": "boolean"
+        }
+      }
+    },
+    "Followup": {
+      "type": "object",
+      "required": [
+        "app_id",
+        "state",
+        "overdue"
+      ],
+      "properties": {
+        "app_id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed",
+            "binned"
+          ]
+        },
+        "due": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "overdue": {
+          "type": "boolean"
+        },
+        "actor": {
+          "enum": [
+            "agent",
+            "owner",
+            null
+          ]
+        }
+      }
+    },
+    "MailSummary": {
+      "type": "object",
+      "required": [
+        "records",
+        "noise",
+        "tied",
+        "unsorted",
+        "ambiguous",
+        "unmatched_replies",
+        "suspicious",
+        "to_decide"
+      ],
+      "properties": {
+        "records": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "noise": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "non_noise": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tied": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_timeline": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "logged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unsorted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched_replies": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suspicious": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_decide": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "x-event-vocabulary": [
+    "role/scored",
+    "role/traced",
+    "application/staged",
+    "application/submitted",
+    "outreach/sent",
+    "response/received",
+    "interview/scheduled",
+    "outcome/recorded",
+    "strategy/observed",
+    "hold/set",
+    "hold/lifted",
+    "role/saved",
+    "role/unsaved",
+    "lead/received",
+    "timeline/corrected",
+    "contact/found",
+    "contact/connected",
+    "contact/closed",
+    "referral/received"
+  ],
+  "x-count-invariants": [
+    "jobs tabs = roles by tab; jobs.total = roles.length",
+    "brief.roles = jobs tabs + to_send/overdue + aside partition (held+skipped+closed+other)",
+    "foryou.pipeline.decide = new + worth; ready/sent/back = jobs tabs",
+    "foryou.people = network summary; network overdue = stale + late waiting (due < today)",
+    "mail.to_decide = unsorted + unmatched_replies + suspicious; ambiguous is a placement flag, not an addend",
+    "rules counts from the manifest person_rules file; bank entries/revision from answer_bank; model revision from applicant_model"
+  ]
+}

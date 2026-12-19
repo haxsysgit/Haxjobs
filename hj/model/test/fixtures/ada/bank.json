@@ -1,0 +1,73 @@
+{
+  "revision": 1,
+  "entries": [
+    {
+      "id": "question/phone",
+      "category": "identity",
+      "wordings": [
+        "Phone",
+        "Mobile number"
+      ],
+      "answer_from": "person/contact.phone",
+      "render": "Without the country code when the form has its own field for it.",
+      "autonomy": "agent_fills"
+    },
+    {
+      "id": "question/salary-expectations",
+      "category": "pay",
+      "wordings": [
+        "What are your salary expectations?"
+      ],
+      "answer_from": "preference/pay.on_forms",
+      "render": "Type it as it is.",
+      "autonomy": "agent_fills"
+    },
+    {
+      "id": "question/privacy-consent",
+      "category": "consent",
+      "wordings": [
+        "I agree my data is processed under the privacy policy"
+      ],
+      "answer_from": "rule",
+      "rule": "Tick it when required, for a role the owner named.",
+      "autonomy": "agent_fills"
+    },
+    {
+      "id": "question/other-commitments",
+      "category": "history",
+      "wordings": [
+        "Do you have commitments to other employers?"
+      ],
+      "answer_from": null,
+      "pending": "Ada has not said.",
+      "autonomy": "owner_confirms"
+    },
+    {
+      "id": "question/disability",
+      "category": "monitoring",
+      "wordings": [
+        "Do you consider yourself disabled?"
+      ],
+      "answer_from": "person/equality.disability",
+      "autonomy": "agent_fills"
+    },
+    {
+      "id": "question/proud-of",
+      "category": "written",
+      "wordings": [
+        "What are you proud of?"
+      ],
+      "answer_from": null,
+      "autonomy": "agent_drafts",
+      "pending": "drafted per role",
+      "answer_sentences": [
+        {
+          "text": "I built the invoice API that 3 teams at Acme use.",
+          "cites": [
+            "achievement/acme-billing#invoice-api"
+          ]
+        }
+      ]
+    }
+  ]
+}

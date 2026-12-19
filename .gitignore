@@ -1,58 +1,34 @@
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.venv/
-
-# Node / Vite
+# Dependencies
 node_modules/
-dist/
-frontend/dist/
-frontend/node_modules/
-coverage/
 
-# Runtime state, generated outputs, and private local data
-/data/*
-!/data/.gitkeep
-/intake/
-/packs/
-/state/
-/reports/
-/outreach/
-/adapter_research/
-/research/test-results/
-/research/adapter-reports/
-/src/haxjobs/profile/arinze_profile.local.json
-*.db
-*.sqlite
-*.sqlite3
-*.log
-
-# Secrets and local env
+# Secrets and local configuration
 .env
 .env.*
-!.env.example
-*.cookies.json
-*linkedin*cookies*
-.linkedin-profile/
+*.env
+.secrets.env
 
-# Generated PDF/image noise that is not source truth
-# Reusable CV variant metadata is tracked, but generated/promoted CV files stay private.
-/cv_variants/*/*.pdf
-/cv_variants/*/*.html
-/src/haxjobs/cv_variants/*/*.pdf
-/src/haxjobs/cv_variants/*/*.html
+# Private campaign material: never commit one person's search
+campaign/mail/
+campaign/secrets/
+campaign/applications/
+campaign/watch/seen.json
+campaign/watch/inbox/
+people/
+.haxjobs/
+.haxjobs-dev/
 
-# Editor/os
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.swp
 .DS_Store
-.vscode/
 
-.claude/
-/.agents/
-/.pi-subagents/
-/shadcnzenith/
-/diagrams/
-/advisor-plans/
-/GPT5_HANDOFF.md
-claudeopus4.8-haxjobs-messaging-interface-redesign/
-dev-home/
+# Test and tool output
+lab/playwright/*
+!lab/playwright/README.md
+!lab/playwright/playwright-mcp.sh
+!lab/playwright/package.json
+!lab/playwright/package-lock.json
+lab/dsh-test/local.json
+lab/evals/results/*.json

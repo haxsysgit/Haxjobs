@@ -1,0 +1,21 @@
+# DSH build overlay: DeepSeek as the coder for HaxJobs platform slices (AGENTS.md, Building HaxJobs).
+# Boot: DSH_SESSION_PATCHES=lab/dsh-test/overlay-build.yml node lab/dsh-test/session.mjs start <name>
+# DSH's own coding agent (not Hax), with agent teams (dsh-agent-team, dsh-tool-agent-team and the subagent rows are
+# on in the headless template). Always deepseek-flash, never deepseek-v4-pro (owner, 2026-11-02).
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: deepseek-account
+    model: deepseek-flash
+    reasoningEffort: high
+- id: authorization
+  name: '@deepseek-ai/dsh-authorization'
+  disabled: false
+- id: credentials
+  name: '@deepseek-ai/dsh-credentials-local'
+  disabled: false
+- id: deepseek-account
+  name: '@deepseek-ai/dsh-deepseek-account'
+  disabled: false
+  config:
+    desktopPlatform: null

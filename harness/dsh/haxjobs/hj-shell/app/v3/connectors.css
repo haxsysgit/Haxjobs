@@ -1,0 +1,84 @@
+/* Plan 011.5, 16 December 2026: Connectors in You. The Gmail connector follows Claude's connector page (owner's
+   images): a list, a header with Overview and Permissions, the connector card and per-tool permissions. v3 tokens,
+   light and dark, sentence case. */
+.hj3 .conn-page { max-width: 860px; }
+.hj3 .conn-foot { margin-top: 14px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+.hj3 .conn-cards { display: flex; flex-direction: column; gap: 12px; }
+.hj3 .conn-summary { margin-top: 0; padding: 16px 18px 13px; border-radius: 16px; transition: border-color .16s ease, box-shadow .16s ease; }
+.hj3 .conn-summary:hover { border-color: var(--rule-2); box-shadow: 0 10px 26px rgba(8, 16, 20, .1); }
+.hj3 .conn-summary-top { display: flex; align-items: flex-start; gap: 12px; }
+.hj3 .conn-summary-main { flex: 1; min-width: 0; }
+.hj3 .conn-summary-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hj3 .conn-summary-title h3 { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; color: var(--ink); }
+.hj3 .conn-summary-desc { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); margin-top: 3px; max-width: 64ch; }
+.hj3 .conn-summary-meta { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; margin-top: 7px; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
+.hj3 .conn-summary-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.hj3 .conn-open { flex: none; height: 34px; padding: 0 12px; gap: 5px; margin-top: 2px; }
+.hj3 .conn-summary-foot { display: flex; align-items: center; justify-content: space-between; gap: 5px 12px; flex-wrap: wrap; border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 10px; font-size: 10.5px; line-height: 1.4; color: var(--ink-3); }
+.hj3 .conn-summary-foot span { display: inline-flex; align-items: center; gap: 5px; }
+.hj3 .conn-mark { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--paper-2); color: var(--action); border: 1px solid var(--rule); }
+.hj3 .conn-mark.big { width: 46px; height: 46px; border-radius: 12px; }
+.hj3 .conn-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.hj3 .conn-main b { font-size: 15px; font-weight: 600; }
+.hj3 .conn-main span { font-size: 12.5px; line-height: 1.45; color: var(--ink-3); max-width: 62ch; }
+.hj3 .conn-chev { color: var(--ink-3); display: grid; place-items: center; flex: none; }
+.hj3 .conn-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 8px; border: 1px solid var(--rule); border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--ink-2); background: var(--paper-2); white-space: nowrap; }
+.hj3 .conn-chip.tone-ok { color: var(--green); background: var(--green-wash); border-color: transparent; }
+.hj3 .conn-chip.tone-warn { color: var(--red); background: var(--red-wash); border-color: transparent; }
+.hj3 .conn-chip.tone-muted { color: var(--ink-3); }
+.hj3 .conn-back { margin-bottom: 14px; font-size: 12.5px; }
+.hj3 .conn-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.hj3 .conn-head-main { flex: 1; min-width: 0; }
+.hj3 .conn-head-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 2px; }
+.hj3 .conn-head-main h2 { font-family: var(--font-display); font-size: 26px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; }
+.hj3 .conn-head-main p { font-size: 12.5px; color: var(--ink-3); margin-top: 2px; }
+.hj3 .conn-tabs { margin: 2px 0 18px; border-bottom: 1px solid var(--rule); gap: 2px; }
+.hj3 .conn-intro { font-size: 13.5px; line-height: 1.6; color: var(--ink-2); max-width: 72ch; margin-bottom: 14px; }
+.hj3 .conn-note { margin: 10px 0; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.hj3 .conn-card { border: 1px solid var(--rule); border-radius: 16px; background: var(--card); padding: 16px 18px; margin-top: 6px; }
+.hj3 .conn-card-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+.hj3 .conn-card-head .conn-mark { width: 28px; height: 28px; border-radius: 8px; }
+.hj3 .conn-card-head b { font-size: 14.5px; font-weight: 600; }
+.hj3 .conn-card-note { font-size: 12px; color: var(--ink-3); }
+.hj3 .conn-band { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 9px 11px; margin-bottom: 12px; border-radius: 10px; background: var(--paper-2); color: var(--ink-2); font-size: 11.5px; line-height: 1.45; }
+.hj3 .conn-band.tone-ok { background: var(--green-wash); color: var(--green); }
+.hj3 .conn-band.tone-warn { background: var(--red-wash); color: var(--red); }
+.hj3 .conn-band .conn-account-state { color: inherit; }
+.hj3 .conn-facts { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.hj3 .conn-facts > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 12.5px; line-height: 1.5; }
+.hj3 .conn-facts dt { color: var(--ink-3); }
+.hj3 .conn-facts dd { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.hj3 .conn-tools { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; color: var(--ink-2); }
+.hj3 .conn-account { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.hj3 .conn-account-name { color: var(--ink-2); font-weight: 500; }
+.hj3 .conn-account-name { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.hj3 .conn-account-state { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-2); }
+.hj3 .conn-account-state.tone-ok { color: var(--green); }
+.hj3 .conn-account-state.tone-warn { color: var(--red); }
+.hj3 .conn-account-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hj3 .conn-confirm { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); }
+.hj3 .conn-quiet { margin-top: 9px; font-size: 12px; line-height: 1.5; color: var(--ink-3); max-width: 68ch; }
+.hj3 .conn-tip { margin-top: 12px; font-size: 12px; color: var(--ink-3); }
+.hj3 .conn-group { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.hj3 .conn-group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+.hj3 .conn-group-main { min-width: 0; flex: 1; }
+.hj3 .conn-group-main h3 { font-family: var(--font-display); font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
+.hj3 .conn-group-main p { font-size: 12px; line-height: 1.5; color: var(--ink-3); margin-top: 2px; max-width: 66ch; }
+.hj3 .conn-group-set { flex: none; }
+.hj3 .conn-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hj3 .conn-tool-list { display: flex; flex-direction: column; }
+.hj3 .conn-tool-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid var(--rule); }
+.hj3 .conn-tool-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hj3 .conn-tool-main b { font-size: 13.5px; font-weight: 600; }
+.hj3 .conn-tool-main span { font-size: 12px; line-height: 1.45; color: var(--ink-3); max-width: 66ch; }
+.hj3 .conn-select { flex: none; height: 30px; padding: 0 26px 0 10px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer; }
+.hj3 .conn-select:disabled { opacity: .55; cursor: default; }
+@media (max-width: 720px) {
+  .hj3 .conn-summary-top { flex-wrap: wrap; }
+  .hj3 .conn-summary-main { flex: 1 1 calc(100% - 58px); }
+  .hj3 .conn-open { order: 3; margin-left: 58px; }
+  .hj3 .conn-facts > div { grid-template-columns: 1fr; gap: 1px; }
+  .hj3 .conn-tool-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .hj3 .conn-account-acts { margin-left: 0; }
+  .hj3 .conn-group-head { flex-direction: column; }
+}

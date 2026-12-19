@@ -1,0 +1,14 @@
+/* Plan 033 S7: Hax's mobile places bar is the v3 .v3-mobile-nav (same routes and look as the other places). This sheet
+   only keeps DSH's composer clear above the fixed 58px bar, at 900px and below. */
+@media (max-width: 900px) {
+  html.hax-conversation [data-conversation-content][data-conversation-variant='main'] {
+    box-sizing: border-box;
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+  html.hax-conversation .hj3.hax-shell .v3-mobile-nav {
+    height: calc(58px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-sizing: border-box;
+  }
+}
+

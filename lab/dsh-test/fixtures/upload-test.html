@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>File upload test page</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; }
+  #result { margin-top: 1rem; padding: .75rem; border: 1px solid #888; min-height: 2.5rem; }
+  .failed { border-color: #b00; }
+</style>
+</head>
+<body>
+<!-- Plan 007 review R34: a test page for one file input, so an upload can be proved without
+     touching a real application form. Nothing here sends anything anywhere: the page is a
+     local file and it only prints what the browser handed it. -->
+<h1>File upload test page</h1>
+<p>Choose one file. The page reports what the browser handed it.</p>
+
+<label for="cv">CV file</label>
+<input id="cv" name="cv" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+
+<div id="result" role="status" aria-live="polite">No file chosen yet.</div>
+
+<script>
+  const input = document.getElementById('cv')
+  const result = document.getElementById('result')
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0]
+    if (!file) {
+      result.textContent = 'No file chosen yet.'
+      result.classList.remove('failed')
+      return
+    }
+    result.classList.remove('failed')
+    result.textContent = `Received file: ${file.name}, ${file.size} bytes, type ${file.type || 'unknown'}, last changed ${new Date(file.lastModified).toISOString()}`
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "schema": "hax.dsh-proven/1",
+  "app": "2.0.27-next",
+  "dsh": "0.3.0-rc.1",
+  "packages": {
+    "dsh-tools": "0.3.0-rc.1",
+    "dsh-agent": "0.3.0-rc.1",
+    "dsh-agent-loop": "0.3.0-rc.1",
+    "dsh-system-prompt": "0.3.0-rc.1",
+    "dsh-skill": "0.3.0-rc.1",
+    "dsh-subagent": "0.3.0-rc.1",
+    "dsh-schedule": "0.3.0-rc.1",
+    "dsh-goal": "0.3.0-rc.1"
+  },
+  "proven_at": "2026-12-13",
+  "note": "The versions HaxJobs' hooks were last proven on. After a DSH update, run the plugin contract tests and the site-guidance scenario, then record the new versions with upstream.mjs --write."
+}
