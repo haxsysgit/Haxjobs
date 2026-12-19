@@ -1,16 +1,16 @@
 ---
 name: site-linkedin-people
-description: Find and read the people worth reaching on LinkedIn at a human pace, read-only; this is the judgement around the human-mode tools. Use when the owner asks who to reach at a company.
+description: Find, read people worth reaching on LinkedIn at a human pace, read-only; judgement around human-mode tools. Use when the owner asks who to reach at a company.
 ---
 
 # LinkedIn people: find, read, record
 
-Start with the owner's own connections who recruit, hire or lead; then a company's People tab and post authors.
-Read-only: no messages, connections or follows. For a sent job's way in (Plan 034), find two or three people:
+Start with the owner's connections who recruit, hire or lead; then a company's People tab and post authors.
+Read-only: no messages, connections or follows. For a sent job's way in, find two or three people:
 hiring manager first, then the in-house recruiter, then someone on the team. Record each person worth reaching
-with `hj contact add` (why this person, how found, `--app <app_id>`), then record what they have posted or built
+with `hj contact add` (why, how found, `--app <app_id>`), then what they posted or built
 with `hj contact research <contact_id> --what "..." --url <where read>` so the opener can be about their work. Record
-their public work email where a public source gives one, their socials and how best to reach them with
+a public work email where a source gives one, socials and how to reach them with
 `hj contact reach <contact_id>`; mark a pattern-derived address as a guess, never as found.
 
 ## When the run stops
@@ -31,5 +31,5 @@ their public work email where a public source gives one, their socials and how b
 ## What a strange page means
 
 - A "people also viewed" list: it is not the company's team; do not record from it.
-- A company page with no People tab: say so; the owner decides whether to look elsewhere.
+- A company page with no People tab: say so; the owner decides where to look.
 - A profile that changes between reads: take the latest; a stale title is worse than none.

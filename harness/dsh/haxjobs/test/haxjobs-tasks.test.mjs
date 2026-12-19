@@ -210,3 +210,15 @@ test('032 H2: foryou_tell and pack_commit are receipt writes, and a rehearsal st
   })
   assert.equal(writeOf('mcp__hj__pack_commit', { app_id: '2026-12-08-acme-analyst', dry_run: true }), null, 'a rehearsal writes nothing')
 })
+
+test('038 S1: bridge browser actions from site_fill appear under the current step and carry failure', () => {
+  const s = [
+    ev('todo/write', { todos: [{ content: 'Fill the form', status: 'in_progress' }] }),
+    ev('haxjobs/browser-action', { id: 'b1', name: 'mcp__browser__take_snapshot', arguments: { pageId: 101 }, isError: false }),
+    ev('haxjobs/browser-action', { id: 'b2', name: 'mcp__browser__fill', arguments: { pageId: 101, uid: '1_2' }, isError: false }),
+    ev('haxjobs/browser-action', { id: 'b3', name: 'mcp__browser__upload_file', arguments: { pageId: 101, uid: '1_5' }, isError: true }),
+  ]
+  const state = run(s)
+  assert.equal(state.steps.length, 1)
+  assert.deepEqual(state.steps[0].actions.map((a) => [a.verb, a.failed === true]), [['take_snapshot', false], ['fill', false], ['upload_file', true]])
+})

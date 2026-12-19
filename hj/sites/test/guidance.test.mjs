@@ -78,3 +78,10 @@ test('024: every registry guidance skill is under 2,000 with its three sections'
   }
   assert.ok(seen.size >= 15, `${seen.size} registry guidance skills checked`)
 })
+
+test('038 S2: SmartRecruiters and Eploy skills carry the live AECOM and Anabas lessons', () => {
+  const sr = readFileSync(join(SKILLS, 'site-smartrecruiters-apply', 'SKILL.md'), 'utf8')
+  for (const needle of ['Preliminary questions', '/screening', '33 fields', 'no_page', 'unlisted-references', 'Government-entity relatives', 'autocomplete', 'feedback survey', 'preference/pay.on_forms']) assert.ok(sr.includes(needle), `SmartRecruiters skill is missing "${needle}"`)
+  const ep = readFileSync(join(SKILLS, 'site-eploy-apply', 'SKILL.md'), 'utf8')
+  for (const needle of ['no_page', 'Google', 'Your Application', 'Equality, Diversity and Inclusion', 'Qualifications', 'profile CV', 'truth declaration', 'application-complete.aspx', 'Monitoring']) assert.ok(ep.includes(needle), `Eploy skill is missing "${needle}"`)
+})

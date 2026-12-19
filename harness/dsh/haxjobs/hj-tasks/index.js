@@ -164,6 +164,14 @@ export function fold(state, event) {
     }
     case 'tool/ptc-dispatch':
       return d.isError ? markFailed(state, d.subCallId) : state
+    case 'haxjobs/browser-action': {
+      // Plan 038 S1: site_fill drives the browser through its local bridge, so these lightweight events carry each
+      // real browser step into Under the desk (the browser pane reads the bridge action log separately).
+      const action = actionOf(d.name, d.arguments, d.id)
+      if (!action) return state
+      const next = pushAction(state, action)
+      return d.isError ? markFailed(next, d.id) : next
+    }
     case 'turn/start': {
       const turn = Number(d.turn)
       const next = Number.isFinite(turn) && turn !== state.turn ? { ...state, turn } : state

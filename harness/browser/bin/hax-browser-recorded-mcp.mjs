@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import { createBrowserServer } from '../lib/server.mjs'
 import { recordedBackend } from '../lib/recorded-backend.mjs'
 import { serveStdio } from '../lib/stdio.mjs'
+import { startBrowserControl, serialQueue } from '../lib/control.mjs'
 
 const flags = process.argv.slice(2)
 const flag = (name) => flags.filter((f) => f.startsWith(`--${name}=`)).map((f) => f.slice(name.length + 3))
@@ -18,10 +19,18 @@ if (!pages) {
 const roots = flag('filesystemRoot')
 
 const backend = recordedBackend({ pagesDir: resolve(pages) })
-const server = createBrowserServer({ backend, roots })
+const server = createBrowserServer({ backend, roots, driver: 'recorded' })
+const enqueue = serialQueue()
+const call = (tool, args) => enqueue(() => server.call(tool, args))
+const control = process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || flag('control')[0]
+  ? await startBrowserControl({ call, server, driver: 'recorded', label: 'recorded browser' })
+  : null
+process.once('SIGINT', () => { control?.closeSync(); process.exit(130) })
+process.once('SIGTERM', () => { control?.closeSync(); process.exit(143) })
 
 serveStdio({
   server,
   backend,
+  call,
   instructions: 'Browser tools over recorded pages for HaxJobs tests and scenarios. No real site is opened. The tools read and fill exactly as they do in the owner\'s browser; a URL with no recording answers with a page titled "Not recorded".',
 })

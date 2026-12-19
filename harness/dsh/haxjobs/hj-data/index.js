@@ -47,6 +47,7 @@ import { lintCv } from '../../../../hj/lib/cv.mjs'
 import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
 import { defaultBankPath, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE } from '../../../../hj/lib/cred.mjs'
 import { createCheckRunner, checkOutcomeOf } from './check-runner.mjs'
+import { readControlActions } from '../../../../harness/browser/lib/control.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions,
@@ -2239,9 +2240,12 @@ const BROWSER_WORDS = {
 const BROWSER_HUMAN_HOSTS = /(^|\.)(linkedin\.com|indeed\.com|glassdoor\.co\.uk|totaljobs\.com)$/i
 const BROWSER_ERR = /(stopped by the owner|captcha|security check|refused|denied|not allowed|failed)/i
 
-export function browserStatusFrom(lines, { session = null, now = Date.now() } = {}) {
-  const rows = lines.map((line) => { try { return JSON.parse(line) } catch { return null } }).filter(Boolean)
+export function browserStatusFrom(lines, { session = null, now = Date.now(), extra = [] } = {}) {
+  const rows = [...lines.map((line) => { try { return JSON.parse(line) } catch { return null } }), ...extra].filter(Boolean)
     .filter((row) => /^mcp__browser__/.test(row.tool ?? ''))
+  // Plan 038 S1: site_fill calls the browser through the local control bridge, not DSH tools; its action rows are
+  // merged here and ordered with the ordinary browser calls so the browser pane and Under the desk show real steps.
+  rows.sort((a, b) => (Date.parse(a.ts) || 0) - (Date.parse(b.ts) || 0))
   const sessions = [...new Set(rows.map((row) => row.session).filter(Boolean))]
   const chosen = session && sessions.includes(session) ? session : sessions.at(-1)
   const mine = rows.filter((row) => !chosen || row.session === chosen)
@@ -2284,7 +2288,7 @@ export function makeBrowserStatus({ port, root }) {
         const file = join(root, 'logs', 'hax', `${day.toISOString().slice(0, 10)}.jsonl`)
         try { lines = readFileSync(file, 'utf8').split('\n').filter(Boolean); if (lines.some((l) => /mcp__browser__/.test(l))) break } catch {}
       }
-      const status = browserStatusFrom(lines, { session })
+      const status = browserStatusFrom(lines, { session, extra: readControlActions({ workspace: root }) })
       return sendNode(res, 200, status)
     } catch (error) {
       return sendNode(res, 200, { ok: false, error: String(error?.message ?? error).slice(0, 400) })

@@ -4,7 +4,7 @@ import { createInterface } from 'node:readline'
 export const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 /** Serves one browser bin's server over stdio: initialize, tools/list, tools/call, one message per line. */
-export function serveStdio({ server, backend, instructions, name = 'haxjobs-browser', version = '0.1.0' }) {
+export function serveStdio({ server, backend, instructions, name = 'haxjobs-browser', version = '0.1.0', call = null }) {
   const out = (m) => process.stdout.write(JSON.stringify(m) + '\n')
   const reply = (id, result) => out({ jsonrpc: '2.0', id, result })
   const error = (id, code, message) => out({ jsonrpc: '2.0', id, error: { code, message } })
@@ -30,7 +30,7 @@ export function serveStdio({ server, backend, instructions, name = 'haxjobs-brow
       case 'tools/call': {
         const tool = m.params?.name
         if (!server.tools.some((t) => t.name === tool)) return error(m.id, -32602, `unknown tool: ${tool}`)
-        return reply(m.id, await server.call(tool, m.params?.arguments ?? {}))
+        return reply(m.id, await (call ? call(tool, m.params?.arguments ?? {}) : server.call(tool, m.params?.arguments ?? {})))
       }
       default:
         if (m.method.startsWith('notifications/')) return

@@ -26,6 +26,7 @@ import * as lever from '../../../../hj/sites/lever.mjs'
 import * as smartrecruiters from '../../../../hj/sites/smartrecruiters.mjs'
 import * as indeed from '../../../../hj/sites/indeed.mjs'
 import * as linkedin from '../../../../hj/sites/linkedin.mjs'
+import { callBrowserTool, ControlUnavailableError } from '../../../../harness/browser/lib/control.mjs'
 
 export const name = 'hj-sites'
 export const inject = ['tools']
@@ -34,8 +35,52 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 
 const ADAPTERS = { ashby, eploy, mitie_careers: mitie, greenhouse, workable, workday, lever, smartrecruiters, indeed, linkedin }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
-/** One browser MCP call through DSH's registry, as if Hax had called it. */
-async function callTool(ctx, exec, tool, args) {
+/** One browser call. Under PTC (tool-registry-ptc) the browser tools are program bindings, not root tools, so
+ * ctx.tools.execute cannot reach them (Plan 038 S1). The browser MCP process publishes the same server over a local
+ * control bridge; use that when it is running and fall back to the DSH registry in native mode. */
+function bridgeArgs(tool, args = {}) {
+  const out = {}
+  if (typeof args?.url === 'string') out.url = args.url
+  if (args?.pageId !== undefined) out.pageId = args.pageId
+  if (typeof args?.type === 'string') out.type = args.type
+  return out
+}
+
+async function noteBrowserAction(exec, tool, args, isError) {
+  try {
+    const session = exec?.agent?.session
+    if (!session || typeof session.append !== 'function') return
+    await session.append('haxjobs/browser-action', {
+      id: randomUUID(), name: String(tool), arguments: bridgeArgs(tool, args), isError: isError === true,
+    })
+  } catch { /* an Under desk trail must not fail the fill */ }
+}
+
+function sessionIdOf(exec) {
+  try { return exec?.agent?.session?.id ?? exec?.session?.id ?? null } catch { return null }
+}
+
+async function callTool(ctx, exec, tool, args, workspace = null) {
+  if (String(tool).startsWith('mcp__browser__')) {
+    try {
+      const r = await callBrowserTool({
+        tool: String(tool).replace(/^mcp__browser__/, ''),
+        args,
+        workspace,
+        session: sessionIdOf(exec),
+        signal: exec?.signal ?? null,
+      })
+      await noteBrowserAction(exec, tool, args, r.isError)
+      return { text: r.text, isError: r.isError, result: r.result }
+    } catch (err) {
+      // Fall back to DSH's native root only when the bridge was not running before dispatch; after a dispatch a
+      // retry through another path could click or fill twice.
+      if (err instanceof ControlUnavailableError && err.dispatched !== true) { /* native mode */ } else {
+        await noteBrowserAction(exec, tool, args, true)
+        return { text: String(err?.message ?? err), isError: true }
+      }
+    }
+  }
   const controller = new AbortController()
   const batch = await ctx.tools.execute({
     calls: [{ type: 'tool-call', id: randomUUID(), name: tool, arguments: JSON.stringify(args) }],
@@ -59,22 +104,22 @@ export function titleOfSnapshot(text) {
   return line?.match(/RootWebArea\s+"([^"]*)"/)?.[1] ?? null
 }
 
-async function ensurePage(ctx, exec, url) {
-  let listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {})
+async function ensurePage(ctx, exec, url, workspace = null) {
+  let listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {}, workspace)
   if (listed.isError) return { error: listed.text }
   let page = selectedPageId(listed.text)
   if (!page && url) {
-    const made = await callTool(ctx, exec, 'mcp__browser__new_page', { url })
+    const made = await callTool(ctx, exec, 'mcp__browser__new_page', { url }, workspace)
     if (made.isError) return { error: made.text }
-    listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {})
+    listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {}, workspace)
     page = selectedPageId(listed.text)
   }
   if (!page) return { error: 'no page is open in the HaxJobs group; open the form first' }
   return { pageId: page.pageId, url: page.url }
 }
 
-async function snapshotOf(ctx, exec, pageId) {
-  const r = await callTool(ctx, exec, 'mcp__browser__take_snapshot', { pageId })
+async function snapshotOf(ctx, exec, pageId, workspace = null) {
+  const r = await callTool(ctx, exec, 'mcp__browser__take_snapshot', { pageId }, workspace)
   if (r.isError) return { error: r.text }
   const parsed = parseSnapshot(r.text)
   return { text: r.text, root: parsed.root, nodes: parsed.nodes, form: readForm(parsed.root), title: parsed.root?.name ?? null }
@@ -215,7 +260,9 @@ export function apply(ctx, config = {}) {
       const root = process.env.HAXJOBS_WORKSPACE || findRoot()
       if (!root) return { ok: false, stopped: 'no_person', error: 'no person folder is open' }
       trace({ phase: 'enter', app_id: args.app_id, url: args.url ?? null })
-      const ensured = await ensurePage(ctx, exec, args.url)
+      const ws = root
+      const call = (tool, toolArgs) => callTool(ctx, exec, tool, toolArgs, ws)
+      const ensured = await ensurePage(ctx, exec, args.url, ws)
       if (ensured.error) { trace({ phase: 'no_page', error: ensured.error }); return { ok: false, stopped: 'no_page', error: ensured.error, questions: [] } }
       const pageId = ensured.pageId
       let url = ensured.url
@@ -224,19 +271,19 @@ export function apply(ctx, config = {}) {
       let submitRefused = false
       let unverified = []
       const run = async (tool, toolArgs, what) => {
-        const r = await callTool(ctx, exec, tool, toolArgs)
+        const r = await call(tool, toolArgs)
         if (r.isError) { trace({ phase: 'stop', what, error: r.text.slice(0, 300) }); return { error: r.text, what } }
         return null
       }
       const pages = async () => {
-        const listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {})
+        const listed = await call('mcp__browser__list_pages', {})
         const page = selectedPageId(listed.text)
         if (page) url = page.url
         return page
       }
 
       for (let hop = 0; hop < 6; hop++) {
-        const snap = await snapshotOf(ctx, exec, pageId)
+        const snap = await snapshotOf(ctx, exec, pageId, ws)
         if (snap.error) { trace({ phase: 'snapshot_failed', error: snap.error }); return { ok: false, stopped: 'browser', error: snap.error, filled, mismatches } }
         const site = siteOf(root, url)
         const adapter = site ? ADAPTERS[site.match.platform] : null
@@ -312,14 +359,14 @@ export function apply(ctx, config = {}) {
             step.value = pick.label
             continue
           }
-          const now = await snapshotOf(ctx, exec, pageId)
+          const now = await snapshotOf(ctx, exec, pageId, ws)
           const field = now.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))
           if (now.error || !field) { plan.questions.push(step.label); step.skip = true; continue }
           const opened = await run('mcp__browser__click', { pageId, uid: field.ref }, 'open')
           // One dropdown that will not open is a question for the person; the rest of the form still fills.
           if (opened) { plan.questions.push(step.label); step.skip = true; continue }
           const wants = [].concat(step.value).map(String).filter((x) => x.trim())
-          let list = await snapshotOf(ctx, exec, pageId)
+          let list = await snapshotOf(ctx, exec, pageId, ws)
           let options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
           let listShown = options.length > 0
           let pick = null
@@ -341,7 +388,7 @@ export function apply(ctx, config = {}) {
               const box = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref ?? list.form?.fields?.find((f) => labelOf(f.label) === labelOf(step.label))?.ref
               const typed = box ? await run('mcp__browser__fill', { pageId, uid: box, value: query }, 'search') : { error: 'the box is not on the page' }
               if (typed) { trace({ phase: 'search_failed', label: step.label, error: String(typed.error).slice(0, 200) }); break }
-              list = await snapshotOf(ctx, exec, pageId)
+              list = await snapshotOf(ctx, exec, pageId, ws)
               options = (list.nodes ?? []).filter((n) => n.role === 'option').map((n) => ({ ref: n.ref, label: n.name }))
               listShown = listShown || options.length > 0 || (list.nodes ?? []).some((n) => n.role === 'listbox' || /^no results/i.test(String(n.name ?? '')))
               for (const want of wants) { pick = pickOption(options, want); if (pick) break }
@@ -356,8 +403,8 @@ export function apply(ctx, config = {}) {
           if (!pick) {
             // Leave nothing typed behind: a half-typed box looks answered to the person.
             const open = (list.nodes ?? []).find((n) => n.role === 'combobox' && (n.props?.focused || n.props?.expanded))?.ref
-            if (open) await callTool(ctx, exec, 'mcp__browser__fill', { pageId, uid: open, value: '' })
-            await callTool(ctx, exec, 'mcp__browser__press_key', { pageId, key: 'Escape' })
+            if (open) await call('mcp__browser__fill', { pageId, uid: open, value: '' })
+            await call('mcp__browser__press_key', { pageId, key: 'Escape' })
             trace({ phase: 'no_option', label: step.label, wanted: wants, options: options.map((o) => o.label).slice(0, 12) })
             plan.questions.push(step.label); step.skip = true; continue
           }
@@ -367,7 +414,7 @@ export function apply(ctx, config = {}) {
           step.value = pick.label
         }
 
-        const after = await snapshotOf(ctx, exec, pageId)
+        const after = await snapshotOf(ctx, exec, pageId, ws)
         if (after.error) return { ok: false, stopped: 'browser', error: after.error, filled, mismatches, questions: plan.questions }
         const done = steps.filter((s) => !s.skip)
         const back = readBack(after.root, done)
@@ -407,7 +454,7 @@ export function apply(ctx, config = {}) {
         }
         const submitNode = after.nodes.find((node) => isSubmitLike(node))
         if (!submitNode) return { ok: false, stopped: 'no_submit', filled, mismatches, error: 'no Submit control on the page' }
-        const click = await callTool(ctx, exec, 'mcp__browser__click', { pageId, uid: submitNode.ref })
+        const click = await call('mcp__browser__click', { pageId, uid: submitNode.ref })
         if (click.isError) return { ok: false, stopped: 'submit_click', error: click.text, filled, mismatches }
         trace({ phase: 'submit', ref: submitNode.ref, app_id: args.app_id })
         try {
@@ -415,7 +462,7 @@ export function apply(ctx, config = {}) {
         } catch (err) {
           return { ok: false, stopped: 'timeline', error: err.message, filled, mismatches, submitted: false }
         }
-        const afterSubmit = await snapshotOf(ctx, exec, pageId)
+        const afterSubmit = await snapshotOf(ctx, exec, pageId, ws)
         const confirmed = afterSubmit.form?.page === 'success'
         return { ok: true, page: confirmed ? 'success' : 'form', filled, mismatches, submitted: true, confirmed, record: record.file }
       }

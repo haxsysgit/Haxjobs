@@ -1,37 +1,32 @@
 ---
 name: site-smartrecruiters-apply
-description: Apply on SmartRecruiters where site_fill fills the one-click form; this is the judgement around the adapter.
+description: Apply on SmartRecruiters where site_fill fills the one-click form; the judgement.
 adapter: hj/sites/smartrecruiters.mjs
 ---
 
 # SmartRecruiters: what the adapter leaves to you
 
-Call `site_fill` with the role's `app_id` and your answers. The one-click form has a profile page and a screening page;
-the adapter follows Next, fills the fields and questions, ticks the privacy notice and reads back. This is for when it
-stops.
+Call `site_fill` with `app_id` and answers. `Easy apply` then `Preliminary questions` (`/screening`); `aecom.jobs` went to `jobs.smartrecruiters.com/oneclick-ui/company/AECOM2/publication/<id>` (33 fields). Adapter follows Next, fills, ticks privacy, reads back.
 
 ## When the adapter stops
 
-- `question`: answer from the model, the pack and the bank; only a fact only the person holds, or a binding declaration,
-  goes to them. Record it with `bank_add`, then call again.
-- `unknown_page`: the form or a screening page changed; read it, use the rules, and tell the owner.
-- `mismatch`: a list shows another value than typed (the lists are searchable); read both, fix or ask. Never submit
-  through it.
-- `declaration`: a credit or fraud check, an eligibility or licence declaration, a contract or a fee. Stop and ask.
-- `owner_presses`: Submit is the person's press. Never click it.
-- `upload`: the CV path was refused; fix it or ask; never send without the CV.
+- `no_page` (`unknown tool "mcp__browser__list_pages"`): bridge broken; browser tools, read back, stop at Submit, record fill, tell owner.
+- `question`: model, pack, bank; `bank_add`. Government-entity relatives: ask owner.
+- `declaration`: credit/fraud, eligibility/licence, contract, fee, or unlisted-references consent (required dropdown): stop, ask; don't reuse a prior yes.
+- `unknown_page`: shadow roots or changed page; use rules, tell owner.
+- `mismatch`: City is autocomplete (type, wait, click); lists lag. Read back; fix/ask; never submit through it.
+- `upload`: fix CV path or ask; never send without it. `Resume *` is the second file button.
+- `owner_presses`: site reserves Submit; a named role may submit after read-back.
 
 ## What this site never allows
 
-- A password (no account for Easy apply), a CAPTCHA or a security check worked around (AGENTS.md, Sending: signed-in
-  sites); never use "Easy Apply" or "Apply with Indeed".
-- A role the person has not named for sending; a marketing or third-party box ticked.
-- Equality monitoring other than "prefer not to say" unless the person said otherwise (rules 9); a salary with no band
-  is the person's (rules 7).
+- No password, CAPTCHA/security check worked around; no Indeed/LinkedIn Easy Apply.
+- No unnamed role; no marketing or third-party box.
+- Monitoring: "prefer not to say" first, then pack truth (rules 9); required cannot be blank (`preference/equality-answers`).
+- Salary: text gets `preference/pay.on_forms`; required number without band: ask; never state a number.
+- Sponsorship now/future: Yes if time-limited leave needs it; "full right to work in the UK and do not need sponsorship now"; no dates.
 
 ## What a strange page means
 
-- A field the snapshot cannot see (the shadow roots): use the browser's own tools; if the adapter cannot read the page,
-  it stops with `unknown_page`.
-- Success is the URL ending `/success` with "Application submitted!"; a validation message is not.
-- A posting gone or changed: keep it saved, flag it, and tell the owner.
+- Success: `/success` + "Application submitted!"; mail may send a feedback survey and confirmation; validation is not.
+- Posting gone/changed: keep saved, flag, tell owner.

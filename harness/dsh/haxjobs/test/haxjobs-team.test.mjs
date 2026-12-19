@@ -395,3 +395,15 @@ test('16 Dec: hj tool verbs read by family, never as code names', async () => {
   assert.equal(verbSay('model'), 'Read your record')
   assert.equal(verbSay('read'), 'Read')
 })
+
+test('038 S1: bridge browser actions are visible in Under the desk even without a task projection', () => {
+  const events = [
+    { type: 'haxjobs/browser-action', data: { id: 'b1', name: 'mcp__browser__take_snapshot', arguments: { pageId: 101 }, isError: false } },
+    { type: 'haxjobs/browser-action', data: { id: 'b2', name: 'mcp__browser__fill', arguments: { pageId: 101, uid: '1_2' }, isError: false } },
+    { type: 'haxjobs/browser-action', data: { id: 'b3', name: 'mcp__browser__upload_file', arguments: { pageId: 101, uid: '1_5' }, isError: true } },
+  ]
+  const steps = stepsOf(null, events)
+  assert.equal(steps.length, 1)
+  assert.deepEqual(steps[0].actions.map((a) => a.say), ['Read the page', 'Typed into a field', 'Uploaded a file'])
+  assert.deepEqual(steps[0].actions.map((a) => a.failed === true), [false, false, true])
+})

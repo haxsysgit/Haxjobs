@@ -41,14 +41,15 @@ test('024: a HaxJobs tool can drive the browser through DSH', { timeout: 300000 
         trace: ${JSON.stringify(trace)}
 `)
   try {
-    const brief = `Open ${URL} in the browser, then call the site_fill tool with app_id "juro-ai-engineer". Tell me the page title that site_fill returned, word for word, and nothing else.`
+    const brief = `Open ${URL} in the browser, then call the site_fill tool with app_id "juro-ai-engineer". Tell me the page and the questions site_fill returned, word for word, and nothing else.`
     const r = runHeadless({ patches: [OVERLAY, patch], brief, cwd: work })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     assert.ok(existsSync(trace), 'the plugin wrote its trace')
     const rows = readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
     assert.ok(rows.length >= 1, 'site_fill ran')
-    assert.ok(rows.some((row) => row.title === TITLE), `the nested snapshot gave the title: ${JSON.stringify(rows)}`)
-    assert.match(r.final, /AI Engineer @ Juro/)
+    assert.ok(rows.some((row) => row.phase === 'plan' && row.fields >= 1), `site_fill read the form: ${JSON.stringify(rows)}`)
+    assert.ok(!rows.some((row) => row.phase === 'no_page' && /unknown tool/.test(String(row.error))), 'no nested-tool failure')
+    assert.match(r.final, /Resume|question/i)
     t.diagnostic(`trace: ${JSON.stringify(rows).slice(0, 800)}`)
     t.diagnostic(`tokens: ${JSON.stringify(r.events.filter((e) => e?.phase === 'step_end' && e.usage).reduce((s, e) => ({ input: s.input + (e.usage.inputTokens ?? 0), output: s.output + (e.usage.outputTokens ?? 0) }), { input: 0, output: 0 }))}`)
   } finally {
