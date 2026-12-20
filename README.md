@@ -201,9 +201,11 @@ The order I am working in is roughly:
    Needs you queue and a scheduled proactive run.
 3. **Clean-slate onboarding and a growing model (Plan 043).** A new person starts in the app, answers Hax's questions
    with their documents, and watches the model grow through small cards in the places where they work.
-4. **Packaging and distribution (Plan 044).** A signed installer or desktop shell, npm package publishing where it
-   makes sense, a supported DSH version matrix and a pilot. Notices, a relocatable bundle and the source-linked
-   developer install are already in place.
+4. **Packaging and distribution (Plan 044).** A standalone HaxJobs desktop app with its own shell and installers,
+   independent of the DSH Next desktop app, plus public npm packages under `@haxjobs/*`. When packaging starts, npm
+   and the developer install come first, across Linux, macOS and Windows. This work waits on the approval boundary
+   (Plan 041 S1) and clean-slate onboarding (Plan 043). Notices, relocatable bundles and the source-linked developer
+   install are already in place.
 
 The current state and gaps are in [docs/ROADMAP.md](docs/ROADMAP.md); the longer version of why the product is shaped
 this way is in [docs/VISION.md](docs/VISION.md) and [docs/PRODUCT.md](docs/PRODUCT.md).
