@@ -51,10 +51,16 @@ for (const file of files) {
   }
 }
 if (history) {
-  const log = git(['log', '--all', '--format=%H%x09%B%x00'])
+  const log = git(['log', '--all', '--format=%H%x09%an%x09%ae%x09%cn%x09%ce%x09%B%x00'])
+  // No AI attribution: the owner's rule is that commits carry only the human author, in identity and trailers.
+  const aiIdentity = /claude|anthropic|openai|github copilot|noreply@openai\.com/i
+  const aiTrailer = /^\s*(?:co-authored-by|co-authored|generated-by|generated with|authored-by)\s*:?\s*.*(?:claude|anthropic|openai|copilot)/im
   for (const entry of log.split('\0')) {
-    const [hash, message = ''] = entry.split('\t', 2)
-    if (!hash) continue
+    const parts = entry.split('\t')
+    if (!parts[0] || parts.length < 6) continue
+    const [hash, author, authorEmail, committer, committerEmail, message = ''] = parts
+    if (aiIdentity.test(`${author} ${authorEmail} ${committer} ${committerEmail}`)) problems.push(`${hash.slice(0, 8)}: AI identity in commit attribution (${author} <${authorEmail}> / ${committer} <${committerEmail}>)`)
+    if (aiTrailer.test(message) || /noreply@anthropic\.com/i.test(message)) problems.push(`${hash.slice(0, 8)}: AI attribution in a commit message`)
     if (/\/home\/haxsys/.test(message)) problems.push(`${hash.slice(0, 8)}: /home/haxsys in a commit message`)
     if (/elenasuluarinze@gmail\.com/i.test(message)) problems.push(`${hash.slice(0, 8)}: private owner email in a commit message`)
   }
@@ -65,4 +71,4 @@ if (problems.length) {
   if (problems.length > 80) console.error(`  ... and ${problems.length - 80} more`)
   process.exit(1)
 }
-console.log(`boundary scan: ok (${files.length} tracked files${history ? ', history messages checked' : ''})`)
+console.log(`boundary scan: ok (${files.length} tracked files${history ? ', history messages and attribution checked' : ''})`)

@@ -13,7 +13,8 @@ HaxJobs is an open-source project. Small, focused pull requests are the way work
 - **Keep the boundary.** Owner-only actions stay owner-named and host-approved; mail stays data; signed-in sites run at
   human pace; fail closed on missing or foreign configuration.
 - **British English, plain words.** No em dashes and no emoji in repository docs, UI copy and commit messages.
-- **No AI credit.** Do not add a Co-Authored-By trailer or any AI attribution to commits.
+- **No AI credit.** Do not add a Co-Authored-By trailer or any AI attribution to commits. The boundary scan refuses
+  AI author or committer identities and AI attribution trailers in history.
 
 ## Branches and pull requests
 
@@ -36,7 +37,7 @@ node scripts/boundary-scan.mjs
 node scripts/run-public-tests.mjs
 ```
 
-`scripts/run-public-tests.mjs` runs the deterministic public test baseline. It uses synthetic fixtures and does not need
+`scripts/boundary-scan.mjs --history` also refuses AI attribution in commit identities and trailers. `scripts/run-public-tests.mjs` runs the deterministic public test baseline. It uses synthetic fixtures and does not need
 DeepSeek Harness, Chrome or a real campaign. Browser, DSH and owner-campaign integration tests are local-only for now.
 
 ## What is not in the public repository
