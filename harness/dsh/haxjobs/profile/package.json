@@ -4,8 +4,7 @@
   "dependencies": {
     "@changfenhuang/dsh-annotation": "1.4.11",
     "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
-    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs",
-    "dsh-mask": "0.2.29"
+    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs"
   },
   "dsh": {
     "profile": {
@@ -16,8 +15,7 @@
         "@local/dsh-haxjobs",
         "dshmarket",
         "@agents-anywhere/dsh-bridge-next",
-        "@changfenhuang/dsh-annotation",
-        "dsh-mask"
+        "@changfenhuang/dsh-annotation"
       ]
     },
     "desktopNextScheduleBundle": 2,

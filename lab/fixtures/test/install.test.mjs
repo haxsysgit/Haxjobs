@@ -22,7 +22,7 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
       assert.match(pkg.dependencies[name], /^link:\//, name)
       assert.ok(existsSync(pkg.dependencies[name].slice('link:'.length)), `link target exists for ${name}`)
     }
-    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', 'dsh-mask', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs', '@changfenhuang/dsh-annotation'])
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs', '@changfenhuang/dsh-annotation'])
     const hardcoded = ['', 'opt', 'haxjobs'].join('/')
     assert.equal(readFileSync(join(dir, 'package.json'), 'utf8').includes(hardcoded), false)
     assert.ok(existsSync(join(dir, 'cordis.patch.yml')))

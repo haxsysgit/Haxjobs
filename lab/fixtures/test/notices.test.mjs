@@ -9,7 +9,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
 test('044: THIRD-PARTY.md lists the direct runtime and font components and their licence texts exist', () => {
   const notice = readFileSync(join(REPO, 'THIRD-PARTY.md'), 'utf8')
-  for (const name of ['DeepSeek Harness', 'Cordis', 'dsh-mask', 'google-auth-library', 'imapflow', 'mailparser', 'react-router-dom', 'framer-motion', 'lexical', 'Archivo', 'Newsreader', 'Public Sans', 'IBM Plex Mono']) {
+  for (const name of ['DeepSeek Harness', 'Cordis', 'google-auth-library', 'imapflow', 'mailparser', 'react-router-dom', 'framer-motion', 'lexical', 'Archivo', 'Newsreader', 'Public Sans', 'IBM Plex Mono']) {
     assert.ok(notice.includes(name), `notice names ${name}`)
   }
   for (const file of notice.match(/\((licenses\/[^)]+)\)/g) ?? []) {

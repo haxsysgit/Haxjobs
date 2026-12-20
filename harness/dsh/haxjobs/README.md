@@ -89,8 +89,8 @@ were renamed from `HaxApp` and `HaxAppDev` by moving the folders and re-linking:
     dsh plugin --profile Haxjobs remove @local/dsh-haxapp
     dsh plugin --profile Haxjobs add @local/dsh-haxjobs@link:<repo>/harness/dsh/haxjobs
 
-Bundle order: dsh-base, dsh-web-app, @local/dsh-hax, @local/dsh-haxjobs, then dsh-annotation and dsh-mask
-(`dshmarket` and `dsh-bridge-next` are listed and never load). The dev server's sign-in link is printed in its log
+Bundle order: dsh-base, our web bundle, @local/dsh-hax and @local/dsh-haxjobs, then dsh-annotation
+(`dshmarket`, `dsh-bridge-next` and `dsh-mask` are not used and not bundled). The dev server's sign-in link is printed in its log
 (`dsh web: http://127.0.0.1:3182/?token=...`).
 
 ## The conversation's seats (017j; DSH 0.3.0-rc.1 since Plan 031)

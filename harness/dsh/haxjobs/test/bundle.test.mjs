@@ -55,12 +55,10 @@ function rows(text) {
   return out
 }
 
-test('Plan 018.5: the PII mask is on, messages only, so Hax still reads the person\'s own data', () => {
+test('dsh-mask is not bundled: the app has no mask row and no plugin override', () => {
   const overrides = rows(readFileSync(join(HERE, '..', 'cordis.patch.yml'), 'utf8'))
-  const mask = overrides.mask ?? ''
-  assert.match(mask, /scope:\n\s+- messages/, 'the mask must not cover tool results: Hax drafts with them')
-  assert.match(mask, /enabled: true/)
-  assert.match(mask, /persistRestoreTable: true/)
+  assert.equal(overrides.mask, undefined, 'no mask override row')
+  assert.doesNotMatch(PATCH, /dsh-mask/, 'the bundle names no dsh-mask row')
 })
 
 test('the app keeps the Hax bundle\'s own hj and activity rows, so Hax writes the real search through hj', () => {

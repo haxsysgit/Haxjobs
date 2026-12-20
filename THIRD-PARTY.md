@@ -13,7 +13,6 @@ a packaged release.
 |---|---|---|---|---|
 | DeepSeek Harness (`@deepseek-ai/dsh` and DSH Next desktop) | 0.3.0-rc.1 / 2.0.27-next | MIT | Agent runtime, sessions, tools, transport, profiles | [`licenses/dsh/deepseek-harness-LICENSE`](licenses/dsh/deepseek-harness-LICENSE) |
 | Cordis (`@deepseek-ai/cordis`) | 4.2.0 | MIT | Plugin composition runtime | [`licenses/dsh/cordis-LICENSE`](licenses/dsh/cordis-LICENSE) |
-| `dsh-mask` | 0.2.31 | Apache-2.0 | Optional PII masking in conversation messages | [`licenses/npm/dsh-mask-LICENSE`](licenses/npm/dsh-mask-LICENSE), [`THIRD_PARTY_NOTICES`](licenses/npm/dsh-mask-THIRD_PARTY_NOTICES.md) |
 | `@changfenhuang/dsh-annotation` | 1.4.11 | MIT | DSH annotation plugin in the app profile | [`licenses/npm/changfenhuang-dsh-annotation-LICENSE`](licenses/npm/changfenhuang-dsh-annotation-LICENSE) |
 | `react`, `react-dom` | 19.3.1 | MIT | UI runtime | [`licenses/npm/react-LICENSE`](licenses/npm/react-LICENSE), [`licenses/npm/react-dom-LICENSE`](licenses/npm/react-dom-LICENSE) |
 | `react-router-dom` | 6.30.6 | MIT | UI routing | [`licenses/npm/react-router-dom-LICENSE.md`](licenses/npm/react-router-dom-LICENSE.md) |

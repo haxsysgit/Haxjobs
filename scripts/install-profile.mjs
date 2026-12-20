@@ -46,14 +46,12 @@ const manifest = {
   private: true,
   dependencies: {
     '@changfenhuang/dsh-annotation': '1.4.11',
-    'dsh-mask': '0.2.31',
     ...Object.fromEntries(Object.entries(local).map(([name, path]) => [name, `link:${path}`])),
   },
   dsh: {
     profile: {
       bundles: [
         '@deepseek-ai/dsh-base',
-        'dsh-mask',
         '@local/dsh-haxjobs-web',
         '@local/dsh-hax',
         '@local/dsh-haxjobs',

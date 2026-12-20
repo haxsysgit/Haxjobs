@@ -106,26 +106,3 @@
     - id: hj-context
       name: '@local/dsh-haxjobs/hj-context'
 
-# Plan 018.5 (2026-12-13): the PII mask's scope is the app's decision, not the plugin's default. `dsh-mask` 0.2.31 ships
-# `[messages, tools]`, which would also put placeholders in front of Hax for every `hj` read: the person's phone, email
-# and address are what Hax drafts with, and the plugin cannot rewrite tool arguments, only results. Messages only: what
-# the person types is masked before it reaches the model, and the restore table stays on this machine. The bundle is
-# listed before `@local/dsh-haxjobs` in both profiles so this row is patched, not skipped.
-- id: mask
-  config:
-    enabled: true
-    mode: regex
-    entities:
-      - phone
-      - email
-      - id-card
-      - bank-card
-      - key
-    scope:
-      - messages
-    registerCommand: true
-    registerTools: true
-    persistRestoreTable: true
-    maxRestoreEntriesPerSession: 500
-    maxSessions: 1000
-    maskClientEnabled: false
