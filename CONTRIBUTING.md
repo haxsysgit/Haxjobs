@@ -1,6 +1,6 @@
 # Contributing to HaxJobs
 
-HaxJobs is being built in public. Small, focused pull requests are the way work lands.
+HaxJobs is an open-source project. Small, focused pull requests are the way work lands.
 
 ## Ground rules
 

@@ -3,11 +3,11 @@
 These rules apply to every human and coding agent working in this checkout. A harness-specific file such as `CLAUDE.md`
 may add to them, never contradict them.
 
-**This repository is the public product home of HaxJobs.** Real campaign data, mail, CVs, documents, model build output,
-logs, secrets and private plans do not belong here. Tests and fixtures are synthetic. The live search runs in a private
+**This repository holds the HaxJobs product code and docs.** Real campaign data, mail, CVs, documents, model build
+output, logs, secrets and private plans do not belong here. Tests and fixtures are synthetic. The live search runs in a private
 person folder (`~/.haxjobs`) outside the repository.
 
-Read first: `README.md` (the product story), `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`.
+Read first: `README.md` (what HaxJobs is and how to use it), `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `CONTRIBUTING.md`.
 
 **The decision test.** Every change is judged by one question: does this help the person get employed by efficiently
 managing the whole job search?

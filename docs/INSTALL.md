@@ -13,8 +13,7 @@ it, not for a non-technical user's first run yet.
 - A DeepSeek account signed in through DSH for model runs.
 
 The pinned DSH version is in `harness/dsh/proven-dsh.json`. The upgrade loop and compatibility notes are in
-`harness/dsh/README.md` and `deliverables` is not part of the public repository; the public summary is in
-[ROADMAP.md](ROADMAP.md).
+`harness/dsh/README.md`; the status summary is in [ROADMAP.md](ROADMAP.md).
 
 ## Install the profile
 

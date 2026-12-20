@@ -64,5 +64,5 @@ status and how an agent may use it.
 
 ## Current stage
 
-HaxJobs is in early product development. The core search is running privately; the public repository is being made
-current and safe for public building. The roadmap and current gaps are in [ROADMAP.md](ROADMAP.md).
+HaxJobs is in early product development. The core search is running privately; the repository is being made current
+and safe for contributors. The roadmap and current gaps are in [ROADMAP.md](ROADMAP.md).
