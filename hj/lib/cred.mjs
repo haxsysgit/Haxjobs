@@ -24,7 +24,7 @@ export const MADE = Object.freeze(['owner_set', 'generated'])
 export const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 export const MASK_RE = /^\{\{cred:([a-z0-9]+(?:-[a-z0-9]+)*)\}\}$/
 const MASK_MENTION = /\{\{\s*cred\s*:/i
-const MIN_SCRUB_VALUE = 8
+const MIN_SCRUB_VALUE = 4
 
 // The accounts that matter, whatever a person's files or the registry say: mail, identity, money, social and the
 // signed-in job boards HaxJobs' human mode already treats as high sensitivity. A host matches when it is the
@@ -270,6 +270,28 @@ export function credentialList(bank) {
   return Object.values(bank.entries ?? {})
     .map((e) => ({ name: e.name, hosts: [...e.hosts], login: e.login ?? null, made: e.made, created_at: e.created_at, last_used_at: e.last_used_at ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** A masked login label for the model and logs: never the full address. */
+export function maskLogin(login) {
+  const text = String(login ?? '').trim()
+  if (!text) return null
+  const at = text.indexOf('@')
+  if (at <= 0) return text.length <= 2 ? '***' : `${text[0]}***${text.at(-1)}`
+  const local = text.slice(0, at), domain = text.slice(at + 1)
+  const dot = domain.lastIndexOf('.')
+  const host = dot > 0 ? domain.slice(0, dot) : domain
+  const tld = dot > 0 ? domain.slice(dot) : ''
+  const mask = (s) => s.length <= 2 ? '***' : `${s[0]}***${s.at(-1)}`
+  return `${local.length <= 2 ? '***' : `${local[0]}***${local.at(-1)}`}@${mask(host)}${tld}`
+}
+
+/**
+ * What the model and the browser helper see for saved logins: metadata only, with the login masked. No password, hash
+ * or key is ever in this list.
+ */
+export function credentialAgentList(bank) {
+  return credentialList(bank).map((e) => ({ ...e, login: maskLogin(e.login), login_masked: true }))
 }
 
 /** What the owner's manager screen sees: the list plus its note and mask, still never a password value. */

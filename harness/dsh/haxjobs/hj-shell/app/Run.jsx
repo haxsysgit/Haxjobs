@@ -8,12 +8,13 @@ import {
   toolArgsRaw,
   toolResultText,
   toolState,
-  receiptLines,
   receiptTurnWrites,
   waitingQuestions,
   runHeaderModel,
   roleTitle,
 } from './run.js'
+import { changeRows } from './changes.js'
+import { ChangeList } from './Changes.jsx'
 
 // Plan 032 H2: a run you can read, in three layers over DSH's own conversation view: the run header in the session
 // header, tool rows in the person's words with the raw call one fold below, and the run receipt under the run's last
@@ -243,29 +244,19 @@ export function Receipt({ turn, useProjection, useTheme }) {
   const latest = !last || n === last
   const turns = receipt?.turns && typeof receipt.turns === 'object' && !Array.isArray(receipt.turns) ? receipt.turns : {}
   const writes = receiptTurnWrites(turns, { turn: n })
-  const lines = receiptLines(writes, { roles: appRoles })
+  const rows = changeRows(writes, { roles: appRoles })
   const waiting = latest ? waitingQuestions(questions) : []
-  if (lines.length === 0 && waiting.length === 0) return null
+  if (rows.length === 0 && waiting.length === 0) return null
 
   const openForYou = () => {
     try { globalThis.dispatchEvent?.(new Event('haxjobs:open-foryou')) } catch {}
   }
 
   return (
-    <section className="hx-receipt" data-theme={theme} role="note" aria-label="What changed and what is waiting">
-      {lines.length ? (
-        <div className="hx-receipt-sec">
-          <h4 className="hx-receipt-title">Changed in your search</h4>
-          <ul className="hx-receipt-list">
-            {lines.map((line, i) => (
-              <li key={`${line.app_id ?? 'line'}-${i}`} className="hx-receipt-line">
-                <span className="hx-receipt-say">{line.say}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {waiting.length ? (
+    <>
+    <ChangeList rows={rows} />
+    {waiting.length ? (
+    <section className="hx-receipt" data-theme={theme} role="note" aria-label="Waiting on you">
         <div className="hx-receipt-sec">
           <h4 className="hx-receipt-title">Waiting on you</h4>
           <ul className="hx-receipt-list">
@@ -281,7 +272,8 @@ export function Receipt({ turn, useProjection, useTheme }) {
             ))}
           </ul>
         </div>
-      ) : null}
     </section>
+    ) : null}
+    </>
   )
 }

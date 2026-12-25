@@ -1,0 +1,48 @@
+// Plan 047: the What changed list under a turn (the drawing the owner picked, A): one row for each thing that really
+// changed, each opening the thing itself.
+import React, { useState } from 'react'
+import { pageStyle } from './page-style.js'
+import { Icon } from './v3/icons.jsx'
+import { goPlace, openJob, openPerson, setYouTab } from './v3/store.js'
+import CSS from './changes.css'
+
+const SHOWN = 5
+
+function follow(go) {
+  if (!go) return
+  if (go.type === 'job') openJob(go.appId)
+  else if (go.type === 'person') openPerson(go.id)
+  else if (go.type === 'you') { setYouTab('model'); goPlace('hj-you') }
+  else if (go.type === 'needs') { try { globalThis.dispatchEvent?.(new Event('haxjobs:open-needs')) } catch { /* ignore */ } }
+  else if (go.type === 'place') goPlace(go.key)
+}
+
+export function ChangeList({ rows }) {
+  const [all, setAll] = useState(false)
+  if (!rows?.length) return null
+  pageStyle('hj-changes-css', CSS)
+  const shown = all ? rows : rows.slice(0, SHOWN)
+  return (
+    <section className="hj-changes" aria-label="What changed in your search">
+      <header>
+        <b>{rows.length === 1 ? '1 thing changed' : `${rows.length} things changed`}</b>
+        <button type="button" onClick={() => goPlace('hj-desk')}>See all work</button>
+      </header>
+      <ul>
+        {shown.map((row) => (
+          <li key={row.key}>
+            <button type="button" className="hj-change" onClick={() => follow(row.go)} disabled={!row.go}>
+              <Icon name={row.icon} size={15} />
+              <span className="hj-change-what">
+                <span className="hj-change-title">{row.title}</span>
+                {row.detail ? <span className="hj-change-detail">{row.detail}</span> : null}
+              </span>
+              <span className={`hj-change-tag is-${row.tone}`}>{row.tag}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows.length > SHOWN ? <button type="button" className="hj-changes-more" onClick={() => setAll((v) => !v)}>{all ? 'Show fewer' : `Show ${rows.length - SHOWN} more`}</button> : null}
+    </section>
+  )
+}

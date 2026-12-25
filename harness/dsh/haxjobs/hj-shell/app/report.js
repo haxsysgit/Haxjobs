@@ -87,11 +87,11 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
       label: 'The watch today',
       text: `${text}${matching !== null && watchFound !== null && matching > watchFound ? `, ${matching} matching` : ''}`,
     })
-  } else if (looked) {
+  } else if (looked && watch?.in_use !== false) {
     const bits = [`last looked ${lastLook || 'earlier'}`]
     if (lastFound !== null) bits.push(lastFound > 0 ? `${plural(lastFound, 'new role')}` : 'nothing new')
     lines.push({ key: 'watch', label: 'The watch', text: bits.join(', ') })
-  } else if (watch) {
+  } else if (watch && watch.in_use !== false) {
     lines.push({ key: 'watch', label: 'The watch', text: 'no look recorded yet' })
   }
 
@@ -120,12 +120,12 @@ export function shapeReport({ watch = null, foryou = null, today = null, jobsNew
       const cheap = num(checksToday.put_aside_cheap) ?? 0
       if (cheap) parts.push(`${plural(cheap, 'role')} put aside without a check`)
       const failed = num(checksToday.failed) ?? 0
-      if (failed) parts.push(`${plural(failed, 'role')} could not be checked`)
+      if (failed) parts.push(`${plural(failed, 'role')} could not be checked${checksToday.failed_why ? ` (${String(checksToday.failed_why).replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())})` : ''}`)
       const left = num(checksToday.left) ?? 0
       if (left) parts.push(`${plural(left, 'role')} left to check`)
     }
     if (activeChecks > 0) parts.push(`${plural(activeChecks, 'role')} checking now`)
-    if (parts.length) lines.push({ key: 'checks', label: 'Checked from the watch', text: parts.join('; ') })
+    if (parts.length) lines.push({ key: 'checks', label: 'Roles checked', text: parts.join('; ') })
   }
 
   if (scored !== null || fitAll.length || (maybe ?? 0) > 0 || (passed ?? 0) > 0) {

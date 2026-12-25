@@ -1,6 +1,6 @@
 ---
 name: modelling
-description: Build or improve the applicant model with a team chosen from the model audit: run the selected voices, fill the plan, test the route, and ask the person to agree. Use after onboarding has material, when hj modelling due says the model or the route needs work, or when the person asks to be understood better.
+description: "Build or improve the applicant model with a team chosen from the model audit: run the selected voices, fill the plan, test the route, and ask the person to agree. Use after onboarding has material, when hj modelling due says the model or the route needs work, or when the person asks to be understood better."
 argument-hint: (no argument; the open person's folder is the workspace)
 ---
 

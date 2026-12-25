@@ -1,8 +1,10 @@
 // Plan 015 slice 16: the pack that goes, fitted to a page, with SEND.md and the staged line written by code.
+import { mustBeCurrent } from '../oldcopies.mjs'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { paths, modelRevision } from '../root.mjs'
+import { evidenceBinding } from '../evidence.mjs'
 import { withLock } from '../lock.mjs'
 import { append, readTimeline } from '../timeline.mjs'
 import { pack, strip } from '../pack.mjs'
@@ -10,6 +12,7 @@ import { readExtra, requireExtra, ledger } from '../assess/records.mjs'
 import { formQuestions } from '../draft/plan.mjs'
 import { resolve } from '../../model/lib/objects.mjs'
 import { loadProfiles } from '../profile.mjs'
+import { withoutEmptyHeadings } from './cv-plan.mjs'
 
 const FILES = ['cv.md', 'answers.md', 'cover.md', 'outreach.md']
 const read = (root, appId, step) => step.endsWith('.json')
@@ -51,7 +54,8 @@ export async function fitOnePage(root, appId, { packImpl = pack, chrome = undefi
   const units = plan.units ?? []
   const draftPlan = read(root, appId, 'draft-plan')
   const lead = draftPlan?.lead ?? null
-  const protectedIds = new Set(units.filter((u) => ['header', 'contact', 'education'].includes(u.kind)).map((u) => u.id))
+  // A heading is never dropped on its own: its lines would end up under another project.
+  const protectedIds = new Set(units.filter((u) => ['header', 'contact', 'education', 'heading'].includes(u.kind)).map((u) => u.id))
   for (const u of units) if (lead && (u.claims ?? []).includes(lead)) protectedIds.add(u.id)
   for (const section of new Set(units.map((u) => u.section))) { const list = units.filter((u) => u.section === section); if (list.length === 1) protectedIds.add(list[0].id) }
   const dropped = []
@@ -60,13 +64,13 @@ export async function fitOnePage(root, appId, { packImpl = pack, chrome = undefi
     const r = await packImpl(appId, { root, pdf: true, chrome })
     if (!r.ok) throw new Error('pack commit: pack failed: ' + r.error)
     if (!r.pdf || r.pdf.pages <= 1) { if (dropped.length) plan.dropped_for_length = dropped; return { ...r, dropped } }
-    const candidates = units.filter((u) => !protectedIds.has(u.id) && !dropped.includes(u.id)).sort((a, b) => a.score - b.score || a.id.localeCompare(b.id))
+    const candidates = units.filter((u) => !protectedIds.has(u.id) && !dropped.includes(u.id)).sort((a, b) => a.score - b.score || units.indexOf(b) - units.indexOf(a))
     const drop = candidates[0]
     if (!drop) throw new Error('pack commit: the CV is still ' + r.pdf.pages + ' pages and nothing may be dropped')
     dropped.push(drop.id)
     let text = readFileSync(file, 'utf8')
     text = text.split('\n').filter((line) => !line.includes(drop.text)).join('\n')
-    withLock(file, () => writeFileSync(file, text))
+    withLock(file, () => writeFileSync(file, withoutEmptyHeadings(text)))
   }
   throw new Error('pack commit: the CV is still over one page after twelve drops')
 }
@@ -115,12 +119,16 @@ export function verifyPack(root, e) {
   if (e.event === 'application/staged') {
     const now = sendSha(root, e.app_id)
     if (!now || e.pack_sha !== now) throw new Error('application/staged is written by hj pack commit: pack_sha does not match the send files; nothing written')
+    if (e.model_revision !== undefined && e.model_revision !== modelRevision(root)) throw new Error('application/staged is stale: the applicant model changed since packing; run hj pack commit again; nothing written')
+    if (e.evidence_sha && e.evidence_sha !== evidenceBinding(root, { appId: e.app_id }).evidence_sha) throw new Error('application/staged is stale: a cited value or status changed since packing; run hj pack commit again; nothing written')
     return true
   }
   const events = readTimeline(paths(root).timeline).events
   const staged = events.filter((x) => x.app_id === e.app_id && x.event === 'application/staged').at(-1)
   if (!staged?.pack_sha) throw new Error('application/submitted: ' + e.app_id + ' has no staged pack; nothing written')
   if (e.pack_sha !== staged.pack_sha) throw new Error('application/submitted: pack_sha does not match the staged pack; nothing written')
+  if (staged.model_revision !== undefined && staged.model_revision !== modelRevision(root)) throw new Error('application/submitted is stale: the applicant model changed since the pack was staged; re-pack and submit again; nothing written')
+  if (staged.evidence_sha && staged.evidence_sha !== evidenceBinding(root, { appId: e.app_id }).evidence_sha) throw new Error('application/submitted is stale: a cited value or status changed since the pack was staged; re-pack and submit again; nothing written')
   // The owner is trusted to type his own fields; an agent's submission must match the fill record.
   if (e.by === 'owner') return true
   const fillFile = join(paths(root).applications, e.app_id, 'fill.json')
@@ -186,6 +194,7 @@ export async function commitPack(root, appId, { treatment = 'T1', by = 'agent', 
   if (tailor.state !== 'ok') throw new Error('pack commit: pack-tailor is ' + tailor.state + '; rewrite the CV for this role with hj pack tailor first')
   const stray = cvProblems(root, appId)
   if (stray.length) throw new Error('pack commit: cv.md has line(s) that are not in the plan or an approved reword: ' + stray.join(' | ') + '; run hj pack cv again or approve the reword with hj pack reword')
+  mustBeCurrent(root, { appId })
   const fitted = dryRun ? { ok: true, pdf: { pages: 1 }, dropped: [] } : await fitOnePage(root, appId, { packImpl, chrome })
   if (Array.isArray(fitted.files) && fitted.files.length && !fitted.files.some((f) => /\.pdf$/i.test(String(f)))) throw new Error('pack commit: the pack wrote no PDF; nothing staged')
   const send = buildSend(root, appId, { treatment })
@@ -193,14 +202,17 @@ export async function commitPack(root, appId, { treatment = 'T1', by = 'agent', 
   if (!dryRun) withLock(sendFile, () => writeFileSync(sendFile, send.text))
   const pack_sha = dryRun ? 'dry' : sendSha(root, appId)
   if (!dryRun && !pack_sha) throw new Error('pack commit: the send folder is empty; nothing staged')
-  const draft = readExtra(root, appId, 'draft-commit').record?.data ?? {}
+  const draftRec = readExtra(root, appId, 'draft-commit').record
+  const draft = draftRec?.data ?? {}
+  const binding = evidenceBinding(root, { appId })
+  if (draft.model_revision !== undefined && draft.model_revision !== binding.model_revision) throw new Error('pack commit: the applicant model changed since the draft was committed; run hj draft commit again before packing')
   const facts = read(root, appId, 'facts.json')
   const line = {
     ts: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), event: 'application/staged', app_id: appId,
     campaign_id: paths(root).campaign.id, model_revision: modelRevision(root), by, model,
     company: facts?.employer?.name ?? appId, role: facts?.title ?? appId, url: send.url,
     profile: plan.record.data.profile, cv_variant: plan.record.data.profile, cv_note: plan.record.data.cv_note,
-    claim_states_used: claimStatesUsed(root, appId), draft_sha: draft.draft_sha ?? null, pack_sha,
+    claim_states_used: claimStatesUsed(root, appId), evidence_sha: binding.evidence_sha, draft_sha: draft.draft_sha ?? null, pack_sha,
   }
   const profiles = existsSync(paths(root).profiles) ? loadProfiles(root).profiles.map((p) => p.id) : null
   let written

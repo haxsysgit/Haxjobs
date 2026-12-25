@@ -11,9 +11,9 @@ import { importCampaign } from '../lib/importer.mjs'
 
 const LIVE_HOME = join(homedir(), '.haxjobs')
 const OLD_PATHS = {
-  applicant_model: 'Sam_Applicant_Model.json',
+  applicant_model: 'Arinze_Applicant_Model.json',
   model_sources: 'model',
-  answer_bank: 'Sam_Answer_Bank.json',
+  answer_bank: 'Arinze_Answer_Bank.json',
   targeting: 'campaign/targeting.md',
   decisions: 'campaign/surfaces/DECISIONS.md',
   person_rules: 'campaign/person-rules.md',
@@ -38,11 +38,11 @@ function oldCampaign() {
   }
   writeFileSync(join(from, 'hax.person.json'), JSON.stringify({
     schema: 'hax.person/1',
-    person: { id: 'sam', full_name: 'Sam Okafor', file_stem: 'Sam_Okafor' },
-    campaign: { id: 'sam-c1' },
+    person: { id: 'arinze', full_name: 'Arinze Elenasulu', file_stem: 'Arinze_Elenasulu' },
+    campaign: { id: 'arinze-c1' },
     paths: OLD_PATHS,
   }, null, 2))
-  write('Sam_Answer_Bank.json', JSON.stringify({ bank_id: 'old-bank', entries: [{ id: 'question/sponsorship', wordings: ['Do you need sponsorship?'], answer_from: 'rule', rule: 'the right-to-work route says no sponsorship is needed', autonomy: 'agent_fills' }] }))
+  write('Arinze_Answer_Bank.json', JSON.stringify({ bank_id: 'old-bank', entries: [{ id: 'question/sponsorship', wordings: ['Do you need sponsorship?'], answer_from: 'rule', rule: 'the right-to-work route says no sponsorship is needed', autonomy: 'agent_fills' }] }))
   write('campaign/targeting.md', '# Targeting\nOLD TARGETING\n')
   write('campaign/surfaces/DECISIONS.md', '# Decisions\nOLD DECISIONS\n')
   write('campaign/person-rules.md', '# Rules\nOLD RULES\n')
@@ -64,13 +64,13 @@ function oldCampaign() {
   write('campaign/mail/apply/2026-11/message.json', '{"subject":"private"}\n')
   write('.env', 'SECRET=1\n')
   cpSync(join(sourcePerson.dir, 'model'), join(from, 'model'), { recursive: true })
-  copyFileSync(join(from, 'model', 'build.json'), join(from, 'Sam_Applicant_Model.json'))
+  copyFileSync(join(from, 'model', 'build.json'), join(from, 'Arinze_Applicant_Model.json'))
   return { home, from }
 }
 
 function newTarget() {
   const home = mkdtempSync(join(tmpdir(), 'hj-target-'))
-  const person = initPerson('Sam Okafor', { home, id: 'sam-campaign' })
+  const person = initPerson('Arinze Elenasulu', { home, id: 'arinze-campaign' })
   return { home, person }
 }
 

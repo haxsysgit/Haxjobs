@@ -30,14 +30,17 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { dshFolder } from './dsh-app.mjs'
+import { haxjobsDshHome } from './dsh-home.mjs'
+import { guardSays, startVerdict } from './serve.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 export const SURFACES = join(REPO, 'harness', 'dsh', 'surfaces.json')
-export const INSTALL = process.env.DSH_APP || '/opt/DSH NEXT'
+export const INSTALL = dshFolder()
 export const DSH = process.env.DSH_BIN || 'dsh'
 export const PROFILE = 'HaxjobsDev'
 export const PATCH = 'harness/dsh/haxjobs/dev.patch.yml'
-export const DSH_HOME = process.env.DSH_HOME || join(homedir(), '.dsh')
+export const DSH_HOME = haxjobsDshHome({ env: process.env, home: homedir() })
 export const LOGS = join(DSH_HOME, 'logs')
 
 const BOOT_TIMEOUT_MS = Number(process.env.PORT_VERDICT_BOOT_MS) || 25000
@@ -49,12 +52,10 @@ export function unquote(value) {
   return m ? m[2] : text
 }
 
-/** A name as it should be compared: package names literally, repo-relative paths and `file:` paths through realpath. */
+/** A name as it should be compared: package names literally, `file:` paths and paths inside this code through realpath. */
 export function normalizeName(value, repo = REPO) {
-  const name = unquote(value)
-  if (!name.startsWith('file://') && !name.startsWith('@') && name.includes('/')) {
-    try { return pathToFileURL(realpathSync(resolve(repo, name))).href } catch { return pathToFileURL(resolve(repo, name)).href }
-  }
+  let name = unquote(value)
+  if (/^[\w.-]+\/.+\.js$/.test(name)) name = pathToFileURL(resolve(repo, name)).href
   if (!name.startsWith('file://')) return name
   let path
   try {
@@ -95,6 +96,7 @@ export function readSurfaces(file = SURFACES) {
 export function dumpComposed({ run = spawnSync, dsh = DSH, repo = REPO } = {}) {
   const report = run(dsh, ['--profile', PROFILE, '--patch', PATCH, '--dump-config'], {
     cwd: repo,
+    env: { ...process.env, DSH_APP: INSTALL, DSH_HOME },
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   })
@@ -342,7 +344,7 @@ export async function bootProfile({ timeoutMs = BOOT_TIMEOUT_MS, port = 0, dsh =
   const started = Date.now()
   const child = spawn(dsh, ['--profile', PROFILE, '--patch', PATCH, '--host', '127.0.0.1', '--port', String(port), '--no-open'], {
     cwd: repo,
-    env: { ...process.env },
+    env: { ...process.env, DSH_APP: INSTALL, DSH_HOME },
     detached: true,
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -377,6 +379,13 @@ export async function bootProfile({ timeoutMs = BOOT_TIMEOUT_MS, port = 0, dsh =
       done('exited')
     })
   })
+
+  // Plan 054: DSH serves without a plugin that did not load. hj-guard looks at every part and says which core or safety part is not
+  // working, so wait for that, as the starter does with a version that was just chosen.
+  const verdict = () => startVerdict({ says: guardSays(`${stdout}\n${stderr}`), link: outcome === 'listening', trial: true, waited: Date.now() - listening })
+  const listening = Date.now()
+  while (outcome === 'listening' && child.exitCode === null && verdict() === 'wait') await sleep(200)
+  const unsafe = outcome === 'listening' ? verdict().stop ?? null : null
 
   // The app keeps running while it serves; stop it and its children. A failed boot has already exited.
   try {
@@ -417,14 +426,14 @@ export async function bootProfile({ timeoutMs = BOOT_TIMEOUT_MS, port = 0, dsh =
   const error = spawnError
     ? `dsh would not start: ${spawnError.message}`
     : url
-      ? null
+      ? unsafe
       : `no "dsh web:" line within ${timeoutMs} ms (${outcome})`
   return {
-    ok: Boolean(url) && !failedText,
+    ok: Boolean(url) && !failedText && !unsafe,
     url,
     outcome,
     elapsedMs: Date.now() - started,
-    clean: Boolean(url) && !failedText && diagnosticsPath === null,
+    clean: Boolean(url) && !failedText && !unsafe && diagnosticsPath === null,
     diagnosticsPath,
     diagnostics,
     error,

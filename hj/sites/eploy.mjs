@@ -24,6 +24,9 @@ export function readForm(tree) {
   if (google || password) return { page: 'register', fields: [], google: google?.ref ?? null, password: password?.ref ?? null }
   const shared = read(tree)
   const next = nodes.find((n) => (n.role === 'button' || n.role === 'link') && /^(next|continue|save and continue|continue application|next page)$/i.test(clean(n.name)))
+  // The last page has no fields and its own Submit button. The progress links on every page also say "Submit your
+  // Application", so only a button counts.
+  if (!shared.fields.length && !next && nodes.some((n) => n.role === 'button' && /^submit$/i.test(clean(n.name)))) return { ...shared, page: 'review' }
   return { ...shared, ...(next ? { next: next.ref } : {}) }
 }
 

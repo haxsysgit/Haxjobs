@@ -51,7 +51,8 @@ let dirNo = 0
 function setup({ registry = REGISTRY, at = '2026-11-17T12:00:00Z', url, dir = join(work, `d${++dirNo}`) } = {}) {
   const clock = { t: Date.parse(at) }
   const waits = []
-  const human = createHuman({ registry, dir, now: () => new Date(clock.t), sleep: async (ms) => { waits.push(ms); clock.t += ms }, random: () => 0.5 })
+  const policy = registry === REGISTRY ? { browser: { sites: { linkedin: { owner_presses: ['^submit( application)?$'] } } } } : null
+  const human = createHuman({ registry, dir, now: () => new Date(clock.t), sleep: async (ms) => { waits.push(ms); clock.t += ms }, random: () => 0.5, policy })
   const fake = linkedIn(url)
   const server = createBrowserServer({ backend: fake.backend, human })
   const call = async (name, args = {}) => {
@@ -81,21 +82,22 @@ test('S3: tools a person has no equivalent of are refused on a high site, with t
     assert.match(r.text, new RegExp(`${tool} refused: .*human mode`))
   }
   assert.ok(s.state().events.filter((e) => e.kind === 'refused').length >= 2)
-  // a script may read, quietly, in its own world; one that acts on the page is refused (owner: "less scripts, i didnt say no scripts")
+  // Plan 045: no script runs in human mode; source checks cannot stop aliasing or reflection.
   s.backend.evaluate = async (id, o) => { s.log.push(['eval', o]); return { value: 3 } }
-  const read = await s.call('evaluate_script', { function: '() => document.querySelectorAll("li").length' })
-  assert.equal(read.isError, false, read.text)
-  assert.equal(s.log.at(-1)[1].isolated, true)
-  for (const fn of ['() => document.querySelector("button").click()', '(el) => { el.value = "x" }', '() => fetch("/voyager/api")', '() => el.dispatchEvent(new Event("input"))', '() => document.querySelector("form").requestSubmit()', '() => document.querySelector("button")["click"]()', '() => { const f = document.querySelector("form"); f["submit"]() }']) {
+  for (const fn of [
+    '() => document.querySelectorAll("li").length',
+    '() => document.querySelector("button").click()',
+    '(el) => { el.value = "x" }',
+    '() => fetch("/voyager/api")',
+    '() => document.querySelector("form").requestSubmit()',
+    '() => eval("1 + 1")',
+    '() => { const d = document; return d.title }',
+  ]) {
     const r = await s.call('evaluate_script', { function: fn })
     assert.equal(r.isError, true, fn)
-    assert.match(r.text, /may only read the page/)
+    assert.match(r.text, /off in human mode/, fn)
   }
-  for (const fn of ['() => eval("1 + 1")', '() => new Function("return 1")()']) {
-    const r = await s.call('evaluate_script', { function: fn })
-    assert.equal(r.isError, true, fn)
-    assert.match(r.text, /dynamic code/)
-  }
+  assert.equal(s.log.filter((l) => l[0] === 'eval').length, 0, 'no script reached the page in human mode')
 })
 
 test('S3: on a low site nothing changes (a page script still runs, fill still pastes)', async () => {
@@ -123,9 +125,14 @@ test('S3: fill on a high site clicks the field, clears it with Ctrl+A and Backsp
 })
 
 test('S3: a button the site lists as the owner\'s is refused; Connect and a profile link are clicked with human input', async () => {
-  // LinkedIn's Send became the agent's on 2026-11-22 (person rules 20); a site that still lists it refuses it.
-  assert.ok(!REGISTRY.sites.find((x) => x.platform === 'linkedin').pace.owner_presses.some((r) => new RegExp(r, 'i').test('Send')), 'Send is the agent\'s on LinkedIn')
-  assert.ok(REGISTRY.sites.find((x) => x.platform === 'linkedin').pace.owner_presses.some((r) => new RegExp(r, 'i').test('Submit application')), 'Submit stays the owner\'s')
+  // The shared registry carries no owner-press choices now: high sites default to the owner pressing Send and Submit,
+  // and a person's pack narrows that (the live pack lets the agent send LinkedIn notes but keeps Submit).
+  assert.equal(REGISTRY.sites.find((x) => x.platform === 'linkedin').pace.owner_presses, undefined, 'no owner-press choice baked into the shared registry')
+  const liDefault = highSites(REGISTRY).find((x) => x.platform === 'linkedin')
+  assert.ok(liDefault.pace.owner_presses.some((r) => new RegExp(r, 'i').test('Send')), 'safe default: owner presses Send')
+  assert.ok(liDefault.pace.owner_presses.some((r) => new RegExp(r, 'i').test('Submit application')), 'safe default: owner presses Submit')
+  const liPerson = highSites(REGISTRY, { browser: { sites: { linkedin: { owner_presses: ['^submit( application)?$'] } } } }).find((x) => x.platform === 'linkedin')
+  assert.ok(!liPerson.pace.owner_presses.some((r) => new RegExp(r, 'i').test('Send')), 'the person policy can make Send the agent\'s')
   const s = setup({ registry: registryWith((p) => ({ ...p, owner_presses: ['^send( now| invitation| without a note| message)?$'] })) })
   const send = await s.call('click', { uid: await s.uid('Send') })
   assert.equal(send.isError, true)
@@ -169,24 +176,22 @@ test('S0 P0-8: human mode refuses Enter and submit keys through press_key and ty
   assert.equal(s.log.filter((l) => l[0] === 'click').length, 0, 'the owner\'s button is never clicked')
 })
 
-test('S0 P0-8: human mode refuses computed and reflected cookie/storage reads', async () => {
+test('Plan 045: human mode refuses every script, including cookie, reflected and title reads', async () => {
   const s = setup()
   for (const fn of [
     '() => document["cookie"]',
     '() => document?.[\'cookie\']',
     '() => window["localStorage"]',
-    '() => globalThis[`sessionStorage`]',
     '() => document["coo" + "kie"]',
     '() => Reflect.get(document, "cookie")',
     '() => Object.getOwnPropertyDescriptor(document, "cookie")',
+    '() => document.title',
   ]) {
     const r = await s.call('evaluate_script', { function: fn })
     assert.equal(r.isError, true, fn)
-    assert.match(r.text, /cookies, storage or credentials/, fn)
+    assert.match(r.text, /off in human mode/, fn)
   }
-  s.backend.evaluate = async () => ({ value: 'Search | LinkedIn' })
-  const ok = await s.call('evaluate_script', { function: '() => document.title' })
-  assert.equal(ok.isError, false, ok.text)
+  assert.equal(s.log.filter((l) => l[0] === 'eval').length, 0)
 })
 
 test('S0 P0-8: page-touching tools without their own handler are gated on high sites, not passed through', async () => {

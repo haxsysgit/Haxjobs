@@ -3,6 +3,7 @@
 //   add(root, { file, what })      copy the file into documents/ byte for byte and record a source/document-* object
 //   text(root, { name })           extract its text into documents/text/, and say where and how much
 //   list(root)                     the documents kept, and whether each has its text
+//   listAll(root)                  those, and the papers Hax wrote, for the agent's own tool
 //
 // The original is never changed and is never parsed in place. Word (.docx) is a zip of XML, read with Node's own
 // zlib; PDF goes through the installed `pdftotext`; plain text, Markdown and HTML are read directly; a zip of CSVs
@@ -231,6 +232,22 @@ function sourceIdFor(root, slug, date) {
   return id
 }
 
+const WRITTEN_NOTE = 'These two lists are everything saved. A paper that is on neither was not saved, whatever an earlier message or the work log says: tell the person it was not saved, then save it with paper_save if you still have its words. Never say it is on their Documents page.'
+
+/** The folders Hax's own papers are saved in, as paper_save names them: the paper folder first, then the CVs. */
+const writtenDirs = (root) => [join(documentsDir(root), 'papers'), paths(root).cvDir]
+
+/** The papers Hax wrote for the person. ref is the name paper_save gave, and the one document_text reads. */
+function written(root) {
+  return writtenDirs(root).flatMap((dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : [])
+    .filter((e) => e.isFile() && e.name.endsWith('.md') && !NOT_MATERIAL.has(e.name))
+    .map((e) => ({ ref: shown(root, join(dir, e.name)), bytes: statSync(join(dir, e.name)).size }))
+    .sort((a, b) => a.ref.localeCompare(b.ref)))
+}
+
+/** Everything saved for the person: what they gave, what Hax wrote, and what it means when a paper is on neither list. */
+export const listAll = (root) => ({ given: list(root), written: written(root), note: WRITTEN_NOTE })
+
 /** Where a kept document's text is, and whether it exists. */
 export const textPathOf = (root, stored) => join(textDir(root), `${stored.replace(/\.[^.]+$/, '')}.txt`)
 
@@ -240,6 +257,9 @@ export const textPathOf = (root, stored) => join(textDir(root), `${stored.replac
  */
 export function text(root, { name, force = false } = {}) {
   if (!name) fail('text needs the document\'s name, as hj document list shows it')
+  // A paper Hax wrote is named by its ref, and only a ref on the list is read, so no other file can be reached.
+  const paper = written(root).find((w) => w.ref === String(name))
+  if (paper) return report(root, paper.ref, join(root, paper.ref), readFileSync(join(root, paper.ref), 'utf8'))
   const stored = safeName(name)
   const file = join(documentsDir(root), stored)
   if (!existsSync(file)) fail(`there is no ${stored} in ${DOCUMENTS}/; hj document list shows what is kept`)

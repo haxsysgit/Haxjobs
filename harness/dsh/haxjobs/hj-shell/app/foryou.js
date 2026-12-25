@@ -3,6 +3,7 @@
 // day newest first, source-group filters and counts. The board's read-state choices live in the browser's storage,
 // never in the search's data.
 
+import { dateFormat } from './when.js'
 export const FOLD_STORAGE_KEY = 'haxjobs.foryou.fold.v1'
 export const POPPED_STORAGE_KEY = 'haxjobs.foryou.popped.v1'
 export const NEEDS_VIEW_KEY = 'haxjobs.needs.view.v1'
@@ -25,14 +26,14 @@ const timeOf = (value) => {
 }
 const londonDayKey = (date) => {
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+    return dateFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
   } catch {
     return date.toISOString().slice(0, 10)
   }
 }
 const londonTime = (date) => {
   try {
-    return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
+    return dateFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
   } catch {
     return date.toISOString().slice(11, 16)
   }
@@ -44,7 +45,7 @@ const dayLabel = (key, nowKey) => {
   if (key === yesterday) return 'Yesterday'
   const date = new Date(`${key}T12:00:00Z`)
   if (Number.isNaN(date.getTime())) return key
-  return date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return dateFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(date)
 }
 
 /** Needs order: urgent first, then due ascending with no due last, then id. */
@@ -224,6 +225,16 @@ export function shapeForyou(read, options = {}) {
  * unread count and source filters.
  */
 export function shapeNotifications(read, options = {}) {
+  // The header, the bell, the page frame and the hub all ask for the same list; it is worked out once a minute per read.
+  if (options.now !== undefined || !read || typeof read !== 'object') return shapeNotificationList(read, options)
+  const minute = Math.floor(Date.now() / 60000), have = shapedReads.get(read)
+  if (have?.minute === minute) return have.shape
+  const shape = shapeNotificationList(read, options)
+  shapedReads.set(read, { minute, shape })
+  return shape
+}
+const shapedReads = new WeakMap()
+function shapeNotificationList(read, options) {
   const source = read && typeof read === 'object' && !Array.isArray(read) ? read : {}
   const full = shapeForyou(read, options)
   const items = full.board.items.filter((row) => row && row.waiting !== true)
@@ -307,7 +318,7 @@ export function goLabel(go) {
   if (!go || typeof go !== 'object') return 'Open'
   if (go.place === 'job') return 'Open the job'
   if (go.place === 'jobs') return 'Open Jobs'
-  if (go.place === 'team') return 'Open Track team'
+  if (go.place === 'team') return 'Open Team'
   if (go.place === 'people') return typeof go.person_id === 'string' && go.person_id ? 'Open the person' : 'Open Network'
   if (go.place === 'work') return 'Open Under the desk'
   if (go.place === 'you') return 'Open You'

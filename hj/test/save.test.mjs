@@ -96,6 +96,21 @@ test('a sent role, a held role and a role already saved are refused, and nothing
   assert.throws(() => saveRoles(root, { ids: [A], reason: 'again', ...WHO, now: NOW }), /already saved/)
 })
 
+// 24 December 2026, found by using the app: Hax asked to save a job it had just found, gave the link, employer and
+// title, and was told to "name the roles to save". A new job has no ID yet, so the save makes one.
+test('a new job is saved from its link, employer and title, with no ID made up first', () => {
+  const root = campaign()
+  const job = { reason: 'found today', company: 'Isembard', role: 'Forward Deployed Engineer', ...WHO, now: NOW }
+  const london = saveRoles(root, { ...job, url: 'https://jobs.test/london' })
+  assert.deepEqual(london.saved, ['2026-11-27-isembard-forward-deployed-engineer'])
+  assert.equal(roleStates(events(root), NOW).find((x) => x.app_id === london.saved[0]).url, 'https://jobs.test/london')
+  // The same title in another city is another job, not the one already saved.
+  const dallas = saveRoles(root, { ...job, url: 'https://jobs.test/dallas' })
+  assert.deepEqual(dallas.saved, ['2026-11-27-isembard-forward-deployed-engineer-2'])
+  assert.throws(() => saveRoles(root, { ...job, url: 'https://jobs.test/london' }), /already saved/)
+  assert.throws(() => saveRoles(root, { reason: 'x', ...WHO, now: NOW }), /name the roles.*url, company and role/)
+})
+
 test('a role not in the timeline can be saved like an Indeed save, with its url, company and title', () => {
   const root = campaign()
   const id = '2026-11-27-hmrc-office-cleaner'

@@ -8,6 +8,7 @@
  * Package-private; the hub alone constructs it and wires the scoped event
  * listeners onto it.
  */
+import { personQueue } from '../queue/person-queue.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { InboxState } from '@deepseek-ai/dsh-agent/types'
 import type { SessionEventLikeEntry, SessionEventSource, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -153,7 +154,9 @@ function loadedPrompts(entries: readonly SessionEventLikeEntry[]): readonly Load
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index]
     if (entry?.type !== 'event' || entry.event.type !== 'user/message' || entry.event.data.source.kind !== 'user') continue
-    const text = entry.event.data.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
+    const sent = entry.event.data.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('')
+    // HaxJobs (Plan 047): the arrow keys recall what was typed, not a carried-over context block ahead of it.
+    const text = sent.replace(/^\[Carried over from your earlier conversation with Hax\][\s\S]*?\[End of carried over context\]\s*/, '')
     if (text.trim() === '') continue
     const last = prompts.at(-1)
     if (last?.text === text) last.oldest = entry.event.seq
@@ -182,6 +185,7 @@ export class SessionInputShell implements SessionInput {
   /** The public provide-channel action face (one stable identity per session). */
   readonly actions: InputActions = {
     insertQuote: (text, summary) => this.insertQuote(text, summary),
+    focus: () => { this.focus() },
     captureInsertion: () => ({ ...this.caretSpan(), draftRev: this.rev }),
     insertText: (text, span) => {
       if (frozen(this.snapshot.phase) || this.disposed) return false
@@ -288,7 +292,7 @@ export class SessionInputShell implements SessionInput {
   insertQuote(text: string, summary?: QuoteSummary): boolean {
     if (this.disposed || this.snapshot.phase !== 'plain' || !this.sessionAcceptsInsertion() || text.trim() === '') return false
     const inserted = this.draftEditor.insertQuote(text.replace(/\r\n?/gu, '\n'), { remove: this.deps.quoteRemoveLabel?.() ?? '' }, summary)
-    if (inserted) this.focus()
+    // HaxJobs (Plan 047): the reply box takes the cursor. Moving it here put the reply, and its Enter, in this box.
     return inserted
   }
 
@@ -544,7 +548,9 @@ export class SessionInputShell implements SessionInput {
   recallHistory(direction: 'older' | 'newer'): boolean {
     const phase = this.core.state.phase
     if (this.disposed || (phase !== 'plain' && phase !== 'claimed')) return false
-    const prompts = loadedPrompts(this.deps.events?.getSnapshot().entries ?? [])
+    const own = loadedPrompts(this.deps.events?.getSnapshot().entries ?? [])
+    // HaxJobs (Plan 047): the shell adds what was sent before this session, so a fresh one still recalls it.
+    const prompts = (globalThis as { __HAXJOBS_PROMPTS__?: (p: readonly LoadedPrompt[]) => readonly LoadedPrompt[] }).__HAXJOBS_PROMPTS__?.(own) ?? own
     // -1 is the empty draft before the newest prompt.
     let index = -1
     const position = this.recallPosition?.rev === this.rev ? this.recallPosition : undefined
@@ -962,7 +968,7 @@ export class SessionInputShell implements SessionInput {
       phase: core.phase,
       ...(core.claim !== undefined ? { claim: core.claim } : {}),
       occurrences: this.projection.occurrences,
-      queue: this.deps.inbox?.getSnapshot()?.['next-turn'] ?? EMPTY_QUEUE,
+      queue: personQueue(this.deps.inbox?.getSnapshot()?.['next-turn'] ?? EMPTY_QUEUE),
     }
   }
 

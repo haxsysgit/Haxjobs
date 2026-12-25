@@ -51,7 +51,7 @@ export const SCOPE_URLS = Object.freeze({
 export const GMAIL_CLIENT_FILE = 'gmail-client.json'
 
 /** What the person sees when Google no longer accepts the saved refresh token (Testing mode's seven-day lapse). */
-export const RECONNECT_REASON = 'Google sign-in expired or was revoked; connect your email again'
+export const RECONNECT_REASON = 'Google signed Hax out of your email; connect it again'
 
 const LABEL = /^[a-z][a-z0-9-]{0,23}$/
 const DEFAULT_TIMEOUT_MS = 120000

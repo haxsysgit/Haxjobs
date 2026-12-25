@@ -23,7 +23,8 @@ import { fileURLToPath } from 'node:url'
 import { INSTALL, REPO, readSurfaces } from './port-verdict.mjs'
 
 export const PROVEN = join(REPO, 'harness', 'dsh', 'proven-dsh.json')
-export const TEXT = /\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|scss|md|yml|yaml)$/
+// Type notes (.d.ts) are never built, and only the npm packages ship them.
+export const TEXT = /(?<!\.d)\.(?:js|mjs|cjs|ts|tsx|jsx|json|css|scss|md|yml|yaml)$/
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 
 const relativeTo = (root, path) => {

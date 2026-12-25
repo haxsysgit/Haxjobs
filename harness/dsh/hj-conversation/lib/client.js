@@ -4521,6 +4521,17 @@ var ComposerBlockRegistry = class {
   }
 };
 
+// src/client/queue/person-queue.ts
+var seen = /* @__PURE__ */ new WeakMap();
+function personQueue(rows) {
+  let mine = seen.get(rows);
+  if (mine === void 0) {
+    mine = rows.some(({ source }) => source.kind === "haxjobs-team") ? rows.filter(({ source }) => source.kind !== "haxjobs-team") : rows;
+    seen.set(rows, mine);
+  }
+  return mine;
+}
+
 // src/client/input/facade.ts
 var import_dsh_client_store8 = require("@deepseek-ai/dsh-client-store");
 
@@ -16276,7 +16287,7 @@ function $isQuoteNode(node) {
   return node instanceof QuoteNode;
 }
 
-// .vendor/node_modules/clsx/dist/clsx.mjs
+// node_modules/clsx/dist/clsx.mjs
 function r2(e2) {
   var t2, f4, n2 = "";
   if ("string" == typeof e2 || "number" == typeof e2) n2 += e2;
@@ -17651,7 +17662,8 @@ function loadedPrompts(entries) {
   for (let index = entries.length - 1; index >= 0; index -= 1) {
     const entry = entries[index];
     if (entry?.type !== "event" || entry.event.type !== "user/message" || entry.event.data.source.kind !== "user") continue;
-    const text = entry.event.data.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("");
+    const sent = entry.event.data.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("");
+    const text = sent.replace(/^\[Carried over from your earlier conversation with Hax\][\s\S]*?\[End of carried over context\]\s*/, "");
     if (text.trim() === "") continue;
     const last = prompts.at(-1);
     if (last?.text === text) last.oldest = entry.event.seq;
@@ -17690,6 +17702,9 @@ var SessionInputShell = class {
   /** The public provide-channel action face (one stable identity per session). */
   actions = {
     insertQuote: (text, summary) => this.insertQuote(text, summary),
+    focus: () => {
+      this.focus();
+    },
     captureInsertion: () => ({ ...this.caretSpan(), draftRev: this.rev }),
     insertText: (text, span) => {
       if (frozen(this.snapshot.phase) || this.disposed) return false;
@@ -17785,7 +17800,6 @@ var SessionInputShell = class {
   insertQuote(text, summary) {
     if (this.disposed || this.snapshot.phase !== "plain" || !this.sessionAcceptsInsertion() || text.trim() === "") return false;
     const inserted = this.draftEditor.insertQuote(text.replace(/\r\n?/gu, "\n"), { remove: this.deps.quoteRemoveLabel?.() ?? "" }, summary);
-    if (inserted) this.focus();
     return inserted;
   }
   /**
@@ -18022,7 +18036,8 @@ var SessionInputShell = class {
   recallHistory(direction) {
     const phase = this.core.state.phase;
     if (this.disposed || phase !== "plain" && phase !== "claimed") return false;
-    const prompts = loadedPrompts(this.deps.events?.getSnapshot().entries ?? []);
+    const own = loadedPrompts(this.deps.events?.getSnapshot().entries ?? []);
+    const prompts = globalThis.__HAXJOBS_PROMPTS__?.(own) ?? own;
     let index = -1;
     const position = this.recallPosition?.rev === this.rev ? this.recallPosition : void 0;
     if (position !== void 0) index = prompts.findIndex((prompt) => prompt.oldest <= position.seq && position.seq <= prompt.newest);
@@ -18412,7 +18427,7 @@ var SessionInputShell = class {
       phase: core.phase,
       ...core.claim !== void 0 ? { claim: core.claim } : {},
       occurrences: this.projection.occurrences,
-      queue: this.deps.inbox?.getSnapshot()?.["next-turn"] ?? EMPTY_QUEUE
+      queue: personQueue(this.deps.inbox?.getSnapshot()?.["next-turn"] ?? EMPTY_QUEUE)
     };
   }
   publish() {
@@ -18479,6 +18494,10 @@ function takeUnloadMark(sessionId) {
     console.error("conversation draft attachment unload mark could not be read", error);
     return false;
   }
+}
+function withCarry(sessionId, text) {
+  const carry = globalThis.__HAXJOBS_CARRY__;
+  return carry?.(sessionId, text) || text;
 }
 var InputHub = class {
   /**
@@ -18730,7 +18749,7 @@ var InputHub = class {
     if (text === "" && attachmentIds.length === 0) {
       return session.prompt([], mode, signal2).then((result) => result.ok ? { kind: "success" } : { kind: "error" });
     }
-    return this.conversation().sendSession(session, text, attachmentIds, mode, signal2, accept);
+    return this.conversation().sendSession(session, withCarry(session.sessionId, text), attachmentIds, mode, signal2, accept);
   }
   /**
    * Submit every still-pending queued message through QueueDock Steer, in FIFO
@@ -18746,7 +18765,7 @@ var InputHub = class {
    */
   async steerQueue(session, shell) {
     const inbox = session.projections.faceOf("inbox").getSnapshot();
-    const queued = inbox?.["next-turn"] ?? [];
+    const queued = personQueue(inbox?.["next-turn"] ?? []);
     if (queued.length === 0) return;
     for (const item of queued) {
       const result = await session.updateQueue(item.id, { kind: "steer" });
@@ -19315,17 +19334,17 @@ Schema.prototype.volatile = function volatile() {
 };
 var resolvers = {};
 var checkedVolatile = /* @__PURE__ */ Symbol("checked-volatile-schema");
-function validateVolatileSchema(schema, path = [], blocked = false, seen = /* @__PURE__ */ new Map()) {
-  const states = seen.get(schema) ?? /* @__PURE__ */ new Set();
+function validateVolatileSchema(schema, path = [], blocked = false, seen2 = /* @__PURE__ */ new Map()) {
+  const states = seen2.get(schema) ?? /* @__PURE__ */ new Set();
   if (states.has(blocked)) return;
   states.add(blocked);
-  seen.set(schema, states);
+  seen2.set(schema, states);
   if (schema.meta?.volatile && blocked) throw new ValidationError("volatile fields require a fixed object path without an enclosing volatile field", { path });
   const nested = blocked || !!schema.meta?.volatile;
-  if (schema.dict) for (const [key, child] of Object.entries(schema.dict)) validateVolatileSchema(child, [...path, key], nested, seen);
-  if (schema.sKey) validateVolatileSchema(schema.sKey, [...path, "<key>"], true, seen);
-  if (schema.inner && (schema.type !== "lazy" || schema.inner[kSchema])) validateVolatileSchema(schema.inner, [...path, "*"], true, seen);
-  if (schema.list) for (let index = 0; index < schema.list.length; index++) validateVolatileSchema(schema.list[index], [...path, String(index)], true, seen);
+  if (schema.dict) for (const [key, child] of Object.entries(schema.dict)) validateVolatileSchema(child, [...path, key], nested, seen2);
+  if (schema.sKey) validateVolatileSchema(schema.sKey, [...path, "<key>"], true, seen2);
+  if (schema.inner && (schema.type !== "lazy" || schema.inner[kSchema])) validateVolatileSchema(schema.inner, [...path, "*"], true, seen2);
+  if (schema.list) for (let index = 0; index < schema.list.length; index++) validateVolatileSchema(schema.list[index], [...path, String(index)], true, seen2);
 }
 Schema.extend = function extend(type, resolve2) {
   resolvers[type] = resolve2;
@@ -19716,7 +19735,7 @@ defineMethod("transform", [
 ], ({ inner }, isInner) => inner.toString(isInner));
 
 // src/submission-settings.ts
-var CONVERSATION_SETTINGS_NAMESPACE = "ui-conversation";
+var CONVERSATION_SETTINGS_NAMESPACE = "hj-conversation";
 var BUSY_ENTER_FIELD = "busyEnter";
 var BUSY_ENTER_BEHAVIORS = ["queue", "steer"];
 var DEFAULT_BUSY_ENTER_BEHAVIOR = "queue";
@@ -23239,7 +23258,7 @@ function QueueDock({
   const inbox = useProjection("inbox");
   const pendingSubmissions = useSession((s3) => s3.pendingSubmissions);
   const queue = (0, import_react2.useMemo)(() => {
-    const rows = inbox?.["next-turn"] ?? EMPTY_QUEUE2;
+    const rows = personQueue(inbox?.["next-turn"] ?? EMPTY_QUEUE2);
     const inChat = new Set(pendingSubmissions.filter((item) => item.placement === "transcript").map((item) => item.requestId));
     return inChat.size === 0 ? rows : rows.filter(({ source }) => source.kind !== "user" || !("rpcId" in source) || !inChat.has(source.rpcId));
   }, [inbox, pendingSubmissions]);
@@ -24265,11 +24284,11 @@ function ViewTabLabel({ label }) {
 }
 function deriveAncestry(list, id) {
   const chain = [];
-  const seen = /* @__PURE__ */ new Set();
+  const seen2 = /* @__PURE__ */ new Set();
   let cursor = id;
   while (cursor !== void 0) {
-    if (seen.has(cursor)) break;
-    seen.add(cursor);
+    if (seen2.has(cursor)) break;
+    seen2.add(cursor);
     const summary = list.byId[cursor];
     if (summary === void 0) break;
     chain.unshift({
@@ -24543,6 +24562,53 @@ function DraftEditor({
 // src/client/input/editor/view-binding.ts
 var import_client13 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
+// src/client/input/editor/list-continue.ts
+var ITEM = /^(\s*)(?:(\d{1,3})([.)])|([-*\u2022]))(\s+)(.*)$/;
+function $continueList() {
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection) || !selection.isCollapsed()) return false;
+  const node = selection.anchor.getNode();
+  if (!$isTextNode(node)) return false;
+  const caret = selection.anchor.offset;
+  let line = node.getTextContent().slice(0, caret);
+  let previous = node.getPreviousSibling();
+  while (!line.includes("\n") && previous !== null && !$isLineBreakNode(previous) && !$isQuoteNode(previous)) {
+    line = previous.getTextContent() + line;
+    previous = previous.getPreviousSibling();
+  }
+  line = line.slice(line.lastIndexOf("\n") + 1);
+  const item = ITEM.exec(line);
+  if (item === null) return false;
+  const [, indent = "", digits, mark = "", bullet = "", gap = " ", words = ""] = item;
+  if (words.trim() === "") {
+    if (line.length > caret) return false;
+    node.spliceText(caret - line.length, line.length, "", true);
+    return true;
+  }
+  const next = digits === void 0 ? 0 : Number(digits) + 1;
+  selection.insertLineBreak();
+  selection.insertText(digits === void 0 ? `${indent}${bullet}${gap}` : `${indent}${next}${mark}${gap}`);
+  if (digits !== void 0) $renumberAfter(indent, next);
+  return true;
+}
+function $renumberAfter(indent, from2) {
+  const selection = $getSelection();
+  if (!$isRangeSelection(selection)) return;
+  let expected = from2, lineStart = false;
+  for (let node = selection.anchor.getNode().getNextSibling(); node !== null; node = node.getNextSibling()) {
+    if ($isLineBreakNode(node)) {
+      lineStart = true;
+      continue;
+    }
+    if (!lineStart) continue;
+    lineStart = false;
+    const item = $isTextNode(node) ? /^(\s*)(\d{1,3})([.)]\s)/.exec(node.getTextContent()) : null;
+    if (item === null || !$isTextNode(node) || item[1] !== indent || Number(item[2]) !== expected) return;
+    expected += 1;
+    node.setTextContent(`${indent}${expected}${item[3]}${node.getTextContent().slice(item[0].length)}`);
+  }
+}
+
 // src/client/input/editor/keymap.ts
 function isComposingEvent(event, recentlyComposing) {
   return event.isComposing || event.keyCode === 229 || recentlyComposing();
@@ -24754,7 +24820,11 @@ function registerComposerKeymap(editor, handlers) {
     }, COMMAND_PRIORITY_CRITICAL),
     editor.registerCommand(KEY_ENTER_COMMAND, (event) => {
       if (event !== null && (event.altKey || event.getModifierState("AltGraph") || event.ctrlKey && event.metaKey || event.shiftKey && (event.ctrlKey || event.metaKey))) return true;
-      if (event?.shiftKey === true) return false;
+      if (event?.shiftKey === true) {
+        if (isComposingEvent(event, recentlyComposing) || !$continueList()) return false;
+        event.preventDefault();
+        return true;
+      }
       if (event !== null && isComposingEvent(event, recentlyComposing)) {
         return true;
       }
@@ -25371,7 +25441,8 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
                   hidden: true,
                   onChange: onPickFiles
                 }
-              )
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.modes, children: sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }) })
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: clsx_default(InputBar_default.trailing, activity && InputBar_default.trailingActive), children: [
               /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.standardControls, hidden: activity, children: input === void 0 || sessionId === void 0 ? null : renderSlot("conversation.input.right", {}) }),

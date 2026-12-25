@@ -68,9 +68,8 @@ no em dashes, no emoji.
 - **Submit:** high/human mode with `pace.owner_presses` is the owner's press. On low/medium sites the owner names the
   role for sending; after a host-issued submit grant, a clean read-back and any host-approved declaration the agent
   clicks Submit once. Never submit an unnamed role or self-approve. The old blanket "Submit is the person's press;
-  never click it" line was wrong for owner-named AECOM/Anabas runs and is removed from low/medium skills. LinkedIn
-  connection notes and messages are the standing person rule 20 exception within their caps; public posts, comments and
-  applications are never covered by it.
+  never click it" line was wrong for owner-named AECOM/Anabas runs and is removed from low/medium skills. Connection notes and messages may go without asking only where the person's rules and the `Send connection notes`
+  permission row allow, within their caps; public posts, comments and applications are never covered by it.
 - **Pay:** an optional free-text salary field uses `preference/pay.on_forms` (for example `Open to discussion`); a
   required number with no band asks the owner. Never invent a number. (The old "a salary with no band is the person's"
   rule applied to mandatory numbers, not optional text boxes.)
@@ -94,10 +93,10 @@ no em dashes, no emoji.
   `person` (credit/fraud, licence/scheme eligibility, contract, fee, guarantee). `tick` remains auto + review for the
   legacy auto path.
 - With `review_declarations: true`, `site_fill` fills the form and ticks only `auto` boxes, then stops with
-  `stopped: "declaration_review"`, the exact declaration labels, and `approval_token` (SHA-256 bound to app_id, platform
-  and the sorted labels). Only after the owner says yes does Hax call again with `owner_approved: <token>`; a missing,
+  `stopped: "declaration_review"` and the exact declaration labels. No token or model flag can tick them; the review
+  boxes stay unticked until the host owner grant flow authorises the exact labels. A missing,
   wrong or stale token stops at review again. Person boxes always stop. The fill record carries
-  `declarations: {staged, auto, review, approved, approval_token, approved_at}` as provenance.
+  `declarations: {staged, auto, review, approved: false, approved_at: null}` as provenance.
 - Browser tool results are fenced at the stdio/MCP boundary by `harness/browser/lib/fence.mjs`: a fresh nonce per result,
   an explicit data-not-instructions header, neutralised fence markers and nonce in the body, and redaction of
   credential-shaped secrets. Internal callers (site_fill's control bridge, adapters, tests) keep raw results. The fence

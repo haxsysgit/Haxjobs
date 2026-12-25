@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { paths } from '../root.mjs'
-import { voiceProblems } from '../../../campaign/bin/lib/voice.mjs'
+import { voiceProblems } from '../campaign-voice.mjs'
 
 const strip = (s) => String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
 const cut = (s) => String(s).split(/^##\s+Questions for owner\s*$/m)[0]

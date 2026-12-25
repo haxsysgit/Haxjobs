@@ -12,10 +12,12 @@ import { writeRecord, readChain, requireStep } from '../assess/records.mjs'
 import { loadBank, answer } from '../answer.mjs'
 import { loadModel } from '../model.mjs'
 import { resolve } from '../../model/lib/objects.mjs'
-import { overlapCount, evidenceWords } from '../../../campaign/bin/lib/text.ts'
+import { overlapCount, evidenceWords } from '../campaign-text.ts'
 import { normalise } from '../assess/facts.mjs'
 
 const LEVELS = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'draft', 'levels.json'), 'utf8'))
+/** What a letter can lead with: something the person did or studied, never a right to work, a check or a preference. */
+const WORK = /^(experience|project|achievement|education)\//
 const DEFAULTS = { answer: 250, cover: [150, 200], message: 90 }
 const WRITTEN = /string|text|textarea|paragraph|long answer|rich text/i
 const COVER = /cover(ing)? letter|cover note|covering note/i
@@ -41,18 +43,13 @@ export function levelOf(text, posting) {
   return { level: 1, from: 'essential' }
 }
 
-function detailInfo(cite, model, profile) {
+function detailInfo(cite, model) {
   const r = resolve(model, cite)
   if (!r.ok) return null
-  const v = r.value ?? {}
-  const owner = r.kind === 'detail' ? (r.object?.values?.of ?? r.id) : r.id
-  return {
-    path: cite, owner,
-    in_production: v.in_production === true,
-    used_by: Boolean(v.used_by && !['nobody_yet', 'none'].includes(v.used_by)),
-    measured: v.measured === true || (Array.isArray(v.numbers) && v.numbers.length > 0),
-    in_lead: (profile.lead_with ?? []).includes(owner),
-  }
+  const owner = r.object?.values?.of ?? r.id
+  const v = r.value
+  const says = typeof v === 'string' ? v : v?.text ?? v?.summary ?? v?.outcome_line ?? v?.name ?? v?.title ?? null
+  return { path: cite, owner, says }
 }
 
 function headerPaths(info, model) {
@@ -128,7 +125,7 @@ function budgetOf(limit) {
 }
 
 /** Builds the plan for one role. The role's last role/scored line must be an assess commit (or an owner override). */
-export function draftPlan(root, appId, { cover = false, outreach = false } = {}) {
+export function draftPlan(root, appId, { cover = false, outreach = false, lead: chosenLead = null, lead_why = null } = {}) {
   const { events } = readTimeline(paths(root).timeline)
   const last = events.filter((e) => e.app_id === appId && e.event === 'role/scored').at(-1)
   if (!last) throw new Error('draft plan: no role/scored line for ' + appId + '; assess it first (hj assess commit)')
@@ -140,8 +137,6 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
   const score = read(root, appId, 'score.json'), evidence = read(root, appId, 'evidence.json'), facts = read(root, appId, 'facts.json')
   const bank = loadBank(root)
   const model = loadModel(root)
-  const profiles = JSON.parse(readFileSync(paths(root).profiles, 'utf8'))
-  const profile = profiles.profiles.find((p) => p.id === evidence.profile) ?? { id: evidence.profile, lead_with: [] }
   const posting = readFileSync(join(role, 'posting.md'), 'utf8')
   const form = existsSync(join(role, 'assess', 'form.md')) ? readFileSync(join(role, 'assess', 'form.md'), 'utf8') : ''
   const questions = formQuestions(form)
@@ -156,15 +151,23 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
   const details = {}
   requirements.forEach((r, i) => {
     for (const cite of r.cites) {
-      const info = detailInfo(cite, model, profile)
+      const info = detailInfo(cite, model)
       if (!info) continue
-      const d = details[cite] ?? (details[cite] = { ...info, rank: 0, first: i, in_production: info.in_production })
-      d.rank += r.weight + (info.in_production ? 0.6 : 0) + (info.used_by ? 0.4 : 0) + (info.measured ? 0.4 : 0) + (info.in_lead ? 0.3 : 0)
-      d.in_production = d.in_production || info.in_production
+      const d = details[cite] ?? (details[cite] = { ...info, rank: 0, first: i, answers: [], essential: false })
+      d.rank += r.weight
+      if (r.weight > 0) { d.answers.push(r.text); d.essential = d.essential || r.level === 1 }
     }
   })
-  const ranked = Object.values(details).sort((a, b) => b.rank - a.rank || Number(b.in_production) - Number(a.in_production) || a.first - b.first)
-  const lead = ranked[0]?.path ?? null
+  // Plan 053a: only what the advert asks for counts. Being paid, in production, used by a business or having a number
+  // gives no head start: which of those matters depends on the reader, and that is Hax's to judge, with a reason.
+  const ranked = Object.values(details).sort((a, b) => b.rank - a.rank || a.first - b.first)
+  const works = ranked.filter((d) => WORK.test(d.path) && d.answers.length)
+  const choices = works.some((d) => d.essential) ? works.filter((d) => d.essential) : works
+  if (chosenLead) {
+    if (!choices.some((d) => d.path === chosenLead)) throw new Error('draft plan: ' + chosenLead + ' cannot lead; it answers no essential requirement of this advert. What can: ' + (choices.map((d) => d.path).join(', ') || 'nothing in the evidence yet'))
+    if (!String(lead_why ?? '').trim()) throw new Error('draft plan: lead_why is needed with lead: what this reader worries about, and why this answers it better than the others')
+  }
+  const lead = chosenLead ?? choices[0]?.path ?? null
   const common = new Set()
   if (requirements.length > 1) {
     const freq = new Map()
@@ -228,21 +231,30 @@ export function draftPlan(root, appId, { cover = false, outreach = false } = {})
   }
   return {
     app_id: appId, class: score.class, profile: evidence.profile, lead,
+    lead_by: chosenLead ? 'Hax' : lead ? 'the advert' : null, lead_why: chosenLead ? String(lead_why).trim() : null,
+    lead_choices: choices.map((d) => ({ path: d.path, work: d.owner, says: d.says, answers: d.answers })),
     requirements, pieces,
     limits: { answer: DEFAULTS.answer, cover: DEFAULTS.cover, message: DEFAULTS.message },
     form: questions.length,
   }
 }
 
-export function saveDraftPlan(root, appId, { cover = false, outreach = false, by = 'agent', model = null, dryRun = false } = {}) {
-  const data = draftPlan(root, appId, { cover, outreach })
+export function saveDraftPlan(root, appId, { cover = false, outreach = false, lead = null, lead_why = null, by = 'agent', model = null, dryRun = false } = {}) {
+  const data = draftPlan(root, appId, { cover, outreach, lead, lead_why })
   const r = writeRecord(root, appId, 'draft-plan', data, { by, model, dryRun })
-  return { ...r, data }
+  return { ...r, data, ...(nextOf(data) ? { next: nextOf(data) } : {}) }
+}
+
+/** Said only while nobody has weighed one piece of work against another. */
+function nextOf(d) {
+  if (d.lead_by !== 'the advert' || new Set(d.lead_choices.map((c) => c.work)).size < 2) return null
+  return 'More than one piece of work could open this. Before you write, weigh lead_choices against what this reader worries about most, then plan again with lead and lead_why. The order here is only the order of the advert.'
 }
 
 export function asPlanText(r) {
   const d = r.data
   const lines = [r.dry_run ? 'dry run: would write draft/plan.json; nothing written' : 'wrote ' + r.file + ': ' + d.pieces.length + ' piece(s), lead ' + (d.lead ?? 'none')]
   for (const p of d.pieces) lines.push('  ' + p.id + ' ' + p.route.padEnd(6) + ' ' + p.question + (p.bank ? ' [' + p.bank + ']' : '') + (p.details.length ? ' details: ' + p.details.join(', ') : ''))
+  if (r.next) lines.push('  ' + r.next, ...d.lead_choices.map((c) => '    ' + c.path + ': ' + c.says))
   return lines.join('\n')
 }

@@ -14,6 +14,7 @@ import { paths, modelRevision, display } from './root.mjs'
 import { append, readTimeline, effective, heldIds, roleStates } from './timeline.mjs'
 import { normaliseName } from './source.mjs'
 import { withLock } from './lock.mjs'
+import { readStrategy } from './strategy.mjs'
 
 export const KINDS = ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other']
 // event, job_thread and funding_round: the sources beyond LinkedIn (Plan 013 S7, 2026-11-25).
@@ -103,10 +104,12 @@ function addWorkingDays(d, n) {
  * person: the post, the team, the role in flight), url (where the facts were read), profileUrl, connected (already 1st
  * degree), apps (app_ids they touch), note, by, model, now, dryRun. Writes the record and its contact/found line.
  */
-export function addContact(root, { name = null, role, company, kind, foundVia, reason, url = null, profileUrl = null, connected = false, apps = [], note, by = 'agent', model, now = new Date(), dryRun = false, migratedFrom } = {}) {
+export function addContact(root, { name = null, role, company, kind, foundVia, reason, url = null, profileUrl = null, connected = false, apps = [], strategy = null, note, by = 'agent', model, now = new Date(), dryRun = false, migratedFrom } = {}) {
   for (const [k, v] of Object.entries({ role, company, reason })) if (!String(v ?? '').trim()) throw new Error(`contact add: --${k} is needed`)
   if (!KINDS.includes(kind)) throw new Error(`contact add: kind must be one of ${KINDS.join(', ')}`)
   if (!FOUND_VIA.includes(foundVia)) throw new Error(`contact add: found-via must be one of ${FOUND_VIA.join(', ')}`)
+  const book = strategy ? readStrategy(root, strategy) : null
+  if (strategy && !book) throw new Error(`contact add: there is no strategy "${strategy}"`)
   const { p } = where(root)
   const date = migratedFrom?.found_on ?? day(now)
   const id = contactId({ date, company, name, role })
@@ -119,6 +122,7 @@ export function addContact(root, { name = null, role, company, kind, foundVia, r
       found: { via: foundVia, reason, on: date }, connected: !!connected, apps, stage: connected ? 'connected' : 'found',
       messages_without_reply: 0, history: [{ stage: 'found', at: tsOf(now) }],
     }
+    if (book) rec.found_under = { id: book.id, version: book.version }
     if (note) rec.note = note
     if (migratedFrom) rec.migrated_from = migratedFrom.original
     rec.next = nextFor(rec, now)
@@ -130,7 +134,7 @@ export function addContact(root, { name = null, role, company, kind, foundVia, r
   return dryRun ? run() : locked(root, run)
 }
 
-function countSent(events, kind, from, to) {
+export function countSent(events, kind, from, to) {
   return events.filter((e) => e.event === 'outreach/sent' && e.kind === kind && e.ts >= tsOf(from) && e.ts < tsOf(to)).length
 }
 

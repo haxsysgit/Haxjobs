@@ -12,8 +12,9 @@ import { createHash } from 'node:crypto'
 import { CODE_ROOT } from './code.mjs'
 import { display, paths } from './root.mjs'
 import { withLock } from './lock.mjs'
+import { leaseRefusal } from './modellease.mjs'
 import { commitAll } from './git.mjs'
-import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
+import { TYPE_NAMES, loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, scanForValues } from '../model/lib/objects.mjs'
 import { SCHEMA, SOURCE_SCHEMA } from '../model/schema/types.mjs'
 import { checkBank } from '../model/lib/bank.mjs'
 import { buildNames, checkNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
@@ -64,9 +65,14 @@ function transaction(root, change, { dryRun }) {
   }
   const undo = () => { for (const [f, was] of touched) { if (was === null) rmSync(f, { force: true }); else writeFileSync(f, was) } }
   return withLock(join(p.modelSources, 'model.json'), () => {
+    // Every way of changing a fact comes through here, so none can write while another writer holds the model.
+    const busy = dryRun ? null : leaseRefusal(root)
+    if (busy) return { ok: false, busy: true, error: busy }
     let info
     try { info = change(put, remove) } catch (err) { undo(); return { ok: false, error: err.message } }
-    const b = buildHere(root)
+    // A check that breaks on a badly shaped value must also put every file back: one left behind makes the record unreadable.
+    let b
+    try { b = buildHere(root) } catch (err) { undo(); return { ok: false, error: `the record could not be read with this in it, so nothing was changed: ${err.message}`, ...info } }
     if (b.problems.length) { undo(); return { ok: false, error: `the build refused, so nothing was changed:\n- ${b.problems.join('\n- ')}`, ...info } }
     // Plan 028: a write keeps the name registry in step and refuses a duplicate canonical name or alias. Nothing is
     // written when the names refuse it, so a model never gains an object with no name or a second object under one name.
@@ -89,22 +95,22 @@ function transaction(root, change, { dryRun }) {
 }
 
 /** Reuses a source by id, or writes one from the owner's words (one per day and wording). */
-function sourceFor(root, put, { source, sourceId, sourceName, date }) {
+function sourceFor(root, put, { source, sourceId, sourceName, date, page = null, email = false }) {
   const dir = paths(root).modelSources
   if (sourceId) {
     if (!existsSync(join(dir, `${sourceId}.json`))) throw new Error(`hj model: ${sourceId} is not in the model; give the owner's words with --source instead`)
     return { id: sourceId, added: false }
   }
   if (typeof source !== 'string' || !source.trim()) throw new Error('hj model: --source (the owner\'s words, or where the fact came from) or --source-id is required')
-  const id = `source/owner-${date}-${sourceName ? slug(sourceName) : slug(source.replace(/^owner[^:]*:\s*/i, '')) || 'note'}`
+  const id = `source/${page ? 'page' : email ? 'email' : 'owner'}-${date}-${sourceName ? slug(sourceName) : slug(source.replace(/^owner[^:]*:\s*/i, '')) || 'note'}`
   const file = join(dir, `${id}.json`)
   if (existsSync(file)) {
     const o = readJson(file)
     if (o.values?.summary === source.trim()) return { id, added: false }
     throw new Error(`hj model: ${id} already exists with other words; pass --source-id ${id} to reuse it, or reword --source`)
   }
-  put(file, JSON.stringify({ id, values: { kind: 'owner_said', date, where: 'conversation', summary: source.trim() },
-    meta: { default: { source: id, status: 'user_reported', usage: 'history_only' } }, history: [] }, null, 2) + '\n')
+  put(file, JSON.stringify({ id, values: { kind: page ? 'agent_check' : email ? 'document' : 'owner_said', date, where: page ?? (email ? 'email' : 'conversation'), summary: source.trim() },
+    meta: { default: { source: id, status: page || email ? 'document_reported' : 'user_reported', usage: 'history_only' } }, history: [] }, null, 2) + '\n')
   return { id, added: true }
 }
 
@@ -119,7 +125,7 @@ function bump(root, put, date, lines) {
   return revision
 }
 
-export function modelSet(root, { path, value, source = null, sourceId = null, sourceName = null, expect, why, status = null, usage = null, usageNote = null, date = today(), dryRun = false } = {}) {
+export function modelSet(root, { path, value, source = null, sourceId = null, sourceName = null, expect, why, status = null, usage = null, usageNote = null, date = today(), dryRun = false, page = null, email = false } = {}) {
   const d = DETAIL_PATH.exec(String(path ?? ''))
   const m = d ? [null, d[1], d[2], `details.${d[3]}.${d[4]}`] : FIELD_PATH.exec(String(path ?? ''))
   if (!why) return { ok: false, error: 'hj model set: --why is required (why the value changed)' }
@@ -190,10 +196,11 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
       return { path, was: old ?? null, now: old ?? null, meta_only: true, usage: o.meta[field].usage ?? null, usage_was: beforeUsage, status: o.meta[field].status ?? null, usage_note: o.meta[field].usage_note ?? null, source: src.id, source_written: src.added ? src.id : null, revision, cited_by: citedBy(paths(root).root, path) }
     }
     if (same(old, value)) throw new Error(`hj model set: ${path} is already ${JSON.stringify(value)}`)
-    const src = sourceFor(root, put, { source, sourceId, sourceName, date })
+    const src = sourceFor(root, put, { source, sourceId, sourceName, date, page, email })
     parent[last] = value
     o.meta = o.meta ?? { default: {} }
-    o.meta[field] = { ...(o.meta[field] ?? {}), source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
+    const { confirmed_on: _before, ...held } = o.meta[field] ?? {} // a new value is as old as its own source
+    o.meta[field] = { ...held, source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
     if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why })
     put(file, JSON.stringify(o, null, 2) + '\n')
     const lines = []
@@ -249,9 +256,11 @@ export function modelHistory(root, { path, on, was, now, source = null, sourceId
   }, { dryRun })
 }
 
-export function modelAdd(root, { id, values, source = null, sourceId = null, sourceName = null, why, status = 'user_reported', usage = 'usable', date = today(), dryRun = false } = {}) {
+export function modelAdd(root, { id, values, source = null, sourceId = null, sourceName = null, why, status = null, usage = 'usable', date = today(), dryRun = false, email = false } = {}) {
   const m = OBJ_ID.exec(String(id ?? ''))
   if (!m) throw new Error(`hj model add: "${id}" is not an object id such as gap/forklift-licence`)
+  // The build reads only the kinds it knows, so a fact saved under another would vanish without a word.
+  if (!TYPE_NAMES.includes(m[1])) throw new Error(`hj model add: there is no kind "${m[1]}"; the record holds ${TYPE_NAMES.join(', ')} (a certificate or licence goes under education)`)
   if (!why) throw new Error('hj model add: --why is required')
   if (!values || typeof values !== 'object' || Array.isArray(values)) throw new Error('hj model add: values must be a JSON object')
   const file = join(paths(root).modelSources, m[1], `${m[2]}.json`)
@@ -259,8 +268,8 @@ export function modelAdd(root, { id, values, source = null, sourceId = null, sou
   return transaction(root, (put) => {
     // A source object is its own source: it says where a fact came from, so it cannot come from another source.
     const selfSource = m[1] === 'source' && !source && !sourceId
-    const src = selfSource ? { id, added: true } : sourceFor(root, put, { source, sourceId, sourceName, date })
-    put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status, usage } }, history: [] }, null, 2) + '\n')
+    const src = selfSource ? { id, added: true } : sourceFor(root, put, { source, sourceId, sourceName, date, email })
+    put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status: status ?? (email ? 'document_reported' : 'user_reported'), usage } }, history: [] }, null, 2) + '\n')
     const lines = []
     if (src.added && !selfSource) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
     lines.push({ source: src.id, action: 'added', paths: [id], why })
@@ -479,4 +488,23 @@ export function modelMigrate(root, { check = false, dryRun = false, date = today
   }, { dryRun })
   if (r.ok && !dryRun) commitAll(root, 'model migrate', `schema ${SOURCE_SCHEMA}`)
   return { ...r, from_schema: r.from_schema ?? null, to_schema: SCHEMA }
+}
+
+/** The person, or their own page, says a fact is still true. The value stands; only the day it was last confirmed moves. */
+export function modelConfirm(root, { path, words, date = today(), dryRun = false } = {}) {
+  const m = FIELD_PATH.exec(String(path ?? ''))
+  if (!m) return { ok: false, error: `hj model confirm: "${path}" is not a field path such as person/availability.notice` }
+  if (typeof words !== 'string' || !words.trim()) return { ok: false, error: 'hj model confirm: give what they said, or the page that shows it' }
+  const id = `${m[1]}/${m[2]}`, field = m[3].split('.')[0]
+  const file = join(paths(root).modelSources, m[1], `${m[2]}.json`)
+  if (!existsSync(file)) return { ok: false, error: `hj model confirm: ${id} is not in the model` }
+  return transaction(root, (put) => {
+    const o = readJson(file)
+    if (o.values?.[field] === undefined || o.values[field] === null) throw new Error(`hj model confirm: ${path} holds nothing to confirm`)
+    o.meta[field] = { ...(o.meta[field] ?? {}), confirmed_on: date }
+    put(file, JSON.stringify(o, null, 2) + '\n')
+    const source = o.meta[field].source ?? o.meta.default.source
+    const revision = bump(root, put, date, [{ source, action: 'confirmed', paths: [path], why: words.trim() }])
+    return { path, value: o.values[field], confirmed_on: date, revision }
+  }, { dryRun })
 }

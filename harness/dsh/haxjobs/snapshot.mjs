@@ -8,22 +8,21 @@
 // that would stop a HaxJobs snapshot stops this one too. A folder not named exactly `Haxjobs` is refused before any
 // file is read, so the HaxJobs profile the owner builds from can never be copied here.
 //
-// Which profile: `--profile <dir>`, then HAXJOBS_PROFILE_DIR, then `$DSH_HOME/profiles/Haxjobs` (or
-// `~/.dsh/profiles/Haxjobs`). Unlike the HaxJobs snapshot it ignores DSH_PROFILE_DIR: the workbench that runs this
+// Which profile: `--profile <dir>`, then HAXJOBS_PROFILE_DIR, then the HaxJobs DSH home's `profiles/Haxjobs`. Unlike the
+// HaxJobs snapshot it ignores DSH_PROFILE_DIR: the workbench that runs this
 // script is booted in HaxJobs, so the booted profile is the wrong one.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { scan, FILES } from '../hax/snapshot.mjs'
+import { haxjobsDshHome } from '../bin/dsh-home.mjs'
 
 export { scan, FILES }
 export const PROFILE = 'Haxjobs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_OUT = join(here, 'profile')
-// Local package links in a snapshotted profile are written as a placeholder so the public repository
-// carries no machine-specific checkout path.
 const REPO = resolve(here, '..', '..', '..')
 
 export function snapshot({ profileDir, outDir = DEFAULT_OUT } = {}) {
@@ -36,6 +35,7 @@ export function snapshot({ profileDir, outDir = DEFAULT_OUT } = {}) {
       continue
     }
     let text = readFileSync(source, 'utf8')
+    // The links are written as a placeholder: the folder the code is in belongs to one computer, not to the code.
     if (name === 'package.json') text = text.replaceAll(REPO, '{{HAXJOBS_ROOT}}')
     contents.set(name, text)
     findings.push(...scan(text, source))
@@ -56,7 +56,7 @@ export function resolveProfileDir({ argv = [], env = process.env, home = homedir
   const flag = argv.indexOf('--profile')
   if (flag !== -1 && argv[flag + 1]) return resolve(argv[flag + 1])
   if (env.HAXJOBS_PROFILE_DIR) return resolve(env.HAXJOBS_PROFILE_DIR)
-  return resolve(env.DSH_HOME || join(home, '.dsh'), 'profiles', PROFILE)
+  return join(haxjobsDshHome({ env, home }), 'profiles', PROFILE)
 }
 
 const outDirFrom = (argv) => {

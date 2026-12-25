@@ -36,7 +36,26 @@ export function writePerson(root, { revision = 18, ...rest } = {}) {
   mkdirSync(root, { recursive: true })
   writeFileSync(join(root, 'hax.person.json'), JSON.stringify(manifest, null, 2))
   writeFileSync(join(root, manifest.paths.applicant_model), JSON.stringify({ schema: 'hax.model/3', revision, themes: [], objects: {}, changes: [] }))
-  mkdirSync(join(root, 'campaign'), { recursive: true })
+  mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
   writeFileSync(join(root, manifest.paths.timeline), '')
+  writeFileSync(join(root, manifest.paths.policy), JSON.stringify({ person: manifest.person.full_name, retired_emails: [], never_reintroduce: [] }, null, 2) + '\n')
   return manifest
+}
+
+
+/** The owner's current automation choices, for tests that reproduce the live pack's 72h bin, rule 29 and voice rules. */
+export const OWNER_AUTOMATION = Object.freeze({
+  schema: 'hax.automation/1',
+  overdue_bin: true,
+  rule29: {
+    enabled: true,
+    titles: ['ai data collector', 'data collector', 'data annotator', 'data annotation', 'annotation specialist', 'data labeller', 'data labeler', 'data labelling', 'data labeling', 'ai trainer', 'robot operator', 'teleoperator'],
+    employers: ['outlier', 'scale ai', 'dataannotation', 'micro1', 'mercor', 'alignerr', 'remotasks', 'toloka', 'appen', 'telus international', 'clickworker', 'lilt'],
+  },
+  voice: { enabled: true, cover_shape: true, timing: true, colon_list: true, contrast: true, windup: true, age_degree: true, right_to_work_section: true },
+})
+
+export function writeAutomation(root, doc = OWNER_AUTOMATION, name = 'automation.json') {
+  mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'surfaces', name), JSON.stringify(doc, null, 2) + '\n')
 }

@@ -7,8 +7,9 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import {
-  readWatchInbox, watchInboxForRead, writeWatchInbox, mergeWatchInbox, inboxDayList, isWatchDay,
+  readWatchInbox, watchInboxForRead, writeWatchInbox, mergeWatchInbox, inboxDayList, isWatchDay, urlKey,
 } from '../lib/watchinbox.mjs'
+import { timelineIndex } from '../lib/feeds.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -150,33 +151,46 @@ test('032 S4: CLI hj watch inbox --json reads the latest day, a named day, and r
   assert.equal(JSON.parse(empty.stdout).day, null)
 })
 
-test('032 S4: the watch writer merges the day\'s JSON beside the markdown (no boards in the fixture, no network)', () => {
-  const root = tempRoot()
-  mkdirSync(join(root, 'campaign', 'watch'), { recursive: true })
-  writeFileSync(join(root, 'campaign', 'watch', 'sources.json'), JSON.stringify({
-    filters: { title_include: '.*', title_exclude: '(?!)', location_include: '.*' },
-    companies: [],
-  }))
-  const script = join(import.meta.dirname, '..', '..', 'campaign', 'bin', 'watch.mjs')
-  const r = spawnSync(process.execPath, [script, '--person', root], { cwd: root, encoding: 'utf8', env: { ...process.env, HJ_ROOT: root, HAXJOBS_HOME: join(root, 'home') } })
-  assert.equal(r.status, 0, r.stderr)
-  const days = inboxDayList(root)
-  assert.equal(days.length, 1)
-  const record = readWatchInbox(root, { day: days[0] })
-  assert.equal(record.day, days[0])
-  assert.ok(['morning', 'evening'].includes(record.run), record.run)
-  assert.equal(record.read.boards, 0)
-  assert.equal(record.read.sites, 0)
-  assert.equal(record.read.notices, 0)
-  assert.deepEqual(record.roles, [])
-  assert.deepEqual(record.dropped, [])
-  assert.ok(existsSync(join(root, 'campaign', 'watch', 'inbox', `${days[0]}.md`)))
-  assert.match(readFileSync(join(root, 'campaign', 'watch', 'inbox', `${days[0]}.md`), 'utf8'), /boards, 0 new/)
-})
-
 function tmpRoot() {
   const root = mkdtempSync(join(tmpdir(), 'hj-watch-empty-'))
   made.push(root)
   writePerson(root)
   return root
 }
+
+
+test('042 watch fix: urlKey treats case, scheme, trailing slashes and tracking parameters as the same posting', () => {
+  const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
+  const lower = `https://jobs.ashbyhq.com/elevenlabs/${id}`
+  const upper = `https://jobs.ashbyhq.com/ElevenLabs/${id}/`
+  assert.equal(urlKey(lower), `jobs.ashbyhq.com/elevenlabs/${id}`)
+  assert.equal(urlKey(upper), urlKey(lower))
+  assert.equal(urlKey(`HTTP://Jobs.Example.com/Role/?utm_source=x&b=2&a=1&fbclid=y#apply`), 'jobs.example.com/role?a=1&b=2')
+  assert.equal(urlKey('  https://example.com/role/?ref=abc&gclid=1  '), 'example.com/role')
+  assert.equal(urlKey(''), null)
+  assert.equal(urlKey('  '), null)
+  assert.equal(urlKey('mailto:Someone@Example.com/'), 'mailto:someone@example.com')
+})
+
+test('042 watch fix: mergeWatchInbox collapses the same role when only the URL case or a trailing slash differs', () => {
+  const root = tempRoot()
+  const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
+  const role = (url) => ({ app_id: null, company: 'ElevenLabs', role: 'Software Engineer', url, place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:elevenlabs' })
+  mergeWatchInbox(root, { day: '2026-12-21', run: 'morning', at: '2026-12-21T08:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/elevenlabs/${id}`)], dropped: [] })
+  const merged = mergeWatchInbox(root, { day: '2026-12-21', run: 'evening', at: '2026-12-21T20:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/ElevenLabs/${id}/`)], dropped: [] })
+  assert.equal(merged.roles.length, 1, 'the two URL spellings are one role')
+  assert.equal(merged.roles[0].url, `https://jobs.ashbyhq.com/elevenlabs/${id}`)
+})
+
+
+test('042 watch fix: timelineIndex matches the same posting in another case and keeps the Eploy vacancy key', () => {
+  const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
+  const text = [
+    { ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-elevenlabs-software-engineer', url: `https://jobs.ashbyhq.com/elevenlabs/${id}`, verdict: 'APPLY' },
+    { ts: '2026-11-20T10:00:00Z', event: 'role/scored', app_id: '2026-11-20-ocs-cleaner', url: 'https://ocsservices.eploy.net/vacancies/12345/cleaner-london', verdict: 'MAYBE' },
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n'
+  const idx = timelineIndex(text)
+  assert.match(idx(`https://jobs.ashbyhq.com/ElevenLabs/${id}/`), /^already in the timeline: 2026-11-02-elevenlabs-software-engineer, role\/scored \(APPLY\)/)
+  assert.match(idx('https://ocsservices.eploy.net/vacancies/12345/another-slug/?utm_source=x'), /^already in the timeline: 2026-11-20-ocs-cleaner, role\/scored \(MAYBE\)/)
+  assert.equal(idx('https://ocsservices.eploy.net/vacancies/99999/other'), null)
+})

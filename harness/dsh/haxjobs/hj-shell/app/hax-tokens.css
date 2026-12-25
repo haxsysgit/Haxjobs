@@ -1,13 +1,74 @@
-/* 033 distill: DSH's composer tokens while Hax's conversation is open. DSH's body tokens cannot read the .hj3
-   variables, so the v3 action and card values are written here (v3.css: --action, --card, --on-action). */
-html.hax-conversation body {
-  --dsw-alias-button-info-fill: #0B6EA8;
-  --dsw-alias-state-business-primary: #0B6EA8;
-  --dsw-specific-input-major: #FFFFFF;
-}
+/* 033 distill: DSH's composer tokens while Hax's conversation is open: the theme's action and card. */
+html.hax-conversation body,
 html.hax-conversation body[data-ds-dark-theme] {
-  --dsw-alias-button-info-fill: #2AA5E6;
-  --dsw-alias-state-business-primary: #2AA5E6;
-  --dsw-specific-input-major: #1E1B18;
+  --dsw-alias-button-info-fill: var(--action);
+  --dsw-alias-state-business-primary: var(--action);
+  --dsw-specific-input-major: var(--card);
 }
-html.hax-conversation body[data-ds-dark-theme] .InputBar_primary { color: #0C1A21; }
+html.hax-conversation body[data-ds-dark-theme] .InputBar_primary { color: var(--on-action); }
+
+/* Plan 047 (owner, 22 December: "here it is in claude, and to edit it just click the reply"): a quote attached to the
+   message box is one line above what the person types, with a reply arrow, "With reply" once they have written one,
+   and the remove mark at the right. Clicking it opens the reply box again. DSH's quote node keeps its data attributes;
+   its own classes are hashed, so only the attributes and the element order are used here. */
+html.hax-conversation [data-composer-quote] { display: block; margin: 2px 0 8px; }
+html.hax-conversation [contenteditable] [data-hj-gap] { display: block; height: 0; overflow: hidden; }
+html.hax-conversation [data-composer-quote]:has(+ [data-hj-gap]) { margin-bottom: 4px; }
+html.hax-conversation [data-composer-quote] [data-quote-preview] {
+  display: flex; align-items: center; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box;
+  padding: 7px 8px 7px 12px; border-radius: 10px; cursor: pointer;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+  color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 1.45; white-space: nowrap;
+}
+html.hax-conversation [data-composer-quote] [data-quote-preview]:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent); }
+html.hax-conversation [data-composer-quote] [data-quote-preview]::before { content: '\21A9'; flex: none; color: var(--dsw-alias-label-tertiary); font-size: 14px; }
+html.hax-conversation [data-composer-quote] [data-quote-preview] > span:last-child {
+  order: 1; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+html.hax-conversation [data-composer-quote] [data-quote-preview] > span:last-child::before { content: '\201C'; }
+html.hax-conversation [data-composer-quote] [data-quote-preview] > span:last-child::after { content: '\201D'; }
+html.hax-conversation [data-composer-quote] [data-quote-preview][data-hj-reply]::after {
+  content: 'With reply'; order: 2; flex: none; padding: 2px 9px; border-radius: 999px; font-size: 11.5px;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);
+}
+html.hax-conversation [data-composer-quote] [data-quote-preview] > button { order: 3; flex: none; color: var(--dsw-alias-label-tertiary); }
+html.hax-conversation [data-composer-quote] [data-quote-preview] > button:hover { color: var(--dsw-alias-label-primary); }
+html.hax-conversation [data-composer-quote] [data-quote-preview] > button > * { display: none; }
+html.hax-conversation [data-composer-quote] [data-quote-preview] > button::after { content: '\00D7'; font-size: 17px; line-height: 1; }
+
+/* Plan 047: the annotation add-on's "Annotations ×N" tag on the person's message sets its own colours, which do not
+   follow the theme. It takes the message's own text colour here, like the quote card. */
+html.hax-conversation [data-annotation-bubble-tag] {
+  color: inherit !important;
+  background: color-mix(in srgb, currentColor 12%, transparent) !important;
+  border-color: color-mix(in srgb, currentColor 30%, transparent) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Plan 047: a quote the person sent from the composer shows in their message as the same card as an Ask Hax quote
+   (QuoteCard.jsx): on the message colour, a tint of its own text colour, one card per quote, up to three lines. */
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-quote-preview] {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  margin: 2px 0 8px;
+  padding: 7px 11px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  box-shadow: inset 2px 0 0 var(--action, currentColor);
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+}
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-quote-preview] > span[aria-hidden="true"] { display: none; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-quote-preview-text] {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+  color: inherit;
+}

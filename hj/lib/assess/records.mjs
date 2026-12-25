@@ -8,9 +8,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
+import { modelFingerprint } from '../evidence.mjs'
+import { modelRevision } from '../root.mjs'
 import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
-import { readTimeline } from '../timeline.mjs'
+import { readTimeline, effective } from '../timeline.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ_ROOT = join(HERE, '..', '..')
@@ -199,7 +201,7 @@ export function readChain(root, appId) {
     if (s.step === 'commit') {
       // The line is the record. A line from the chain names the ledger it came from; the owner's own line is his word.
       let lines = []
-      try { lines = readTimeline(paths(root).timeline).events.filter((e) => e.app_id === appId && e.event === 'role/scored') } catch { /* no timeline yet */ }
+      try { lines = effective(readTimeline(paths(root).timeline).events).filter((e) => e.app_id === appId && e.event === 'role/scored') } catch { /* no timeline yet */ }
       const line = lines.at(-1)
       if (!line) {
         steps.push({ step: s.step, state: 'missing', sha: null, file: paths(root).timeline, needs, reason: 'no role/scored line has been written from the chain' })
@@ -230,7 +232,8 @@ export function readChain(root, appId) {
       continue
     }
     let reason = null
-    if (x.record.posting_sha !== roots.posting) reason = roots.posting ? 'the posting changed' : 'the posting is missing'
+    if (x.record.model_revision !== undefined && x.record.model_revision !== modelRevision(root)) reason = 'the applicant model changed since this step was written; redo it'
+    if (!reason && x.record.posting_sha !== roots.posting) reason = roots.posting ? 'the posting changed' : 'the posting is missing'
     if (!reason) {
       for (const [dep, was] of Object.entries(x.record.after ?? {})) {
         const now = sourceHash(dep, roots)
@@ -288,8 +291,11 @@ export function writeRecord(root, appId, step, data, { by = 'agent', model = nul
   if (!poster) throw new Error('hj assess: the posting has not been saved; save it first (hj posting save)')
   const after = {}
   for (const dep of sourcesOf(step, roots)) after[dep] = EXTRA[dep] ? extraHash(root, appId, dep) : sourceHash(dep, roots)
+  const binding = modelFingerprint(root)
   const record = {
     schema: SCHEMA,
+    model_revision: binding.model_revision,
+    evidence_sha: binding.evidence_sha,
     app_id: appId,
     step,
     posting_sha: poster,

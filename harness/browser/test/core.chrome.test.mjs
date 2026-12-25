@@ -465,14 +465,14 @@ test('on a new day a tab holding a filled form moves into the new day\'s group i
   const first = createCore({ browser: chrome.browser, now: () => day1 })
   const { pageId: form } = await first.newPage({ url: FORM })
   const { pageId: plain } = await first.newPage({ url: NEXT })
-  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }" })
+  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Arinze'; document.getElementById('email').value = 'a@b.test' }" })
   await first.detachAll()
   const second = createCore({ browser: chrome.browser, now: () => day2 })
   const listed = (await second.pages()).map((p) => p.pageId)
   assert.deepEqual(listed, [form], 'the filled form is kept and listed')
   assert.equal(chrome.groups.get(chrome.tabs.get(form).groupId).title, dayTitle(day2))
   assert.equal(chrome.tabs.has(plain), false, 'the empty tab is closed')
-  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Sam', 'with what was typed')
+  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Arinze', 'with what was typed')
   await second.detachAll()
 })
 
@@ -483,7 +483,7 @@ test('a filled form whose page says it was submitted closes on a new day and can
   const first = createCore({ browser: chrome.browser, now: () => day1 })
   const { pageId: sent } = await first.newPage({ url: FORM })
   const { pageId: draft } = await first.newPage({ url: FORM })
-  const fill = "() => { document.getElementById('name').value = 'Sam'; document.getElementById('email').value = 'a@b.test' }"
+  const fill = "() => { document.getElementById('name').value = 'Arinze'; document.getElementById('email').value = 'a@b.test' }"
   await first.evaluate(sent, { fn: fill })
   await first.evaluate(draft, { fn: fill })
   // An instruction about pressing Submit is not a sending; a status line saying Submitted is.

@@ -1,6 +1,7 @@
 // Plan 033: Hax's fence languages and the pure parts of their v3 views. Hax names things by id; the views read
 // the rest from /haxjobs/read, so nothing shown is made up. Every parser returns a safe shape for empty or junk
 // bodies so a half-written or stray fence never reaches the DSH code block or crashes the chat renderer.
+import { dateFormat } from './when.js'
 export const FENCE_ALIASES = Object.freeze({
   today: 'today',
   deck: 'deck',
@@ -13,9 +14,12 @@ export const FENCE_ALIASES = Object.freeze({
   choice: 'choice',
   preview: 'preview',
   pack: 'pack',
+  strategy: 'strategy',
+  strategies: 'strategies',
+  improve: 'improve',
 })
 
-/** Every language key registered on conversation.chat.markdown.fence (the eight Hax languages and clear variants). */
+/** Every language key registered on conversation.chat.markdown.fence (Hax's languages and clear variants). */
 export const FENCE_REGISTER_KEYS = Object.freeze(Object.keys(FENCE_ALIASES))
 
 /** The v3 card name for a fence language, or null when the language is not one of Hax's. */
@@ -33,6 +37,9 @@ export const FENCE_LABELS = Object.freeze({
   choice: 'choice',
   preview: 'preview',
   pack: 'pack',
+  strategy: 'a way to a job',
+  strategies: 'how things are going',
+  improve: 'a question about your record',
 })
 
 const linesOf = (code) => String(code ?? '').replace(/\r\n?/g, '\n').split('\n').map((line) => line.trim()).filter(Boolean)
@@ -119,6 +126,17 @@ export function parsePack(code, meta) {
   return { id, title: String(meta ?? '').trim(), ok: Boolean(id) }
 }
 
+/** Parse a strategy body (Plan 048): one strategy id. */
+export function parseStrategy(code) {
+  const id = linesOf(code).find(isFenceId) ?? ''
+  return { id, ok: Boolean(id) }
+}
+
+/** Parse an improve body: the ids of questions about the person's record; none named means every one still waiting. */
+export function parseImprove(code) {
+  return { ids: idsOf(linesOf(code)), ok: true }
+}
+
 /** Parse any registered Hax fence language, or null when the language is not ours. */
 export function parseFence(lang, code, meta) {
   const kind = canonicalFence(lang)
@@ -130,6 +148,9 @@ export function parseFence(lang, code, meta) {
   if (kind === 'choice') return { kind, ...parseChoice(code, meta) }
   if (kind === 'preview') return { kind, ...parsePreview(code, meta) }
   if (kind === 'pack') return { kind, ...parsePack(code, meta) }
+  if (kind === 'strategy') return { kind, ...parseStrategy(code) }
+  if (kind === 'strategies') return { kind, ok: true }
+  if (kind === 'improve') return { kind, ...parseImprove(code) }
   return null
 }
 
@@ -164,7 +185,7 @@ export function roleChipsFrom(data, id) {
 }
 
 const dayFormat = () => {
-  try { return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }) } catch { return null }
+  try { return dateFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }) } catch { return null }
 }
 
 /** A short date for a due timestamp, or the reads' own `when` word; never a guess. */
@@ -211,13 +232,6 @@ export function scheduleItems(data, days, now = Date.now()) {
     add(step.app_id, step.due, '', '')
   }
   return rows.sort((a, b) => a.due - b.due).slice(0, 4)
-}
-
-/** The clock time on a turn tail (for example 15:26), or empty when the tail has not arrived yet. */
-export function tailTimeFromText(text) {
-  const matches = String(text ?? '').match(/(?:[01]?\d|2[0-3]):[0-5]\d/g)
-  if (!matches || !matches.length) return ''
-  return matches[matches.length - 1]
 }
 
 /** Whether a DSH code block's language label is the generic "Code block" noise rather than a real language. */

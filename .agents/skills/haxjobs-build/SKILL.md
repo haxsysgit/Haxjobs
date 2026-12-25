@@ -119,7 +119,8 @@ the online guides are older.
 5. **Words.** Every hj tool has a line in `HJ_WORDS` (the test checks it against `hj-mcp.mjs`). A new hj tool needs its
    words in the same change. Unknown tools keep their own name; never invent words for them.
 6. **One working copy** (owner, 2026-12-09). Code is written and committed in the checkout root (branch
-   `main`), tried in HaxjobsDev on its sandbox, and the owner restarts `haxjobs` after a change to the app. Never
+   `main`), tried in HaxjobsDev on its sandbox, and reaches the owner's app only in a numbered version
+   (`AGENTS.md`, "The live app runs a numbered version"). Never
    prove on the owner's real search what HaxjobsDev can prove.
 7. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and
    `@deepseek-ai/dsh-web-app`; Haxjobs and HaxjobsDev, on our forks (Plan 018), open in the browser only. Renaming or removing a
@@ -137,5 +138,5 @@ the online guides are older.
 3. Prove it live: no "Failed to load plugins" banner, no console error from a `haxjobs-*` plugin, the feature used by
    click at 1440 and 1280 wide. A rehearsal that runs Hax is said first (what, how long, `deepseek-flash`, the cost)
    and runs on the sandbox.
-4. Then `node harness/dsh/haxjobs/snapshot.mjs` if the profile changed, `hj map --write`, the work log, and restart
-   `haxjobs` only when the slice is finished.
+4. Then `node harness/dsh/haxjobs/snapshot.mjs` if the profile changed, `hj map --write`, the work log, and cut a
+   version when the slice is finished.

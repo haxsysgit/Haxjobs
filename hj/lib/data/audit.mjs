@@ -11,12 +11,12 @@ import { readJobs, readRoleUniverse } from '../jobs.mjs'
 import { mailSummary, mailActivity } from '../mail/places.mjs'
 import { modelCheck, modelStatus } from '../modelmanage.mjs'
 import { modelAudit } from '../modelaudit.mjs'
-import { readRules, readBank } from '../../../harness/dsh/haxjobs/hj-data/v3read.mjs'
-import { networkSummary } from '../../../harness/dsh/haxjobs/hj-shell/app/v3/networkView.js'
+import { readRules, readBank } from '../v3read.mjs'
+import { networkSummary } from '../network-view.mjs'
 import { showContacts } from '../contact.mjs'
 import { readWayIns } from '../wayin.mjs'
 import { readStrategies, validateStrategy, readPaths, readWayMigration } from '../strategies.mjs'
-import { readJobs as readJobLedgers, readJob as readJobLedger, JOB_STATES } from '../jobteam.mjs'
+import { readJobs as readJobLedgers, readJob as readJobLedger, JOB_STATES, validateJobWriteScopes } from '../jobteam.mjs'
 import { readTrackProposals, readModelTracks } from '../tracks.mjs'
 import { loadAgencies } from '../agency.mjs'
 import { readEvents } from '../events.mjs'
@@ -244,14 +244,39 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
       if (j.track && j.agent !== `hax-track-${j.track.id}`) jobProblems.push(`${j.app_id}: track ${j.track.id} but agent ${j.agent}`)
       if (!j.track && !['hax'].includes(j.agent)) jobProblems.push(`${j.app_id}: no track but agent ${j.agent}`)
       if (!Array.isArray(j.write_scopes)) jobProblems.push(`${j.app_id}: write_scopes is not a list`)
+      else { try { validateJobWriteScopes(j.app_id, j.write_scopes) } catch (e) { jobProblems.push(`${j.app_id}: ${e.message}`) } }
+      if (j.depends_on !== undefined) {
+        if (!Array.isArray(j.depends_on) || j.depends_on.some((d) => typeof d !== 'string' || !APP_ID.test(d))) jobProblems.push(`${j.app_id}: depends_on must be a list of job ids`)
+        else if (new Set(j.depends_on).size !== j.depends_on.length || j.depends_on.includes(j.app_id)) jobProblems.push(`${j.app_id}: depends_on has a duplicate or self reference`)
+      }
+      if (j.rev !== undefined && (!Number.isInteger(j.rev) || j.rev < 1)) jobProblems.push(`${j.app_id}: rev must be a whole number of at least 1`)
       if (j.path_id) {
         const path = pathById.get(j.path_id)
         if (path && path.owner_agent && j.track && path.owner_agent !== j.agent) jobProblems.push(`${j.app_id}: ledger agent ${j.agent} but path owner ${path.owner_agent}`)
         if (path && j.strategy_id && path.strategy_id && path.strategy_id !== j.strategy_id) jobProblems.push(`${j.app_id}: ledger strategy ${j.strategy_id} but path strategy ${path.strategy_id}`)
       }
     }
+    // Plan 045: job claims are their own small store; invalid or foreign claims are errors, expired ones a warning.
+    const claimProblems = []
+    let claimTotal = 0, claimExpired = 0
+    const claimsDir = join(root, 'campaign', 'jobs', 'claims')
+    if (existsSync(claimsDir)) {
+      for (const name of readdirSync(claimsDir).filter((f) => f.endsWith('.json'))) {
+        claimTotal++
+        try {
+          const c = JSON.parse(readFileSync(join(claimsDir, name), 'utf8'))
+          if (c.schema !== 'hax.jobclaim/1') claimProblems.push(`${name}: foreign claim schema ${JSON.stringify(c.schema)}`)
+          if (c.app_id !== name.replace(/\.json$/, '')) claimProblems.push(`${name}: app_id does not match the file name`)
+          if (!c.holder || typeof c.holder !== 'string') claimProblems.push(`${name}: no holder`)
+          if (!Number.isFinite(Date.parse(c.expires_at))) claimProblems.push(`${name}: bad expires_at`)
+          else if (Date.parse(c.expires_at) <= at.getTime()) claimExpired++
+        } catch (e) { claimProblems.push(`${name}: invalid JSON`) }
+      }
+    }
     if (jobProblems.length) errors.push(add(errors, 'jobs', `${jobProblems.length} job ledger problem(s)`, sample(jobProblems, 6)))
-    checks.jobs = { total: jobList.length, routed: jobList.filter((j) => j.state === 'routed').length, with_track: jobList.filter((j) => j.track).length, with_strategy: jobList.filter((j) => j.strategy_id).length }
+    if (claimProblems.length) errors.push(add(errors, 'job-claims', `${claimProblems.length} job claim problem(s)`, sample(claimProblems, 6)))
+    if (claimExpired) warnings.push(add(warnings, 'stale-job-claims', `${claimExpired} expired job claim(s) were left on disk`))
+    checks.jobs = { total: jobList.length, routed: jobList.filter((j) => j.state === 'routed').length, with_track: jobList.filter((j) => j.track).length, with_strategy: jobList.filter((j) => j.strategy_id).length, claims: { total: claimTotal, expired: claimExpired } }
     if (migration.app_ids.length) {
       try {
         const legacyOpen = readWayIns(root, { now, includeBinned: true }).ways.length

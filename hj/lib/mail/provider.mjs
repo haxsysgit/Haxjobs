@@ -174,6 +174,17 @@ export function pickAttachment(message, { attachment_id = null, filename = null,
   return all.find((a) => a.id === id) ?? { id, filename: `attachment-${id}`, mime_type: 'application/octet-stream', size: 0 }
 }
 
+/**
+ * A Gmail thread or message id in the form the API accepts. Gmail's web links hold the same id as a plain number
+ * (thread-f:1883368589133394929 is 1a2311c0d86cb3f1), and the API refuses the number. An id is at most 16 characters, so
+ * 17 digits or more is always the number; anything else is left as it is.
+ */
+export function gmailId(id) {
+  const m = /^(?:(?:thread|msg)-f:)?(\d{17,20})$/.exec(id)
+  const n = m ? BigInt(m[1]) : null
+  return n !== null && n < 2n ** 64n ? n.toString(16) : id
+}
+
 /** Gmail's own web link for a thread (and a message in it), in the form Claude's connector returns. */
 export function gmailViewUrl(threadId, { user = null, messageId = null } = {}) {
   if (!threadId) return null

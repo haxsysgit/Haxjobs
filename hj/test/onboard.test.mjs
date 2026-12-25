@@ -381,7 +381,7 @@ test('the first three: the best roles still to send, and finish accepts them for
   } finally { p.done() }
 })
 
-const UNIFIED_DEFAULTS = { find: 'always', prepare: 'always', submit: 'named', messages: 'ask', notes: 'always', browser: 'ask', away: 'always', docs: 'always' }
+const UNIFIED_DEFAULTS = { find: 'always', prepare: 'always', submit: 'named', declarations: 'ask', signin: 'ask', messages: 'ask', notes: 'ask', browser: 'ask', away: 'always', docs: 'always' }
 
 test('the permission set: What Hax may do writes the unified hax.permissions/1 rows, and the view carries them', () => {
   const p = pack()
@@ -393,7 +393,7 @@ test('the permission set: What Hax may do writes the unified hax.permissions/1 r
     assert.equal(before.state, 'defaults', 'a new pack starts from the documented defaults')
     assert.deepEqual(before.values, UNIFIED_DEFAULTS)
     assert.equal(before.values.submit, 'named')
-    assert.equal(before.rows.length, 8)
+    assert.equal(before.rows.length, 10)
     const said = answer(p.root, { ...W016, key: 'may', value: true })
     assert.equal(said.key, 'may')
     assert.deepEqual(said.wrote, ['campaign/permissions.json'])
@@ -406,7 +406,7 @@ test('the permission set: What Hax may do writes the unified hax.permissions/1 r
     assert.equal(after.schema, 'hax.permissions/1')
     assert.equal(after.state, 'saved')
     assert.deepEqual(after.values, UNIFIED_DEFAULTS)
-    assert.equal(after.rows.length, 8)
+    assert.equal(after.rows.length, 10)
     assert.equal(after.rows.find((r) => r.id === 'submit').locked, true)
     assert.equal(after.values.submit, 'named')
   } finally { p.done() }
@@ -436,7 +436,7 @@ test('the permission set: an old haxjobs.permissions/1 file is read safely and m
     assert.equal(file.schema, 'hax.permissions/1')
     assert.equal(file.values.messages, 'always', 'migration keeps the choice')
     assert.equal(file.values.submit, 'named')
-    assert.equal(file.values.notes, 'always')
+    assert.equal(file.values.notes, 'ask')
     const after = view(p.root).permissions
     assert.equal(after.state, 'saved')
     assert.equal(after.values.messages, 'always')

@@ -3,10 +3,13 @@
 // Event vocabulary: campaign/targeting.md §7, plus role/scored (the assess skill).
 // The campaign id is not a constant: it comes from hax.person.json (campaign.id, Plan 007
 // slice 3), so the same code serves a second person with a different campaign.
+import { sameJobs } from './samejob.mjs'
+import { brokenRules } from './person-rules.mjs'
 import { readFileSync, appendFileSync, existsSync, statSync, openSync, readSync, closeSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { withLock } from './lock.mjs'
 import { traceGate } from './trace.mjs'
+import { labelsForLine } from './labels.mjs'
 
 // Lines before this date were written by hand or by jq under older rules (by "claude", no
 // model, fewer fields). They stay as written; only their structure is checked.
@@ -53,7 +56,8 @@ export const EVENTS = {
   // Plan 013: "reply" is a person's answer to outreach (not to an application).
   'response/received': { kind: oneOf('acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'no_response', 'screen', 'reply'), received_at: text },
   'interview/scheduled': { stage: oneOf('intro_call', 'technical', 'hiring_manager', 'final', 'other'), date: text, interviewer_role: text },
-  'outcome/recorded': { outcome: oneOf('offer', 'rejection', 'withdrawn', 'ghosted'), reason: text },
+  // offer: they made one and it is open; accepted and declined: what the person said to it; rejection: they said no.
+  'outcome/recorded': { outcome: oneOf('offer', 'accepted', 'declined', 'rejection', 'withdrawn', 'ghosted'), reason: text },
   'strategy/observed': { observation: text },
   // Plan 013.5 E: a role or contact put aside, and back (owner, 2026-11-23: "a term or mechanism for things that we can
   // put aside to not pollute our timelines and briefs"). Optional: until (a date the hold ends by itself).
@@ -77,6 +81,11 @@ export const EVENTS = {
   'contact/connected': { contact_id: cid, connected_at: text },
   'contact/closed': { contact_id: cid, reason: text },
   'referral/received': { contact_id: cid, company: text, role: text, received_at: text },
+  // Owner, 23 Dec 2026: one hiring can move to a new posting (a new recruitment system, a repost). Written on the newer
+  // application, it names the earlier one (links_to), how they relate and why. continues: the same hiring goes on under
+  // the new posting, so the earlier history (an interview, an offer) stands behind it. reposted: the same job advertised
+  // again and applied to afresh. Readers show the link from both ends; a voided link is gone from both.
+  'role/linked': { links_to: (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)) || 'must be the earlier application\'s id, like YYYY-MM-DD-company-role', relation: oneOf('continues', 'reposted'), reason: text },
 }
 
 // Plan 035: the timeline's app_id key space holds roles, contacts, outreach-only targets and strategy notes. A role is
@@ -108,9 +117,10 @@ const EVENT_OPTIONAL_FIELDS = Object.freeze({
   'application/staged': ['profile', 'track', 'cv_note', 'draft_sha', 'pack_sha', 'found_via', 'note', 'reason', 'treatment'],
   'application/submitted': ['submitted_time', 'pack_sha', 'schemes', 'note', 'reason', 'owner_words'],
   'outreach/sent': ['contact_id', 'kind', 'with_note', 'treatment', 'note', 'reason', 'source', 'subject', 'account', 'from_domain', 'decided_by', 'confidence'],
-  'response/received': ['contact_id', 'deadline', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  // arrived_at: the moment the reply came, when it is known. received_at keeps the day the screens show.
+  'response/received': ['arrived_at', 'contact_id', 'deadline', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
   'interview/scheduled': ['contact_id', 'duration_minutes', 'location', 'note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
-  'outcome/recorded': ['note', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'outcome/recorded': ['batch', 'note', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
   'strategy/observed': ['note', 'reason', 'source'],
   'hold/set': ['until', 'note'],
   'hold/lifted': ['note'],
@@ -122,6 +132,7 @@ const EVENT_OPTIONAL_FIELDS = Object.freeze({
   'contact/connected': ['note', 'reason'],
   'contact/closed': ['note'],
   'referral/received': ['note', 'reason', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
+  'role/linked': ['note', 'source', 'subject', 'message_id', 'account', 'from_domain', 'decided_by', 'confidence'],
 })
 const CORRECTION_FIELDS = new Map(Object.keys(EVENTS).map((event) => [event, new Set([
   ...Object.keys(EVENTS[event]), ...(EVENT_OPTIONAL_FIELDS[event] ?? []), 'note', 'reason', 'source', 'deadline',
@@ -129,6 +140,7 @@ const CORRECTION_FIELDS = new Map(Object.keys(EVENTS).map((event) => [event, new
 
 // Value checks for optional fields a correction may set, matching the checks validate() runs on a new line.
 const SET_FIELD_CHECKS = {
+  arrived_at: utc,
   deadline: (v) => /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$/.test(String(v)) || 'must be a date like 2026-11-20 or 2026-11-20T17:00Z',
   source_verdict: (v) => ['verified', 'plausible', 'suspect'].includes(v) || 'must be verified, plausible or suspect',
   submitted_time: (v) => TS.test(String(v)) || 'must be a UTC time like 2026-11-20T13:50:10Z (or "now" when the line is written right after Submit)',
@@ -203,6 +215,8 @@ export function validate(e, campaignId, { profiles = null, assessFrom = ASSESS_F
     const r = ok(e[field])
     if (r !== true) errs.push(`${field} ${r}`)
   }
+  if (e.arrived_at !== undefined && utc(e.arrived_at) !== true) errs.push(`arrived_at ${utc(e.arrived_at)}`)
+  if (e.event === 'role/linked' && e.links_to === e.app_id) errs.push('links_to must name another application; a role cannot be linked to itself')
   // Plan 014 S5: a gone or changed trace must say what differs or why it is gone; an open one need not.
   if (e.event === 'role/traced' && ['gone', 'changed'].includes(e.status) && text(e.changes ?? '') !== true) {
     errs.push(`changes is required when role/traced is ${e.status}: say what differs or why the posting is gone`)
@@ -313,7 +327,7 @@ export function check(path, campaignId, { assessFrom = ASSESS_FROM, packFrom = P
 }
 
 const same = (a, b) => {
-  const strip = ({ ts, ...rest }) => JSON.stringify(Object.keys(rest).sort().map((k) => [k, rest[k]]))
+  const strip = ({ ts, labels, ...rest }) => JSON.stringify(Object.keys(rest).sort().map((k) => [k, rest[k]]))
   return strip(a) === strip(b)
 }
 
@@ -395,16 +409,43 @@ export function append(path, e, { dryRun = false, campaignId, profiles = null, a
       const gate = traceGate(events, e.app_id)
       if (!gate.ok) throw new Error(`timeline: ${gate.error}; nothing written`)
     }
+    // One vacancy is one job: a new name for a job that is still open is refused where it is first written down, and a
+    // second application to it is refused before it is sent. One that ended and opened again is linked, on purpose.
+    if (e.app_id && e.url && e.event !== 'timeline/corrected' && !events.some((x) => x.app_id === e.app_id)) {
+      const twins = sameJobs(events, e.url, { not: e.app_id, role: e.role })
+      const open = twins.length ? roleStates(events, new Date(e.ts)).find((r) => twins.includes(r.app_id) && r.state !== 'closed') : null
+      if (open) throw new Error(`timeline: this is the same vacancy as ${open.app_id}, which is already in this search (${open.state.replace('_', ' ')}); carry on with that one; nothing written`)
+    }
+    // A must about jobs stops one being called worth going for; the person can still choose it themselves.
+    if (e.event === 'role/scored' && e.by !== 'owner' && e.verdict !== 'SKIP') {
+      const broken = brokenRules(dirname(dirname(path)), { work: 'find', text: [e.role, e.company, e.city].filter(Boolean).join(', ') })
+      if (broken.length) throw new Error(`timeline: the person's rule: ${broken.join(' ')} Score it SKIP with that as the reason; nothing written`)
+    }
+    if (e.event === 'application/staged') {
+      const known = effective(events).filter((x) => x.app_id === e.app_id && x.url).at(-1)
+      const url = e.url ?? known?.url
+      const linked = new Set(linksOf(events, e.app_id).map((l) => l.app_id))
+      const sent = url ? sameJobs(events, url, { not: e.app_id, role: e.role ?? known?.role }).filter((id) => !linked.has(id) && effective(events).some((x) => x.app_id === id && x.event === 'application/submitted')) : []
+      if (sent.length) throw new Error(`timeline: the person already applied for this vacancy as ${sent[0]}; if the employer opened it again, link the two first (role/linked, relation reposted, with the reason); nothing written`)
+    }
     const last = events.filter((x) => x.app_id === e.app_id).at(-1)
     if (last && same(last, e)) throw new Error(`timeline: duplicate of the latest ${e.event} for ${e.app_id}; nothing written`)
     // Log once (Plan 011): a message already behind a line makes no second one.
     if (e.source === 'mail' && events.some((x) => x.source === 'mail' && x.message_id === e.message_id)) {
       throw new Error(`timeline: message ${e.message_id} is already logged; nothing written`)
     }
+    if (e.event === 'role/linked') {
+      for (const id of [e.app_id, e.links_to]) {
+        if (!events.some((x) => x.app_id === id)) throw new Error(`timeline: role/linked refused: no line for ${id} in the timeline; record the role first; nothing written`)
+      }
+      if (linksOf(events, e.app_id).some((l) => l.app_id === e.links_to)) throw new Error(`timeline: ${e.app_id} is already linked to ${e.links_to}; void the old link first to change it; nothing written`)
+    }
     if (e.event === 'timeline/corrected' && !events.some((x) => x.app_id === e.app_id && x.ts === e.corrects_ts && x.event === e.corrects_event)) {
       throw new Error(`timeline: no ${e.corrects_event} at ${e.corrects_ts} for ${e.app_id} to correct; nothing written`)
     }
-    const line = JSON.stringify(e)
+    // Plan 048: the line says which strategy asked for it, or that none is known. A missing label never refuses a fact.
+    const labels = e.labels ?? labelsForLine(path, e)
+    const line = JSON.stringify(labels ? { ...e, labels } : e)
     if (dryRun) return line
     appendFileSync(path, (endsWithNewline(path) ? '' : '\n') + line + '\n', 'utf8')
     return line
@@ -440,6 +481,53 @@ export function effective(events) {
     if (fix && Object.keys(fix.set).length) out.push({ ...e, ...fix.set, corrected: true })
     else out.push(e)
   }
+  return byArrival(out)
+}
+
+/** When a reply came: its exact time when known, the end of its day when it was written down later, else its line's time. */
+const arrivalOf = (e) => e.arrived_at ?? (/^\d{4}-\d{2}-\d{2}/.test(e.received_at ?? '') && e.received_at.slice(0, 10) < e.ts.slice(0, 10) ? `${e.received_at.slice(0, 10)}T23:59:59Z` : e.ts)
+
+/** Replies written down late take their place among the role's lines by when they came, so "the latest reply" is true. */
+function byArrival(events) {
+  const out = [...events]
+  for (const e of events) {
+    if (e.event !== 'response/received' || typeof e.ts !== 'string') continue
+    const came = arrivalOf(e)
+    if (came >= e.ts) continue
+    const at = out.indexOf(e)
+    const before = out.findIndex((x, i) => i < at && x.app_id === e.app_id && (x.event === 'response/received' ? arrivalOf(x) : x.ts) > came)
+    if (before >= 0) { out.splice(at, 1); out.splice(before, 0, e) }
+  }
+  return out
+}
+
+/**
+ * The applications linked to one (role/linked, corrections applied), from both ends: direction "from" when this one carries
+ * on from the other (the link was written on this one), "to" when the other carries this one on.
+ */
+export function linksOf(events, appId) {
+  const out = []
+  for (const e of effective(events)) {
+    if (e.event !== 'role/linked') continue
+    if (e.app_id === appId) out.push({ app_id: e.links_to, relation: e.relation, direction: 'from', reason: e.reason, ts: e.ts })
+    else if (e.links_to === appId) out.push({ app_id: e.app_id, relation: e.relation, direction: 'to', reason: e.reason, ts: e.ts })
+  }
+  return out
+}
+
+/**
+ * The day a role's 72 hours to send start: the day it was first seen, or later when it carries on an earlier application
+ * (role/linked continues), since the employer moved the hiring that day. `evs` are the role's own lines.
+ */
+export function sendClockDay(evs, seenDay) {
+  const link = (evs ?? []).filter((e) => e && e.event === 'role/linked' && e.relation === 'continues' && TS.test(e.ts ?? '')).map((e) => e.ts.slice(0, 10)).sort().at(-1)
+  return link && (!seenDay || link > seenDay) ? link : seenDay
+}
+
+/** The applications carried on in a newer one (role/linked continues, corrections applied): the older ids, each to its newer id. */
+export function carriedOn(events) {
+  const out = new Map()
+  for (const e of effective(events)) if (e.event === 'role/linked' && e.relation === 'continues') out.set(e.links_to, e.app_id)
   return out
 }
 
@@ -519,7 +607,7 @@ export function status(events, now = new Date(), { contactIds = null } = {}) {
     if (saves.has(r.app_id)) { saved.push({ app_id: r.app_id, ...savedOf(saves.get(r.app_id)) }); continue }
     const score = r.events.filter((e) => e.event === 'role/scored').at(-1)
     if (!score || !['APPLY', 'MAYBE'].includes(score.verdict)) continue
-    const seen = r.events.map((e) => e.first_seen_at).find(Boolean) ?? r.app_id.slice(0, 10)
+    const seen = sendClockDay(r.events, day(r.events.map((e) => e.first_seen_at).find(Boolean) ?? r.app_id.slice(0, 10)))
     const start = Date.parse(day(seen))
     if (Number.isNaN(start)) continue
     const due = new Date(start + 72 * HOUR).toISOString().replace('.000Z', 'Z')
@@ -605,6 +693,6 @@ export function roleStatus(events, { app_id = null, url = null, company = null, 
     && (!company || want(r.company).includes(want(company))) && (!state || r.state === state))
   const slim = ({ app_id, state, verdict, score, profile, company, role, url, due, overdue, sent_at, reply, latest }) =>
     ({ app_id, state, verdict, score, profile, company, role, url, due: ['to_send', 'saved'].includes(state) ? due : null, overdue, sent_at, reply: reply ? { event: reply.event, kind: reply.kind ?? null, ts: reply.ts } : null, latest: { event: latest.event, ts: latest.ts } })
-  const out = match.slice(0, STATUS_CAP).map((r) => (app_id ? { ...slim(r), events: effective(events).filter((e) => e.app_id === r.app_id) } : slim(r)))
+  const out = match.slice(0, STATUS_CAP).map((r) => (app_id ? { ...slim(r), links: linksOf(events, r.app_id), events: effective(events).filter((e) => e.app_id === r.app_id) } : slim(r)))
   return { counts, roles: out, ...(match.length > STATUS_CAP ? { more: match.length - STATUS_CAP, hint: 'narrow it with company or app_id' } : {}) }
 }

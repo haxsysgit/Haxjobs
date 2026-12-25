@@ -1,8 +1,9 @@
 // Plan 020: the person's pack as one instruction file for agents whose harness reads instruction files by name from the
 // workspace root (DSH's agent-instructions: bare names only, every present one is read). Claude Code imports the same
 // three files from CLAUDE.md; Hax reads PERSON.md. Generated from the paths in hax.person.json, never edited by hand.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { rulesSummary } from './person-rules.mjs'
 
 export const FILE = 'PERSON.md'
 // Plan 020 slice 5: sections left out of PERSON.md because a turn rarely needs them and every model call re-reads it.
@@ -24,7 +25,7 @@ export function leaveOut(text, drop = []) {
     if (h) {
       skipping = drop.some((d) => h[1].startsWith(d))
       if (skipping) gone.push(h[1])
-    } else if (/^# /.test(line)) skipping = false
+    } else if (/^# /.test(line) || /^ ?\d+\. \*\*/.test(line)) skipping = false // a numbered rule is never part of the section left out
     if (!skipping) kept.push(line)
   }
   return { text: kept.join('\n'), gone }
@@ -44,6 +45,9 @@ export function personInstructions(root) {
     '',
     'AGENTS.md says to read these before acting. They are here, so every turn has them; a few reference sections are left out and named where they were.',
   ]
+  let rules = null
+  try { rules = rulesSummary(root) } catch (error) { rules = `The person's rules could not be read (${error.message}). Tell them, and write nothing for them until it is fixed.` }
+  if (rules) out.push('', '---', '', rules)
   for (const [key, title] of PARTS) {
     const rel = paths[key]
     if (!rel || !existsSync(join(root, rel))) continue
@@ -59,8 +63,31 @@ export function instructions(root, { write = false } = {}) {
   const want = personInstructions(root)
   const path = join(root, FILE)
   const have = existsSync(path) ? readFileSync(path, 'utf8') : null
-  if (write && have !== want) writeFileSync(path, want)
+  // Written beside it and moved into place, so a turn never reads half a file.
+  if (write && have !== want) { writeFileSync(`${path}.new`, want); renameSync(`${path}.new`, path) }
   return { path: FILE, current: have === want, written: write && have !== want, bytes: Buffer.byteLength(want) }
+}
+
+/**
+ * Keep PERSON.md in step while the app runs: a rule changed by Hax, the person or a tool is there for the next turn,
+ * not after the next restart. Returns the stop. A failure is said once and the last good file stays.
+ */
+export function keepInstructions(root, { everyMs = 3000, setTimer = setInterval, clearTimer = clearInterval, log = () => {} } = {}) {
+  let failed = null
+  const look = () => {
+    try {
+      if (instructions(root, { write: true }).written) log(`${FILE} rewritten: the person's rules changed`)
+      failed = null
+    } catch (error) {
+      const why = String(error?.message ?? error)
+      if (why !== failed) log(`${FILE} could not be brought up to date: ${why}`)
+      failed = why
+    }
+  }
+  look()
+  const timer = setTimer(look, everyMs)
+  timer?.unref?.()
+  return () => clearTimer(timer)
 }
 
 // Plan 021: the rules a person's Hax reads. DSH's agent-instructions loads the project chain from the folder holding

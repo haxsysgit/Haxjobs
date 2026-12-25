@@ -128,6 +128,8 @@ function starterFiles({ id, name, stem, today }) {
       retired_emails: [],
       never_reintroduce: [],
     }, null, 2)}\n`,
+    // A CV layout from the start. Without one, Hax once copied it out of another person's folder (2026-12-23).
+    'campaign/cv/cv-style.html': readFileSync(join(CODE_ROOT, 'hj', 'data', 'cv-style.html'), 'utf8'),
     'campaign/timeline.jsonl': '',
     // Plan 016: a new pack starts with no line of work on. Setup turns the person's answers into profiles, so nothing
     // is searched for until they say what they want, and a hands-on line has the gates it will be judged by.

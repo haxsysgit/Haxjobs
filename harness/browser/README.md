@@ -9,7 +9,7 @@ agent (Hax or Claude Code)
   -> bin/hax-browser-mcp.mjs      MCP server, chrome-devtools-mcp's 24 tool names plus find, page_text, batch (Plan 012.6), compose (Plan 013.5) and credential_list / credential_request (Plan 033 UI-4; lib/tools.mjs)
        lib/server.mjs             uid map and the rules every harness gets
        lib/pipe-backend.mjs       one connection per session to the helper
-  -> named pipe \\.\pipe\haxjobs-browser (Windows) or socket $TMPDIR/haxjobs-browser.sock (Linux)
+  -> named pipe \\.\pipe\haxjobs-browser (Windows) or socket in the owner-only runtime folder: $XDG_RUNTIME_DIR/haxjobs/ or ~/.haxjobs/runtime/ (Linux)
   -> host/host.mjs                native helper Chrome starts: one driver at a time, upload paths
                                   checked on disk, every command logged to logs/browser/ (no values)
   -> native messaging (stdio)
@@ -29,8 +29,11 @@ never a value.
 | `host/` | the helper, and `register.mjs` (writes `host/local/`, gitignored, and one per-user registry key) |
 | `test/` | `node --test test/*.test.mjs`; `core.chrome.test.mjs` runs a throwaway headless Chrome over a pipe, no port |
 
-On Linux the socket is a file that outlives a helper; a new helper removes one nothing answers on and
-listens, and a helper removes its own when it exits (2026-11-18: a stale file left the browser down).
+On Linux the socket and its token live in an owner-only runtime folder (`$XDG_RUNTIME_DIR/haxjobs` when the desktop
+provides one, otherwise `~/.haxjobs/runtime`, mode 0700), never in the shared temp folder. On Windows the pipe keeps
+its kernel name and the token sits in the same runtime folder. `HJ_BROWSER_RUNTIME_DIR` overrides the folder,
+`HJ_BROWSER_PIPE`/`HJ_BROWSER_TOKEN_FILE` override the paths, and the driver reads the token at each connect. A new
+helper removes a stale socket nothing answers on and listens; a helper removes its own socket and token when it exits.
 
 On Linux, `register.mjs` has no Linux branch yet (queued in `plans/README.md`): the helper was
 registered by hand on 2026-11-17, with `~/.config/google-chrome/NativeMessagingHosts/com.haxjobs.browser.json`
@@ -92,7 +95,7 @@ Human mode (Plan 012.5, 2026-11-17). On the sites marked `bot_sensitivity: high`
 - `fill` clicks the field and types; page scripts, the console, styles, uploads and unlisted URLs are refused, and
   Send-like buttons are left to the owner;
 - every action waits a gap plus the reading time of the last snapshot; caps per hour and day, the hours (08:00 to
-  22:00 UK time) and a break after half an hour are counted in `logs/browser/human-<date>.json`;
+  22:00 UK time) and a break after half an hour are counted in `~/.haxjobs/browser/human-<date>.json`;
 - a check, CAPTCHA, restriction or sign-in page stops that site for the day. `node harness/browser/bin/human.mjs
   status` shows the day; `clear <site>` is the owner's.
 

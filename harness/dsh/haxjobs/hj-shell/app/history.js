@@ -2,6 +2,7 @@
 // earlier sessions of the lead line above it, oldest first, each London day behind a quiet divider. Earlier sessions
 // are listed by DSH's session service and loaded on demand.
 import { appWorkspace } from './sessions.js'
+import { dateFormat } from './when.js'
 
 const samePath = (a, b) => String(a ?? '').replace(/\/+$/, '') === String(b ?? '').replace(/\/+$/, '')
 
@@ -9,7 +10,7 @@ const samePath = (a, b) => String(a ?? '').replace(/\/+$/, '') === String(b ?? '
 export function londonDayKey(instant) {
   const date = instant instanceof Date ? instant : new Date(instant)
   if (Number.isNaN(date.getTime())) return null
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = dateFormat('en-CA', {
     timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(date)
   const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
@@ -35,7 +36,7 @@ export function quietDayLabel(dayKey, todayKey) {
   if (!m) return dayKey
   const date = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
   const sameYear = m[1] === String(todayKey).slice(0, 4)
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateFormat('en-GB', {
     day: 'numeric', month: 'short', timeZone: 'UTC', ...(sameYear ? {} : { year: 'numeric' }),
   }).format(date).replace(/\u00a0/g, ' ')
 }
@@ -46,9 +47,9 @@ export function leadLineIds({ list = null, workspaces = null, workspace = null, 
   if (!currentId) return []
   const ws = appWorkspace(workspaces?.items, workspace)
   const archived = new Set(workspaces?.archivedSessionIds ?? [])
-  const ids = ws?.sessionIds?.length
-    ? ws.sessionIds
-    : Object.values(byId).filter((s) => s && workspace && samePath(s.cwd, workspace)).map((s) => s.id)
+  // Both lists: the workspace's own can miss a session made by a rollover or a restart (found 22 December, using the
+  // live app: the session just left after a refresh was not drawn), while DSH's session list still has it.
+  const ids = [...(ws?.sessionIds ?? []), ...Object.values(byId).filter((s) => s && workspace && samePath(s.cwd, workspace)).map((s) => s.id)]
   const seen = new Set()
   return ids
     .map((id) => byId[id])

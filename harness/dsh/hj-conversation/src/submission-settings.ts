@@ -3,7 +3,7 @@
 import z from '@deepseek-ai/schemastery'
 
 /** Settings namespace owned by the conversation plugin. */
-export const CONVERSATION_SETTINGS_NAMESPACE = 'ui-conversation'
+export const CONVERSATION_SETTINGS_NAMESPACE = 'hj-conversation'
 
 /** Field carrying the delivery mode for plain Enter while an agent is busy. */
 export const BUSY_ENTER_FIELD = 'busyEnter'

@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
 import { useV3, loadV3, openJob } from './store.js'
-import { PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
+import { PersonNext, PersonStands, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
 import { SECTIONS, filterOptions, shapePeople, rowWord, subline, companyOf, initials, day, currentPerson, dueMark, rowSecondLine } from './networkView.js'
 import { mailPeopleRows } from './mailPlaces.js'
@@ -49,7 +49,7 @@ function Person({ person, rows, network, today, onPick }) {
   const job = person.jobs[0] || null
   const event = !job && person.events[0] ? person.events[0] : null
   return (
-    <article className="ne-detail" aria-label={person.displayName}>
+    <article className="ne-detail" aria-label={person.displayName} tabIndex={-1}>
       <h2 className="ne-title">{person.displayName}</h2>
       <p className="ne-role">
         {person.name && person.role ? <span>{person.role}{person.company ? ` at ${person.company}` : ''}</span> : null}
@@ -57,6 +57,7 @@ function Person({ person, rows, network, today, onPick }) {
           : event ? <span className="ne-from">{event.past ? 'Met at' : 'Speaking at'} {event.name}</span>
             : person.source ? <span className="ne-from">{person.source}</span> : null}
       </p>
+      <PersonStands person={person} today={today} />
       <PersonNext person={person} today={today} />
       <PersonActions key={person.id} person={person} />
 
@@ -94,6 +95,22 @@ function People({ rows, network, today, initial = null, filter = 'all', onFilter
   const narrow = useNarrow()
   const list = rows.filter((r) => r.filters.has(filter))
   const current = currentPerson(list, selected)
+  // When the list and the person stack (narrow window or a narrow column), bringing the person in view is the real
+  // result of tapping a row; otherwise the detail sits below the fold and nothing seems to happen.
+  useEffect(() => {
+    if (!selected) return undefined
+    const timer = setTimeout(() => {
+      const el = document.querySelector('.ne-split .ne-detail')
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top > window.innerHeight * 0.5 || rect.top < 0) {
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+        el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
+        try { el.focus?.({ preventScroll: true }) } catch { /* focus is optional */ }
+      }
+    }, 80)
+    return () => clearTimeout(timer)
+  }, [selected, list.length])
   if (!rows.length) return <NetworkEmpty icon="people" title="No one in your network yet">The people behind your jobs and the people Hax meets for you show here.</NetworkEmpty>
   const pick = (id) => { setSelected(id); setOpened(true) }
   if (narrow && opened && current) {
@@ -117,7 +134,7 @@ function People({ rows, network, today, initial = null, filter = 'all', onFilter
             return (
               <section key={s.key}>
                 {foldable
-                  ? <button type="button" className="ne-group ne-fold" aria-expanded={!folded} onClick={() => setOpenFolds((f) => ({ ...f, [s.key]: !folded }))}>{s.label} <b>{group.length}</b><Icon name={folded ? 'chevR' : 'chev'} size={13} /></button>
+                  ? <button type="button" className="ne-group ne-fold" aria-expanded={!folded} onClick={() => setOpenFolds((f) => ({ ...f, [s.key]: folded }))}>{s.label} <b>{group.length}</b><Icon name={folded ? 'chevR' : 'chev'} size={13} /></button>
                   : <h3 className="ne-group">{s.label} <b>{group.length}</b></h3>}
                 {folded ? null : group.map((r) => (
                   <button key={r.id} type="button" className={`ne-row${current?.id === r.id ? ' on' : ''}`} aria-current={current?.id === r.id} onClick={() => pick(r.id)}>
@@ -127,7 +144,7 @@ function People({ rows, network, today, initial = null, filter = 'all', onFilter
                         <span className="ne-rname">{r.displayName}</span>
                         {r.due && !r.binned && r.stageKey !== 'closed' ? <span className="ne-rdue">{dueMark(r.due, today)}</span> : null}
                       </span>
-                      <span className="jsub">{rowSecondLine(r)}</span>
+                      <span className="jsub">{[rowSecondLine(r), s.key === 'stale' ? r.next?.action : ''].filter(Boolean).join(', ')}</span>
                     </span>
                   </button>
                 ))}

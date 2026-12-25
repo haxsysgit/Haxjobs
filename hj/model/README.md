@@ -198,7 +198,7 @@ hand. `--check` verifies without writing; `--usable` prints only the values outg
 
 - `hj model usable` (MCP `model_usable`): every value that may go out, with its path and usage.
 - `hj model get <path>` (MCP `model_get`): one object, field or detail with its meta.
-- `hj model find --theme <theme> --skill <skill>` (MCP `model_find`): the details that match, strongest first.
+- `hj model find --theme <theme> --skill <skill>` (MCP `model_find`): the details that match, each piece of work in turn.
 - `hj model cited-by <path>`: files that cite it.
 - `hj answer "<question>"`: the bank entry, and the value from the model.
 

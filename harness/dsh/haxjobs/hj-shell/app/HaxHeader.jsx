@@ -3,16 +3,24 @@
 // For you with the v3 sheet, and the mobile places bar. Task runs keep DSH's header so the run
 // header, Stop and views still work. The hero greeting reads the v3 person read and keeps the generic headline when
 // reads are absent.
-import React, { useEffect, useState } from 'react'
+import { needsWaitingCount } from './places.js'
+import React, { useEffect, useRef, useState } from 'react'
 import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
-import { NeedsSidebar } from './v3/NeedsYou.jsx'
+import { NeedsButton, NeedsSidebar } from './v3/NeedsYou.jsx'
 import { NotificationsSheet } from './v3/Notifications.jsx'
 import { useV3, getV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
-import { shapeForyou, shapeNotifications } from './foryou.js'
+import { shapeNotifications } from './foryou.js'
 import { homeSession } from './store.js'
 import { schemeOf } from './look.js'
 import { HaxMobileNav } from './HaxMobileNav.jsx'
+import { TalkPicker } from './TalkPicker.jsx'
+import { AGENT_PLACE, agentOfSession } from './agent-chats.js'
+import { Bot } from './Bot.jsx'
+import { botUrl } from './bots.js'
 import { UndoHost } from './v3/undo.js'
+import { PlanButton, PlanPage, usePlanOpen } from './plan.jsx'
+import { closePlan } from './plan.js'
+import { holdTalkLook } from './talk-look.js'
 import { isHaxConversation, heroFirstName, heroGreeting } from './hax-header.js'
 import CSS_V3 from './v3/v3.css'
 import CSS_INBOX from './v3/inbox.css'
@@ -21,64 +29,101 @@ import CSS_MOBILE from './hax-mobile-nav.css'
 import CSS_TOKENS from './hax-tokens.css'
 
 /** `conversation.header.frame` HOC layer: Hax chats get HaxHeader, task runs get the stock DSH header. */
-export function HaxHeaderLayer({ children, sessionId, useSessions, useTheme, select }) {
+export function HaxHeaderLayer({ children, sessionId, useSessions, useSessionStatus, useTheme, select }) {
   const theme = schemeOf(useTheme)
   // Subscribe to the session list so a switch to a task run or a new chat re-evaluates the header choice.
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
-  void list
+  const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children
-  return <HaxHeader theme={theme} select={select} />
+  return <HaxHeader theme={theme} select={select} agentId={agentOfSession(sessionId)} list={list} statuses={statuses} />
 }
 
-export function HaxHeader({ theme, select = null }) {
+/** Plan 047 (owner, 22 December): a fresh session of the same conversation, carrying a handoff of this one. */
+function RefreshButton({ agentId = null, name = 'Hax' }) {
+  const [state, setState] = useState({ busy: false, note: null })
+  useEffect(() => {
+    if (!state.note) return undefined
+    const t = setTimeout(() => setState((s) => ({ ...s, note: null })), 4000)
+    return () => clearTimeout(t)
+  }, [state.note])
+  const run = async () => {
+    if (state.busy || typeof globalThis.__HAXJOBS_REFRESH__ !== 'function') return
+    setState({ busy: true, note: null })
+    let out = null
+    try { out = await globalThis.__HAXJOBS_REFRESH__(agentId) } catch { out = null }
+    const note = out?.rolled ? 'Fresh session started'
+      : out?.wait === 'turn' ? `${name} is working; refresh when it finishes`
+        : out?.wait === 'draft' ? 'Send or clear your message first'
+          : 'Could not start a fresh session'
+    setState({ busy: false, note })
+  }
+  return (
+    <span className="hax-refresh-wrap">
+      <button type="button" className={`hax-refresh${state.busy ? ' is-busy' : ''}`} onClick={run} disabled={state.busy}
+        aria-label="Fresh session" title={`Fresh session: ${name} picks up its latest instructions and carries this conversation over`}>
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
+        </svg>
+      </button>
+      {state.note ? <span className="hax-refresh-note" role="status">{state.note}</span> : null}
+    </span>
+  )
+}
+
+export function HaxHeader({ theme, select = null, agentId = null, list = null, statuses = null }) {
   const state = useV3()
+  // Plan 047: an agent's chat is this same view with the agent's name on it.
+  const saved = agentId ? (state.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null
+  const name = agentId ? saved?.team_name ?? 'Agent' : 'Hax'
+  const headRef = useRef(null)
   const [notifications, setNotifications] = useState(false)
   const [notificationNonce, setNotificationNonce] = useState(0)
   const [needsFocus, setNeedsFocus] = useState(null)
-  const [needsCollapsed, setNeedsCollapsed] = useState(false)
-  const foryouShape = shapeForyou(state.data.foryou)
   const notifShape = shapeNotifications(state.data.foryou)
-  const needsCount = foryouShape.needsActive.length
   const notifUnread = notifShape.notificationCounts.unread || 0
-  const needsOpen = needsCount > 0 && !needsCollapsed
+  // Plan 048: the plan takes the side of the window while it is open; Needs you comes back when it closes.
+  const planOpen = usePlanOpen() !== null && !agentId
 
-  useEffect(() => { loadV3().catch(() => {}) }, [])
-  useEffect(() => { rememberPlace('hj-hax') }, [])
+  useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
+  useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])
+  useEffect(() => {
+    const root = document.documentElement
+    if (!agentId) return undefined
+    root.dataset.hjTalk = name
+    root.style.setProperty('--hj-talk-name', JSON.stringify(name))
+    root.style.setProperty('--hj-talk-avatar', botUrl({ look: saved?.look, tone: saved?.tone }))
+    return () => { delete root.dataset.hjTalk; root.style.removeProperty('--hj-talk-name'); root.style.removeProperty('--hj-talk-avatar') }
+  }, [agentId, name, saved?.look, saved?.tone])
 
   // Keep For you's count fresh while Hax stays open: on focus and gently every twenty seconds.
   useEffect(() => {
-    const refresh = () => { reloadV3(['foryou']).catch(() => {}) }
+    const refresh = () => { reloadV3(['foryou', 'approvals', 'team', 'plan']).catch(() => {}) }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 20000)
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
   }, [])
 
   // The mobile CSS needs to keep the DSH composer clear of the fixed places bar; only while Hax's header is mounted.
-  useEffect(() => {
-    const root = document.documentElement
-    root.classList.add('hax-conversation')
-    return () => { root.classList.remove('hax-conversation') }
-  }, [])
+  useEffect(() => holdTalkLook(), [])
 
   // chat.css relabels DSH's turn fold "What Hax did" with CSS text, which a screen reader does not hear; give the same
   // buttons that name so the fold reads as it looks, not as "What Hax didCompleted in".
   useEffect(() => {
     if (typeof MutationObserver !== 'function' || typeof document === 'undefined') return undefined
-    const name = () => {
-      for (const b of document.querySelectorAll('[data-chat-flow-kind="turn-process"] button[data-turn-process]')) if (b.getAttribute('aria-label') !== 'What Hax did') b.setAttribute('aria-label', 'What Hax did')
-      for (const b of document.querySelectorAll('[data-step-process] > div > button')) if (b.getAttribute('aria-label') !== 'Hax worked') b.setAttribute('aria-label', 'Hax worked')
+    const label = () => {
+      for (const b of document.querySelectorAll('[data-chat-flow-kind="turn-process"] button[data-turn-process]')) if (b.getAttribute('aria-label') !== `What ${name} did`) b.setAttribute('aria-label', `What ${name} did`)
     }
-    name()
-    const watch = new MutationObserver(name)
+    label()
+    const watch = new MutationObserver(label)
     watch.observe(document.body, { childList: true, subtree: true })
     return () => watch.disconnect()
-  }, [])
+  }, [name])
 
   // Publish the personalised greeting for the fork's hero; the generic headline stays when the person read is absent.
   useEffect(() => {
-    try { globalThis.__HAXJOBS_HERO__ = heroGreeting(heroFirstName(state)) } catch { /* ignore */ }
+    try { globalThis.__HAXJOBS_HERO__ = agentId ? saved?.hello ?? `${name} here. What should I look at first?` : heroGreeting(heroFirstName(state)) } catch { /* ignore */ }
     try { globalThis.dispatchEvent?.(new Event('haxjobs:person')) } catch { /* ignore */ }
-  }, [state.loaded, state.person?.first])
+  }, [state.loaded, state.person?.first, agentId, name, saved?.hello])
 
   useEffect(() => {
     // UI-1, 16 December: Needs you is the temporary sidebar; the bell opens Notifications. The old board event opens
@@ -86,13 +131,12 @@ export function HaxHeader({ theme, select = null }) {
     const openNeeds = (event) => {
       const d = event?.detail && typeof event.detail === 'object' ? event.detail : {}
       if (d.view === 'all') { setNotificationNonce(Date.now()); setNotifications(true); return }
-      setNeedsCollapsed(false)
-      setNeedsFocus({ id: typeof d.id === 'string' && d.id ? d.id : null, nonce: Date.now() })
+      closePlan()
+      setNeedsFocus({ id: typeof d.id === 'string' && d.id ? d.id : null, nonce: Date.now(), toggle: d.toggle === true })
     }
     const openNotifications = () => { setNotificationNonce(Date.now()); setNotifications(true) }
     const openForYou = () => {
-      const now = shapeForyou(getV3().data.foryou)
-      if (now.needsActive.length > 0) openNeeds()
+      if (needsWaitingCount(getV3().data).count > 0) openNeeds()
       else { setNotificationNonce(Date.now()); setNotifications(true) }
     }
     globalThis.addEventListener?.('haxjobs:open-foryou', openForYou)
@@ -104,17 +148,19 @@ export function HaxHeader({ theme, select = null }) {
       globalThis.removeEventListener?.('haxjobs:open-notifications', openNotifications)
     }
   }, [])
-  useEffect(() => { if (needsCount === 0) setNeedsCollapsed(false) }, [needsCount])
 
   return (
-    <div className={`hj3 hax-shell${needsOpen ? ' has-needs' : ''}`} data-theme={state.theme || theme}>
+    <div className={`hj3 hax-shell${planOpen ? ' has-plan' : ''}`} data-theme={state.theme || theme} data-hj-theme={state.themeId}>
       <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS + CSS_INBOX}</style>
-      <header className="hax-head" aria-label="Hax">
+      <header className="hax-head" aria-label={name} ref={headRef}>
         <div className="hax-head-id">
-          <span className="hax-head-mark" aria-hidden="true"><Mark size={26} /></span>
-          <h1 className="hax-head-title">Hax</h1>
+          <span className="hax-head-mark" aria-hidden="true">{agentId ? <Bot agent={saved} size={24} /> : <Mark size={24} />}</span>
+          <TalkPicker name={name} current={agentId} team={state.data.team} list={list} statuses={statuses} select={select} />
+          {agentId && saved ? <span className="hax-head-role">{saved.name}</span> : null}
         </div>
         <div className="hax-head-actions">
+          {agentId ? null : <PlanButton />}
+          <RefreshButton agentId={agentId} name={name} />
           <button type="button" className={`foryou notif-bell${notifUnread ? ' has-unread' : ''}`} onClick={() => { setNotificationNonce(Date.now()); setNotifications(true) }}
             aria-label={`Notifications: ${notifUnread} unread ${notifUnread === 1 ? 'item' : 'items'}`}
             aria-haspopup="dialog">
@@ -123,9 +169,11 @@ export function HaxHeader({ theme, select = null }) {
             <span>Notifications</span>
             {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
+          <NeedsButton />
         </div>
       </header>
-      {needsCount > 0 ? <NeedsSidebar focus={needsFocus} onCollapsedChange={setNeedsCollapsed} /> : null}
+      {planOpen ? <PlanPage /> : null}
+      {!planOpen ? <NeedsSidebar focus={needsFocus} /> : null}
       {notifications ? <NotificationsSheet key={notificationNonce} onClose={() => setNotifications(false)} /> : null}
       <HaxMobileNav place="search" />
       <UndoHost />

@@ -1,6 +1,6 @@
 # HaxJobs bundle
 
-The HaxJobs app: the bundle behind the HaxJobs profile (3181) and HaxjobsDev (3182). It began with Plan 017 (017a to
+The HaxJobs app: the bundle behind the HaxJobs profile (3184) and HaxjobsDev (3182). It began with Plan 017 (017a to
 017j) and was named HaxApp until 2026-12-07, when the owner settled the name: "the true profile will be ... Haxjobs".
 HaxJobs v3 (Plan 033, admitted 2026-12-15) is the current build: the interface is HaxJobs' own over DSH's sessions,
 presets, tools, permissions, schedule, files and models.
@@ -9,7 +9,9 @@ presets, tools, permissions, schedule, files and models.
   streaming, input actions, approvals); the app draws what the person sees.
 - Hax works on the real search through the `hj` tools and their checks, with no browser (owner, 2026-12-07: "yes, write
   the real search through hj"). The sandbox copy is for rehearsals in HaxjobsDev only.
-- The app runs on DSH 0.3.0-rc.1 with desktop 2.0.27-next (Plan 031, built 13 December; `harness/dsh/proven-dsh.json` and
+- The app runs on HaxJobs' own copy of DSH (Plan 054), in `~/.local/share/haxjobs/dsh/`, not on the DSH desktop app, so an update of
+  that app changes nothing here. `node harness/dsh/bin/dsh-app.mjs` says which copy is used; `take` makes it and `check` reads it all.
+- The proven version is DSH 0.3.0-rc.1 with desktop 2.0.27-next (Plan 031, built 13 December; `harness/dsh/proven-dsh.json` and
   `node harness/dsh/bin/port-verdict.mjs` check the surfaces).
 
 | Path | What |
@@ -24,7 +26,7 @@ presets, tools, permissions, schedule, files and models.
 | `brand/` | The Hax box and the HaxJobs logo, from the summit video's end card; sent to the page inline. Kept for v3 |
 | `contract/` | Plugin contract tests (fills, navigate, context, human sites); engine tests, not UI. Kept |
 | `sandbox.mjs` | Makes and refreshes the sandbox copy, `~/.dsh/haxjobs-sandbox/ws` |
-| `snapshot.mjs` | Copies `~/.dsh/profiles/Haxjobs` settings into `profile/`; refuses any other profile |
+| `snapshot.mjs` | Copies `~/.local/share/haxjobs/dsh-home/profiles/Haxjobs` settings into `profile/`; refuses any other profile |
 | `profile/` | The last snapshot of the Haxjobs profile's own settings |
 | `test/` | `node --test "harness/dsh/haxjobs/test/*.test.mjs"` |
 
@@ -32,13 +34,20 @@ The 017i Register mockup that the window was built from moved to `archive/2026-1
 
 ## Opening it
 
-- **From the app list:** HaxJobs opens the live app on 3181; HaxJobs Dev opens HaxjobsDev on 3182. Both entries
+- **From the app list:** HaxJobs opens the live app on 3184; HaxJobs Dev opens HaxjobsDev on 3182. Both entries
   (`~/.local/share/applications/haxjobs-app.desktop` and `haxjobs-dev.desktop`) call `harness/dsh/bin/haxjobs-open`,
-  which must be executable.
+  which must be executable. The live entry, the `haxjobs` command, the background worker, the browser helper
+  (`~/.local/share/haxjobs/browser-host/`) and the person folder's `.mcp.json` all go through `app/current`, so they change version together.
 - **From a terminal:** `haxjobs` opens the live app; `haxjobs dev` opens HaxjobsDev; `haxjobs --help` lists both.
   `~/.local/bin/haxjobs` is a symlink to `harness/dsh/bin/haxjobs-open`.
 - The server must be running (its launch entry); `serve.mjs` keeps the current sign-in link in
   `~/.dsh/haxjobs-open/<profile>.url` and removes it on stop.
+- Each person's chats are in their own store, `<app home>/sessions/<person>` (`harness/dsh/bin/chat-store.mjs`), so one
+  person's server cannot open another's. The first start copies that person's earlier chats out of the HaxJobs DSH home's
+  sessions and leaves the old copies there. Files added to a chat, and DSH's summaries of chats, are kept in
+  `~/.local/share/haxjobs/dsh-home`.
+- Hax cannot open another person's folder, chats, chat summaries or backups, or look through everyone's added files
+  (`harness/dsh/hj-policy/other-person.mjs`). With one person on the computer this never acts.
 
 ## HaxJobs v3 (Plan 033)
 
@@ -49,6 +58,40 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
   of needs and updates), Track team (the roster: Hax and one track agent per active track), Under the desk (runs by day,
   then one session; raw trail behind the power switch), Jobs and A job, People, You (Applicant model, Person rules,
   Answer bank, Documents, Permissions, Settings). No Plan place.
+- **Roles (Plan 047):** `hj-roles` refuses work outside an agent's role before the tool runs, stamps the agent's name on its
+  shell commands and gives it the instructions saved on the Team page. The rules are in `hj/lib/roles.mjs`; a new tool or
+  command needs a kind there.
+- **Team messages (Plan 047):** `team_message`, `team_handover`, `team_take` and, for Hax only, `team_note` (`hj-roles/talk.mjs`, rules in
+  `hj/lib/teamtalk.mjs`) write to the shared record; `hj-data/team-mail.mjs` wakes the agent each one is for, in that
+  agent's chat for the day, and keeps the chat ids in `~/.dsh/haxjobs-team/`.
+- **Agent chats** (Plan 047): each agent has one ongoing chat, session id `agent-<agent>-<uuid>`, made by `team-mail.mjs`
+  for a teammate's message or by `POST /haxjobs/agent-chat` when the person opens it. `hj-shell/app/agent-chats.js` reads the
+  agent from the id; `home.js` never takes one for Hax's chat. The list is in `v3/Rail.jsx` and `TalkPicker.jsx`.
+- **Who makes agents** (Plan 047): only Hax. It suggests one with the `team_propose` tool and the person says yes or
+  no on Team, to the whole suggestion or one agent at a time. There is no add button, form, route or command. The person
+  can still edit, pause or remove an agent they have.
+- **An agent's life** (Plan 047): `hj/lib/team-life.mjs` holds the rules for suggesting, changing and removing an agent and
+  moves the jobs each time. `team_review` shows Hax the team and those rules. `HAX_IN_APP` on the `mcp-hj` row is what
+  lets Hax, and no other program, suggest one.
+- **Short names and faces** (Plan 047): an agent's `id` and `name` are what the team uses inside; `team_name` is the
+  short plain alias the person sees, which Hax chooses from the role when it suggests the agent (required then, and
+  never made up by the app). An agent with none is shown by what it looks after. The list under Hax stays folded until
+  unfolded.
+- **Agent colours** (Plan 047): a colour is how you tell agents apart. It and the face are given when the agent is
+  suggested, saved on it, and only read after that. Seven colours, none shared by two agents; blue is Hax's. The person
+  can pick another free colour in the agent's edit form. Hax is told each agent's colour. The colours are listed in
+  `hj/lib/agent-looks.mjs`; `hj-shell/app/bots.js` draws the bot. `whoHas`
+  (`agent-chats.js`) finds the agent that has a job; `Who` and `whoRow` (`Bot.jsx`) mark it on any page.
+- **Ask Hax beside the page** (Plan 047 S4): `POST /haxjobs/side` (`hj-data/side-chat.mjs`) sends a question to the side chat about
+  that thing for the day, `side-<uuid>`; `v3/SideChat.jsx` draws it in `shell.overlay` with the embedded conversation. Anything
+  that lists chats must leave out `isSideSession` (`hj-shell/app/sessions.js`).
+- **Team page** (Plan 047): `hj-data/team-day.mjs` reads the jobs, who has each and thirty days of what happened
+  (`q=team_day`); it writes nothing. `v3/TeamDesk.jsx` holds the page and its actions, `TeamLanes.jsx` one line per
+  team member (past, messages, what is happening now), `TeamBoard.jsx` the job columns and Hax's suggestions,
+  `TeamDetails.jsx` the right-hand column, and `team-page.js` the words and layout, tested without a browser. Model and
+  tokens (`q=team_usage`) are read only when Settings, Appearance, "Technical details on the Team page" is on.
+- **Reads are kept** (Plan 047): `hj-data/read-cache.mjs` answers a repeated read from memory until a file in the person's
+  folder changes, so opening and switching places do not start the same programs again.
 - **Presets:** `hax-lead`; `hax-track-<track>` one per active track; run presets `hax-run-watch`, `hax-run-check`,
   `hax-run-pack`, `hax-run-followup`, `hax-run-mail`. A proposed track starts no agent until the person agrees;
   `track_remove` stops an added track's agent.
@@ -62,36 +105,90 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
 
 | Profile | Port | Launch entry | For |
 |---|---|---|---|
-| `Haxjobs` | 3181 | `haxjobs` | The owner's app: the live checkout's code on the real search. Restarted automatically after a promotion. |
+| `Haxjobs` | 3184 | `haxjobs` | The owner's app: a numbered, locked version of the code, on the real search. |
+| `HaxjobsCopy` | 3186 | `haxjobs-copy` | The live app's twin, for testing: the version in use on a fresh copy of the person's folder and chats (`live-copy.mjs make`). It has no mail, passwords, approvals or browser, and says it is a copy. |
 | `HaxjobsDev` | 3182 | `haxjobs-dev` | Building: this checkout's code on the sandbox copy (`--patch dev.patch.yml`). Restart it as often as needed. |
 
 ### The two profiles (one working copy since 2026-12-09)
 
+The profiles live in HaxJobs' own DSH home, `~/.local/share/haxjobs/dsh-home/profiles`, on every start. The old copies in
+`~/.dsh/profiles` are left as they were. `node harness/dsh/bin/dsh-home.mjs status` shows both, and `take` made the copy.
+
 | | Code | Data | Browser | Mail |
 |---|---|---|---|---|
-| Haxjobs (live) | the checkout root, branch `main` | the real search | the owner's Chrome | the owner's inbox |
-| HaxjobsDev | the checkout root | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
+| Haxjobs (live) | the version in use, `~/.local/share/haxjobs/app/current` (since Plan 054) | the real search | the owner's Chrome | his inbox |
+| HaxjobsDev | the checkout root (one working copy since 2026-12-09) | a person folder under `~/.haxjobs-dev`, never the real search | none | none |
 
 - One working copy (owner, 2026-12-09): code is built, tested and committed in the checkout root. Tests use
   fixtures and temporary folders; HaxjobsDev tries the app on the sandbox under `~/.haxjobs-dev`. A change reaches the
-  owner's app when the `haxjobs` launch entry is restarted; restart it automatically after a promotion (owner,
-  2026-12-09), and start it if it is not running. `promote.mjs` and the dev worktree are retired.
+  owner's app when a version is cut from it and chosen (`AGENTS.md`, "The live app runs a numbered version").
 - `node harness/dsh/haxjobs/sandbox.mjs refresh --discard` gives HaxjobsDev a fresh sandbox copy.
-- Build and try on HaxjobsDev (3182) and the sandbox; never touch the live app on 3181 or its data before Plan 033 S6
+- Build and try on HaxjobsDev (3182) and the sandbox; never touch the live app on 3184 or its data before Plan 033 S6
   and the owner's word.
 
 `HaxJobs` (capital J) is a different profile: the workbench the DSH desktop app runs the campaign in. The app is never
 installed there.
 
-Each profile loads this bundle and `harness/dsh/hax` by link from its own checkout (Haxjobs from live, HaxjobsDev from the dev worktree). They
+Each profile loads HaxJobs' packages by link. `serve.mjs` points the links at the folder it was started from (`harness/dsh/bin/profile-links.mjs`,
+Plan 054), so the same profile can run the code from any folder, one folder at a time. `harness/dsh/bin/release.mjs` makes numbered,
+locked versions in `~/.local/share/haxjobs/app`; Settings, Desktop and app, changes between them. No file names a folder of its own. The profiles
 were renamed from `HaxApp` and `HaxAppDev` by moving the folders and re-linking:
 
     dsh plugin --profile Haxjobs remove @local/dsh-haxapp
     dsh plugin --profile Haxjobs add @local/dsh-haxjobs@link:<repo>/harness/dsh/haxjobs
 
-Bundle order: dsh-base, our web bundle, @local/dsh-hax and @local/dsh-haxjobs, then dsh-annotation
-(`dshmarket`, `dsh-bridge-next` and `dsh-mask` are not used and not bundled). The dev server's sign-in link is printed in its log
+Bundle order: dsh-base, @local/dsh-haxjobs-web, @local/dsh-hax, @local/dsh-haxjobs. The third-party
+annotation plugin (`@changfenhuang/dsh-annotation`) does not ship with HaxJobs; `dshmarket`, `dsh-bridge-next` and `dsh-mask`
+are not used and not bundled. The dev server's sign-in link is printed in its log
 (`dsh web: http://127.0.0.1:3182/?token=...`).
+
+## What HaxJobs is made of (Plan 054, the core)
+
+HaxJobs is about 37 parts (Cordis plugins) that lean on each other. `harness/dsh/surfaces.json` is the one list of them: each has a kind, a
+name in plain words and what the person loses without it. What a part needs in order to start is not written there, because Cordis knows it.
+
+| Kind | What it is | When one fails |
+|---|---|---|
+| Core | Chats, Hax's turns, its tools, your record, the window's frame | HaxJobs opens as far as it can and says so. A version that was just chosen gives way to the one before |
+| Safety | `hj-guard`, `hj-policy`, `hj-roles` | HaxJobs opens and Hax is limited. Without `hj-guard` itself, HaxJobs does not open |
+| Machinery | One kind of work, such as filling in forms | That work stops, the rest goes on |
+| Window | Something you see | That piece is missing or plain |
+| Background | Works out of sight | Nothing stops |
+| Made for you | A tool Hax made for one person (Plan 053b, not built yet) | It is switched off. Nothing else notices |
+
+**`hj-guard`** is the smallest part that can hold Hax back. It uses nothing of ours, so a fault in the engine cannot take it down too. On every
+tool call it looks at the safety parts as they are at that moment. While one is down, Hax can read the record and the code, talk, plan, write
+in the work log and try the part again. Everything else is refused, in every chat mode, nothing Hax runs can change a file, and Hax says so at the
+top of each reply. It frees Hax by itself once the part is well.
+
+**Saying "I am not well".** A part can run and still not do its work. It exports `health(config)`, which returns the reason or null, and counts
+as failed while there is one. `hj-policy` does this when the permissions file cannot be read.
+
+**Where it shows:** a notice in the left column, Settings, Parts of HaxJobs (with Try it again), and the tool `haxjobs_parts`.
+
+**A new part** needs a row in `surfaces.json` (`test/guard.test.mjs` fails without it), must not throw from an async `apply` (DSH then stops the
+whole app; throw at once, or use `health`), and may lean on core and safety parts, never on a window part.
+
+**Never Hax's to change:** the safety parts, the core, approvals, sending, spending, secrets, one person's data from another's, and the tests
+that judge Hax.
+
+### Tools Hax makes for one person
+
+Somebody's strategy may need a tool HaxJobs does not ship. Hax may make it (Plan 053b), inside this frame, so that an update of HaxJobs or DSH
+cannot break it and it cannot break them:
+
+- It lives in the person's own folder, never in a version of HaxJobs. An update has nothing to overwrite.
+- It is a small program of its own, in its own closed box, and speaks to HaxJobs over MCP, as our `hj` tools do. It never loads into the app, so it
+  cannot reach the core or the guard, and it does not use DSH's own insides, which change often.
+- It gets only what the frame offers, and the frame has a number (`haxjobs.tool/1`). Within that number we may add things and never take
+  one away. A new number keeps the old one working for a while.
+- Each call goes through the same permissions as any other tool, and through the guard.
+- It comes with a test. A new version of HaxJobs runs that test before it uses the tool. If it fails, the tool is switched off, the person is told,
+  and Hax may offer to mend it.
+
+DSH's creator mode was read for this (25 December). We take its guide to writing tools, its read-only look at the running app
+(`cordis_inspect`) and its idea of declaring which versions a tool fits. We do not use its way of adding plugins (`plugin_manager`): those run inside the app
+with full reach, so one could switch off the guard, and a new DSH can break them.
 
 ## The conversation's seats (017j; DSH 0.3.0-rc.1 since Plan 031)
 

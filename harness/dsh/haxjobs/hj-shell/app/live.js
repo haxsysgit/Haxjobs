@@ -23,6 +23,58 @@ export async function credentialOwner(body) {
   return json(r)
 }
 
+/** Plan 041 S2: the owner's runtime default route. Only the app screen calls it. */
+export async function runtimeOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/runtime', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** Plan 041 S4: the owner's approval decision route. Only the app screen calls it. */
+export async function teamOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/team', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** Plan 048 slice 7: the person's own buttons on a strategy or a question about their record. Only the app calls it. */
+export async function planOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/plan', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** Plan 047 S4: the person changes, confirms or puts back one fact on the You page. Only the app calls it. */
+export async function youOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/you', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+export async function appOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/app', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+/** How the parts of HaxJobs are doing, from hj-guard; and one more try for a part that is not working. */
+export async function readPartsNow() { return json(await globalThis.fetch('/haxjobs/parts', { headers: { accept: 'application/json' } })) }
+export async function retryPart(id) {
+  return json(await globalThis.fetch('/haxjobs/parts', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ restart: id }) }))
+}
+
+export async function signinAllowOwner(body) {
+  const r = await fetch('/haxjobs/signin-allow', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+  const data = await r.json().catch(() => ({}))
+  if (!r.ok || data.ok === false) throw new Error(data.error || 'That did not go through.')
+  return data
+}
+
+export async function settingsOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/settings', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
+export async function approvalOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/approval', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
 export async function cvLint(name, text) {
   const r = await globalThis.fetch('/haxjobs/cv/lint', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ name, text }) })
   const body = await r.json().catch(() => null)
@@ -147,13 +199,14 @@ export async function loadRollover(sessionId, since = null) {
 }
 
 /** Plan 033: ask the host to replace the lead session quietly and carry Hax's state into the fresh one. */
-export async function rollOverLead(sessionId, since = null) {
+export async function rollOverLead(sessionId, since = null, { manual = false } = {}) {
   const r = await globalThis.fetch('/haxjobs/rollover', {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
       ...(typeof sessionId === 'string' && sessionId ? { sessionId } : {}),
       ...(typeof since === 'string' && since ? { since } : {}),
+      ...(manual ? { manual: true } : {}),
     }),
   })
   return json(r)

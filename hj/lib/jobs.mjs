@@ -9,21 +9,26 @@
 // by app_id or URL so a scored role is never shown twice. No score or verdict goes in UI copy; the row still carries
 // both fields for the builder. All wording is hj's (British English, no em dashes).
 import { mailForJob } from './mail/places.mjs'
+import { readJobStates } from './jobstate.mjs'
+import { readOfferAnswers } from './offers.mjs'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { effective, heldIds, readTimeline, savedLines, JOB_EVENTS } from './timeline.mjs'
+import { effective, heldIds, readTimeline, savedLines, linksOf, sendClockDay, carriedOn, JOB_EVENTS } from './timeline.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { inboxIndex, foundViaOf } from './report.mjs'
-import { inboxDayList, readWatchInbox } from './watchinbox.mjs'
+import { inboxDayList, readWatchInbox, urlKey } from './watchinbox.mjs'
 import { contestedGates, contestedChecks, gateLabel } from './assess/contest.mjs'
 import { readChain } from './assess/records.mjs'
 import { findSite } from './sites.mjs'
+import { findsByUrl, readStrategyRecords } from './strategy.mjs'
+import { boardUse } from './boarduse.mjs'
+import { peopleWork } from './peoplework.mjs'
 
 export const TAB_IDS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
 const TAB_LABEL = Object.freeze({ new: 'New', worth: 'Worth it', ready: 'Getting ready', sent: 'Sent', back: 'Heard back', later: 'Later', aside: 'Put aside' })
 const TAB_ABOUT = Object.freeze({
-  new: 'Found by the watch since you last looked, not yet checked.',
+  new: 'New since you last looked, not yet checked.',
   worth: 'Checked and worth applying.',
   ready: 'Being drafted and packed, or packed and waiting on you.',
   sent: 'Sent and waiting for a reply.',
@@ -151,11 +156,11 @@ function loadInboxRoles(root) {
     if (!rec) continue
     for (const r of rec.roles ?? []) {
       if (!r || (!r.company && !r.role && !r.url)) continue
-      const urlKey = r.url ? String(r.url).trim().replace(/\/+$/, '') : null
+      const key = urlKey(r.url)
       const id = text(r.app_id) ?? inboxAppId(day, r.company ?? '', r.role ?? '')
-      if (urlKey && seenUrl.has(urlKey)) continue
+      if (key && seenUrl.has(key)) continue
       if (seenKey.has(id)) continue
-      if (urlKey) seenUrl.add(urlKey)
+      if (key) seenUrl.add(key)
       seenKey.add(id)
       out.push({ ...r, day, app_id: id, derived_id: inboxAppId(day, r.company ?? '', r.role ?? ''), from_inbox: true })
     }
@@ -249,7 +254,7 @@ const REPLY_LABEL = Object.freeze({
   acknowledged: 'Acknowledged', task: 'Task', intro_call: 'Intro call', screen: 'Intro call', interview: 'Interview',
   offer: 'Offer', rejection: 'Rejection', no_response: 'No reply', reply: 'Reply',
 })
-const OUTCOME_LABEL = Object.freeze({ offer: 'Offer', rejection: 'Rejected', withdrawn: 'Withdrawn', ghosted: 'Closed' })
+const OUTCOME_LABEL = Object.freeze({ offer: 'Offer', accepted: 'You took this job', declined: 'You turned it down', rejection: 'Rejected', withdrawn: 'You moved on', ghosted: 'No reply' })
 const INTERVIEW_STAGE = Object.freeze({ intro_call: 'intro call', technical: 'technical', hiring_manager: 'hiring manager', final: 'final', other: '' })
 const REPLY_STORY = Object.freeze({
   acknowledged: 'Acknowledged', task: 'They sent a task', intro_call: 'Invited to an intro call', screen: 'Invited to an intro call',
@@ -289,7 +294,7 @@ function stageOf(role, { root, now, onHold, saves, today }) {
   if (!scoreLine) {
     try { chainOk = readChain(root, role.app_id)?.steps?.find((s) => s.step === 'commit')?.state === 'ok' } catch { chainOk = false }
   }
-  const offer = outcome?.outcome === 'offer' || replies.some((e) => e.kind === 'offer')
+  const offer = ['offer', 'accepted', 'declined'].includes(outcome?.outcome) || replies.some((e) => e.kind === 'offer')
   const started = offer && Boolean(outcome?.started_at || outcome?.start_date || evs.some((e) => ['started', 'application/started', 'offer/started'].includes(e.event)))
 
   let stage = 'found'
@@ -310,7 +315,7 @@ function stageOf(role, { root, now, onHold, saves, today }) {
     ended = { kind: notForMe ? 'not_for_me' : 'held', label: notForMe ? 'Not for you' : 'Put aside', on: dateFromEvent(hold), reason: hold.reason ?? null }
   } else if (outcome && outcome.outcome !== 'offer') {
     const kind = outcome.outcome === 'rejection' ? 'rejected' : 'closed'
-    ended = { kind, label: outcome.outcome === 'withdrawn' ? 'Withdrawn' : outcome.outcome === 'ghosted' ? 'Closed' : 'Rejected', on: dateFromEvent(outcome), reason: outcome.reason ?? null }
+    ended = { kind, label: OUTCOME_LABEL[outcome.outcome] ?? 'Closed', on: dateFromEvent(outcome), reason: outcome.reason ?? null }
   } else if (!offer) {
     const substantive = responses.filter((e) => !['acknowledged', 'no_response'].includes(e.kind))
     const last = substantive.at(-1) ?? null
@@ -358,7 +363,7 @@ function profileFor(profiles, { profile = null, track = null, role = '', title =
 function foundOf({ rawVia, inboxSource, scoreLine, firstSeenAt, url, inboxByUrl, markdownIndex }) {
   let raw = text(rawVia)
   if (!raw) {
-    const hit = inboxByUrl.get(String(url ?? '').trim().replace(/\/+$/, '')) ?? null
+    const hit = inboxByUrl.get(urlKey(url)) ?? null
     if (hit) raw = text(hit.source)
   }
   if (!raw && markdownIndex && url) {
@@ -439,7 +444,7 @@ function buildTimelineRole(root, appId, evs, ctx) {
   const roleTitle = score?.role ?? firstWith('role') ?? titleFromPosting(root, appId) ?? null
   const url = score?.url ?? firstWith('url') ?? sourceUrlFromPosting(root, appId) ?? null
   const firstSeenAt = onOf(score?.first_seen_at) ?? onOf(firstWith('first_seen_at')) ?? validDay(appId.slice(0, 10)) ?? null
-  const inboxHit = inboxByUrl.get(String(url ?? '').trim().replace(/\/+$/, '')) ?? null
+  const inboxHit = inboxByUrl.get(urlKey(url)) ?? null
   const found = foundOf({ rawVia: score?.found_via ?? null, inboxSource: inboxHit?.source ?? null, scoreLine: score, firstSeenAt: inboxHit?.day ?? firstSeenAt, url, inboxByUrl, markdownIndex })
   const st = stageOf({ app_id: appId, events: evs }, { root, now, onHold, saves, today })
   const prof = profileFor(profiles, { profile: score?.profile ?? null, track: score?.track ?? null, role: roleTitle ?? '', title: roleTitle ?? '' })
@@ -455,7 +460,7 @@ function buildTimelineRole(root, appId, evs, ctx) {
     found, score: score?.score ?? null, verdict: score?.verdict ?? null,
     flags, facts,
   }
-  base.answer = answerOf({ ...base, _st: st, _facts: facts, _gates: gates, _inbox: false, _hold: st.hold, _save: st.save, _score: st.scoreLine, _outcome: st.outcome, _interview: st.interviewEv, _replies: st.replies, _checkedOn: st.checkedOn, _events: evs })
+  base.answer = answerOf({ ...base, _st: st, _facts: facts, _gates: gates, _inbox: false, _hold: st.hold, _save: st.save, _score: st.scoreLine, _outcome: st.outcome, _now: now, _interview: st.interviewEv, _replies: st.replies, _checkedOn: st.checkedOn, _events: evs })
   base.state = stateOf({ ...base, _st: st }, { now })
   base._st = st
   base._events = evs
@@ -509,7 +514,7 @@ function flagsOf({ root, app_id, evs, scoreLine, stage, ended, closes, facts, ga
   const outcome = evs.some((e) => e.event === 'outcome/recorded')
   const save = saves?.get(app_id) ?? null
   if (scoreLine && ['APPLY', 'MAYBE'].includes(verdict) && !submitted && !outcome && !onHold?.has?.(app_id) && !save && !ended) {
-    const seen = onOf(scoreLine.first_seen_at) ?? validDay(app_id.slice(0, 10))
+    const seen = sendClockDay(evs, onOf(scoreLine.first_seen_at) ?? validDay(app_id.slice(0, 10)))
     const start = seen ? Date.parse(`${seen}T00:00:00Z`) : NaN
     if (Number.isFinite(start) && start + 72 * HOUR < now.getTime()) out.push({ kind: 'past_72h', label: 'Past its 72 hours', urgent: true })
   }
@@ -524,14 +529,14 @@ function flagsOf({ root, app_id, evs, scoreLine, stage, ended, closes, facts, ga
     const failed = (gates.gates ?? []).filter((g) => g.result === 'fail' && g.gate !== 'seniority')
     const openFailed = failed.filter((g) => !contests.has(g.gate))
     const stoppedOpen = gates.stopped_at && !contests.has(gates.stopped_at)
-    if (openFailed.length || stoppedOpen) out.push({ kind: 'stopped_at_gate', label: 'Stopped at a gate', urgent: true })
+    if (openFailed.length || stoppedOpen) out.push({ kind: 'stopped_at_gate', label: 'Against your rules', urgent: true })
     const rtw = (gates.gates ?? []).find((g) => g.gate === 'right_to_work' && (g.sentence || g.resolved))
     if (rtw) out.push({ kind: 'asks_rtw', label: 'Asks right to work', urgent: false })
   } else if (inboxNote && /right to work|eligib(?:le|ility) to work|sponsor|work in the uk|authori[sz]ation to work/i.test(inboxNote)) {
     out.push({ kind: 'asks_rtw', label: 'Asks right to work', urgent: false })
   }
   if (legit?.verdict === 'fail' && !contests.has('legitimacy') && !out.some((f) => f.kind === 'stopped_at_gate')) {
-    out.push({ kind: 'stopped_at_gate', label: 'Stopped at a gate', urgent: true })
+    out.push({ kind: 'stopped_at_gate', label: 'Against your rules', urgent: true })
   }
   return out
 }
@@ -592,9 +597,10 @@ function answerOf(role) {
     const reply = st?.replies?.at(-1) ?? null
     const interview = st?.interviewEv ?? null
     if (stage === 'started') return 'Started.'
-    if (stage === 'offer') return 'Offer received.'
+    if (stage === 'offer') return st?.outcome?.outcome === 'offer' && st.outcome.by === 'owner' ? 'You accepted the offer.' : 'Offer received.'
     if (stage === 'interview') {
       const on = onOf(interview?.date) ?? onOf(interview?.ts)
+      if (on && role._now && on < role._now.toISOString().slice(0, 10)) return `You had an interview on ${dayWord(on)}.`
       return `Interview${on ? ` on ${dayWord(on)}` : ''}.`
     }
     const kind = reply?.kind ?? null
@@ -664,6 +670,20 @@ function sortRows(tab, rows, now) {
   return rows.sort(byId)
 }
 
+/** Plan 048: a job says which of the person's strategies found it. A look that ran for none leaves it as it was. */
+function creditStrategies(root, roles) {
+  let titles
+  try { titles = new Map(readStrategyRecords(root).map((s) => [s.id, s.title])) } catch { return }
+  if (!titles.size) return
+  const finds = findsByUrl(root)
+  for (const role of roles) {
+    const strategies = (role.url ? finds.get(urlKey(role.url)) ?? [] : []).filter((f) => titles.has(f.strategy)).map((f) => ({ id: f.strategy, title: titles.get(f.strategy) }))
+    if (strategies.length) role.found = { ...role.found, strategies, via_label: `By your ${planWords(strategies)}` }
+  }
+}
+const planWords = (strategies) => `plan${strategies.length === 1 ? '' : 's'} ${strategies.map((s) => `"${s.title}"`).join(' and ')}`
+const foundStory = (role) => (role.found?.strategies ? `Found by your ${planWords(role.found.strategies)}` : VIA_STORY[role.found?.via ?? 'unknown'])
+
 function loadRoles(root, now) {
   const p = paths(root)
   const timelineFile = p.timeline
@@ -688,8 +708,8 @@ function loadRoles(root, now) {
   const inboxAll = loadInboxRoles(root)
   const inboxByUrl = new Map()
   for (const r of inboxAll) if (r.url) {
-    const k = String(r.url).trim().replace(/\/+$/, '')
-    if (!inboxByUrl.has(k)) inboxByUrl.set(k, r)
+    const k = urlKey(r.url)
+    if (k && !inboxByUrl.has(k)) inboxByUrl.set(k, r)
   }
   const ctx = { now, profiles, inboxByUrl, markdownIndex, onHold, saves, today }
 
@@ -710,16 +730,22 @@ function loadRoles(root, now) {
     const role = buildTimelineRole(root, appId, evs, ctx)
     timelineRoles.push(role)
     timelineAppIds.add(appId)
-    if (role.url) timelineUrls.add(String(role.url).trim().replace(/\/+$/, ''))
+    if (role.url) { const k = urlKey(role.url); if (k) timelineUrls.add(k) }
   }
   const inboxRoles = []
   for (const r of inboxAll) {
-    const urlKey = r.url ? String(r.url).trim().replace(/\/+$/, '') : null
+    const key = urlKey(r.url)
     if (timelineAppIds.has(r.app_id) || timelineAppIds.has(r.derived_id)) continue
-    if (urlKey && timelineUrls.has(urlKey)) continue
+    if (key && timelineUrls.has(key)) continue
     inboxRoles.push(buildInboxRole(root, r, ctx))
   }
-  const roles = [...timelineRoles, ...inboxRoles]
+  // Owner, 23 Dec 2026: one hiring is one job. An application carried on in a newer posting (role/linked continues) leaves
+  // the lists and counts; it still opens from the newer job's link, and A job reads it from timelineRoles.
+  const carried = carriedOn(events)
+  const listed = timelineRoles.filter((r) => !(carried.has(r.app_id) && timelineAppIds.has(carried.get(r.app_id))))
+  const carriedIds = timelineRoles.filter((r) => !listed.includes(r)).map((r) => r.app_id)
+  const roles = [...listed, ...inboxRoles]
+  creditStrategies(root, roles)
   // Internal sort keys, never returned.
   for (const role of roles) {
     const st = role._st
@@ -733,7 +759,7 @@ function loadRoles(root, now) {
       role._sortLater = st?.save?.by_date ?? ''
     }
   }
-  return { roles, inboxAll, timelineAppIds, timelineUrls, timelineRoles, inboxRoles, ctx, profiles }
+  return { roles, inboxAll, timelineAppIds, timelineUrls, timelineRoles, inboxRoles, ctx, profiles, events, carriedIds }
 }
 
 /**
@@ -744,7 +770,7 @@ function loadRoles(root, now) {
  */
 export function readRoleUniverse(root, { now = new Date() } = {}) {
   const ctxNow = now instanceof Date ? now : new Date(now)
-  const { roles, timelineRoles, inboxRoles } = loadRoles(root, ctxNow)
+  const { roles, timelineRoles, inboxRoles, carriedIds } = loadRoles(root, ctxNow)
   const rows = roles.map((role) => {
     const tab = role.tab
     let state
@@ -763,7 +789,8 @@ export function readRoleUniverse(root, { now = new Date() } = {}) {
       else state = 'other'
     }
     const seen = role.first_seen_at ?? (validDay(String(role.app_id).slice(0, 10)) ?? null)
-    const start = seen ? Date.parse(`${seen}T00:00:00Z`) : NaN
+    const clock = sendClockDay(role._events, seen)
+    const start = clock ? Date.parse(`${clock}T00:00:00Z`) : NaN
     const due = Number.isFinite(start) ? new Date(start + 72 * 3600e3).toISOString().replace('.000Z', 'Z') : null
     // A role waiting on the person to send it: scored APPLY or MAYBE, not yet ended, sent or saved.
     const toSend = ['APPLY', 'MAYBE'].includes(role.verdict) && !role.ended && ['new', 'worth', 'ready'].includes(tab)
@@ -791,7 +818,9 @@ export function readRoleUniverse(root, { now = new Date() } = {}) {
   counts.other += aside - (breakdown.held + breakdown.skipped + breakdown.closed + breakdown.other)
   return {
     at: noMs(ctxNow), watch: watchStrip(root, null, ctxNow), tabs, rows, counts,
-    timeline_roles: timelineRoles.length, inbox_roles: inboxRoles.length,
+    timeline_roles: timelineRoles.length - carriedIds.length, inbox_roles: inboxRoles.length,
+    // Owner, 23 Dec 2026: applications carried on in a newer posting; one job with it, so not rows of their own.
+    carried: carriedIds,
   }
 }
 
@@ -812,10 +841,19 @@ export function readJobs(root, { tab = null, now = new Date() } = {}) {
     about: TAB_ABOUT[id],
   }))
   const out = { at: noMs(ctxNow), watch: watchStrip(root, inboxAll, ctxNow), tabs }
+  let offerAnswers = {}
+  try { offerAnswers = readOfferAnswers(root) } catch { offerAnswers = {} }
   if (tab) {
     const picked = roles.filter((r) => r.tab === tab)
     sortRows(tab, picked, ctxNow)
-    out.rows = picked.map(rowOf)
+    // Plan 042 S1: carry the one derived working state beside the tab row, so every screen reads the same state.
+    let states = new Map()
+    try { states = new Map(readJobStates(root, { now: ctxNow }).states.map((st) => [st.app_id, st])) } catch { states = new Map() }
+    out.rows = picked.map((r) => {
+      const row = rowOf(r)
+      const st = states.get(row.app_id)
+      return { ...row, job_state: st?.state ?? null, job_next: st?.next ?? null, job_owner_agent: st?.owner_agent ?? null, offer_answer: offerAnswers[row.app_id]?.answer ?? null }
+    })
   }
   return out
 }
@@ -829,8 +867,11 @@ export function watchStrip(root, inboxAll = null, now = new Date()) {
   } catch { latest = null }
   const parsedLast = latest?.at ? new Date(latest.at) : null
   const lastRun = parsedLast && !Number.isNaN(parsedLast.getTime()) ? noMs(parsedLast) : null
-  const next = nextRun(now)
+  let use = null
+  try { use = boardUse(root, { now }) } catch { /* a strategy file that cannot be read is reported where strategies are */ }
+  const next = use?.general === false && use.next ? { iso: use.next, when: londonClock(use.next) } : nextRun(now)
   return {
+    in_use: use?.in_use !== false,
     last_run: lastRun,
     last_run_when: latest?.at ? londonClock(latest.at) : null,
     next_run: next.iso,
@@ -1106,9 +1147,24 @@ function factsSummary(facts) {
   return parts.join(' · ') || 'The advert was read into facts'
 }
 
-function storyOf(root, role, { now } = {}) {
+// Owner, 23 Dec 2026: two applications for one hiring (a new posting, a repost) are linked by a role/linked line on the
+// newer one. Each end names the other in plain words, with the other's company and role from the timeline.
+const LINK_WORDS = {
+  continues: { from: 'Carries on your earlier application', to: 'Carried on in a newer application' },
+  reposted: { from: 'The same job reposted; your earlier application', to: 'Reposted later; your newer application' },
+}
+function linkedOf(loaded, appId) {
+  const roles = loaded.timelineRoles ?? []
+  return linksOf(loaded.events ?? [], appId).map((l) => {
+    const other = roles.find((r) => r.app_id === l.app_id)
+    const name = [other?.company, other?.role].filter(Boolean).join(', ') || l.app_id
+    return { app_id: l.app_id, company: other?.company ?? null, role: other?.role ?? null, relation: l.relation, direction: l.direction, words: `${LINK_WORDS[l.relation]?.[l.direction] ?? 'Linked to'}: ${name}`, reason: l.reason, _ts: l.ts }
+  })
+}
+
+function storyOf(root, role, { now, linked = [] } = {}) {
   if (role._inbox) {
-    return [{ on: role.found?.on ?? role.first_seen_at, when: dayWord(role.found?.on ?? role.first_seen_at), text: VIA_STORY[role.found?.via] ?? 'Found by the watch' }]
+    return [{ on: role.found?.on ?? role.first_seen_at, when: dayWord(role.found?.on ?? role.first_seen_at), text: foundStory(role) ?? 'Found by the watch' }]
   }
   const entries = []
   let sequence = 0
@@ -1118,8 +1174,7 @@ function storyOf(root, role, { now } = {}) {
     const ms = ts ? Date.parse(ts) : NaN
     entries.push({ sortTs: Number.isFinite(ms) ? ms : 0, order, seq: sequence++, on, ts, when: dayWord(on), text: textStory })
   }
-  const via = role.found?.via ?? 'unknown'
-  add(role.first_seen_at ? `${role.first_seen_at}T00:00:00Z` : null, VIA_STORY[via] ?? 'Found', 0)
+  add(role.first_seen_at ? `${role.first_seen_at}T00:00:00Z` : null, foundStory(role) ?? 'Found', 0)
   const evs = role._events ?? []
   for (const [i, e] of evs.entries()) {
     let t = null
@@ -1130,7 +1185,7 @@ function storyOf(root, role, { now } = {}) {
     else if (e.event === 'application/submitted') t = `Sent${e.submitted_at ? ` on ${dayWord(onOf(e.submitted_at))}` : ''}`
     else if (e.event === 'response/received') t = REPLY_STORY[e.kind] ?? 'They replied'
     else if (e.event === 'interview/scheduled') t = `Interview scheduled${e.date ? ` for ${dayWord(onOf(e.date))}` : ''}`
-    else if (e.event === 'outcome/recorded') t = e.outcome === 'offer' ? 'Offer received' : e.outcome === 'rejection' ? 'Rejected' : e.outcome === 'withdrawn' ? 'Withdrawn' : 'Closed'
+    else if (e.event === 'outcome/recorded') t = e.outcome === 'offer' ? 'Offer received' : OUTCOME_LABEL[e.outcome] ?? 'Closed'
     else if (e.event === 'hold/set') t = /^not this one|^never this kind|not for me/i.test(String(e.reason ?? '')) ? 'Not for you' : 'Put aside'
     else if (e.event === 'hold/lifted') t = 'Brought back'
     else if (e.event === 'role/saved') t = 'Kept for later'
@@ -1142,6 +1197,7 @@ function storyOf(root, role, { now } = {}) {
     const came = e.event === 'response/received' ? validDay(e.received_at) : null
     add(came && came < String(e.ts ?? '').slice(0, 10) ? `${came}T23:59:00Z` : e.ts, t, 1 + i)
   }
+  for (const l of linked) add(l._ts, l.words, 0.75)
   const draft = role._st?.draftCommit
   if (draft?.ts) add(draft.ts, 'Drafted', 0.5)
   const out = entries.sort((a, b) => a.sortTs - b.sortTs || a.order - b.order || a.seq - b.seq).map(({ on, when, text: t }) => ({ on, when, text: t }))
@@ -1250,7 +1306,10 @@ function afterText(e) {
     const w = OUTCOME_LABEL[e.outcome] ?? cap(String(e.outcome ?? 'Outcome'))
     return e.reason ? `${w}: ${oneLine(e.reason, 140)}` : w
   }
-  if (e.event === 'outreach/sent') return `A ${e.kind ?? 'message'} to the hiring team`
+  if (e.event === 'outreach/sent') {
+    if (e.kind === 'email') return e.subject ? `An email: ${oneLine(e.subject, 120)}` : 'An email'
+    return `A ${String(e.kind ?? 'message').replaceAll('_', ' ')} to the hiring team`
+  }
   if (e.event === 'role/traced') return 'The posting was checked'
   if (e.event === 'hold/set') return 'Put aside'
   if (e.event === 'hold/lifted') return 'Brought back'
@@ -1307,7 +1366,7 @@ function factsRows(role) {
   const closeOn = role.closes ? onOf(role.closes) : null
   const closes = closeOn ? longDay(closeOn) : 'Not given'
   const when = dayWord(role.found?.on) ?? 'Not recorded'
-  const phrase = VIA_PHRASE[role.found?.via ?? 'unknown'] ?? VIA_PHRASE.unknown
+  const phrase = role.found?.strategies ? `by your ${planWords(role.found.strategies)}` : VIA_PHRASE[role.found?.via ?? 'unknown'] ?? VIA_PHRASE.unknown
   const found = `${when}, ${phrase}`
   return [['Where', where], ['Pay', pay], ['Closes', closes], ['Found', found]]
 }
@@ -1370,13 +1429,17 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
     // A derived inbox app_id whose role is already in the timeline by URL resolves to that role.
     const inbox = loaded.inboxAll.find((r) => r.app_id === appId || r.derived_id === appId)
     if (inbox?.url) {
-      const key = String(inbox.url).trim().replace(/\/+$/, '')
-      role = loaded.timelineRoles.find((r) => r.url && String(r.url).trim().replace(/\/+$/, '') === key)
+      const key = urlKey(inbox.url)
+      role = key ? loaded.timelineRoles.find((r) => r.url && urlKey(r.url) === key) : null
     }
   }
   if (!role) role = buildFolderRole(root, appId, loaded, ctxNow)
   if (!role) throw new Error(`hj jobs: no role ${appId} in the timeline or a watch inbox`)
   const row = rowOf(role)
+  const offerAnswers = (() => { try { return readOfferAnswers(root) } catch { return {} } })()
+  // Plan 042 S1: carry the one derived working state on the A job read too.
+  let jobState = null
+  try { jobState = readJobStates(root, { now: ctxNow }).states.find((st) => st.app_id === role.app_id) ?? null } catch { jobState = null }
   const base = {
     ...row,
     app_id: role.app_id,
@@ -1391,6 +1454,11 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
     ended: role.ended,
     facts: factsRows(role),
     state: role.state,
+    job_state: jobState?.state ?? null,
+    job_next: jobState?.next ?? null,
+    job_owner_agent: jobState?.owner_agent ?? null,
+    people_work: (() => { try { return peopleWork(root, { appId: role.app_id, profile: role.path, profiles: loaded.profiles }) } catch { return null } })(),
+    offer_answer: offerAnswers[role.app_id]?.answer ?? null,
   }
   if (role._inbox) {
     return {
@@ -1399,13 +1467,15 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
       story: storyOf(root, role, { now: ctxNow }),
       applying: null,
       after: [],
+      linked: [],
       people: [],
       mail: [],
     }
   }
   const contests = contestedGates(root, role.app_id)
   const assess = assessSteps(root, role.app_id, role._events, loaded.profiles, role._gates, contests)
-  const story = storyOf(root, role, { now: ctxNow })
+  const linkedFull = linkedOf(loaded, role.app_id)
+  const story = storyOf(root, role, { now: ctxNow, linked: linkedFull })
   if (role._folder && role._hasCheck && story.length === 1) {
     story.push({ on: role.first_seen_at, when: dayWord(role.first_seen_at), text: role.flags?.some((f) => f.kind === 'stopped_at_gate') ? 'Checked: stopped at a gate' : 'Checked' })
   }
@@ -1415,6 +1485,7 @@ export function jobDetail(root, appId, { now = new Date() } = {}) {
     story,
     applying: applyingOf(root, role, { now: ctxNow }),
     after: afterOf(role),
+    linked: linkedFull.map(({ _ts, ...l }) => l),
     people: peopleOf(root, role.app_id, role._events),
     mail: mailOf(root, role.app_id),
   }

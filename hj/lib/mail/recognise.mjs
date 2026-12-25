@@ -7,11 +7,12 @@
 // 3 (Plan 041 follow-up, 19 December 2026): a free-mail recruiter lead is flagged for sender verification, not read as
 // a task; a pay clause such as "depending on experience and technical assessment" is not a task. Place eligibility is
 // checked by the lead workflow against the person's own places and remote rules.
-export const RULES_VERSION = 3
+// 4 (24 December 2026): "will not be proceeding" and "not been shortlisted" are a no, though the mail opens with thanks.
+export const RULES_VERSION = 5
 
 const JOB_WORDS = /\b(?:appl(?:y|ied|ying|icant|ications?)|candidates?|candidacy|interviews?|recruit\w*|hiring|vacanc\w+|positions?|roles?|jobs?|careers?|cv|resume|assessments?|talent|opportunit\w+|shifts?|graduate|internship)\b/
 
-export const KINDS = ['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'lead', 'noise', 'unknown']
+export const KINDS = ['acknowledged', 'task', 'intro_call', 'interview', 'rejection', 'offer', 'lead', 'about_you', 'noise', 'unknown']
 
 /** Careers systems that send mail on an employer's behalf. */
 export const ATS_DOMAINS = [
@@ -41,7 +42,7 @@ const PHRASES = {
     // "Before proceeding with other candidates" is a recruiter chasing, not a rejection (real mail, 2026-10-21).
     /\b(?:decided|decision|chosen|chose|selected|opted)\b[^.]{0,60}\b(?:other|another) candidates?\b/, /\bother candidates (?:whose|who)\b/,
     /\bnot been successful\b/, /\bunsuccessful\b/, /\bregret to (?:inform|let you know)\b/, /\bposition has (?:now )?been filled\b/,
-    /\bwon'?t be (?:moving|progressing|taking)\b/, /\bwill not be (?:moving|progressing|taking)\b/, /\bno longer (?:being )?considered\b/,
+    /\bwon'?t be (?:moving|progressing|proceeding|taking)\b/, /\bwill not be (?:moving|progressing|proceeding|taking)\b/, /\bnot (?:been )?shortlisted\b/, /\bno longer (?:being )?considered\b/,
     /\bunable to (?:progress|proceed|offer|take|move)\b/],
   task: [/\b(?:online|technical|coding|written|psychometric|situational judgement|aptitude) (?:test|assessment|exercise|challenge)s?\b/, /\btake[- ]home\b/, /\bonline exercises?\b/,
     /\bcomplete (?:the|this|an|your|our) (?:\w+ )?(?:assessment|test|exercise|challenge|task|questionnaire|video interview)\b/, /\bvideo interview\b/, /\bcoding challenge\b/],
@@ -64,6 +65,9 @@ const PHRASES = {
   lead: [/\b(?:came across|found|saw) your (?:profile|cv|linkedin)\b/, /\bi(?:'m| am) (?:hiring|recruiting) for\b/, /\bopportunity (?:that )?(?:might|may|could) (?:interest|suit)\b/, /\bwould you be open to\b/,
     /\b(?:great|good|strong) fit for (?:the|this|a) role\b/, /\breaching out (?:regarding|about)\b/, /\burgently hiring\b/,
     /\bcontinue (?:the )?conversation\b/, /\bjob opportunity\b/],
+  news: [/\b(?:finalists?|runner[- ]up|shortlisted|short[- ]listed)\b/, /\b(?:through to|reached|place in) the (?:semi[- ]?)?finals?\b/, /\byou(?:'ve| have)? (?:won|been awarded|been accepted|been selected|passed|qualified|graduated)\b/,
+    /\b(?:your (?:certificate|award|diploma|degree|licence)) (?:is|has been|was)\b/, /\b(?:award|prize|scholarship|bursary|grant)\b.{0,60}\b(?:you|your)\b/, /\byour (?:exam |assessment |course |final )?results?\b.{0,40}\b(?:are|is|have been)\b/,
+    /\binvite you to (?:speak|present|judge|exhibit|perform)\b/, /\byour (?:article|paper|talk|work|piece|project|entry) (?:has been|was|is) (?:accepted|published|chosen|selected|featured)\b/],
   // Account and housekeeping mail from careers systems: nothing to log.
   admin: [/\bactivation code\b/, /\bverify your (?:email|account)\b/, /\breset your password\b/, /\bcandidate experience survey\b/, /\bshare your feedback\b/, /\bconsent (?:needed|required)\b/, /\bcandidate profile has been created\b/],
   // Text aimed at an AI rather than a person: flagged for the owner, never acted on.
@@ -114,7 +118,7 @@ export function findDeadline(text, sentAt) {
  * What a record is. Returns { kind, confidence, decided_by, reasons, deadline, link, suspicious, rules_version }.
  * Precedence when several match: offer, rejection, task, interview, intro_call, acknowledged, lead.
  */
-export function recognise(record) {
+export function recognise(record, { names = [] } = {}) {
   const domain = (record.from?.domain ?? '').toLowerCase()
   const s = `${record.subject ?? ''}\n${record.text ?? ''}`.toLowerCase().replace(/\s+/g, ' ')
   const links = record.links ?? []
@@ -152,6 +156,15 @@ export function recognise(record) {
   if (has(PHRASES.admin, s)) return out('noise', 0.9, 'careers-admin')
   if (has(PHRASES.acknowledged, s)) return out('acknowledged', viaAts ? 0.95 : 0.85, 'acknowledgement-phrase')
   if (has(PHRASES.lead, s) && !viaAts) return out('lead', freemail ? 0.5 : 0.7, freemail ? 'lead-freemail-verify' : 'lead-phrase', { suspicious: baseSuspicious })
+  // News about the person that is not about a job: a prize, a result, a certificate, a talk. It can change their record.
+  // A one-word name can be an ordinary word ("Shift"), so it has to be written as a name in the middle of a sentence.
+  const own = `${record.subject ?? ''}\n${record.text ?? ''}`
+  const named = names.find((n) => new RegExp(`${/\s/.test(n.trim()) ? '(?<![A-Za-z0-9])' : '(?<=[a-z,] )'}${n.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`).test(own))
+  const news = record.bulk ? null : sentences.find((x) => has(PHRASES.news, x) && !HYPOTHETICAL.test(x))
+  if (!viaAts && !record.bulk && (news || named)) {
+    if (named) reasons.push(`names ${named}, which is in their record`)
+    return out('about_you', news ? 0.8 : 0.6, news ? 'news-phrase' : 'names-their-work', { deadline: findDeadline(s, record.date) })
+  }
   if (record.bulk && !viaAts) return out('noise', 0.8, 'bulk-mail')
   // Shopping, banking, travel, accounts: no word about work at all (most of a real inbox, 2026-11-16).
   // "T&Cs apply" alone is not about work: a job word in the subject, or two different ones in the text.

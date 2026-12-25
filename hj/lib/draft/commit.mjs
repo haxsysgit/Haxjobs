@@ -4,10 +4,12 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { paths } from '../root.mjs'
+import { evidenceBinding } from '../evidence.mjs'
 import { withLock } from '../lock.mjs'
 import { writeRecord, readExtra, ledger } from '../assess/records.mjs'
-import { voiceProblems } from '../../../campaign/bin/lib/voice.mjs'
+import { voiceProblems } from '../campaign-voice.mjs'
 import { normalise } from '../assess/facts.mjs'
+import { mustBeCurrent } from '../oldcopies.mjs'
 
 const KIND = { answer: 'answers', cover: 'cover', message: 'outreach' }
 const STEP = { answers: 'draft-answers', cover: 'draft-cover', outreach: 'draft-outreach' }
@@ -48,6 +50,7 @@ export function commitDraft(root, appId, { by = 'agent', model = null, dryRun = 
     const errors = voiceProblems(body, { cover: w.key === 'cover' }).filter((x) => !/\(warning\)/.test(x))
     if (errors.length) throw new Error('draft commit: ' + w.key + ' fails the voice rules:\n- ' + errors.join('\n- '))
   }
+  mustBeCurrent(root, { appId })
   const proposals = docs.pieces.filter((p) => p.route === 'new').map((p) => {
     const key = KIND[p.kind] ?? 'answers'
     const body = strip(readFileSync(join(paths(root).applications, appId, FILE[key]), 'utf8'))
@@ -56,7 +59,8 @@ export function commitDraft(root, appId, { by = 'agent', model = null, dryRun = 
   })
   const proposalsFile = join(paths(root).applications, appId, 'draft', 'bank-proposals.json')
   if (!dryRun) withLock(proposalsFile, () => writeFileSync(proposalsFile, JSON.stringify({ app_id: appId, created: new Date().toISOString(), entries: proposals }, null, 2) + '\n'))
-  const data = { draft_sha: draftSha(root, appId), pieces: written.map(({ key, step, sha }) => ({ key, step, sha })), proposals: proposals.length, read: needsRead ? readStep.sha : null }
+  const binding = evidenceBinding(root, { appId })
+  const data = { draft_sha: draftSha(root, appId), model_revision: binding.model_revision, evidence_sha: binding.evidence_sha, pieces: written.map(({ key, step, sha }) => ({ key, step, sha })), proposals: proposals.length, read: needsRead ? readStep.sha : null }
   const rec = writeRecord(root, appId, 'draft-commit', data, { by, model, dryRun })
   return { ...rec, data, proposalsFile }
 }

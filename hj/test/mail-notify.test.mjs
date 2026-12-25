@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { mailNotify, NOTIFY_TEMPLATES, NOTIFY_KINDS } from '../lib/mail/notify.mjs'
+import { setUserSettings } from '../lib/user-settings.mjs'
 
 function person({ switches = null, permissions = null, accounts = [{ label: 'apply', user: 'ada@example.test', provider: 'gmail' }] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hj-notify-'))
@@ -76,4 +77,18 @@ test('notify: the read path does not import or call notify', () => {
   const index = readFileSync(new URL('../lib/mail/index.mjs', import.meta.url), 'utf8')
   assert.doesNotMatch(index, /notify\.mjs|mailNotify|sendFixed/)
   assert.ok(!existsSync(new URL('../lib/mail/providers/gmail.mjs', import.meta.url)) || true)
+})
+
+test('notify: quiet hours and the daily limit in Settings hold notices back', async () => {
+  const p = person({ permissions: { mail_notify: 'always' } })
+  try {
+    const provider = fakeProvider({ label: 'apply', user: 'ada@example.test', provider: 'gmail' })
+    setUserSettings(p.root, { notifications: { quiet_hours: { enabled: true, start: '22:00', end: '07:00' }, daily_budget: 1 } })
+    await assert.rejects(() => mailNotify(p.root, { kind: 'urgent', provider, now: new Date('2026-12-20T23:30:00Z') }), /quiet hours/)
+    await assert.rejects(() => mailNotify(p.root, { kind: 'urgent', provider, now: new Date('2026-12-21T06:30:00Z') }), /quiet hours/)
+    await mailNotify(p.root, { kind: 'urgent', provider, now: new Date('2026-12-21T09:00:00Z') })
+    await assert.rejects(() => mailNotify(p.root, { kind: 'morning', provider, now: new Date('2026-12-21T10:00:00Z') }), /limit of 1 notice is reached/)
+    await mailNotify(p.root, { kind: 'morning', provider, now: new Date('2026-12-22T09:00:00Z') })
+    assert.equal(provider.sent.length, 2)
+  } finally { p.done() }
 })

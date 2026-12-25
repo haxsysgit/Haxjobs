@@ -1,8 +1,9 @@
-// Upcoming events read (read-only). `campaign/events/upcoming.md` has one bullet per event; each event may also
-// have a folder `campaign/events/<slug>/` with research files. Nothing here writes a file, and a missing file or
-// folder is an empty answer rather than an error.
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+// Upcoming events. `campaign/events/upcoming.md` has one bullet per event; each event may also have a folder
+// `campaign/events/<slug>/` with research files. A missing file or folder is an empty answer rather than an error.
+// Plan 048 slice 8: addEvent writes one bullet, so finding events is something a strategy can use.
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { withLock } from './lock.mjs'
 
 export const EVENTS_FILE = 'campaign/events/upcoming.md'
 
@@ -277,6 +278,34 @@ function filesInFolder(root, folder) {
     files.push({ name, title })
   }
   return files.sort((a, b) => a.name.localeCompare(b.name))
+}
+
+const dayWords = (date) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).formatToParts(new Date(`${date}T12:00:00Z`)).map((x) => [x.type, x.value]))
+  return `${p.weekday} ${p.day} ${p.month.slice(0, 3)} ${p.year}`
+}
+
+/** Keep one event Hax found. The same link, or the same name on the same day, is kept once. Books and sends nothing. */
+export function addEvent(root, { name, date, time = null, venue = null, url, details = null, cost = null, why } = {}, { now = new Date(), dryRun = false } = {}) {
+  const need = (value, what) => clean(value) || (() => { throw new Error(`event: ${what}`) })()
+  const day = need(date, 'the date is needed as YYYY-MM-DD')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day) throw new Error('event: the date must be a real day as YYYY-MM-DD')
+  if (!/^https?:\/\/[^\s()]+$/i.test(clean(url))) throw new Error('event: it needs the web address it was found at')
+  // The name ends at the first comma or full stop when it is read back, so neither may sit inside it.
+  const title = need(name, 'it needs a name').replace(/\s*[,.]\s*/g, ' ').trim()
+  const end = (text) => (clean(text) ? ` ${clean(text).replace(/[.\s]+$/, '')}.` : '')
+  const line = `- ${dayWords(day)}${clean(time) ? `, ${clean(time)}` : ''}. ${title}${clean(venue) ? `, ${clean(venue).replace(/\./g, '')}` : ''}. ${clean(url)}.${end(details)}${end(cost)} Worth it: ${need(why, 'say why it is worth this person\'s time').replace(/[.\s]+$/, '')}. (Found by Hax, ${now.toISOString().slice(0, 10)}.)`
+  const file = join(root, ...EVENTS_FILE.split('/'))
+  const known = () => readEvents(root).events.find((e) => e.link === cleanUrl(url) || (e.date === day && slugify(e.name) === slugify(title))) ?? null
+  const kept = (added) => ({ added, name: title, date: day, file: EVENTS_FILE, line })
+  if (dryRun) return kept(!known())
+  mkdirSync(dirname(file), { recursive: true })
+  return withLock(file, () => {
+    if (known()) return kept(false)
+    const before = existsSync(file) ? readFileSync(file, 'utf8').replace(/\s*$/, '\n') : '# Upcoming events\n\n'
+    writeFileSync(file, `${before}${line}\n`)
+    return kept(true)
+  })
 }
 
 /** Read every upcoming event from `campaign/events/upcoming.md`, with folder matches and file headings. */

@@ -11,7 +11,7 @@ import { CODE_ROOT } from '../lib/code.mjs'
 import {
   BANK_SCHEMA, MASK_RE, maskOf, parseMask, looksLikeMask, isValidName, normalizeHost, hostMatches,
   isDeniedHost, defaultBankPath, readBank, writeBank, setCredential, removeCredential,
-  credentialList, credentialOwnerList, markCredentialUsed, checkEntry, scrubText, scrubDeep, resolveMask, assertBankPath,
+  credentialList, credentialAgentList, credentialOwnerList, markCredentialUsed, checkEntry, scrubText, scrubDeep, resolveMask, assertBankPath,
 } from '../lib/cred.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
@@ -170,14 +170,16 @@ test('resolveMask: one host, not denied, a value of 8+ characters; a wrong host 
   assert.throws(() => resolveMask(deniedBank, '{{cred:bad}}', 'www.linkedin.com'), /never signs in or signs up/)
 })
 
-test('scrubber: values of 8+ characters come back as their mask, in text and deep results; short values stay', () => {
+test('scrubber: bank values of 4+ characters come back as their mask in text and deep results; very short values stay', () => {
   const bank = bankWith(
     entry({ value: 's3cret-pass!' }),
     entry({ name: 'ocs', hosts: ['ocs.com'], value: 'short' }),
     entry({ name: 'odd', hosts: ['odd.example'], value: 'a+b(c)[d]?' }),
   )
   assert.equal(scrubText('got s3cret-pass! and a+b(c)[d]? here', bank), 'got {{cred:mitie}} and {{cred:odd}} here')
-  assert.equal(scrubText('short is not scrubbed', bank), 'short is not scrubbed')
+  assert.equal(scrubText('short is not scrubbed', bank), '{{cred:ocs}} is not scrubbed', 'a short bank password is scrubbed too')
+  const tiny = bankWith(entry({ name: 'pin', hosts: ['pin.example'], value: '123' }))
+  assert.equal(scrubText('123 is not scrubbed', tiny), '123 is not scrubbed', 'values under four characters are left alone')
   assert.equal(scrubText('s3cret-pass!s3cret-pass!', bank), '{{cred:mitie}}{{cred:mitie}}')
   assert.equal(scrubText('no match', bank), 'no match')
   const deep = scrubDeep({ text: 'my password is s3cret-pass!', list: ['x', 'a+b(c)[d]?'], nested: { error: 'bad s3cret-pass!' }, n: 4 }, bank)
@@ -238,4 +240,16 @@ test('hj cred list reads the dev bank when HAXJOBS_HOME points there, and nothin
   const r = cli(['cred', 'list'], { home })
   assert.match(r.stdout, /\{\{cred:ocs\}\}/)
   assert.equal(r.stdout.includes(PASSWORD), false)
+})
+
+
+test('Plan 042 S7: the model-facing saved-login list masks the login and never holds a password', () => {
+  const bank = bankWith(entry())
+  const list = credentialAgentList(bank)
+  assert.equal(list.length, 1)
+  assert.equal(list[0].login_masked, true)
+  assert.match(list[0].login, /^o\*\*\*r@e\*\*\*e\.com$/)
+  assert.equal(JSON.stringify(list).includes('owner@example.com'), false)
+  assert.equal(JSON.stringify(list).includes(PASSWORD), false)
+  assert.equal(credentialOwnerList(bank)[0].login, 'owner@example.com', 'the owner screen still sees the real login')
 })

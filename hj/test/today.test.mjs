@@ -26,7 +26,7 @@ test('whenLabel says deadlines the way a person does', () => {
   assert.equal(whenLabel('2026-12-02T11:15:00Z', NOW), 'Tomorrow 11:15')
   assert.equal(whenLabel('2026-12-02T00:00:00Z', NOW), 'By midnight')
   assert.equal(whenLabel('2026-12-01T23:00:00Z', NOW), 'Today 23:00')
-  assert.equal(whenLabel('2026-12-04T12:50', NOW), 'Friday 12:50')
+  assert.equal(whenLabel('2026-12-04T12:50', NOW), 'Fri 4 Dec 12:50', 'a day name always carries its date')
   assert.equal(whenLabel('2026-11-29T00:00:00Z', NOW), 'Overdue 3 days')
   assert.equal(whenLabel(null, NOW), null)
 })

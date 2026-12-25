@@ -1,8 +1,8 @@
-// Plan 038 S6: boxes split auto / review / person, and the owner-approval token binds role, site and exact labels.
+// Plan 038 S6: boxes split auto / review / person. The approval token that was tested here left with Plan 041: a host
+// approval card binds the role, site and labels now (harness/dsh/haxjobs/test/site-declaration.test.mjs).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { boxes } from '../adapter.mjs'
-import { declarationToken } from '../../../harness/dsh/haxjobs/hj-sites/index.js'
 
 test('038 S6: boxes separates factual auto boxes, review declarations and person-only bindings', () => {
   const out = boxes([
@@ -18,15 +18,4 @@ test('038 S6: boxes separates factual auto boxes, review declarations and person
   assert.deepEqual(out.review.sort(), ['r2', 'r3'])
   assert.deepEqual(out.person.sort(), ['I consent to a credit check', 'I have a licence for this scheme'])
   assert.deepEqual(out.tick.sort(), ['r1', 'r2', 'r3', 'r7'], 'tick remains auto + review for the legacy auto path')
-})
-
-test('038 S6: the declaration token is deterministic and bound to role, site and labels', () => {
-  const base = { appId: '2026-12-19-acme-engineer', platform: 'ashby', labels: ['I agree to the privacy policy', 'I confirm the information is true and accurate'] }
-  const t = declarationToken(base)
-  assert.match(t, /^[a-f0-9]{64}$/)
-  assert.equal(declarationToken(base), t)
-  assert.equal(declarationToken({ ...base, labels: [...base.labels].reverse() }), t, 'label order does not matter')
-  assert.notEqual(declarationToken({ ...base, appId: '2026-12-19-acme-other' }), t, 'another role needs a new approval')
-  assert.notEqual(declarationToken({ ...base, platform: 'greenhouse' }), t, 'another site needs a new approval')
-  assert.notEqual(declarationToken({ ...base, labels: [...base.labels, 'extra'] }), t, 'changed wording needs a new approval')
 })

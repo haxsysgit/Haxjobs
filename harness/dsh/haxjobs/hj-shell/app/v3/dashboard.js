@@ -1,7 +1,8 @@
 // UI-2, 16 December 2026: the For you dashboard's pure shaping. Every number comes from a real read: the pipeline
 // from the jobs tabs, mail from the mail and mail_activity reads, the watch from watch, people and events from their
-// reads, and the radar tokens from the newest hub items and those same counts. Nothing here invents history.
+// reads. Nothing here invents history.
 import { lastReadLabel } from './connectors.js'
+import { dateFormat } from '../when.js'
 
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 const asList = (v) => (Array.isArray(v) ? v : [])
@@ -19,7 +20,7 @@ export function londonMoment(now = Date.now()) {
   const ms = now instanceof Date ? now.getTime() : Number(now)
   const date = new Date(Number.isFinite(ms) ? ms : Date.now())
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
+    const parts = dateFormat('en-GB', {
       timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', hourCycle: 'h23',
     }).formatToParts(date)
     const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
@@ -44,23 +45,25 @@ export function greetingLine(now, firstName = '') {
 }
 
 /**
- * The pipeline bento: four tiles from jobs.tabs (to decide = new + worth, getting ready, sent, replies), each with
- * its share of the active pipeline for the ring, plus Later and Put aside as quiet extras. No invented sparkline.
+ * The search in four stages: found and not looked at yet (Hax's work), wanting the person's answer (theirs), sent, and
+ * replies. `asks` is the same list the Jobs page asks through (jobs-view.js decisions), so the two never disagree; until
+ * it is read, the tabs' own counts stand in. An unchecked find is never counted as something the person must decide.
  */
-export function pipeline(jobsRead = null) {
+export function pipeline(jobsRead = null, asks = null) {
   const tabs = asList(jobsRead?.tabs).filter((t) => t && typeof t === 'object')
   const count = (id) => num(tabs.find((t) => t.id === id)?.count)
   const newCount = count('new'), worth = count('worth'), ready = count('ready'), sent = count('sent'), back = count('back'), later = count('later'), aside = count('aside')
-  const decide = newCount + worth
-  const total = decide + ready + sent + back
+  const packed = asks ? asks.filter((r) => clean(r?.stage).toLowerCase() === 'packed').length : ready
+  const answer = asks ? asks.length : worth + ready
+  const total = newCount + answer + sent + back
   const tile = (id, label, value, sub, link, tone, icon) => ({
     id, label, value, sub, link, tone, icon, share: total > 0 ? Math.min(1, value / total) : 0,
   })
   return {
     total, later, aside, newCount, worth,
     tiles: [
-      tile('decide', 'To decide', decide, decide ? `${newCount} new · ${worth} worth a look` : 'Nothing waiting for a look', { type: 'jobs', tab: 'decide' }, 'blue', 'tray'),
-      tile('ready', 'Getting ready', ready, ready ? 'Packed and waiting on you' : 'Nothing packed yet', { type: 'jobs', tab: 'ready' }, 'amber', 'file'),
+      tile('found', 'New finds', newCount, newCount ? 'Hax checks these first' : 'All looked at', { type: 'jobs', tab: 'found' }, 'blue', 'tray'),
+      tile('answer', 'Want your answer', answer, !answer ? 'Nothing waits on you' : packed === answer ? 'Ready to send' : packed ? `${packed} ready to send` : 'Worth a look', { type: 'jobs', tab: 'decide' }, 'amber', 'file'),
       tile('sent', 'Sent', sent, sent ? 'Waiting for a reply' : 'Nothing sent yet', { type: 'jobs', tab: 'sent' }, 'ink', 'send'),
       tile('replies', 'Replies', back, back ? 'Heard back from employers' : 'No replies yet', { type: 'jobs', tab: 'back' }, 'green', 'mail'),
     ],
@@ -99,7 +102,9 @@ export function watchCard(watchRead = null, now = Date.now()) {
   const lastWhen = watchRead?.last_run_when ? (lastDay && lastDay !== today ? `${shortDay(lastDay)} ${lastTime}` : lastTime) : null
   return {
     lastWhen,
-    nextWhen: clean(watchRead?.next_run_when) || null,
+    // Plan 048: only someone whose plan looks at job boards has a Watchtower to speak of.
+    inUse: watchRead?.in_use !== false,
+    nextWhen: watchRead?.in_use === false ? null : clean(watchRead?.next_run_when) || null,
     boards: num(watchRead?.read?.boards),
     found: num(watchRead?.last_found),
     configured: watchRead?.configured !== false,
@@ -120,57 +125,12 @@ export function signalTiles({ jobs = null, network = null, wayin = null, events 
   const upcoming = asList(events?.events).filter((e) => e && typeof e === 'object' && clean(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
   const nextEvent = upcoming[0] || null
   return [
-    { key: 'jobs', label: 'Jobs', icon: 'jobs', value: `${pipe.tiles[0].value} to decide`, sub: `${pipe.tiles[2].value} sent · ${pipe.tiles[3].value} replies`, link: { type: 'jobs', tab: 'decide' }, tone: 'blue' },
+    { key: 'jobs', label: 'Jobs', icon: 'jobs', value: `${pipe.tiles[1].value} want your answer`, sub: `${pipe.tiles[2].value} sent · ${pipe.tiles[3].value} replies`, link: { type: 'jobs', tab: 'decide' }, tone: 'blue' },
     { key: 'people', label: 'People', icon: 'people', value: overdue ? `${overdue} overdue` : `${peopleCount} people`, sub: overdue ? `${peopleCount} people in your network` : `${peopleCount} in your network`, link: { type: 'network' }, tone: overdue ? 'amber' : 'blue' },
     { key: 'events', label: 'Events', icon: 'clock', value: upcoming.length ? `${upcoming.length} coming up` : 'None soon', sub: nextEvent ? `${shortDay(nextEvent.date)} · ${clean(nextEvent.name)}` : 'Nothing in the next two weeks', link: { type: 'network', tab: 'events' }, tone: 'ink' },
     { key: 'mail', label: 'Mail', icon: 'mail', value: mailState.status, sub: mailState.connected && mailState.lastRead ? `Last read ${mailState.lastRead}` : mailState.gmailReady ? 'Connect Gmail in You' : 'Google sign-in not set up', link: mailState.link, tone: mailState.connected ? 'green' : mailState.needsReconnect ? 'red' : 'ink' },
     { key: 'watch', label: 'The watch', icon: 'eye', value: watchState.nextWhen ? `Next ${watchState.nextWhen}` : 'No next look', sub: watchState.lastWhen ? `Last look ${watchState.lastWhen} · ${watchState.found} new` : 'Not looked yet', link: watchState.link, tone: 'ink' },
   ]
-}
-
-const initialsOf = (company, role = '') => {
-  const text = clean(company) || clean(role)
-  const words = text.replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return '·'
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
-  return words.slice(0, 2).map((w) => w[0]).join('').toUpperCase()
-}
-const KIND_TONE = { offer: 'green', staged: 'green', interview: 'green', reply: 'blue', scored: 'blue', submitted: 'ink', rejection: 'muted', saved: 'amber', watch: 'blue' }
-const KIND_LABEL = { offer: 'offer', staged: 'packed', interview: 'interview', reply: 'replied', scored: 'checked', submitted: 'sent', rejection: 'said no' }
-
-/**
- * The orbit tokens for the hero radar: up to three recent employer marks from the hub trail, then People, Mail,
- * Watch and Notifications counts. Every token links to its place; a token never invents a number.
- */
-export function radarTokens({ hubItems = [], foryou = null, notifUnread = null, mail = null, activity = null, watch = null, contacts = 0 } = {}) {
-  const tokens = []
-  const seen = new Set()
-  for (const item of asList(hubItems)) {
-    if (!item || typeof item !== 'object') continue
-    if (item.kind === 'watch' || item.kind === 'run') continue
-    const company = clean(item.company)
-    if (!company || seen.has(company.toLowerCase())) continue
-    seen.add(company.toLowerCase())
-    const role = clean(item.role)
-    tokens.push({
-      id: `role:${company}:${item.app_id || tokens.length}`,
-      type: 'role',
-      label: company,
-      name: role || company,
-      initials: initialsOf(company, role),
-      tone: KIND_TONE[item.kind] || 'blue',
-      note: KIND_LABEL[item.kind] || 'in your search',
-      link: item.app_id ? { type: 'job', appId: item.app_id } : { type: 'jobs', tab: 'decide' },
-    })
-    if (tokens.length >= 3) break
-  }
-  const counts = foryou?.counts && typeof foryou.counts === 'object' ? foryou.counts : {}
-  const mailState = mailCard(mail, activity)
-  tokens.push({ id: 'people', type: 'people', label: 'People', icon: 'people', count: num(contacts), tone: 'blue', note: 'people in your network', link: { type: 'network' } })
-  tokens.push({ id: 'mail', type: 'mail', label: 'Mail', icon: 'mail', count: mailState.tied || mailState.read, tone: mailState.connected ? 'green' : 'muted', note: mailState.connected ? `${mailState.tied} tied to jobs` : mailState.status, link: mailState.link })
-  tokens.push({ id: 'watch', type: 'watch', label: 'Watch', icon: 'eye', count: num(watch?.last_found), tone: 'blue', note: 'new roles last look', link: { type: 'watch' } })
-  tokens.push({ id: 'notifications', type: 'notifications', label: 'Notifications', icon: 'bell', count: num(notifUnread ?? counts.unread), tone: 'amber', note: 'unread notifications', link: { type: 'notifications' } })
-  return tokens
 }
 
 /** One compact icon/tone for a trail row's kind. */
@@ -190,4 +150,125 @@ export function trailVisual(kind) {
     case 'saved': return { icon: 'clock', tone: 'amber' }
     default: return { icon: 'minus', tone: 'ink' }
   }
+}
+
+// Plan 047 S1: the redesigned For you hero and its right-hand column.
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** The hero greeting: "Welcome back" within two hours of the last visit, else the time of day, with the first name. */
+export function heroGreeting(now, firstName = '', lastSeen = 0) {
+  const g = greetingLine(now, firstName)
+  const nowMs = now instanceof Date ? now.getTime() : Number(now)
+  const seen = Number(lastSeen)
+  const back = seen > 0 && Number.isFinite(nowMs) && nowMs - seen >= 0 && nowMs - seen < 2 * 3600 * 1000
+  const name = clean(firstName)
+  return { ...g, greeting: back ? (name ? `Welcome back, ${name}` : 'Welcome back') : g.greeting, back }
+}
+
+/**
+ * What the hero says. Hax writes the headline (foryou.headline, checked by hj foryou headline); the app never writes
+ * sentences of its own here. Without a headline that still holds, the hero shows the top waiting need in its own
+ * words, or that nothing waits.
+ */
+export function heroContent({ foryou = null, needs = [], approvals = 0 } = {}) {
+  const h = foryou && typeof foryou === 'object' ? foryou.headline : null
+  const waiting = asList(needs).filter((n) => n && typeof n === 'object')
+  const more = Math.max(0, waiting.length + num(approvals) - 1)
+  if (h && clean(h.headline)) {
+    const actions = asList(h.actions).filter((a) => a && clean(a.label)).slice(0, 2).map((a) => ({ kind: clean(a.kind), label: clean(a.label), target: clean(a.target) }))
+    return { source: 'hax', about: clean(h.about), headline: clean(h.headline), line: clean(h.line), actions, more: h.about === 'clear' ? 0 : more }
+  }
+  if (num(approvals) > 0) {
+    return { source: 'app', about: 'approvals', headline: num(approvals) === 1 ? 'An approval is waiting for you.' : `${num(approvals)} approvals are waiting for you.`, line: '', actions: [{ kind: 'needs', label: 'Open Needs you', target: '' }], more: Math.max(0, more) }
+  }
+  const top = waiting[0]
+  if (top) {
+    const line = clean(top.say) && clean(top.say) !== clean(top.title) ? clean(top.say) : (clean(top.work) !== clean(top.title) ? clean(top.work) : '')
+    return { source: 'app', about: clean(top.id), headline: clean(top.title) || clean(top.work), line, actions: [{ kind: 'need', label: 'Open it', target: clean(top.id) }], more }
+  }
+  return { source: 'app', about: 'clear', headline: 'Nothing needs you right now.', line: '', actions: [], more: 0 }
+}
+
+/** Follow-ups due now, at most two, and how many more are a week late or worse: those are counted, never dropped. */
+export function followUps(rows = []) {
+  const list = asList(rows).filter(Boolean)
+  return { shown: list.filter((r) => r.group === 'due').slice(0, 2), late: list.filter((r) => r.group === 'stale').length }
+}
+
+/**
+ * Coming up: events, dated needs, closing dates of jobs that want the person's answer, and what the agreed plan does
+ * next, in the next seven days, soonest first. A need up to a week late comes first and says when it was due.
+ */
+export function comingUp({ events = null, needs = [], jobs = [], plan = null, now = Date.now(), limit = 4 } = {}) {
+  const today = londonMoment(now).dateKey
+  const end = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10)
+  const dayOf = (iso) => { const d = new Date(`${iso}T12:00:00Z`); return Number.isNaN(d.getTime()) ? '' : WEEKDAYS[d.getUTCDay()] }
+  const shift = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+  const rows = []
+  for (const e of asList(events?.events)) {
+    const date = clean(e?.date).slice(0, 10)
+    if (!date || date < today || date > end) continue
+    rows.push({ key: `event:${clean(e.id) || clean(e.name)}:${date}`, date, day: date === today ? 'Today' : dayOf(date), title: clean(e.name), detail: [clean(e.where || e.location), clean(e.time)].filter(Boolean).join(', '), link: { type: 'network', tab: 'events' }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 86400000).toISOString().slice(0, 10) })
+  }
+  for (const n of asList(needs)) {
+    const date = clean(n?.due).slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < shift(-7) || date > end) continue
+    const day = date === shift(-1) ? 'Due yesterday' : date < today ? `Due ${shortDay(date)}` : date === today ? 'Today' : dayOf(date)
+    rows.push({ key: `need:${clean(n.id)}`, date, day, appId: n.app_id ?? null, title: clean(n.title) || clean(n.work), detail: '', link: n.app_id ? { type: 'job', appId: n.app_id } : { type: 'needs' }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 86400000).toISOString().slice(0, 10) })
+  }
+  for (const j of asList(jobs)) {
+    const date = clean(j?.closes).slice(0, 10)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > end || rows.some((r) => r.appId && r.appId === j.app_id)) continue
+    rows.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? 'today' : date === shift(1) ? 'tomorrow' : dayOf(date)}`, title: [clean(j.company), clean(j.role)].filter(Boolean).join(', '), detail: '', link: { type: 'job', appId: j.app_id }, soon: date <= shift(2) })
+  }
+  for (const step of asList(plan?.next)) {
+    const at = new Date(step?.at ?? '')
+    if (Number.isNaN(at.getTime())) continue
+    const { dateKey: date } = londonMoment(at.getTime())
+    if (date < today || date > end) continue
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+    rows.push({ key: `plan:${clean(step.strategy)}:${clean(step.label)}`, date, time, day: date === today ? 'Today' : dayOf(date), title: clean(step.label), detail: `${time}, ${step.who === 'you' ? 'yours to do' : 'Hax does this'}`, link: { type: 'plan', id: clean(step.strategy) }, soon: false })
+  }
+  rows.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
+  return rows.slice(0, limit)
+}
+
+/**
+ * Plan 047 S1 (owner, 21 December: "missing something"): how the search is moving. From the hub's last 14 days of
+ * events only: roles found by the watch, roles packed, applications sent and replies, this week against last week,
+ * and one bar per day of work done. Nothing is estimated; a day with no events is an empty bar.
+ */
+export function weekMovement(items = [], now = Date.now()) {
+  const today = londonMoment(now).dateKey
+  const dayMs = 86400000
+  const base = Date.parse(`${today}T00:00:00Z`)
+  const keyOf = (offset) => new Date(base - offset * dayMs).toISOString().slice(0, 10)
+  const days = Array.from({ length: 14 }, (_, i) => ({ day: keyOf(13 - i), work: 0 }))
+  const index = new Map(days.map((d, i) => [d.day, i]))
+  const blank = () => ({ found: 0, packed: 0, sent: 0, replies: 0 })
+  const week = blank(), last = blank()
+  for (const item of asList(items)) {
+    if (!item || typeof item !== 'object') continue
+    const day = clean(item.day) || clean(item.at).slice(0, 10)
+    const at = index.get(day)
+    if (at === undefined) continue
+    const into = at >= 7 ? week : last
+    const kind = clean(item.kind)
+    let work = 0
+    if (kind === 'watch') { into.found += num(item.found); work = 1 }
+    else if (kind === 'staged') { into.packed += 1; work = 1 }
+    else if (kind === 'submitted') { into.sent += 1; work = 1 }
+    else if (kind === 'reply' || kind === 'interview' || kind === 'offer') { into.replies += 1; work = 1 }
+    else if (kind === 'scored' || kind === 'outreach' || kind === 'contact_found') work = 1
+    days[at].work += work
+  }
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+  const said = (w) => [w.sent ? `${plural(w.sent, 'sent', 'sent')}` : '', w.replies ? plural(w.replies, 'reply', 'replies') : '', w.packed ? `${w.packed} packed` : ''].filter(Boolean).join(', ')
+  const now7 = said(week), then7 = said(last)
+  const sentence = now7
+    ? `This week: ${now7}.${then7 ? ` Last week: ${then7}.` : ' Nothing last week.'}`
+    : then7 ? `Quiet so far this week. Last week: ${then7}.` : 'No applications or replies in the last two weeks.'
+  const peak = Math.max(1, ...days.map((d) => d.work))
+  return { week, last, days: days.map((d, i) => ({ ...d, share: d.work / peak, thisWeek: i >= 7, today: d.day === today })), sentence, byTile: { found: week.found, answer: week.packed, sent: week.sent, replies: week.replies } }
 }

@@ -10,7 +10,7 @@ import { mailJobRows } from './mailPlaces.js'
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (v) => (Array.isArray(v) ? v : [])
 
-/** The v3 stage tabs: four main tabs and More. To decide holds the watch's new roles and the checked ones worth a look. */
+/** The names Hax opens Jobs by: 'decide' is the page itself, the rest are its lists (jobs-view.js). */
 export const V3_TABS = Object.freeze([
   Object.freeze({ id: 'decide', label: 'To decide', loads: ['new', 'worth'], main: true, about: 'Found by the watch, and the checked roles worth a look.' }),
   Object.freeze({ id: 'ready', label: 'Getting ready', loads: ['ready'], main: true, about: 'Being drafted and packed, or packed and waiting on you.' }),
@@ -19,24 +19,6 @@ export const V3_TABS = Object.freeze([
   Object.freeze({ id: 'later', label: 'Later', loads: ['later'], main: false, about: 'Kept to come back to.' }),
   Object.freeze({ id: 'aside', label: 'Put aside', loads: ['aside'], main: false, about: 'Not for you, each with why. Bring any back.' }),
 ])
-export const V3_MORE = V3_TABS.filter((t) => !t.main)
-export const v3Tab = (id) => V3_TABS.find((t) => t.id === id) ?? V3_TABS[0]
-
-/** Real tab counts, folded into the v3 tabs. */
-export function countFor(tabId, tabs = []) {
-  const by = new Map(asList(tabs).filter((t) => t && t.id).map((t) => [t.id, Number(t.count) || 0]))
-  const spec = v3Tab(tabId)
-  return spec.loads.reduce((n, id) => n + (by.get(id) ?? 0), 0)
-}
-
-/** The rows for one v3 tab: worth-it rows first under To decide, else the tab's own rows. */
-export function rowsFor(tabId, rowsByReal = {}) {
-  const spec = v3Tab(tabId)
-  if (spec.loads.length === 1) return asList(rowsByReal[spec.loads[0]])
-  const out = []
-  for (const id of [...spec.loads].reverse()) out.push(...asList(rowsByReal[id]))
-  return out
-}
 
 const NEEDS = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i
 
@@ -64,6 +46,8 @@ export function shortStatus(answer) {
     [/^kept for later by (.+?)\.?$/i, (m) => `By ${m[1]}`],
     [/^kept for later/i, () => ''],
     [/^offer/i, () => 'Offer'],
+    [/^you accepted the offer/i, () => 'Offer accepted'],
+    [/^you had an interview on (\d{1,2} \w{3})/i, (m) => `Interviewed ${m[1]}`],
     [/interview on (\d{1,2} \w{3})/i, (m) => `Interview ${m[1]}`],
     [/asked you to an interview/i, () => 'Interview invite'],
     [/task from them/i, () => 'Task'],
@@ -85,7 +69,8 @@ export function shortPlace(place) {
 
 /** Pay as written, with a bare number read as an hourly rate in pounds (the watch keeps hands-on rates as numbers). */
 export function shortPay(pay) {
-  const p = clean(String(pay ?? ''))
+  // "£14.8 an hour" is how a number comes out of a record; money has two figures after the point.
+  const p = clean(String(pay ?? '')).replace(/£(\d+)\.(\d)(?!\d)/g, '£$1.$20')
   if (/^\d+(\.\d+)?$/.test(p)) { const n = Number(p); return n < 100 ? `£${n.toFixed(2)} an hour` : `£${n.toLocaleString('en-GB')}` }
   return p
 }
@@ -128,31 +113,6 @@ export function rowAge(row, today = new Date()) {
   const days = Math.max(0, Math.round((info.now - info.when) / 86400000))
   const mark = days === 0 ? 'today' : days < 14 ? `${days}d` : days < 60 ? `${Math.round(days / 7)}w` : `${Math.round(days / 30)}mo`
   return { mark, title: `${info.what} ${days === 0 ? 'today' : `${days} ${days === 1 ? 'day' : 'days'} ago`}` }
-}
-
-/** The number of rows from which a tab is long enough to read in age groups. */
-export const LONG_TAB_MIN = 12
-
-/** A long tab's quiet age group: This week or Earlier. */
-export function ageGroup(row, today = new Date()) {
-  const days = ageDays(row, today)
-  if (days != null && days <= 7) return { key: 'week', label: 'This week' }
-  return { key: 'earlier', label: 'Earlier' }
-}
-
-/** Group a long tab's rows by age for scanning; a short tab stays a plain list (null). */
-export function groupRowsByAge(rows, today = new Date()) {
-  const list = asList(rows)
-  if (list.length < LONG_TAB_MIN) return null
-  const groups = [
-    { key: 'week', label: 'This week', rows: [] },
-    { key: 'earlier', label: 'Earlier', rows: [] },
-  ]
-  for (const row of list) {
-    const group = ageGroup(row, today)
-    groups.find((g) => g.key === group.key).rows.push(row)
-  }
-  return groups.filter((g) => g.rows.length)
 }
 
 /**
@@ -310,12 +270,23 @@ export function checksOf(role) {
   return { steps, alert, contested: contestedStep ? { stepLabel: contestedStep.label, words: contestedStep.contested } : (contestedGate ? { stepLabel: contestedStep?.label ?? 'check', words: contestedGate.contested } : null) }
 }
 
+/** What the person can drop without dropping the job: what Hax prepared, and which papers can go on their own. */
+export const ALONE = Object.freeze(['cover.md', 'outreach.md'])
+export function discardable(role, papers) {
+  const waiting = !role?.ended && ['checked', 'drafted', 'packed'].includes(clean(role?.stage).toLowerCase())
+  const names = waiting ? papers.map((p) => p.name) : []
+  const last = waiting && role.discarded && typeof role.discarded === 'object' ? role.discarded : null
+  const back = last && !(last.paper ? names.includes(last.paper) : names.length)
+    ? { words: `You discarded ${last.paper === 'cover.md' ? 'the cover letter' : last.paper === 'outreach.md' ? 'the note to a person' : 'what Hax prepared'}${last.at ? ` on ${whenText(last.at)}` : ''}.`, one: Boolean(last.paper) } : null
+  return { alone: names.filter((n) => ALONE.includes(n)), all: names.some((n) => ['cv.md', 'cover.md', 'answers.md', 'SEND.md'].includes(n)), back }
+}
+
 /** The A job actions: end a role, bring it back, check it, get it ready, or mark it sent. */
 export function actionsOf(role) {
   if (!role || typeof role !== 'object' || !clean(role.app_id)) return []
   const stage = clean(role.stage).toLowerCase()
   const ended = Boolean(role.ended)
-  const packed = stage === 'packed' || stage === 'drafted'
+  const packed = stage === 'packed'
   if (ended) return [{ id: 'restore', label: 'Bring it back', op: 'job_restore', kind: 'instant', primary: true }]
   if (packed) return [
     // Plan 037 Block 4: the owner's primary action is "Apply for me"; the role's track agent fills, reads back and
@@ -328,7 +299,7 @@ export function actionsOf(role) {
     { id: 'check', label: 'Check it', op: 'check_role', kind: 'task', primary: true },
     { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
   ]
-  if (stage === 'checked') return [
+  if (stage === 'checked' || stage === 'drafted') return [
     { id: 'ready', label: 'Get it ready', op: 'job_get_ready', kind: 'task', primary: true },
     { id: 'aside', label: 'Not for me', op: 'job_aside', kind: 'instant', quiet: true },
   ]
@@ -349,6 +320,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: clean(f.value).replace(/^(?:closes|closed)\s+/i, '') } : f))
     // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
     .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
+    .map((f) => (/^(pay|salary)$/i.test(String(f.label ?? '')) ? { ...f, value: shortPay(f.value) } : f))
     .filter((f) => {
       const value = String(f.value ?? '').trim()
       return value && !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(value)
@@ -367,7 +339,12 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
   const steps = assessSteps(role)
   const checks = checksOf(role)
   const papers = outPapers(role)
-  const story = storyLines(role)
+  // Owner, 23 Dec 2026: an application linked to this one (the same hiring on a new posting, or a repost) is a row that
+  // opens it; its words are not told a second time in the story.
+  const linked = asList(role.linked)
+    .filter((l) => l && typeof l === 'object' && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(l.app_id ?? '')) && clean(l.words))
+    .map((l) => ({ appId: clean(l.app_id), words: clean(l.words), reason: clean(l.reason) }))
+  const story = storyLines(role).filter((st) => !linked.some((l) => l.words === st.text))
   // Plan 039: a recruiter lead is not an unchecked advert. Its case and readiness carry the top line, and Check it is
   // not the primary act; Get it ready lives on the case card.
   const isLead = Boolean(role.lead) || Boolean(role.hiring_case?.case)
@@ -391,16 +368,22 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     tabLabel: tabLabel(role),
     track,
     owner: role.owner && typeof role.owner === 'object' ? role.owner : null,
-    jobPath: role.job_path && typeof role.job_path === 'object' ? role.job_path : null,
+    // Steps from before the person's plan took this line over are history, and stay out of the way.
+    jobPath: !role.job_plan && !role.job_path_over && role.job_path && typeof role.job_path === 'object' ? role.job_path : null,
+    jobPlan: role.job_plan && Array.isArray(role.job_plan.steps) ? role.job_plan : null,
     stepOf: n,
     stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
+    offerAnswer: role.offer_answer === 'accepted' || role.offer_answer === 'declined' ? role.offer_answer : null,
     stateText: ended ? '' : rawState,
     stateWords: ended ? '' : stateWords(rawState, { closesShown: aboutFacts.some((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? ''))) || flags.some((f) => /clos|deadline/i.test(f.kind) || /^clos/i.test(f.label)) }),
     ended: ended ? { words: endedLabel(ended), when: endedWhen } : null,
     checks,
     papers,
+    discard: discardable(role, papers),
     claims: claimCounts(role),
     story,
+    linked,
+    fit: fitOf(role),
     fitText: paperOf(role, 'fit.md')?.text || '',
     assessText: paperOf(role, 'assess.md')?.text || '',
     postingText: paperOf(role, 'posting.md')?.text || '',
@@ -415,6 +398,17 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     foundText: foundLine,
     peopleWords: jobPeopleStatus(way),
   }
+}
+
+/** Why a job stopped, in one sentence. */
+export function alertWords(alert) {
+  const detail = String(alert.detail || '').trim()
+  if (/score|worth/i.test(`${alert.step || ''} ${alert.stepLabel || ''}`)) {
+    const rest = detail.replace(/^not for you[.;,]?\s*/i, '').replace(/\.$/, '')
+    return `Hax judged it not worth applying for${rest ? ` (${rest})` : ''}.`
+  }
+  const label = String(alert.gate?.label || alert.stepLabel || 'a check').replace(/\s+check$/i, '')
+  return `It stopped at ${label.toLowerCase()}: ${detail || 'Hax stopped at this check.'}`
 }
 
 /**
@@ -432,6 +426,79 @@ export function statusLine(view, { running = false, stoppedPartway = false, pass
   return view.stateWords || view.tabLabel || view.stageLabel || ''
 }
 
+/** How many checks passed, of the ones listed (a step not reached is not listed) and of the whole run. */
+export function checkCount(view) {
+  const keys = asList(view?.checks?.steps).map((s) => s?.result?.key)
+  return { passed: keys.filter((k) => k === 'pass').length, shown: keys.filter((k) => k !== 'todo').length, all: keys.length }
+}
+
+/** A check's words without the marks it was given out of: "scores 17 of 30", "W is 4 of 10" mean nothing to a person. */
+export function unscored(text) {
+  const t = clean(text)
+    .replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, '')
+    .replace(/£(\d+)\.(\d)(?!\d)/g, '£$1.$20')
+  const said = t.replace(/,?\s+so [A-Z] is unknown\b/g, '').replace(/\bthe model (records|shows|has)\b/gi, (_, v) => `your record ${v === 'records' ? 'has' : v}`)
+  const parts = said.split(/(?:,\s+|;\s+)(?=(?:but|so|scoring|and|which|rather)\b)|;\s+/)
+  const kept = parts.filter((p) => !/\bscor(?:e|es|ed|ing)\b|\bpoints\b|\bfull marks\b|\bgate\b|\b\d+ of \d+\b(?! (?:requirements|dated|duties))/i.test(p))
+  const out = kept.join(', ').replace(/[\s,;.]+$/, '')
+  return out ? out[0].toUpperCase() + out.slice(1) : ''
+}
+
+/** A reason short enough to read at a glance: its first sentence, then as many whole clauses as fit. */
+function brief(text, most = 120) {
+  const t = clean(text).split(/(?<=[a-z])\.\s+(?=[A-Z])/)[0].replace(/[\s.]+$/, '')
+  if (t.length <= most) return t
+  const at = Math.max(t.lastIndexOf(', ', most), t.lastIndexOf('; ', most))
+  return at > 40 ? t.slice(0, at) : `${t.slice(0, t.lastIndexOf(' ', most))}…`
+}
+
+/**
+ * Why a job suits the person and what counts against it, from the checks' own records (Plan 047). Newer jobs keep these as
+ * checked records rather than a notes page, so without this a decision card had nothing to say. Each line is a recorded
+ * value or the advert's own words.
+ */
+export function fitFromChecks(role) {
+  const data = {}
+  for (const step of assessSteps(role)) if (step?.record?.data && typeof step.record.data === 'object') data[clean(step.step)] = step.record.data
+  const gates = asList(data.gates?.gates)
+  const gate = (id) => gates.find((g) => g?.gate === id)
+  const good = [], worry = [], unknown = []
+  const rate = gate('rate')
+  if (rate?.result === 'pass' && clean(rate.detail)) {
+    const line = /£\d+(?:\.\d+)?/.exec(clean(rate.rule))?.[0]
+    good.push(`${shortPay(rate.detail)}${line ? `, over your ${line} line` : ''}`)
+  }
+  const hours = gate('hours')
+  const shift = clean(data.facts?.schedule?.quote).replace(/[\s.]+$/, '')
+  if (hours?.result === 'pass' && clean(hours.detail)) good.push(shift && shift.length <= 60 ? `${clean(hours.detail)}: ${shift}` : clean(hours.detail))
+  const asks = asList(data.evidence?.requirements).filter((r) => clean(r?.text))
+  const met = asks.filter((r) => r.state === 'met')
+  if (asks.length > 1 && met.length / asks.length >= 0.6) good.push(met.length === asks.length ? `Your record covers all ${asks.length} things it asks for` : `Your record covers ${met.length} of the ${asks.length} things it asks for`)
+  else if (asks.length === 1 && met.length === 1) good.push('Your record covers what it asks for')
+  else if (asks.length > 1) worry.push(`Your record covers ${met.length} of the ${asks.length} things it asks for`)
+  for (const r of asList(data.against?.reasons)) {
+    // Pay over the person's own line is not a reason against, however it was marked.
+    if (r?.fact === 'part:R' && rate?.result === 'pass') continue
+    const words = brief(unscored(r?.text))
+    if (words) worry.push(words)
+  }
+  const gap = asks.find((r) => r.state && r.state !== 'met')
+  if (gap && worry.length < 3) worry.push(`Not on your record yet: ${brief(gap.text, 90)}`)
+  const told = worry.join(' ').toLowerCase()
+  for (const q of asList(data.score?.open_questions)) {
+    const words = clean(q)
+    const about = /hours|contract|shift|pay|place|site/i.exec(words)?.[0]?.toLowerCase()
+    if (words && !(about && new RegExp(`\\bno\\b[^.]*${about}|${about}[^.]*(?:unclear|unknown|not (?:say|given|posted|stated))`).test(told))) unknown.push(words[0].toUpperCase() + words.slice(1))
+  }
+  return { good: good.slice(0, 3), worry: worry.slice(0, 3), unknown: unknown.slice(0, 2), shown: good.length + worry.length > 0 }
+}
+
+/** The short reasons for a job: from Hax's notes page when it wrote one, else from the checks. */
+export function fitOf(role) {
+  const notes = fitSummary(paperOf(role, 'fit.md')?.text || paperOf(role, 'assess.md')?.text || '')
+  return notes.shown ? notes : fitFromChecks(role)
+}
+
 export { JOB_TAB_IDS, activeJobTab, shapeJobs }
 
 // 033 owner day: Hax's working notes (fit.md, assess.md) read as a person's page. The metadata header and the gates
@@ -439,12 +506,20 @@ export { JOB_TAB_IDS, activeJobTab, shapeJobs }
 // Evidence column of paths goes, so what is left is the verdict, the reasons, what the role asks against what he has,
 // and the open questions.
 const MODEL_PATH = /\b(?:achievement|experience|project|person|preference|skill|education|view|gap|question|source|track|document|rule)\/[a-z0-9][a-z0-9-]*(?:#[a-z0-9-]+)?(?:\.[a-z_]+)?/g
-const HEADING_WORDS = { 'requirement map': 'What the role asks', requirements: 'What the role asks', 'open questions for the owner': 'Open questions', 'biggest gap': 'The biggest gap' }
-const DROP_SECTION = /^(?:gates\b|hard gates|other gates|site\b|track and cv|sources?\b|claims?\b)/i
+const HEADING_WORDS = { 'requirement map': 'What the role asks', requirements: 'What the role asks', evidence: 'What the role asks', 'the case against': 'What counts against it', 'open questions for the owner': 'Open questions', 'biggest gap': 'The biggest gap' }
+const DROP_SECTION = /^(?:gates\b|hard gates|other gates|site\b|track and cv|sources?\b|claims?\b|class$|parts$|the chain$)/i
+const LABEL_WORDS = { information_missing: 'not known yet', presentation_gap: 'not shown well yet', role_mismatch: 'not the kind of work you do', capability_to_develop: 'something to learn' }
+const CODE = '[a-z]\\d{1,2}[a-z]?'
 
 function cleanLine(line) {
   return line
     .replace(MODEL_PATH, '')
+    .replace(/\s*\[(?:part|open|flag|gate):[^\]]*\]/gi, '')
+    .replace(/`([a-z]+(?:_[a-z]+)+)`/g, (_, w) => LABEL_WORDS[w] ?? w.replace(/_/g, ' '))
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(new RegExp(`\\(\\s*${CODE}(?:[\\s,]+${CODE})*\\s*\\)`, 'g'), '')
+    .replace(/^(\s*\d+\.\s+)[A-Z] is (?:-?\d+ of \d+|unknown)[:,]?\s*(\w)/, (_, n, c) => n + c.toUpperCase())
+    .replace(/\b(T|t)he model (records|shows|has)\b/g, (_, c, v) => `${c === 'T' ? 'Your' : 'your'} record ${v === 'records' ? 'has' : v}`)
     .replace(/\(\s*person rules?[^)]*\)/gi, '')
     .replace(/\(\s*(?:,\s*)*\)/g, '')
     .replace(/\s+,/g, ',')
@@ -455,12 +530,16 @@ function cleanLine(line) {
     .trimEnd()
 }
 
+const COLUMN_WORDS = { missing: 'What is missing', 'evidence / gap': 'What Hax found' }
+/** A cell that opens with a run of old evidence codes ("p11 v07 q6h") keeps only what was said after them. */
+const uncoded = (c) => c.replace(new RegExp(`^(?:${CODE}\\b[\\s,;]*(?:\\([^)]*\\)\\s*)?)+-?\\s*`), '')
+
 function cleanTable(rows) {
   const cells = rows.map((r) => r.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map((c) => c.trim()))
   const head = cells[0] || []
-  const drop = new Set(head.map((h, i) => (/^(evidence|cites?|source|path)s?$/i.test(h) ? i : -1)).filter((i) => i >= 0))
+  const drop = new Set(head.map((h, i) => (/^(evidence|cites?|source|path|hash)s?$/i.test(h) ? i : -1)).filter((i) => i >= 0))
   return cells.map((row, n) => {
-    const kept = row.filter((_, i) => !drop.has(i)).map((c) => (n === 1 && /^:?-+:?$/.test(c) ? c : cleanLine(c)))
+    const kept = row.filter((_, i) => !drop.has(i)).map((c) => (n === 1 && /^:?-+:?$/.test(c) ? c : n === 0 ? COLUMN_WORDS[c.toLowerCase()] ?? cleanLine(c) : uncoded(cleanLine(c))))
     return `| ${kept.join(' | ')} |`
   })
 }
@@ -493,7 +572,9 @@ export function fitForReading(md) {
     out.push(cleanLine(raw))
   }
   flush()
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  // A heading with nothing under it says nothing.
+  const kept = out.filter((l, i) => !/^## /.test(l) || (/^## Verdict/.test(l) || out.slice(i + 1).find((x) => x.trim()) !== undefined && !/^## /.test(out.slice(i + 1).find((x) => x.trim()))))
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 /** posting.md as the advert itself: the "# Posting" title and the Source/Fetched lines above the first rule go. */
@@ -502,4 +583,42 @@ export function postingForReading(md) {
   if (!text) return ''
   const m = /^#\s*Posting\b[\s\S]*?\n-{3,}\s*\n/.exec(text)
   return (m ? text.slice(m[0].length) : text.replace(/^#\s*Posting\s*\n/, '')).trim()
+}
+
+/**
+ * Plan 047 (walkthrough, 21 December): "Why it fits" in plain words, from fit.md's own requirement map and open
+ * questions. What the role asks that the person meets, what is partly met or missing, and what Hax still needs to know.
+ * Evidence codes, scores and labels stay in the full sheet behind "How Hax scored it". Nothing here is invented: a
+ * fit.md without a requirement map gives empty lists and the plain block is not shown.
+ */
+export function fitSummary(md) {
+  const text = String(md ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r/g, '')
+  const plain = (v) => String(v ?? '')
+    .replace(/`[^`]*`/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\((?:[a-z]\d{1,3}[a-z]?\b[\s,]*)+\)/gi, '')
+    .replace(/^bonus:\s*/i, '')
+    .replace(/\s+-\s*$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,;:])/g, '$1')
+    .trim()
+  const good = [], worry = [], unknown = []
+  let section = ''
+  for (const raw of text.split('\n')) {
+    if (/^##\s/.test(raw)) { section = raw.replace(/^##\s+/, '').trim().toLowerCase(); continue }
+    if (/^requirement/.test(section) && /^\s*\|/.test(raw)) {
+      const cells = raw.split('|').slice(1, -1).map((c) => c.trim())
+      if (cells.length < 2 || /^-+$/.test(cells[0].replace(/[:\s]/g, '')) || /^requirement$/i.test(cells[0])) continue
+      const req = plain(cells[0]), status = cells[1].toLowerCase()
+      if (!req) continue
+      if (/^met\b/.test(status)) good.push(req)
+      else if (/partial|gap|unmet|missing|not met/.test(status)) worry.push(req)
+      continue
+    }
+    if (/open question/.test(section) && /^\s*[-*]\s+/.test(raw)) {
+      const q = plain(raw.replace(/^\s*[-*]\s+/, ''))
+      if (q) unknown.push(q)
+    }
+  }
+  return { good: good.slice(0, 3), worry: worry.slice(0, 3), unknown: unknown.slice(0, 2), shown: good.length + worry.length > 0 }
 }

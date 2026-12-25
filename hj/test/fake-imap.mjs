@@ -1,6 +1,6 @@
 // A fake IMAP server for the mail tests (Plan 011): no real mailbox is touched in tests.
 
-export const raw = ({ id, from = 'Acme Talent <no-reply@ashbyhq.com>', subject = 'Thanks for applying to Acme', date = 'Mon, 10 Nov 2026 09:00:00 +0000', body = 'Hi Sam, thank you for applying for the AI Engineer role at Acme.', html = null }) => [
+export const raw = ({ id, from = 'Acme Talent <no-reply@ashbyhq.com>', subject = 'Thanks for applying to Acme', date = 'Mon, 10 Nov 2026 09:00:00 +0000', body = 'Hi Arinze, thank you for applying for the AI Engineer role at Acme.', html = null }) => [
   `From: ${from}`, 'To: applicant@example.com', `Subject: ${subject}`, `Date: ${date}`, `Message-ID: <${id}@mail.example>`, 'MIME-Version: 1.0',
   html ? 'Content-Type: text/html; charset=utf-8' : 'Content-Type: text/plain; charset=utf-8', '', html ?? body, '',
 ].join('\r\n')

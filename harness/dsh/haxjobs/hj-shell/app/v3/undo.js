@@ -44,7 +44,7 @@ export function UndoHost() {
   }
   return (
     <div className="v3-snack" role="status" aria-live="polite">
-      <div className="snack"><span>{snack.text}</span><button type="button" onClick={run}>{snack.undoLabel || 'Undo'}</button></div>
+      <div className="snack"><span>{snack.text}</span>{typeof snack.undo === 'function' ? <button type="button" onClick={run}>{snack.undoLabel || 'Undo'}</button> : null}</div>
     </div>
   )
 }

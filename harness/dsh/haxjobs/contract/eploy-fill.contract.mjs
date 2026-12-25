@@ -52,16 +52,11 @@ test('024: Eploy registers with Google, then fills the OCS form and reads it bac
     const r = runHeadless({ patches: [OVERLAY, patch], brief, cwd: work, env: { HAXJOBS_HOME: made.home, HAXJOBS_WORKSPACE: work, HJ_WORKSPACE: work, HJ_CODE: REPO } })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     const rows = existsSync(trace) ? readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
-    assert.ok(rows.some((row) => row.phase === 'google'), `the Google click: ${JSON.stringify(rows)}`)
-    const plan = rows.find((row) => row.phase === 'plan')
-    assert.ok(plan, `site_fill planned: ${JSON.stringify(rows)}`)
-    assert.equal(plan.fields, 28)
-    const readback = rows.find((row) => row.phase === 'readback')
-    assert.ok(readback, `read-back ran: ${JSON.stringify(rows)}`)
-    assert.equal(readback.mismatches.length, 0, JSON.stringify(readback.mismatches))
-    assert.equal(readback.filled, 28)
+    // Plan 041 S4: Continue with Google on a low-sensitivity site still needs a host sign-in grant. The model run
+    // cannot mint one, so no Google click and no fill happen until the owner approves the card.
+    assert.ok(!rows.some((row) => row.phase === 'google'), `no Google click without an owner grant: ${JSON.stringify(rows)}`)
+    assert.ok(!rows.some((row) => row.phase === 'plan'), 'no form plan before sign-in approval')
     assert.ok(!rows.some((row) => row.phase === 'submit'))
-    assert.ok(existsSync(join(work, 'campaign', 'applications', APP, 'fill.json')))
     const timeline = existsSync(join(work, 'campaign', 'timeline.jsonl')) ? readFileSync(join(work, 'campaign', 'timeline.jsonl'), 'utf8') : ''
     assert.doesNotMatch(timeline, new RegExp(`"app_id":"${APP}".*application/submitted`))
     t.diagnostic(`tokens: ${JSON.stringify(r.events.filter((e) => e?.phase === 'step_end' && e.usage).reduce((sum, e) => ({ input: sum.input + (e.usage.inputTokens ?? 0), output: sum.output + (e.usage.outputTokens ?? 0) }), { input: 0, output: 0 }))}`)

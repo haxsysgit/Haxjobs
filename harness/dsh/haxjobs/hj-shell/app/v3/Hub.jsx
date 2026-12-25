@@ -1,31 +1,41 @@
-// Plan 033 UI-2, 16 December 2026: For you is the dashboard and front page. A hero with the search radar, a pipeline
+// Plan 033 UI-2, 16 December 2026: For you is the dashboard and front page. A hero with the jobs in orbit, a pipeline
 // bento, the team at work, mail and watch cards, a visual trail of what changed and five signal tiles. Every number
 // comes from a real read; every card opens its place; the long prose of the old hub is gone.
+import { plainWords } from './plain.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskWork, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab, markJobTask } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab, markJobTask } from './store.js'
 import { homeSession } from '../store.js'
-import { loadLeads, op } from '../live.js'
+import { loadJobs, loadLeads, op } from '../live.js'
+import { decisions } from './jobs-view.js'
 import { showUndo } from './undo.js'
 import { leadRows } from './caseView.js'
-import { shapeForyou, shapeNotifications } from '../foryou.js'
+import { shapeNotifications } from '../foryou.js'
+import { needsWaitingCount } from '../places.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
-import { cleanLabel, refAttrs, jobRef, runRef, trackRef } from './ask.js'
+import { cleanLabel, refAttrs, jobRef } from './ask.js'
 import {
-  HUB_PER_PAGE, openingLine, foldItems, inboxBlocks, lastSeenLabel, rowView,
-  readSeen, writeSeen, rowDestination, teamDestination, askDetail, rowRef, lineRef,
+  HUB_PER_PAGE, foldItems, inboxBlocks, searchNews, lastSeenLabel, rowView,
+  readSeen, writeSeen, rowDestination, teamDestination, rowRef, lineRef,
 } from './hub.js'
-import { RadarArt } from './RadarArt.jsx'
-import { greetingLine, londonMoment, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual } from './dashboard.js'
-import { networkSummary } from './networkView.js'
+import { Orbit } from './Orbit.jsx'
+import { orbitOf } from './orbit.js'
+import { londonMoment, pipeline, mailCard, watchCard, trailVisual, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './dashboard.js'
+import { networkSummary, dueWords } from './networkView.js'
 import CSS_HUB from './hub.css'
+import { openPlan } from '../plan.js'
+import { calledName, whoHas } from '../agent-chats.js'
+import { Bot, Who, whoRow } from '../Bot.jsx'
 
-const TRAIL_PAGE = Math.min(HUB_PER_PAGE, 8)
+const TRAIL_PAGE = Math.max(HUB_PER_PAGE, 12)
 const openNeeds = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs')) } catch { /* ignore */ } }
 const openNotifications = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-notifications')) } catch { /* ignore */ } }
 const sendAsk = (detail) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:ask-hax', { detail })) } catch { /* ignore */ } }
+
+/** "Tuesday" is "Tue"; "17 December" is "17 Dec", never a bare "17". */
+const shortDayName = (label) => label.replace(/^([A-Z][a-z]{2})[a-z]*/, '$1').replace(/^(\d{1,2} [A-Z][a-z]{2})[a-z]*/, '$1')
 
 function openLink(link) {
   if (!link || typeof link !== 'object') return
@@ -35,6 +45,7 @@ function openLink(link) {
     if (link.type === 'needs') { openNeeds(); return }
     if (link.type === 'notifications') { openNotifications(); return }
     if (link.type === 'watch') { openWatch(); return }
+    if (link.type === 'plan') { setDeskTarget(null); openPlan(link.id); goPlace('hj-hax'); return }
     if (link.type === 'network') { openNetwork(link.tab ?? null); return }
     if (link.type === 'desk') { if (link.sessionId) openDeskRun(link.sessionId); else { setDeskTarget(null); goPlace('hj-desk') } return }
     if (link.type === 'hax') { setDeskTarget(null); goPlace('hj-hax'); return }
@@ -60,45 +71,12 @@ function linkProps(link, label) {
   return refAttrs(lineRef(label || 'link'), label)
 }
 
-function Ring({ share = 0, tone = 'blue', size = 52 }) {
-  const r = 20
-  const c = 2 * Math.PI * r
-  const clamped = Math.max(0, Math.min(1, Number(share) || 0))
-  return (
-    <svg className={`hub-ring tone-${tone}`} width={size} height={size} viewBox="0 0 52 52" aria-hidden="true">
-      <circle cx="26" cy="26" r={r} className="hub-ring-track" />
-      <circle cx="26" cy="26" r={r} className="hub-ring-fill" strokeDasharray={c} strokeDashoffset={c * (1 - clamped)} />
-    </svg>
-  )
-}
-
-function Donut({ segments = [], total = 0 }) {
-  const r = 34
-  const c = 2 * Math.PI * r
-  const sum = segments.reduce((n, s) => n + (Number(s.value) || 0), 0)
-  let offset = 0
-  return (
-    <div className="hub-donut">
-      <svg width="112" height="112" viewBox="0 0 96 96" aria-hidden="true">
-        <circle cx="48" cy="48" r={r} className="hub-donut-track" />
-        {sum > 0 ? segments.map((s) => {
-          const len = (Number(s.value) / sum) * c
-          const at = offset
-          offset += len
-          return <circle key={s.key} cx="48" cy="48" r={r} className={`hub-donut-seg tone-${s.tone}`} strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-at} />
-        }) : null}
-      </svg>
-      <div className="hub-donut-centre"><b>{total}</b><span>read</span></div>
-    </div>
-  )
-}
-
 export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
   const state = useV3()
   const data = state.data
   const errors = state.errors || {}
   const [seen, setSeen] = useState({ ready: false, at: 0 })
-  const [limit, setLimit] = useState(TRAIL_PAGE)
+  const limit = TRAIL_PAGE
   // Plan 039: the recorded recruiter leads and their case readiness, read on their own so For you carries the card.
   const [leads, setLeads] = useState(null)
   const [leadsError, setLeadsError] = useState(null)
@@ -107,11 +85,11 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const [leadError, setLeadError] = useState(null)
   const [leadTasks, setLeadTasks] = useState({})
   // A folded row ("3 employers said no" or "8 employers said no") opens in place: each thing opens on its own.
-  const [openRows, setOpenRows] = useState(() => new Set())
-  const toggleRow = (id) => setOpenRows((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   const personId = state.person?.id || 'person'
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
+  // Every job with its state: the Team page's read, for the picture of who has the person's jobs now.
+  useEffect(() => { reloadV3(['teamDay']).catch(() => {}) }, [])
 
   const refreshLeads = useCallback(async () => {
     try {
@@ -128,7 +106,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     const refresh = () => {
       if (typeof document !== 'undefined' && document.hidden) return
       refreshLeads()
-      reloadV3(['hub', 'foryou', 'watch', 'jobs', 'wayin', 'events', 'mail', 'mailActivity', 'tracks', 'holds']).catch(() => {})
+      reloadV3(['hub', 'foryou', 'watch', 'jobs', 'wayin', 'events', 'mail', 'mailActivity', 'tracks', 'holds', 'teamDay']).catch(() => {})
     }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 30000)
@@ -161,7 +139,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const tr = useMemo(() => tracksFrom(data.tracks), [data.tracks])
   const sessionList = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
-  const leadId = useMemo(() => leadSessionId(sessionList.filter((r) => !String(r.id).startsWith('haxjobs-')), homeSession.chosen()), [sessionList])
+  const leadId = useMemo(() => leadSessionId(sessionList.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [sessionList])
   const ways = useMemo(() => waysFrom(data.wayin), [data.wayin])
   const roster = useMemo(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways])
   const haxRuns = useMemo(() => sessionList
@@ -240,203 +218,126 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     } finally { setLeadBusyId(null) }
   }
 
-  const leadCard = (lead) => {
+  // Plan 047 S1 (owner, 21 December): one row per lead in the narrow column, one clear next step.
+  const leadRow = (lead) => {
     const busy = Boolean(leadBusyId && String(leadBusyId).startsWith(`${lead.appId}:`))
     const starting = leadBusyId === `${lead.appId}:ready`
-    const asideBusy = leadBusyId === `${lead.appId}:aside`
     const task = leadTaskOf(lead.appId)
     const note = leadNote && leadNote.appId === lead.appId ? leadNote : null
     const err = leadError && leadError.appId === lead.appId ? leadError.text : ''
     const disabled = busy || Boolean(task)
     const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company
-    const fromLine = [lead.sender ? `From ${lead.sender}` : '', lead.organisation && lead.organisation !== lead.company ? lead.organisation : ''].filter(Boolean).join(' · ')
-    const readinessLabel = lead.readinessWord
-      ? `Case readiness: ${lead.readinessWord}${lead.reasons.length ? `. ${lead.reasons.slice(0, 2).join('; ')}` : ''}`
-      : 'Case readiness not recorded'
     return (
-      <article key={lead.appId} className="hub-lead" aria-label={`Recruiter lead: ${title}`}>
-        <div className="hub-lead-head">
-          <span className="hub-lead-ic" aria-hidden="true"><Icon name={lead.channelIcon} size={16} /></span>
-          <div className="hub-lead-main">
-            <h3 className="hub-lead-company">{lead.company}</h3>
-            {lead.role ? <p className="hub-lead-role">{lead.role}</p> : null}
-          </div>
-          <div className="hub-lead-chips">
-            {lead.channelWord ? <span className="hub-chip tone-muted">{lead.channelWord}</span> : null}
-            {lead.readinessWord ? <span className={`hub-ready tone-${lead.readinessTone}`} aria-label={readinessLabel} title={lead.reasons.length ? lead.reasons.slice(0, 2).join('; ') : undefined}>{lead.readinessWord}</span> : null}
-          </div>
-        </div>
-        {(fromLine || lead.receivedWhen || lead.messageRef) ? (
-          <p className="hub-lead-from">
-            {fromLine ? <span>{fromLine}</span> : null}
-            {lead.receivedWhen ? <time dateTime={lead.receivedAt}>{lead.receivedWhen}</time> : null}
-            {lead.messageRef ? <span className="hub-lead-ref">{lead.messageRef}</span> : null}
-          </p>
-        ) : null}
-        {lead.jobStateWord && !['routed', 'unassigned'].includes(lead.jobState) ? <p className="hub-lead-state">Job: {lead.jobStateWord}</p> : null}
-        {task ? <p className="hub-lead-state"><span className="hub-spin" aria-hidden="true" /> Hax is getting the lead ready.</p> : null}
-        {note ? (
-          <p className="hub-lead-note" role="status">
-            {note.sessionId
-              ? <>{note.text.split('Watch it in Under the desk')[0]}<button type="button" className="link" onClick={() => openDeskRun(note.sessionId)}>Watch it in Under the desk</button>.</>
-              : note.text}
-          </p>
-        ) : null}
-        {err ? <p className="hub-read-error" role="alert">{err}</p> : null}
-        <div className="hub-lead-acts">
-          <button type="button" className="btn primary small" disabled={disabled} onClick={() => getLeadReady(lead)} aria-label={`Get ${title} ready`}>
-            {starting ? 'Starting…' : task ? 'Hax is on it' : 'Get it ready'}
-          </button>
-          <button type="button" className="btn small ghost" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>Open</button>
-          <button type="button" className="btn small quiet" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`}>
-            {asideBusy ? 'Putting aside…' : 'Put aside'}
-          </button>
-        </div>
-      </article>
-    )
-  }
-
-  const openTeamRow = (row) => {
-    const dest = teamDestination(row, { leadId, haxRuns, leadBusy })
-    if (dest.type === 'deskwork') { openDeskWork(dest.trackId); return }
-    if (dest.type === 'desk') {
-      if (dest.sessionId) {
-        if (typeof openSession === 'function') { try { openSession(dest.sessionId) } catch { /* the desk still opens */ } }
-        setDeskTarget(dest.sessionId)
-      } else setDeskTarget(null)
-      goPlace('hj-desk')
-      return
-    }
-    setDeskTarget(null)
-    goPlace('hj-hax')
-  }
-
-  const now = Date.now()
-  const lastSeenAt = seen.ready ? seen.at : (state.loaded ? readSeen(personId) : 0)
-  const opening = openingLine({
-    hub: data.hub, errors, loaded: state.loaded, foryou: null, watch: data.watch,
-    lastSeen: lastSeenAt, now,
-  })
-  const heroSentences = opening.sentences.slice(0, 2)
-  const rows = useMemo(() => foldItems(data.hub?.items ?? []), [data.hub])
-  const inbox = inboxBlocks(rows, { lastSeen: lastSeenAt, now, limit })
-  const shapedForyou = useMemo(() => shapeForyou(data.foryou), [data.foryou])
-  const shapedNotif = useMemo(() => shapeNotifications(data.foryou), [data.foryou])
-  const needsCount = shapedForyou.needsActive.length
-  const urgent = shapedForyou.counts.urgent || 0
-  const notifUnread = shapedNotif.notificationCounts.unread || 0
-  const greet = greetingLine(now, state.person?.first || '')
-  const pipe = pipeline(data.jobs)
-  const mail = mailCard(data.mail, data.mailActivity)
-  const watch = watchCard(data.watch, now)
-  const contacts = Array.isArray(data.people?.contacts) ? data.people.contacts.length : 0
-  const today = londonMoment(now).dateKey
-  const network = useMemo(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today])
-  const signals = signalTiles({ jobs: data.jobs, network: network.counts, wayin: data.wayin, events: data.events, mail: data.mail, watch: data.watch, contacts, now })
-  const tokens = radarTokens({ hubItems: data.hub?.items ?? [], foryou: data.foryou, notifUnread, mail: data.mail, activity: data.mailActivity, watch: data.watch, contacts })
-
-  const agentWord = (row) => {
-    if (row.state === 'working') return 'Working'
-    if (row.state === 'waiting') return 'Waiting on you'
-    if (row.state === 'listening') return 'Listening'
-    return row.stateText || 'Quiet'
-  }
-  const agentDoing = (row) => {
-    const extra = String(row.doing ?? '').trim()
-    if (!extra || (row.state === 'waiting' && /^waiting/i.test(extra))) return ''
-    return extra
-  }
-
-  const askTeam = (event, row) => {
-    event.preventDefault()
-    event.stopPropagation()
-    const isHax = row.kind === 'hax'
-    const ref = isHax ? (row.sessionId ? runRef(row.sessionId) : lineRef('team-hax')) : trackRef(row.id)
-    const label = isHax ? 'Track team · Hax, lead' : `Track team · Track: ${cleanLabel(row.tag || row.name || row.id, 90)}`
-    const quote = `${row.name}: ${row.stateText || ''}${row.doing ? ` · ${row.doing}` : ''}`
-    sendAsk({ refs: [{ ref, label }], label, quote, stay: true })
-  }
-
-  const askInbox = (event, row, view) => {
-    event.preventDefault()
-    event.stopPropagation()
-    sendAsk(askDetail(row, view))
-  }
-
-  const agentCard = (row) => {
-    const isHax = row.kind === 'hax'
-    const refProps = isHax
-      ? refAttrs(row.sessionId ? runRef(row.sessionId) : lineRef('team-hax'), 'Track team · Hax, lead')
-      : refAttrs(trackRef(row.id), `Track team · Track: ${cleanLabel(row.tag || row.name || row.id, 90)}`)
-    const stateWord = agentWord(row)
-    const doing = agentDoing(row)
-    const aria = isHax
-      ? `${row.name}: ${row.doing} (${stateWord}). ${!leadBusy && haxRuns.length ? 'Open Under the desk.' : !leadBusy && row.state === 'listening' && row.work?.length ? 'Open the jobs that need people.' : 'Open Hax.'}`
-      : `${row.name}: ${row.doing} (${stateWord}). Open Under the desk.`
-    return (
-      <div key={row.key} className={`hub-agent is-${row.state}${isHax ? ' is-hax' : ''}`}>
-        <button type="button" className="hub-agent-main" onClick={() => openTeamRow(row)} aria-label={aria} {...refProps}>
-          <span className="hub-agent-top">
-            <span className="hub-agent-ic" aria-hidden="true">{isHax ? <Mark size={24} /> : <Icon name={row.icon} size={17} />}</span>
-            <span className="hub-agent-state"><span className={`sdot is-${row.state === 'working' ? 'working' : row.state === 'waiting' ? 'waiting' : row.state === 'listening' ? 'listening' : 'quiet'}`} aria-hidden="true" />{stateWord}</span>
-          </span>
-          <span className="hub-agent-name">{row.name}</span>
-          <span className="hub-agent-doing">{doing || (row.state === 'working' ? 'On it' : 'Nothing running now')}</span>
+      <div key={lead.appId} className="hub-row hub-lead" aria-label={`Recruiter lead: ${title}`}>
+        <span className="hub-row-ic tone-blue" aria-hidden="true"><Icon name={lead.channelIcon || 'people'} size={15} /></span>
+        <button type="button" className="hub-row-text" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>
+          <b>{lead.company}{lead.role ? `, ${lead.role}` : ''}</b>
+          <span>{task ? 'Hax is getting it ready' : `Recruiter lead${lead.sender ? ` from ${lead.sender}` : ''}`}</span>
         </button>
-        <button type="button" className="hub-ask" data-hj-ask-ignore="true" onClick={(e) => askTeam(e, row)} onKeyDown={(e) => e.stopPropagation()} aria-label={`Ask Hax about ${row.name}`}>Ask Hax</button>
+        <span className="hub-row-act">
+          <button type="button" className="btn primary small" disabled={disabled} onClick={() => getLeadReady(lead)} aria-label={`Get ${title} ready`}>
+            {starting ? 'Starting…' : task ? 'On it' : 'Get it ready'}
+          </button>
+          <button type="button" className="hub-row-x" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`} title="Put aside"><Icon name="x" size={13} /></button>
+        </span>
+        {note ? (
+          <p className="hub-row-note" role="status">
+            {note.sessionId ? <button type="button" className="link" onClick={() => openDeskRun(note.sessionId)}>Watch Hax get it ready</button> : note.text}
+          </p>
+        ) : null}
+        {err ? <p className="hub-read-error hub-row-note" role="alert">{err}</p> : null}
       </div>
     )
   }
 
-  const trailCard = (block) => {
+  const now = Date.now()
+  const lastSeenAt = seen.ready ? seen.at : (state.loaded ? readSeen(personId) : 0)
+  const { news, looking } = useMemo(() => searchNews(data.hub?.items ?? []), [data.hub])
+  const rows = useMemo(() => foldItems(news), [news])
+  const inbox = inboxBlocks(rows, { lastSeen: lastSeenAt, now, limit })
+  // Plan 042: the same count as the Needs you sidebar and header: live approvals plus truth-filtered owner needs.
+  const waiting = needsWaitingCount(data)
+  const needsCount = waiting.count
+  // The jobs that want an answer, by the Jobs page's own rule and rows.
+  const [toAnswer, setToAnswer] = useState(null)
+  useEffect(() => {
+    let on = true
+    if (data.jobs) Promise.all([loadJobs('ready'), loadJobs('worth')]).then(([a, b]) => { if (on) setToAnswer({ ready: a?.rows ?? [], worth: b?.rows ?? [] }) }).catch(() => {})
+    return () => { on = false }
+  }, [data.jobs])
+  const pipe = pipeline(data.jobs, toAnswer ? decisions(toAnswer, (id) => Boolean(state.jobTasks?.[id])) : null)
+  const mail = mailCard(data.mail, data.mailActivity)
+  const watch = watchCard(data.watch, now)
+  const today = londonMoment(now).dateKey
+  const network = useMemo(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today])
+  const orbit = useMemo(() => orbitOf(data.teamDay, { seen: lastSeenAt, now: Date.now() }), [data.teamDay, lastSeenAt])
+
+  const hubError = Boolean(errors.hub)
+  // Plan 042 S2: the desk's saved agents lead the team at work. Old tracks still show only while no saved agents exist,
+  // until the owner migrates the live four tracks (an owner gate); once agents exist the old track cards are gone.
+  const savedAgents = useMemo(() => (Array.isArray(data.team?.agents) ? data.team.agents : [])
+    .filter((agent) => agent && agent.state === 'active')
+    .map((agent) => ({ key: `agent:${agent.id}`, kind: 'agent', id: agent.id, name: cleanLabel(calledName(agent), 90), tag: cleanLabel(agent.name || '', 60), doing: cleanLabel(agent.purpose || '', 120), state: 'listening', stateText: 'Active', look: agent.look, tone: agent.tone, work: [] })), [data.team])
+  // Plan 047: the same agents Team shows; the old per-track list made For you say 8 agents while Team said none.
+  const teamRows = savedAgents
+
+  // Plan 047 S1: the hero speaks Hax's headline (or the top need's own words), the picture is the jobs employers have, the search is one
+  // row of stages, and the page ends in what changed beside what is around the search.
+  const truthNeeds = Array.isArray(data.foryou?.truth?.needs) ? data.foryou.truth.needs : []
+  const firstName = state.loaded && state.person?.first && state.person.first !== 'You' ? state.person.first : ''
+  const hello = heroGreeting(now, firstName, lastSeenAt)
+  // Until For you's own read arrives the hero says so; it never claims nothing waits before it has looked.
+  const reading = !data.foryou && !errors.foryou
+  const hero = reading
+    ? { source: 'app', about: 'reading', headline: 'Reading your search…', line: '', actions: [], more: 0 }
+    : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals })
+  const follow = followUps(network.rows)
+  const coming = comingUp({ events: data.events, needs: truthNeeds, jobs: toAnswer ? [...toAnswer.ready, ...toAnswer.worth] : [], plan: data.hub?.plan, now })
+  const stageTab = { new: 'decide', worth: 'decide', ready: 'ready', sent: 'sent', back: 'back', later: 'later', aside: 'aside' }
+  const runAction = (a) => {
+    if (!a) return
+    if (a.kind === 'hax') { setDeskTarget(null); goPlace('hj-hax'); return }
+    if (a.kind === 'needs') { openNeeds(); return }
+    if (a.kind === 'job' && a.target) { openLink({ type: 'job', appId: a.target }); return }
+    if (a.kind === 'jobs') { openLink({ type: 'jobs', tab: stageTab[a.target] || 'decide' }); return }
+    if (a.kind === 'need') {
+      const need = [...truthNeeds, ...(Array.isArray(data.foryou?.needs) ? data.foryou.needs : [])].find((n) => n && n.id === a.target)
+      if (need?.app_id) { openLink({ type: 'job', appId: need.app_id }); return }
+      openNeeds()
+    }
+  }
+  // Plan 047 S1 (owner, 21 December): what changed is a short list, six rows, one line each, and the rest lives in All activity.
+  const changeRows = []
+  let dayLabel = ''
+  for (const block of inbox.blocks) {
+    if (block.type === 'day') { dayLabel = String(block.label || ''); continue }
+    if (block.type === 'divider') continue
+    changeRows.push({ ...block, day: dayLabel && !/^today$/i.test(dayLabel) ? (/^yesterday$/i.test(dayLabel) ? 'Yesterday' : shortDayName(dayLabel)) : '' })
+  }
+  const trailRows = changeRows.slice(0, 6)
+  const moreChanges = changeRows.length > trailRows.length || inbox.hasMore ? Math.max(1, changeRows.length - trailRows.length) : 0
+  const trailRow = (block) => {
     const row = block.row
     const view = block.view
     const vis = trailVisual(row.kind)
-    const dest = rowDestination(row)
-    const folded = (Number(row.count) || 1) > 1
-    const open = folded && openRows.has(row.id)
-    const parts = open ? foldItems(row.items, { windowMs: -1 }) : []
-    const fresh = Boolean(block.fresh && lastSeenAt > 0)
+    const fresh = Boolean(block.fresh && lastSeenAt > 0), dest = rowDestination(row), has = dest?.type === 'job' ? whoHas(data, dest.appId) : null
     return (
-      <article key={row.id} className={`trail-card${fresh ? ' is-fresh' : ''}${open ? ' is-open' : ''}`} {...refAttrs(rowRef(row), `For you · ${view.title || 'Inbox'}`)}>
-        <button type="button" className="trail-main" onClick={() => (folded ? toggleRow(row.id) : openRowDest(dest))}
-          aria-expanded={folded ? open : undefined}
-          aria-label={`${view.title}${view.detail ? `. ${view.detail}` : ''}. ${view.actor}. ${view.time}. ${folded ? (open ? 'Fold it.' : 'Show each.') : 'Open it.'}`}>
-          <span className={`trail-ic tone-${vis.tone}`} aria-hidden="true"><Icon name={vis.icon} size={15} /></span>
-          <span className="trail-copy">
-            <b className="trail-title">{view.title}</b>
-            {view.detail ? <span className="trail-detail">{view.detail}</span> : null}
-            <span className="trail-foot">
-              {view.actor ? <span>{view.actor}</span> : null}
-              <time>{view.time}</time>
-              {fresh ? <span className="trail-new">New</span> : null}
-            </span>
-          </span>
-          <span className="trail-chev" aria-hidden="true"><Icon name={open ? 'chev' : 'chevR'} size={15} /></span>
-        </button>
-        <button type="button" className="hub-ask trail-ask" data-hj-ask-ignore="true" onClick={(e) => askInbox(e, row, view)} onKeyDown={(e) => e.stopPropagation()} aria-label={`Ask Hax about ${view.title}`}>Ask Hax</button>
-        {open ? (
-          <ul className="trail-parts">
-            {parts.map((part) => {
-              const pv = rowView(part)
-              return (
-                <li key={part.id} {...refAttrs(rowRef(part), `For you · ${pv.title}`)}>
-                  <button type="button" onClick={() => openRowDest(rowDestination(part))} aria-label={`${pv.title}. ${pv.detail}. Open it.`}>
-                    <span><b>{pv.title}</b>{pv.detail ? <em>{pv.detail}</em> : null}</span>
-                    <Icon name="chevR" size={13} />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        ) : null}
-      </article>
+      <button key={row.id} type="button" className={`hub-row${fresh ? ' is-fresh' : ''}`} {...whoRow(has)} onClick={() => openRowDest(dest)}
+        {...refAttrs(rowRef(row), `For you · ${view.title || 'Inbox'}`)} aria-label={`${view.title}${view.detail ? `. ${view.detail}` : ''}. ${view.time}. Open it.`}>
+        <span className={`hub-row-ic tone-${vis.tone}`} aria-hidden="true"><Icon name={vis.icon} size={15} /></span>
+        <span className="hub-row-text"><b>{plainWords(view.title)}</b>{view.detail || has ? <span>{has ? <><Who agent={has} /> </> : null}{plainWords(view.detail)}</span> : null}</span>
+        <time className="hub-row-time">{/^\d/.test(block.day) ? block.day : block.day ? `${block.day} ${view.time}` : view.time}</time>
+      </button>
     )
   }
-
-  const hubError = Boolean(errors.hub)
-  const teamEmpty = roster.tracks.length === 0
-  const leadWord = agentWord(roster.hax)
+  const working = [roster.hax, ...teamRows].filter((r) => r && r.state === 'working')
+  const statusLine = working.length
+    ? `${working.map((r) => r.name).slice(0, 2).join(' and ')} ${working.length === 1 ? 'is' : 'are'} working now.`
+    : [mail.connected && mail.lastRead ? `Mail read at ${mail.lastRead}.` : '', watch.nextWhen ? `Next look at the boards ${/^\d/.test(watch.nextWhen) ? `at ${watch.nextWhen}` : `on ${watch.nextWhen.replace(' ', ' at ')}`}.` : ''].filter(Boolean).join(' ') || (data.hub?.plan?.agreed?.length ? 'Hax is following your plan.' : 'Talk to Hax to work out your way to a job.')
+  const pathMax = Math.max(1, ...pipe.tiles.map((t) => Number(t.value) || 0))
+  const move = useMemo(() => weekMovement(data.hub?.items ?? [], now), [data.hub, today])
+  // What waits on the person says what it is; the other stages say how they moved this week.
+  const stageGain = (tile) => (tile.id === 'answer' ? 0 : Number(move.byTile[tile.id]) || 0)
 
   return (
     <V3Frame title="For you" place="hub" pageClass="hub-page">
@@ -444,180 +345,116 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
-          <div className="hub-kicker"><span className="hub-kicker-dot" aria-hidden="true" />{greet.day}</div>
-          <h1 className="hub-hello">{greet.greeting}</h1>
-          <p className="hub-hero-line" {...refAttrs(lineRef('opening'), "For you · Hax's opening line")}>
-            {heroSentences.map((sentence, i) => (
-              <React.Fragment key={i}>
-                {i ? ' ' : null}
-                {sentence.map((s, j) => (s.link
-                  ? <a key={j} href="#" className="hub-link" onClick={(e) => { e.preventDefault(); openLink(s.link) }} {...linkProps(s.link, `For you · ${s.text}`)}>{s.text}</a>
-                  : <span key={j}>{s.text}</span>))}
-              </React.Fragment>
-            ))}
-          </p>
+          <div className="hub-kicker"><span className="hub-kicker-dot" aria-hidden="true" />{hello.day}</div>
+          <p className="hub-hello">{hello.greeting}</p>
+          <h1 className="hub-headline" {...refAttrs(lineRef('opening'), "For you · Hax's headline")}>{hero.headline}</h1>
+          {hero.line ? <p className="hub-hero-line">{hero.line}</p> : null}
           <div className="hub-hero-acts">
-            <button type="button" className="btn primary hub-cta" onClick={() => { setDeskTarget(null); goPlace('hj-hax') }}><Mark size={16} /> Talk to Hax</button>
-            {needsCount > 0 ? (
-              <button type="button" className="btn ghost hub-cta hub-cta-needs" onClick={openNeeds}>
-                <span className="hub-dot-red" aria-hidden="true" />Open Needs you
+            {hero.actions.map((a, i) => (
+              <button key={`${a.kind}-${i}`} type="button" className={`btn ${i === 0 ? 'primary' : 'ghost'} hub-cta`} onClick={() => runAction(a)}>
+                {a.kind === 'hax' ? <Mark size={16} /> : null}{a.label}
               </button>
-            ) : (
-              <button type="button" className="btn ghost hub-cta" onClick={openNotifications}>
-                <Icon name="bell" size={14} /> Notifications{notifUnread ? ` · ${notifUnread} new` : ''}
-              </button>
+            ))}
+            {reading || hero.actions.some((a) => a.kind === 'hax') ? null : (
+              <button type="button" className={`btn ${hero.actions.length ? 'ghost' : 'primary'} hub-cta`} onClick={() => { setDeskTarget(null); goPlace('hj-hax') }}><Mark size={16} /> Talk to Hax</button>
             )}
           </div>
-          {errors.foryou ? <p className="hub-read-error" role="alert">Could not read what needs you.</p> : null}
+          {errors.approvals ? <p className="hub-read-error" role="alert">Could not read approvals.</p> : null}
         </div>
-        <RadarArt tokens={tokens} needsCount={needsCount} urgent={urgent} onOpen={openLink} onNeeds={openNeeds} onNotifications={openNotifications} />
+        <Orbit orbit={orbit} busy={leadBusy} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} />
       </section>
 
-      {(visibleLeads.length || leadsError) ? (
-        <section className="hub-sec hub-leads" aria-label="Recruiter leads">
-          <div className="hub-sec-head">
-            <div>
-              <div className="hub-eyebrow">Recruiter leads</div>
-              <h2>Leads to get ready</h2>
-            </div>
-            {visibleLeads.length ? <span className="hub-sec-note">{visibleLeads.length} {visibleLeads.length === 1 ? 'lead' : 'leads'}</span> : null}
-          </div>
-          {leadsError ? <p className="hub-read-error" role="alert">Could not read the recruiter leads.</p> : null}
-          {visibleLeads.length ? <div className="hub-lead-list">{visibleLeads.map(leadCard)}</div> : null}
-        </section>
-      ) : null}
-
-      <section className="hub-sec hub-pipe" aria-label="Your search">
-        <div className="hub-sec-head">
+      <section className="hub-sec hub-path-sec" aria-label="Your search">
+        <div className="hub-sec-head hub-path-head">
           <div>
-            <div className="hub-eyebrow">Your search</div>
-            <h2>Where it stands</h2>
+            <h2>Your search</h2>
+            <p className="hub-pace-line">{data.hub ? move.sentence : 'Reading your last two weeks…'}</p>
           </div>
-          <div className="hub-pipe-extra">
-            <button type="button" className="link quiet" onClick={() => openLink({ type: 'jobs', tab: 'later' })}>Later <b>{pipe.later}</b></button>
-            <span aria-hidden="true">·</span>
-            <button type="button" className="link quiet" onClick={() => openLink({ type: 'jobs', tab: 'aside' })}>Put aside <b>{pipe.aside}</b></button>
+          <div className="hub-pace" role="img" aria-label={`Work done each day for the last two weeks. ${move.sentence}`}>
+            {move.days.map((d, i) => (
+              <span key={d.day} className={`hub-pace-day${d.thisWeek ? ' is-week' : ''}${d.today ? ' is-today' : ''}`} style={{ '--h': Math.max(0.08, d.share), '--i': i }} title={`${d.day}: ${d.work} ${d.work === 1 ? 'thing' : 'things'} done`} />
+            ))}
+            <span className="hub-pace-cap"><span>Last week</span><span>This week</span></span>
           </div>
         </div>
         {errors.jobs ? <p className="hub-read-error" role="alert">Could not read the pipeline.</p> : null}
-        <div className="hub-pipeline">
-          {pipe.tiles.map((tile) => (
-            <button key={tile.id} type="button" className={`hub-stat tone-${tile.tone}`} onClick={() => openLink(tile.link)}
+        <div className="hub-path">
+          {pipe.tiles.map((tile, i) => (
+            <button key={tile.id} type="button" className={`hub-stage tone-${tile.tone}`} style={{ '--fill': Math.max(0.04, (Number(tile.value) || 0) / pathMax), '--i': i }} onClick={() => openLink(tile.link)}
               aria-label={`${tile.label}: ${tile.value}. ${tile.sub}. Open ${tile.label} in Jobs.`}
               {...refAttrs(lineRef(`pipe-${tile.id}`), `For you · ${tile.label}`)}>
-              <span className="hub-stat-top"><span className="hub-stat-ic" aria-hidden="true"><Icon name={tile.icon} size={15} /></span><span className="hub-stat-label">{tile.label}</span></span>
-              <span className="hub-stat-mid"><span className="hub-stat-num">{tile.value}</span><Ring share={tile.share} tone={tile.tone} /></span>
-              <span className="hub-stat-sub">{tile.sub}</span>
+              <span className="hub-stage-bar" aria-hidden="true"><i /></span>
+              <span className="hub-stage-num">{data.jobs ? tile.value : '–'}</span>
+              <span className="hub-stage-label">{tile.label}</span>
+              <span className="hub-stage-sub">{!data.jobs ? '' : stageGain(tile) ? <em className="hub-stage-gain">{stageGain(tile)} {({ found: 'found', sent: 'sent', replies: stageGain(tile) === 1 ? 'reply' : 'replies' })[tile.id]} this week</em> : tile.sub}</span>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="hub-sec" aria-label="Running now">
-        <div className="hub-sec-head">
-          <div>
-            <div className="hub-eyebrow">Running now</div>
-            <h2>The team at work</h2>
+      <div className="hub-cols">
+        <section className="hub-sec hub-trail-sec" aria-label="What has moved">
+          <div className="hub-sec-head">
+            <h2>What has moved</h2>
+            <button type="button" className="link quiet" onClick={openNotifications}>All activity</button>
           </div>
-          <span className="hub-sec-note"><span className={`sdot is-${roster.hax.state === 'working' ? 'working' : roster.hax.state === 'waiting' ? 'waiting' : 'listening'}`} aria-hidden="true" />{leadWord === 'Listening' ? 'Hax is listening' : leadWord === 'Working' ? 'Hax is working' : leadWord === 'Waiting on you' ? 'Hax is waiting on you' : 'Hax is here'}</span>
-        </div>
-        <div className="hub-agents">
-          {agentCard(roster.hax)}
-          {roster.tracks.map(agentCard)}
-        </div>
-        {teamEmpty ? <p className="hub-empty">No track agents yet. Each track you agree gets its agent; Hax holds the work until then.</p> : null}
-      </section>
+          {hubError ? <p className="hub-read-error" role="alert">Could not read what changed.</p> : null}
+          {!hubError && !state.loaded && !data.hub ? <p className="hub-empty">Reading what changed…</p> : null}
+          {!hubError && state.loaded && !rows.length ? <p className="hub-empty">No employer has answered and nothing has gone out in the last two weeks.</p> : null}
+          {!hubError ? <div className="hub-list">{trailRows.map(trailRow)}</div> : null}
+          {!hubError && looking ? <p className="hub-looking">{looking}</p> : null}
+          {!hubError && moreChanges > 0 ? (
+            <button type="button" className="link quiet hub-list-more" onClick={openNotifications}>{inbox.hasMore ? 'See earlier in All activity' : `${moreChanges} earlier in All activity`}</button>
+          ) : null}
+        </section>
 
-      <section className="hub-duo" aria-label="Mail and the watch">
-        <article className="hub-card hub-mail">
-          <div className="hub-card-head">
-            <span className="hub-card-ic" aria-hidden="true"><Icon name="mail" size={16} /></span>
-            <h3>Mail</h3>
-            <span className={`hub-chip tone-${mail.connected ? 'ok' : mail.needsReconnect ? 'warn' : 'muted'}`}>{mail.status}</span>
-            <button type="button" className="link hub-card-link" onClick={() => openLink(mail.link)}>{mail.connected ? 'Open Gmail' : mail.gmailReady ? 'Connect Gmail' : 'Set up Gmail'} <Icon name="arrow" size={12} /></button>
+        <section className="hub-sec hub-around" aria-label="Around your search">
+          <div className="hub-sec-head"><h2>Around your search</h2></div>
+          {leadsError ? <p className="hub-read-error" role="alert">Could not read the recruiter leads.</p> : null}
+          <div className="hub-list">
+            {coming.map((row) => (
+              <button key={row.key} type="button" className="hub-row" onClick={() => openLink(row.link)}>
+                <span className={`hub-row-ic tone-${row.soon ? 'amber' : 'muted'}`} aria-hidden="true"><Icon name="clock" size={15} /></span>
+                <span className="hub-row-text"><b>{row.title}</b><span>{row.day}{row.detail ? `, ${row.detail}` : ''}</span></span>
+                <span className="hub-row-go" aria-hidden="true"><Icon name="chevR" size={15} /></span>
+              </button>
+            ))}
+            {visibleLeads.slice(0, 2).map(leadRow)}
+            {follow.shown.map((p) => (
+              <button key={p.id} type="button" className="hub-row" onClick={() => openLink({ type: 'network' })}>
+                <span className="hub-row-ic tone-amber" aria-hidden="true"><Icon name="people" size={15} /></span>
+                <span className="hub-row-text"><b>Follow up with {cleanLabel(p.displayName || p.name || p.id, 40)}</b><span>{[cleanLabel(p.company || '', 40), dueWords(p.due, today) || 'due now'].filter(Boolean).join(', ')}</span></span>
+                <span className="hub-row-go" aria-hidden="true"><Icon name="chevR" size={15} /></span>
+              </button>
+            ))}
+            {follow.late ? (
+              <button type="button" className="hub-row" onClick={() => openLink({ type: 'network' })}>
+                <span className="hub-row-ic tone-amber" aria-hidden="true"><Icon name="people" size={15} /></span>
+                <span className="hub-row-text"><b>{follow.late} late {follow.late === 1 ? 'follow-up' : 'follow-ups'}</b><span>Due more than a week ago</span></span>
+                <span className="hub-row-go" aria-hidden="true"><Icon name="chevR" size={15} /></span>
+              </button>
+            ) : null}
+            {mail.connected || !data.mail ? null : (
+              <div className="hub-row is-warn">
+                <span className="hub-row-ic tone-amber" aria-hidden="true"><Icon name="mail" size={15} /></span>
+                <span className="hub-row-text"><b>{mail.needsReconnect ? 'Mail is signed out' : 'Mail is not connected'}</b><span>Hax cannot read replies until it is.</span></span>
+                <span className="hub-row-act"><button type="button" className="btn primary small" onClick={() => openLink(mail.link)}>{mail.needsReconnect ? 'Reconnect' : 'Connect'}</button></span>
+              </div>
+            )}
+            {state.loaded && !coming.length && !visibleLeads.length && !follow.shown.length && !follow.late && (mail.connected || !data.mail) ? <p className="hub-empty">Nothing else needs a look.</p> : null}
           </div>
-          {mail.read > 0 ? (
-            <div className="hub-mail-main">
-              <Donut segments={mail.segments} total={mail.read} />
-              <dl className="hub-mail-stats">
-                <div><dt>Read</dt><dd>{mail.read}</dd></div>
-                <div><dt>Tied to jobs</dt><dd>{mail.tied}</dd></div>
-                <div><dt>To sort</dt><dd>{mail.unsorted}</dd></div>
-              </dl>
-            </div>
-          ) : (
-            <p className="hub-card-empty">{mail.connected ? 'Connected. No mail read yet; the watch reads it on its next look.' : mail.gmailReady ? 'Connect Gmail and Hax will read replies, interview invites and job alerts.' : 'Google sign-in is not set up on this computer yet.'}</p>
-          )}
-          <div className="hub-card-foot">
-            <span>{mail.connected && mail.lastRead ? `Last read ${mail.lastRead}` : mail.connected ? 'Connected, nothing read yet' : 'Never read yet'}</span>
-            {mail.read > 0 ? <span className="hub-legend"><i className="tone-blue" aria-hidden="true" />{mail.tied} tied <i className="tone-amber" aria-hidden="true" />{mail.unsorted} to sort <i className="tone-muted" aria-hidden="true" />{mail.bulk} bulk</span> : null}
-          </div>
-        </article>
-        <article className="hub-card hub-watch">
-          <div className="hub-card-head">
-            <span className="hub-card-ic" aria-hidden="true"><Icon name="eye" size={16} /></span>
-            <h3>The watch</h3>
-            <span className={`hub-chip tone-${watch.nextWhen ? 'ok' : 'muted'}`}>{watch.nextWhen ? `Next ${watch.nextWhen}` : 'No next look'}</span>
-            <button type="button" className="link hub-card-link" onClick={openWatch}>Look now <Icon name="arrow" size={12} /></button>
-          </div>
-          <div className="hub-watch-main">
-            <div className="hub-watch-big"><b>{watch.nextWhen || 'None'}</b><span>next look at the boards</span></div>
-            <dl className="hub-watch-stats">
-              <div><dt>Last look</dt><dd>{watch.lastWhen || 'Not yet'}</dd></div>
-              <div><dt>Boards read</dt><dd>{watch.boards}</dd></div>
-              <div><dt>New then</dt><dd>{watch.found}</dd></div>
-            </dl>
-          </div>
-          <div className="hub-card-foot"><span>{watch.configured ? 'Watching your employer boards and careers sites.' : 'Not configured yet.'}</span><span>{watch.found ? `${watch.found} new role${watch.found === 1 ? '' : 's'} last look` : 'Nothing new last look'}</span></div>
-        </article>
-      </section>
-
-      <section className="hub-sec hub-trail-sec" aria-label="Since you last looked">
-        <div className="hub-sec-head">
-          <div>
-            <div className="hub-eyebrow">Since you last looked</div>
-            <h2>What changed</h2>
-          </div>
-          <div className="hub-trail-tools">
-            <span className="hub-sec-note">{state.loaded ? lastSeenLabel(lastSeenAt, now) : ''}</span>
-            <button type="button" className="link quiet" onClick={openNotifications}>All activity <Icon name="arrow" size={12} /></button>
-          </div>
-        </div>
-        {hubError ? <p className="hub-read-error" role="alert">Could not read what changed.</p> : null}
-        {!hubError && !state.loaded && !data.hub ? <p className="hub-empty">Reading what changed…</p> : null}
-        {!hubError && state.loaded && !rows.length ? <p className="hub-empty">Nothing recorded in the last two weeks.</p> : null}
-        {!hubError ? (
-          <div className="hub-trail">
-            {inbox.blocks.map((block, i) => {
-              if (block.type === 'day') return <div className="hub-trail-day" key={`day-${i}-${block.label}`}><span>{block.label}</span></div>
-              if (block.type === 'divider') return <div className="hub-trail-divider" key={`div-${i}`}><span>{block.label}</span></div>
-              return trailCard(block)
-            })}
-          </div>
-        ) : null}
-        {!hubError && inbox.hasMore ? (
-          <button type="button" className="btn small ghost hub-more" onClick={() => setLimit((n) => n + TRAIL_PAGE)}>Show earlier</button>
-        ) : null}
-      </section>
-
-      <section className="hub-sec hub-signals-sec" aria-label="Where things stand">
-        <div className="hub-sec-head">
-          <div>
-            <div className="hub-eyebrow">Where things stand</div>
-            <h2>At a glance</h2>
-          </div>
-        </div>
-        <div className="hub-signals">
-          {signals.map((tile) => (
-            <button key={tile.key} type="button" className={`hub-signal tone-${tile.tone}`} onClick={() => openLink(tile.link)}
-              aria-label={`${tile.label}: ${tile.value}. ${tile.sub}. Open.`} {...refAttrs(lineRef(`signal-${tile.key}`), `For you · ${tile.label}`)}>
-              <span className="hub-signal-top"><span className="hub-signal-ic" aria-hidden="true"><Icon name={tile.icon} size={15} /></span><span className="hub-signal-label">{tile.label}</span><Icon name="chevR" size={13} /></span>
-              <b className="hub-signal-value">{tile.value}</b>
-              <span className="hub-signal-sub">{tile.sub}</span>
+          <p className="hub-status">
+            <button type="button" className="hub-faces" onClick={() => goPlace('hj-team')} aria-label="Open your team">
+              {[roster.hax, ...teamRows].slice(0, 4).map((row) => (
+                <span key={row.key} className={`hub-face${row.state === 'working' ? ' is-working' : ''}`} aria-hidden="true">
+                  {row.kind === 'hax' ? <Mark size={14} /> : <Bot agent={row} size={16} />}
+                </span>
+              ))}
             </button>
-          ))}
-        </div>
-      </section>
+            <span>{statusLine}</span>
+          </p>
+        </section>
+      </div>
     </V3Frame>
   )
 }

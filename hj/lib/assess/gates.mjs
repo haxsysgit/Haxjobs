@@ -121,7 +121,8 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
     const wp = workplaceOf(facts)
     const ok = ((wp === 'on-site' || wp === 'hybrid') && isListed(places, city)) || (wp === 'remote' && isUk(facts))
     if (ok) add('place', 'pass', (wp === 'remote' ? 'remote in the UK' : wp + ' in ' + city + ', a listed place'))
-    else { add('place', 'fail', (wp ? wp : 'no workplace given') + (city ? ' in ' + city : '') + ' is not one of the person\'s places (' + places.join(', ') + ') and is not remote in the UK'); stopped_at = 'place' }
+    else if (!wp || (!city && wp !== 'remote')) { add('place', 'fail', `the facts do not say ${!wp ? 'whether this is on-site, hybrid or remote (workplace.value)' : 'which town or city it is in (place.city)'}; add it from the advert with assess_facts, then run the gates again`); stopped_at = 'place' }
+    else { add('place', 'fail', wp + (city ? ' in ' + city : '') + ' is not one of the person\'s places (' + places.join(', ') + ') and is not remote in the UK'); stopped_at = 'place' }
   }
 
   let seniority = null

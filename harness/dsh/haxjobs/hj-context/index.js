@@ -7,6 +7,9 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
+import { strategySummary } from '../../../../hj/lib/strategyhax.mjs'
+import { improvementSummary } from '../../../../hj/lib/modelimprove.mjs'
+import { recordSummary } from '../../../../hj/lib/freshness.mjs'
 import { decide, urlFromCall } from './lib.mjs'
 
 export const name = 'hj-context'
@@ -60,6 +63,19 @@ export function apply(ctx, config = {}) {
       return trace({ url, agent: exec.agent.id, parent, key: decision.key, injectFailed: String(error?.message ?? error).slice(0, 300) })
     }
     trace({ injected: decision.key, url, agent: exec.agent.id, parent, bytes: decision.text.length })
+  }
+
+  // Plan 048: every chat knows the strategies the person agreed, so work is tied to one of them.
+  if (workspace && ctx.inject) {
+    ctx.inject(['systemPrompt'], (inner) => {
+      inner.systemPrompt.section({
+        name: 'haxjobs:strategies',
+        order: 51,
+        interpolate: false,
+        replacement: 'The strategies changed. This version replaces the earlier one.',
+        text: () => [strategySummary, improvementSummary, recordSummary].map((line) => { try { return line(workspace, { inApp: true }) } catch { return null } }).filter(Boolean).join('\n\n'),
+      })
+    })
   }
 
   ctx.on('tools/result', onResult)

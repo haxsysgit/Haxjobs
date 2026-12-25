@@ -18,14 +18,17 @@ export function cvFile(root, name) {
   return f
 }
 
-/** Lints one CV's outgoing text under the name cv.md. */
-export function lintCv(root, text) {
-  const tmp = mkdtempSync(join(tmpdir(), 'hj-cv-'))
+/** Lints one paper's text under a plain name, through the same linter other papers pass. */
+export function lintPaper(root, text, source = 'paper') {
+  const tmp = mkdtempSync(join(tmpdir(), 'hj-paper-'))
   try {
-    writeFileSync(join(tmp, 'cv.md'), text)
-    return lintOutgoing(root, tmp, ['cv'])
+    writeFileSync(join(tmp, `${source}.md`), text)
+    return lintOutgoing(root, tmp, [source])
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
+
+/** Lints one CV's outgoing text under the name cv.md. */
+export function lintCv(root, text) { return lintPaper(root, text, 'cv') }
 
 export function cvEdit(root, name, pairs, { dryRun = false } = {}) {
   let file

@@ -58,10 +58,15 @@ function forbiddenIn(root, live) {
     for (const e of policy.never_reintroduce ?? []) if (new RegExp(`\\b${e.token}\\b`, 'i').test(live)) found.push(`${e.token} (${e.why})`)
   } catch { /* no policy file: only the fixed checks */ }
   if (/\bvisa\b/i.test(live)) found.push('the word "visa" (DECISIONS §2)')
-  if (/\b(?:\d{1,2}\s+)?oct(?:ober)?\s+2028\b/i.test(live)) found.push('the right-to-work end date (DECISIONS §2)')
   try {
     const person = paths(root)
     const model = JSON.parse(readFileSync(resolve(root, person.model), 'utf8'))
+    const until = model.objects?.['person/right-to-work']?.values?.valid_until
+    const dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(until ?? ''))
+    if (dm) {
+      const full = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][Number(dm[2]) - 1]
+      if (full && new RegExp(`\\b(?:${full}|${full.slice(0, 3)})\\.?\\s+${dm[1]}\\b|\\b${dm[1]}-${dm[2]}-${dm[3]}\\b`, 'i').test(live)) found.push('the right-to-work end date (person rules)')
+    }
     const ph = model.objects?.['person/contact']?.values?.phone
     const phone = String(typeof ph === 'object' && ph ? ph.number ?? '' : ph ?? '').replace(/\D/g, '')
     if (phone.length >= 9 && String(live).replace(/\D/g, '').includes(phone.slice(-9))) found.push('the phone number (DECISIONS §2)')

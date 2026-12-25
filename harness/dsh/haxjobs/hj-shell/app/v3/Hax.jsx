@@ -250,7 +250,7 @@ export function HjHax({ useChat, useSession, inputActions, currentId, onSelect, 
 
   const statusText = shape.counts.needs
     ? `${shape.counts.needs} waiting on you${shape.urgent ? ` · ${shape.urgent} urgent` : ''}`
-    : 'The track agents are quiet'
+    : 'Nothing needs you'
 
   const composer = (
     <footer className="dock">
@@ -278,8 +278,7 @@ export function HjHax({ useChat, useSession, inputActions, currentId, onSelect, 
           {morning ? (
             <>
               <div className="morning-tools">
-                <span>Watch tower checks your boards at 08:00 and 20:00</span>
-                <button className="link" type="button" onClick={openWatch}>Watch tower</button>
+                {data.watch?.in_use === false ? null : <button className="link" type="button" onClick={openWatch}>Watch tower</button>}
                 <button className="link" type="button" onClick={buildMorning} disabled={building}>{building ? 'Rebuilding…' : 'Rebuild morning'}</button>
               </div>
               {morningError ? <p className="need-say urgent-text" role="alert">{morningError}</p> : null}
@@ -292,15 +291,15 @@ export function HjHax({ useChat, useSession, inputActions, currentId, onSelect, 
                 <span className="morning-start-ic" aria-hidden="true"><Icon name="today" size={16} /></span>
                 <div>
                   <h2>Your morning is not built yet</h2>
-                  <p>Hax builds it from your rules, what needs you and the watch inbox. Build it now to see what needs you and which jobs are worth a look.</p>
+                  <p>Hax builds it from your rules, what needs you and any new jobs. Build it now to see what needs you and which jobs are worth a look.</p>
                 </div>
               </div>
               <div className="morning-start-acts">
                 <button className="btn primary" type="button" onClick={buildMorning} disabled={building}>{building ? 'Building your morning…' : "Build today's morning"}</button>
-                <button className="btn ghost" type="button" onClick={openWatch}>Watch tower</button>
+                {data.watch?.in_use === false ? null : <button className="btn ghost" type="button" onClick={openWatch}>Watch tower</button>}
                 <button className="btn quiet" type="button" onClick={openForYou}>For you</button>
               </div>
-              <p className="morning-start-note"><b>How your morning works:</b> the watch checks your boards at 08:00 and 20:00 and new roles land in Jobs; the morning gathers what needs you; then ask Hax anything in the box below.</p>
+              <p className="morning-start-note"><b>How your morning works:</b> new roles land in Jobs; the morning gathers what needs you; then ask Hax anything in the box below.</p>
               {morningError || state.errors.morning ? <p className="need-say urgent-text" role="alert">{morningError || 'Your morning could not be read. Build it again to refresh it.'}</p> : null}
             </section>
           )}

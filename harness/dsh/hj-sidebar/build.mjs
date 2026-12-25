@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // build.mjs: builds HaxJobs' sidebar fork (Plan 033) from src/ into lib/client.js with the shared fork builder
 // (harness/dsh/bin/fork-build.mjs). The source is DSH 0.3.0-rc.1's own @deepseek-ai/dsh-client-ui-sidebar; this fork
-// removes every New session control. esbuild is pinned in package.json; DSH's internal packages are read from the
+// removes every New session control. esbuild and clsx are pinned in package.json; DSH's internal packages are read from the
 // installed app.asar into .vendor/ by the builder.
 //
 //   node build.mjs            build lib/client.js
@@ -16,7 +16,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const buildInFork = (options) => build({ absWorkingDir: HERE, ...options })
 
 /** DSH packages read from the installed DSH into .vendor/ before bundling. */
-const FROM_DSH = ['clsx']
+const FROM_DSH = []
 
 /** DSH's page does not define Node's process; the sidebar only reads its local build version at boot. */
 const DEFINE = {

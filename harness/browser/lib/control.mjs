@@ -4,6 +4,7 @@
 // logs/browser folder and serves calls with the SAME createBrowserServer instance: one pipe driver, human mode,
 // upload roots, Stop, tab-group checks and credential rules all stay in force. Calls are serialised with MCP calls.
 // No network listener: this is a local Unix socket or Windows named pipe, with a random per-process token.
+import { redactUrl, redactText } from './redact.mjs'
 import net from 'node:net'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync, appendFileSync } from 'node:fs'
@@ -51,7 +52,7 @@ const sameToken = (a, b) => {
 /** Keep page URLs and ids for the browser status; never write typed values, files or scripts into the action log. */
 export function safeActionInput(args = {}) {
   const out = {}
-  if (typeof args?.url === 'string') out.url = args.url
+  if (typeof args?.url === 'string') out.url = redactUrl(args.url)
   if (args?.pageId !== undefined) out.pageId = args.pageId
   if (typeof args?.type === 'string') out.type = args.type
   return out
@@ -60,11 +61,11 @@ export function safeActionInput(args = {}) {
 /** Only URLs and short error lines go to the status action log; page text, typed values, files and scripts never do. */
 export function safeActionResult(tool, result) {
   const text = (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
-  const urls = [...text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((m) => m[0].slice(0, 240))
+  const urls = [...text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((m) => redactUrl(m[0].slice(0, 240)))
   if (tool === 'list_pages') return urls.slice(0, 20).join('\n')
   if (['new_page', 'navigate_page', 'select_page', 'close_page'].includes(tool)) return urls[0] ?? ''
   if (tool === 'take_snapshot') return urls[0] ? `url="${urls[0]}"` : ''
-  if (result?.isError === true) return String(text).replace(/\s+/g, ' ').slice(0, 300)
+  if (result?.isError === true) return redactText(String(text).replace(/\s+/g, ' ')).slice(0, 300)
   return ''
 }
 

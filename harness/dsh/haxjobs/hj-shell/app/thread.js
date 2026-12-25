@@ -5,7 +5,8 @@ const WORDS = {
   run_code: 'Ran a check', bash: 'Ran a command', read: 'Read a file', edit: 'Changed a file', write: 'Wrote a file',
   web_search: 'Searched the web', web_fetch: 'Read a page', job_output: 'Checked a job', job_list: 'Checked the jobs', job_kill: 'Stopped a job',
   subagent: 'Asked a helper', subagent_fork: 'Asked a helper', workflow: 'Ran a workflow',
-  todo_write: 'Listed the steps', update_plan: 'Updated the plan', wrap_up: 'Wrapped up',
+  todo_write: 'Listed the steps', update_plan: 'Updated its to-do list', wrap_up: 'Wrapped up',
+  team_message: 'Messaged the team', team_handover: 'Handed a job over', team_take: 'Took a job', team_note: 'Left an agent a note',
   mcp__hj__brief: 'Read the brief', mcp__hj__next: 'Checked what is due next',
   mcp__hj__model_get: 'Read your record', mcp__hj__model_find: 'Searched your record', mcp__hj__model_add: 'Added to your record',
   mcp__hj__posting_save: 'Saved the advert', mcp__hj__posting_gates: 'Checked the gates', mcp__hj__profile_route: 'Matched the line',
@@ -14,10 +15,10 @@ const WORDS = {
   mcp__hj__draft_read: 'Read the draft', mcp__hj__draft_write: 'Wrote the draft', mcp__hj__draft_commit: 'Committed the draft',
   mcp__hj__pack: 'Packed the application', mcp__hj__pack_commit: 'Staged the application',
   mcp__hj__log_entry: 'Wrote the log', mcp__hj__profile_list: 'Read your lines', mcp__hj__onboard_first: 'Found the first three',
-  mcp__hj__document_text: 'Read the document', mcp__hj__foryou_tell: 'Added a note to Needs you', mcp__hj__handoff: 'Wrote the handoff',
+  mcp__hj__document_text: 'Read the document', mcp__hj__foryou_tell: 'Added a note to Needs you', mcp__hj__foryou_headline: 'Wrote the For you headline', mcp__hj__need_frame: 'Worded a Needs you card', mcp__hj__stale_check: 'Checked Needs you for anything out of date', mcp__hj__stale_settle: 'Settled an out-of-date item', mcp__hj__stale_undo: 'Brought an item back to Needs you', mcp__hj__handoff: 'Wrote the handoff',
   mcp__hj__mail_search: 'Searched the mail', mcp__hj__mail_thread: 'Read a mail thread', mcp__hj__mail_message: 'Read a message',
   mcp__hj__mail_attachment: 'Saved an attachment', mcp__hj__mail_labels: 'Read the mail labels', mcp__hj__mail_label_create: 'Created a mail label',
-  mcp__hj__mail_file: 'Filed mail', mcp__hj__mail_draft: 'Drafted a reply', mcp__hj__mail_notify: 'Sent your notification',
+  mcp__hj__mail_file: 'Filed mail', mcp__hj__mail_draft: 'Drafted a reply', mcp__hj__mail_compose: 'Wrote an email for you to send', mcp__hj__mail_notify: 'Sent your notification',
   mcp__hj__mail_live: 'Read new mail', mcp__hj__mail_review: 'Sorted mail', mcp__hj__mail_decide: 'Settled a message',
 }
 

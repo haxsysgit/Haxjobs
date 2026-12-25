@@ -261,17 +261,20 @@ test('039 UI: leadRows shapes the leads read with case readiness and a safe adve
 })
 
 test('039 UI: A job carries The case card, its checks, cites and safe source links, with no em dashes', () => {
-  const job = src('v3/Job.jsx')
+  const page = src('v3/Job.jsx')
+  const job = src('v3/JobCase.jsx')
   const view = src('v3/caseView.js')
   const css = src('v3/v3.css')
   for (const needle of [
     'The case', 'case-ready', 'No hiring case yet', 'What the employer needs', 'Questions for you', 'Gaps',
     'Evidence auditor', 'Blind recruiter critic', 'Sources', 'Draft reply', 'case-cites', 'case-brain',
-    'Getting the lead ready', "'lead_ready'", 'rel="noreferrer noopener"',
+    'rel="noreferrer noopener"',
   ]) assert.ok(job.includes(needle), `Job.jsx carries ${needle}`)
   assert.match(job, /import \{ caseView \} from '\.\/caseView\.js'/)
-  assert.match(job, /hiringCase=\{role\?\.hiring_case\}/)
-  assert.match(job, /lead=\{role\?\.lead\}/)
+  assert.match(page, /hiringCase=\{role\?\.hiring_case\}/)
+  assert.match(page, /lead=\{role\?\.lead\}/)
+  assert.match(page, /op: 'lead_ready'/)
+  assert.match(src('v3/job-actions.js'), /Getting the lead ready/)
   assert.match(job, /aria-label=\{`Case readiness: \$\{c\.word\}`\}/)
   assert.match(job, /\{c\.word\}<\/span>/, 'the readiness chip always shows its words')
   assert.match(job, /model cites/i)
@@ -293,15 +296,15 @@ test('039 UI: For you shows recruiter leads and calls lead_ready, job_aside and 
   const live = src('live.js')
   const css = src('v3/hub.css')
   for (const needle of [
-    'Recruiter leads', 'Leads to get ready', 'hub-lead', 'hub-ready', 'loadLeads', 'Get it ready', 'Open', 'Put aside',
+    'Recruiter lead', 'hub-lead', 'loadLeads', 'Get it ready', 'Open', 'Put aside',
     "'lead_ready'", "'job_aside'", "'job_restore'", 'refreshLeads', 'markJobTask', 'openDeskRun', 'leadRows(',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   assert.match(hub, /op\(\{ op: 'lead_ready', app_id: lead\.appId \}\)/)
   assert.match(hub, /op\(\{ op: 'job_aside', app_id: lead\.appId, reason: 'Not this one \(the owner, from For you\)' \}\)/)
   assert.match(hub, /op\(\{ op: 'job_restore', app_id: lead\.appId \}\)/)
   assert.match(hub, /openJob\(lead\.appId\)/)
-  assert.match(hub, /\{lead\.readinessWord\}<\/span>/, 'the readiness chip always shows its words')
-  assert.match(hub, /aria-label=\{readinessLabel\}/)
+  // Plan 047 S1 (owner, 21 December): the lead is one row in For you; its readiness shows on the job, not as a chip here.
+  assert.doesNotMatch(hub, /hub-lead-chips/)
   assert.match(hub, /aria-label=\{`Get \$\{title\} ready`\}/)
   assert.match(hub, /aria-label=\{`Open \$\{title\}`\}/)
   assert.match(hub, /aria-label=\{`Put \$\{title\} aside`\}/)

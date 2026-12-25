@@ -125,7 +125,7 @@ test('033 check-new-jobs: the queue uses a track preset, survives a failed start
     },
     planCheck: async (appId) => ({ title: `Checking ${appId}`, prompt: `CHECK ${appId}` }),
     trackPreset: async (track) => `hax-track-${track.id}`,
-    probe: async ({ sessionId }) => sessionId === 'gone-session' ? { done: true, failed: true, reason: 'the check session is not running any more' } : { done: false },
+    probe: async ({ sessionId }) => sessionId === 'gone-session' ? { done: true, failed: true, reason: 'it stopped before it finished' } : { done: false },
     outcomeOf: () => null,
     setTimer: () => ({ unref() {} }), clearTimer: () => {}, everyMs: 50,
   })
@@ -158,7 +158,7 @@ test('033 check-new-jobs: probeCheckSession reads turn events and the agent stat
   const ev = (type, data = {}) => ({ type, data, time: 1, seq: 1 })
   const session = (events) => ({ id: 's1', readEvents: async () => events })
   const s = session([ev('session/title', { title: 'Checking Acme' })])
-  assert.deepEqual(await probeCheckSession({ sessionId: 's1', agent: null, agents: {}, sessions: { get: () => null } }), { done: true, failed: true, reason: 'the check session is not running any more' })
+  assert.deepEqual(await probeCheckSession({ sessionId: 's1', agent: null, agents: {}, sessions: { get: () => null } }), { done: true, failed: true, reason: 'it stopped before it finished' })
   assert.deepEqual(await probeCheckSession({ sessionId: 's1', agent: { session: s, status: 'running' }, agents: { turnBoundaryOf: () => ({ openTurnStartSeq: null }) } }), { done: false })
   const started = session([ev('turn/start', { turn: 1 })])
   assert.deepEqual(await probeCheckSession({ sessionId: 's1', agent: { session: started, status: 'running' }, agents: { turnBoundaryOf: () => ({ openTurnStartSeq: 0 }) } }), { done: false })

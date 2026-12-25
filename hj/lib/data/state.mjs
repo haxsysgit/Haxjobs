@@ -99,7 +99,7 @@ export async function buildCanonicalState(root, { at = new Date(), modelAudit: w
   const today = inLondon(atDate)
   let networkCounts
   try {
-    const { networkSummary } = await import('../../../harness/dsh/haxjobs/hj-shell/app/v3/networkView.js')
+    const { networkSummary } = await import('../network-view.mjs')
     networkCounts = networkSummary({ people: { contacts }, roles, agencies, events: eventsRead, wayins, holds, today }).counts
   } catch (err) {
     throw new Error(`data: could not build the Network summary: ${err.message}`)
@@ -118,7 +118,7 @@ export async function buildCanonicalState(root, { at = new Date(), modelAudit: w
   let rules = { standing: 0, right_to_work: 0, voice: 0, nameable: 0 }
   let bank = { revision: 0, entries: 0, model_revision: null }
   try {
-    const { readRules, readBank } = await import('../../../harness/dsh/haxjobs/hj-data/v3read.mjs')
+    const { readRules, readBank } = await import('../v3read.mjs')
     const r = await readRules({ root })
     const s = Object.fromEntries((r.sections || []).map((x) => [x.id, x.count]))
     rules = { standing: s.standing ?? 0, right_to_work: s['right-to-work'] ?? 0, voice: s.voice ?? 0, nameable: s.nameable ?? 0 }

@@ -116,7 +116,7 @@ test('make takes the campaign from the live checkout and the code from the code 
       mkdirSync(join(root, 'campaign', 'bin'), { recursive: true })
       mkdirSync(join(root, 'hj', 'lib'), { recursive: true })
       writeFileSync(join(root, 'campaign', 'timeline.jsonl'), `{"from":"${tag}"}\n`)
-      writeFileSync(join(root, 'campaign', 'bin', 'watch.mjs'), `// ${tag}\n`)
+      writeFileSync(join(root, 'campaign', 'bin', 'discover.mjs'), `// ${tag}\n`)
       if (tag === 'live') {
         mkdirSync(join(root, 'campaign', 'mail', 'attachments', 'msg'), { recursive: true })
         writeFileSync(join(root, 'campaign', 'mail', 'attachments', 'msg', 'a.pdf'), 'private\n')
@@ -132,7 +132,7 @@ test('make takes the campaign from the live checkout and the code from the code 
     const meta = make({ root: dev, dataRoot: live, ws, check: () => {} })
     assert.equal(meta.data_root, live)
     assert.equal(readFileSync(join(ws, 'campaign', 'timeline.jsonl'), 'utf8'), '{"from":"live"}\n')
-    assert.equal(readFileSync(join(ws, 'campaign', 'bin', 'watch.mjs'), 'utf8'), '// dev\n')
+    assert.equal(readFileSync(join(ws, 'campaign', 'bin', 'discover.mjs'), 'utf8'), '// dev\n')
     assert.equal(readFileSync(join(ws, 'hj', 'lib', 'x.mjs'), 'utf8'), '// dev\n')
     assert.equal(existsSync(join(ws, 'hj', 'lib', 'only-live.mjs')), false)
     assert.equal(existsSync(join(ws, 'campaign', 'mail')), false, 'mail from the live checkout is not copied')

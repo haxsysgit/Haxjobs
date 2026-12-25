@@ -61,7 +61,8 @@ async function appBody() {
     target: 'es2022',
     external: [...SHARED, 'framer-motion'],
     nodePaths: [join(HERE, 'node_modules')],
-    loader: { '.js': 'jsx', '.jsx': 'jsx' },
+    // The mascot's Blender export is inlined as bytes: no extra host route, and the built client is self-contained.
+    loader: { '.js': 'jsx', '.jsx': 'jsx', '.glb': 'binary' },
     plugins: [cssText],
     define: { 'process.env.NODE_ENV': '"production"' },
     legalComments: 'none',

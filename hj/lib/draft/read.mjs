@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths } from '../root.mjs'
 import { writeRecord, readExtra } from '../assess/records.mjs'
-import { overlapCount } from '../../../campaign/bin/lib/text.ts'
+import { overlapCount } from '../campaign-text.ts'
 import { normalise } from '../assess/facts.mjs'
 
 const KIND = { answer: 'answers', cover: 'cover', message: 'outreach' }

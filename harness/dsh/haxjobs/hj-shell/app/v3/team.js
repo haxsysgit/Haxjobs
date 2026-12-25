@@ -1,9 +1,10 @@
 // Plan 033 S3: the words and pure shaping for Track team and Under the desk. No JSX, no CSS, no React: DSH's session
 // list, statuses and task projection go in; the roster, the runs by day and one session's detail come out. Tested on
 // hand-made sessions in the shape of recorded ones in harness/dsh/haxjobs/test/haxjobs-team.test.mjs.
-import { appWorkspace } from '../sessions.js'
+import { appWorkspace, isSideSession } from '../sessions.js'
 import { workTaskOf, workLabel, workStatus } from '../atwork.js'
 import { toolSay, toolArgs, toolResultText, toolState } from '../run.js'
+import { dateFormat } from '../when.js'
 
 const STOP_REASONS = new Set(['cancelled', 'canceled', 'interrupted', 'stopped', 'aborted', 'user'])
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
@@ -52,6 +53,15 @@ export function verbSay(verb) {
   if (VERB_SAY[v]) return VERB_SAY[v]
   for (const [re, say] of VERB_FAMILY) if (re.test(v)) return say
   return titleCase(v)
+}
+
+// What each step sounds like while it is happening.
+const NOW_SAY = [[/^Read\b/, 'Reading'], [/^Checked/, 'Checking'], [/^Looked/, 'Looking'], [/^Wrote/, 'Writing'], [/^Worked/, 'Working'], [/^Matched/, 'Matching'], [/^Searched/, 'Searching'], [/^Ran\b/, 'Running'], [/^Changed/, 'Changing'], [/^Asked/, 'Asking'], [/^Researched/, 'Researching'], [/^Put\b/, 'Putting'], [/^Went/, 'Going'], [/^Opened/, 'Opening'], [/^Filled/, 'Filling'], [/^Used/, 'Using']]
+/** One step of a running chat in the present tense: "Reading the advert". */
+export function doingWords(action) {
+  const say = verbSay(action?.verb)
+  for (const [re, now] of NOW_SAY) if (re.test(say)) return say.replace(re, now)
+  return say
 }
 
 /** Consecutive actions with the same verb read as one line: "Read your record: aws, python and 9 more". */
@@ -193,7 +203,7 @@ export function sessionRows({ list, workspaces, statuses, workspace, stoppedIds 
   for (const id of ids) {
     const summary = byId[id]
     if (!summary || summary.blank === true || archived.has(id)) continue
-    if (summary.origin === 'subagent' || summary.origin === 'side') continue
+    if (summary.origin === 'subagent' || summary.origin === 'side' || isSideSession(id)) continue
     const task = workTaskOf(summary, list, id)
     const preset = summary.projectionValues?.agentPreset ?? summary.agentPreset ?? summary.preset ?? task?.preset ?? 'hax'
     let worker = workerOf(preset)
@@ -405,6 +415,25 @@ export function messagesBetween(events = [], { agentName = 'the agent', writer =
   return out.slice(0, 12)
 }
 
+/**
+ * Plan 047 (walkthrough, 21 December): what came of a run, in its own last words. The last reply the agent wrote,
+ * cut to its first two sentences, with the whole kept for Show all. Empty while the run is still working or wrote
+ * nothing; the app never makes up an outcome.
+ */
+export function outcomeOf(events = []) {
+  let last = ''
+  for (const e of Array.isArray(events) ? events : []) {
+    if (!e || typeof e !== 'object' || e.type !== 'assistant/message') continue
+    const text = clean(textBlocks(e.data?.message?.content ?? e.data?.content))
+    if (text && !/^<system-reminder>/i.test(text)) last = text
+  }
+  if (!last) return null
+  const plainText = last.replace(/[#*`>_]+/g, '').replace(/\s+/g, ' ').trim()
+  const sentences = plainText.match(/[^.!?]+[.!?]+(?=\s|$)/g) || [plainText]
+  const short = clip(sentences.slice(0, 2).join(' ').trim(), 320)
+  return { short, ...(short.length < plainText.length ? { full: last } : {}) }
+}
+
 /** The helpers and subagents a session used. */
 export function helpersOf(events = []) {
   const out = []
@@ -524,7 +553,7 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
   const prompt = clean(row.task?.prompt)
   const trackLabel = trackName ?? (worker.kind === 'track' ? titleCase(worker.trackId) : null)
   const whatFor = worker.kind === 'track'
-    ? `The ${agentName} for the ${trackLabel} track: it reads your applicant model and watches this track's branches. Hax assigns work; anything that leaves asks you first.`
+    ? `The ${agentName} for the ${trackLabel} track: it reads your record and watches this track's branches. Hax assigns work; anything that leaves asks you first.`
     : (isLead
       ? 'Your conversation with Hax: the morning, the one ask, and whatever you bring.'
       : (prompt ? clip(prompt, 520) : (job ? `The work on ${job}.` : (row.title ? `The work in this session: ${row.title}.` : 'The work in this session.'))))
@@ -552,6 +581,7 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
     startedAt: row.startedAt ? iso(row.startedAt) : null,
     updatedAt: row.updatedAt ? iso(row.updatedAt) : null,
     whatFor, whatMay, steps, messages, team, files, job,
+    outcome: row.state === 'running' ? null : outcomeOf(events),
     raw: { lineCount: events.length, text: rawText, shown: rawTrail, shownCount: kept.length, truncated: rawTruncated },
     underHood: {
       sessionId: row.id, agent: agentName, preset: row.preset,
@@ -565,7 +595,7 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
 
 // 033 distill: the watch row on Under the desk and the watch sheet say when it last looked in the same words.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const londonToday = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date()) } catch { return '' } }
+const londonToday = () => { try { return dateFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date()) } catch { return '' } }
 
 /** When the watch last looked, in words: the time today, else "14 Dec 20:00". */
 export function watchClock(w, today = londonToday()) {

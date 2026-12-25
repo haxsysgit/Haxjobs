@@ -7,8 +7,12 @@ import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
 import { readTimeline, effective } from './timeline.mjs'
 import { loadProfiles, route } from './profile.mjs'
+import { readRoster } from './agents.mjs'
 import { readTracks } from './tracks.mjs'
 import { trackForRole } from './wayin.mjs'
+import { activeSince, agreedFor, strategiesFor, stepsOf } from './strategy.mjs'
+import { strategiesOfJob } from './peoplework.mjs'
+import { subjectSteps } from './strategyrecord.mjs'
 import { readStrategies, readPath, createPath, selectStrategy, updatePathOwner } from './strategies.mjs'
 
 export const JOB_SCHEMA = 'hax.job/1'
@@ -19,7 +23,17 @@ const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
 const noMs = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z')
 const readJson = (file, fallback) => { try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return fallback } }
 const jobFile = (root, appId) => join(paths(root).root, JOBS_DIR, `${appId}.json`)
-const writeJobFile = (root, rec, dryRun) => { if (dryRun) return; const file = jobFile(root, rec.app_id); mkdirSync(dirname(file), { recursive: true }); withLock(file, () => writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')) }
+const writeJobFile = (root, rec, dryRun, { expectRev = 0 } = {}) => {
+  if (dryRun) return
+  const file = jobFile(root, rec.app_id)
+  mkdirSync(dirname(file), { recursive: true })
+  withLock(file, () => {
+    const cur = readJson(file, null)
+    const nowRev = cur?.rev ?? 0
+    if (nowRev !== expectRev) throw new Error(`job ${rec.app_id} changed while writing (expected rev ${expectRev}, found ${nowRev}); re-read and retry`)
+    writeFileSync(file, JSON.stringify({ ...rec, rev: nowRev + 1 }, null, 2) + '\n')
+  })
+}
 
 export function readJobs(root) {
   const dir = join(paths(root).root, JOBS_DIR)
@@ -34,6 +48,40 @@ export function readJob(root, appId) {
   if (!APP_ID.test(String(appId ?? ''))) return null
   const x = readJson(jobFile(root, appId), null)
   return x && x.app_id ? x : null
+}
+
+const SCOPE_PREFIX = (appId) => `campaign/applications/${appId}/`
+const SAFE_SCOPE = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*\/?$/
+/** Plan 045 P1-3: a job's write scopes stay inside its own application folder, path, ledger and claims. */
+export function jobWriteScopes(appId) {
+  return [SCOPE_PREFIX(appId), `campaign/paths/${appId}.json`, `campaign/jobs/${appId}.json`, `campaign/jobs/claims/${appId}.json`]
+}
+export function validateJobWriteScopes(appId, scopes) {
+  if (!Array.isArray(scopes)) throw new Error('job: write_scopes must be a list')
+  const allowed = new Set([`campaign/paths/${appId}.json`, `campaign/jobs/${appId}.json`, `campaign/jobs/claims/${appId}.json`])
+  for (const raw of scopes) {
+    if (typeof raw !== 'string' || !raw || raw.includes('\\') || raw.startsWith('/') || raw.split('/').includes('..')) throw new Error(`job: write scope ${JSON.stringify(raw)} is not a safe relative path`)
+    if (raw === SCOPE_PREFIX(appId) || (raw.startsWith(SCOPE_PREFIX(appId)) && SAFE_SCOPE.test(raw)) || allowed.has(raw)) continue
+    throw new Error(`job: write scope "${raw}" is outside this job's own scope (${jobWriteScopes(appId).join(', ')})`)
+  }
+  return true
+}
+/**
+ * Plan 045 P1-3: dependencies are other job ids. A job may not enter preparing, ready or applying until every
+ * dependency has been submitted (or its ledger is closed). Returns { ok, unmet }.
+ */
+export function jobDependencies(root, appId, { job = readJob(root, appId) } = {}) {
+  const deps = Array.isArray(job?.depends_on) ? job.depends_on : []
+  const unmet = []
+  let events = []
+  try { events = effective(readTimeline(paths(root).timeline).events) } catch { events = [] }
+  for (const dep of deps) {
+    if (!APP_ID.test(String(dep ?? '')) || dep === appId) { unmet.push({ id: dep, reason: 'not a valid dependency' }); continue }
+    const dj = readJob(root, dep)
+    const submitted = dj?.state === 'closed' || events.some((e) => e?.app_id === dep && e.event === 'application/submitted')
+    if (!submitted) unmet.push({ id: dep, state: dj?.state ?? 'missing', reason: 'not submitted or closed' })
+  }
+  return { ok: unmet.length === 0, unmet, checked: deps.length }
 }
 
 function jobFields(root, appId, { title = null, company = null, url = null, profile = null, cls = null, events = null } = {}) {
@@ -60,11 +108,39 @@ function derivedWorkState(f) {
     const responses = (f.events ?? []).filter((e) => e.event === 'response/received')
     const substantive = responses.filter((e) => !['acknowledged', 'no_response'].includes(e.kind))
     if (substantive.length) return { state: 'tracking', next: 'Track the reply and the next step' }
-    if (responses.some((e) => e.kind === 'acknowledged')) return { state: 'tracking', next: 'Acknowledged; wait for a reply and follow up when the playbook says so' }
+    if (responses.some((e) => e.kind === 'acknowledged')) return { state: 'tracking', next: 'Acknowledged; wait for a reply and follow up when the strategy says so' }
     return { state: 'awaiting_ack', next: 'Read the acknowledgement and track the reply' }
   }
   if (f.staged) return { state: 'awaiting_owner', next: 'Owner: Apply for me or name the role to send' }
   return { state: 'routed', next: null }
+}
+
+/** What an agent works to: its old track where it has one, with the kinds of job saved on the agent coming first. */
+function workOf(agent, track = null) {
+  const base = track ?? { id: agent.id, name: agent.name, aim: 'Next', branches: [agent.area], how: agent.purpose, rules: [], sources: [], profiles: [], state: 'active' }
+  // Words decide between two agents with the same kind of job, so a job must have one of them.
+  const own = agent.kinds?.length ? { profiles: agent.kinds, ...(agent.words ? { keywords: [], sector_keywords: agent.words } : {}) } : {}
+  return { ...base, ...own, agent: `hax-track-${agent.id}` }
+}
+
+/**
+ * Who new jobs can go to: the team's working agents. `keep` also lets one paused agent keep the job it already has.
+ * Old tracks count only for a person who has no agents yet.
+ */
+export function teamTracks(root, { now = new Date(), keep = null } = {}) {
+  let tracks = [], team = []
+  try { tracks = readTracks(root, { now }).tracks.filter((t) => t.state !== 'removed') } catch { tracks = [] }
+  try { team = readRoster(root).agents } catch { team = [] }
+  if (!team.length) return tracks
+  return team.filter((a) => a.state === 'active' || (a.state === 'paused' && a.id === keep)).map((a) => workOf(a, tracks.find((t) => t.id === a.id)))
+}
+
+/** The track an agent works to. An agent added on the Team page has none, so its saved record stands in for one. */
+export function agentTrack(root, tracks, id) {
+  const track = tracks.find((t) => t.id === id)
+  if (track) return track
+  const saved = readRoster(root).agents.find((a) => a.id === id && a.state !== 'removed')
+  return saved ? workOf(saved) : null
 }
 
 /** Peek at where a job routes: track, active strategy and current path, without writing anything. */
@@ -82,13 +158,21 @@ export function peekRoute(root, appId, { now = new Date(), title = null, company
   if (!jobProfile && profiles && f.title) {
     try { jobProfile = route(profiles, { title: f.title, text: '' }).pick ?? null } catch { jobProfile = null }
   }
-  let tracks = []
-  try { tracks = readTracks(root, { now }).tracks.filter((t) => t.state !== 'removed') } catch { tracks = [] }
-  const track = trackForRole(tracks, { profile: jobProfile, role: f.title ?? '', company: f.company ?? '', url: f.url ?? '', profiles })
-  const strategy = track ? selectStrategy(root, { track: track.id, profile: jobProfile, role: f.title ?? '', company: f.company ?? '' }) : null
+  const tracks = teamTracks(root, { now, keep: prior?.given_to ?? String(prior?.agent ?? '').replace(/^hax-track-/, '') })
+  // Plan 047: a job given to an agent by hand stays with it, whatever its kind of work would say.
+  const given = prior?.given_to ? agentTrack(root, tracks, prior.given_to) : null
+  const track = prior?.given_to === 'hax' ? null : given ?? trackForRole(tracks, { profile: jobProfile, role: f.title ?? '', company: f.company ?? '', url: f.url ?? '', profiles })
+  // Plan 048: an agreed strategy takes its line over from the older kind, so one job never follows two plans.
+  const strategy = track && !agreedFor(root, track).length ? selectStrategy(root, { track: track.id, profile: jobProfile, role: f.title ?? '', company: f.company ?? '' }) : null
   const path = readPath(root, appId)
   const work = derivedWorkState(f)
   return { app_id: appId, title: f.title, company: f.company, url: f.url, profile: jobProfile, class: f.class, track, strategy, path, staged: f.staged, submitted: f.submitted, derivedState: work.state, derivedNext: work.next }
+}
+
+/** A job joins the strategy for its line only when it is new: one from before the person agreed keeps its own history. */
+function startedUnder(root, job, track) {
+  const [book] = agreedFor(root, track)
+  return Boolean(book) && (!job?.created_at || job.created_at >= (activeSince(root, book.id) ?? ''))
 }
 
 /**
@@ -96,7 +180,7 @@ export function peekRoute(root, appId, { now = new Date(), title = null, company
  * the active strategy, create the path from that strategy's steps if missing. Idempotent; adopts the existing ledger
  * state and history. Returns { job, track, strategy, path, created, changed }.
  */
-export function routeJob(root, appId, { now = new Date(), dryRun = false, by = 'hax', model = null, title = null, company = null, url = null, profile = null, cls = null, events = null, strategyOverride = null } = {}) {
+export function routeJob(root, appId, { now = new Date(), dryRun = false, by = 'hax', model = null, title = null, company = null, url = null, profile = null, cls = null, events = null, strategyOverride = null, strategy: wanted = null } = {}) {
   // An unscored found job has no timeline lines yet; its existing ledger still holds the role/company/profile the role
   // read gave when it was first routed, so a reroute (e.g. after a track is agreed) keeps routing it correctly.
   const existing = readJob(root, appId)
@@ -117,7 +201,7 @@ export function routeJob(root, appId, { now = new Date(), dryRun = false, by = '
     const want = typeof strategyOverride === 'string' ? strategyOverride : strategyOverride?.id ?? null
     strategy = readStrategies(root).strategies.find((s) => s.id === want) ?? null
   }
-  // Even before a track is accepted, a role can follow the researched playbook that fits it; the owner stays Hax until a
+  // Even before a track is accepted, a role can follow the researched strategy that fits it; the owner stays Hax until a
   // track is active, then rerouting hands both the job and the path to the track agent.
   if (!strategy && !peek.track) {
     try { strategy = selectStrategy(root, { profile: peek.profile, role: peek.title ?? '', company: peek.company ?? '' }) } catch { strategy = null }
@@ -133,23 +217,32 @@ export function routeJob(root, appId, { now = new Date(), dryRun = false, by = '
   } else if (path && !peek.track && path.owner_agent !== 'hax' && !dryRun) {
     try { path = updatePathOwner(root, appId, 'hax', { now, dryRun }) } catch { /* keep the path as it is */ }
   }
+  // Plan 048: a job comes under every strategy that found it, and keeps each version it started on whatever is changed
+  // or rerouted later. Asking for another adds it; moving one is deliberate (strategyrecord.mjs moveJobStrategy).
+  const before = existing?.strategies ?? []
+  const extra = before.length && !wanted ? [] : strategiesFor(root, { id: wanted, url: peek.url, oldId: strategy?.id ?? null, track: peek.track, joins: startedUnder(root, existing, peek.track) })
+  const pinned = [...before, ...extra.filter((x) => !before.some((y) => y.id === x.id))]
   const nowTs = noMs(now)
   const trackBlock = peek.track ? { id: peek.track.id, name: peek.track.name, aim: peek.track.aim ?? null, agent: peek.track.agent } : null
   const keepState = existing?.state && !['unassigned', 'routed'].includes(existing.state)
   const next = keepState ? (existing.next ?? null) : (peek.derivedNext ?? (path ? path.next_action ?? null : null) ?? existing?.next ?? null)
   const state = keepState ? existing.state : ((peek.track || strategy) ? (peek.derivedState ?? 'routed') : 'unassigned')
-  const changed = !existing || existing.track?.id !== (trackBlock?.id ?? null) || existing.agent !== (peek.track?.agent ?? 'hax') || existing.strategy_id !== (strategy?.id ?? null) || existing.strategy_version !== (strategy?.version ?? null) || existing.path_id !== (path ? appId : null)
+  const changed = !existing || existing.track?.id !== (trackBlock?.id ?? null) || existing.agent !== (peek.track?.agent ?? 'hax') || existing.strategy_id !== (strategy?.id ?? null) || existing.strategy_version !== (strategy?.version ?? null) || pinned.length !== before.length || existing.path_id !== (path ? appId : null)
   const rec = {
     schema: JOB_SCHEMA, app_id: appId, company: peek.company, role: peek.title, url: peek.url, profile: peek.profile,
     track: trackBlock, agent: peek.track?.agent ?? 'hax', strategy_id: strategy?.id ?? null, strategy_version: strategy?.version ?? null,
+    ...(pinned.length ? { strategies: pinned } : {}),
     path_id: path ? appId : null, state, next, blockers: existing?.blockers ?? [], depends_on: existing?.depends_on ?? [],
     ...(existing?.lead ? { lead: existing.lead } : {}),
+    ...(existing?.given_to ? { given_to: existing.given_to } : {}),
     write_scopes: [`campaign/applications/${appId}/`, ...(path ? [`campaign/paths/${appId}.json`] : [])],
     assigned_by: existing?.assigned_by ?? by, assigned_at: existing?.assigned_at ?? nowTs, assigned_model: existing?.assigned_model ?? model,
     created_at: existing?.created_at ?? nowTs, updated_at: nowTs,
     history: [...(existing?.history ?? []), ...(changed || !existing ? [{ at: nowTs, by, model, event: existing ? 'rerouted' : 'routed', track: trackBlock?.id ?? null, agent: peek.track?.agent ?? 'hax', strategy_id: strategy?.id ?? null }] : [])],
   }
-  if (!dryRun && (changed || !existing)) writeJobFile(root, rec, dryRun)
+  const nextRev = (existing?.rev ?? 0) + 1
+  rec.rev = nextRev
+  if (!dryRun && (changed || !existing)) writeJobFile(root, rec, dryRun, { expectRev: existing?.rev ?? 0 })
   return { job: rec, track: peek.track, strategy, path, created: !existing, changed: changed || !existing, path_created: pathCreated }
 }
 
@@ -158,20 +251,35 @@ export function updateJob(root, appId, patch = {}, { now = new Date(), dryRun = 
   const existing = readJob(root, appId)
   if (!existing) throw new Error(`job: ${appId} has no ledger yet (run hj job route ${appId})`)
   if (patch.state !== undefined && !JOB_STATES.includes(patch.state)) throw new Error(`job: state must be one of ${JOB_STATES.join(', ')}`)
+  if (patch.agent !== undefined && patch.agent !== 'hax' && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(String(patch.agent))) throw new Error('job: agent must be hax or a saved agent id')
+  if (patch.depends_on !== undefined) {
+    if (!Array.isArray(patch.depends_on) || patch.depends_on.some((d) => typeof d !== 'string' || !APP_ID.test(d) || d === appId)) throw new Error('job: depends_on must be a list of other job ids')
+    if (new Set(patch.depends_on).size !== patch.depends_on.length) throw new Error('job: depends_on has a duplicate')
+  }
+  if (patch.write_scopes !== undefined) validateJobWriteScopes(appId, patch.write_scopes)
+  if (patch.state !== undefined && ['preparing', 'ready', 'applying'].includes(patch.state)) {
+    const deps = jobDependencies(root, appId, { job: { ...existing, depends_on: patch.depends_on ?? existing.depends_on ?? [] } })
+    if (!deps.ok) throw new Error(`job ${appId} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`)
+  }
   const ts = noMs(now)
   const rec = {
     ...existing,
     ...(patch.state !== undefined ? { state: patch.state } : {}),
+    ...(patch.agent !== undefined ? { agent: patch.agent === 'hax' ? 'hax' : String(patch.agent) } : {}),
     ...(patch.next !== undefined ? { next: clean(patch.next) || null } : {}),
     ...(patch.blockers !== undefined ? { blockers: Array.isArray(patch.blockers) ? patch.blockers : [] } : {}),
     ...(patch.depends_on !== undefined ? { depends_on: Array.isArray(patch.depends_on) ? patch.depends_on : [] } : {}),
+    ...(patch.write_scopes !== undefined ? { write_scopes: patch.write_scopes } : {}),
     ...(patch.lead !== undefined ? { lead: patch.lead } : {}),
+    ...(patch.given_to !== undefined ? { given_to: patch.given_to || null } : {}),
+    ...(patch.strategies !== undefined ? { strategies: patch.strategies } : {}),
     ...(patch.note !== undefined ? { note: clean(patch.note) || null } : {}),
     updated_at: ts,
   }
   const changes = Object.fromEntries(Object.entries(patch).filter(([k, v]) => existing[k] !== v))
   rec.history = [...(existing.history ?? []), { at: ts, by, model, event: 'updated', changes }]
-  writeJobFile(root, rec, dryRun)
+  rec.rev = (existing.rev ?? 0) + 1
+  writeJobFile(root, rec, dryRun, { expectRev: existing.rev ?? 0 })
   return { job: rec, said: `Job ${appId}: ${rec.state}${rec.next ? `, next: ${rec.next}` : ''}` }
 }
 
@@ -189,6 +297,7 @@ export function trackJobBrief(root, appId, { phase = 'prepare', now = new Date()
   const track = route.track
   if (!track) throw new Error(`trackJobBrief: ${appId} has no fitting active track`)
   const strat = route.strategy
+  const agreed = strategiesOfJob(root, { appId, profile: route.profile ?? null, track })
   const first = 'the person'
   const folder = `campaign/applications/${appId}/`
   const L = []
@@ -198,16 +307,28 @@ export function trackJobBrief(root, appId, { phase = 'prepare', now = new Date()
   if (track.how) L.push(track.how)
   L.push('Rules for this track:')
   L.push(TRACK_RULES_TEXT(track))
-  if (strat) {
+  if (agreed.length) {
+    // Plan 048: the person agreed these, so they come before anything researched earlier.
+    const STATUS = { done: 'done', to_do: 'to do', not_tracked: 'no proof kept' }
     L.push('')
-    L.push(`Your researched playbook: ${strat.title} (${strat.id} v${strat.version}; people policy: ${strat.people_policy}; reviewed ${strat.reviewed_at}).`)
+    L.push('The person agreed to this way of getting hired. Work from it, keep to it, and say which step you are on:')
+    for (const s of agreed) {
+      const status = new Map(subjectSteps(root, s.id, appId).map((x) => [x.id, x.status]))
+      L.push(`${s.title} (${s.id} v${s.version}). Goal: ${s.goal}. Why: ${s.why.says}`)
+      for (const x of stepsOf(s)) L.push(`- ${x.id}: ${x.label} [${x.actor === 'person' ? 'the person' : x.actor === 'hax' ? 'Hax' : 'you'}${x.sends ? '; only after their yes' : ''}; ${STATUS[status.get(x.id)] ?? 'to do'}]`)
+      if (s.judge.gates.length) L.push(`Rules it out: ${s.judge.gates.join('; ')}`)
+    }
+    L.push('Do what is yours in it. Something it does not ask for, such as contacting people, is not part of this job.')
+  } else if (strat) {
+    L.push('')
+    L.push(`Your researched strategy: ${strat.title} (${strat.id} v${strat.version}; people policy: ${strat.people_policy}; reviewed ${strat.reviewed_at}).`)
     L.push(`Thesis: ${strat.thesis}`)
     L.push(`Channels, in order: ${strat.channels.map((c, i) => `${i + 1}. ${c.label}${c.description ? ` (${c.description})` : ''}`).join(' ')}`)
     L.push(`Steps: ${strat.steps.map((x) => `${x.id}: ${x.label} [${x.actor}${x.tool ? `, ${x.tool}` : ''}${x.approval ? `; approval: ${x.approval}` : ''}]`).join(' → ')}`)
     if (strat.eligibility?.length) L.push(`Eligibility to check: ${strat.eligibility.join('; ')}`)
     if (strat.follow_up) L.push(`Follow-up: ${strat.follow_up}`)
   } else {
-    L.push('No active playbook matched this route yet: research one with hj research add / hj strategy propose before improvising a people search. If the role is clearly not for this track, say so and stop.')
+    L.push('No agreed plan covers this job. Prepare it the way the advert asks, contact nobody, and tell Hax there is no plan for this kind of work, because Hax works plans out with the person. If the role is clearly not for this track, say so and stop.')
   }
   if (route.path) {
     L.push('')
@@ -226,8 +347,8 @@ export function trackJobBrief(root, appId, { phase = 'prepare', now = new Date()
   } else {
     L.push('This is the PREPARE phase: get the job ready for the owner to send, or for the apply step.')
     L.push('1. If the role is not assessed yet, run the assess chain (posting_save if needed, assess_form, assess_source, assess_facts, assess_second when asked, assess_legitimacy, assess_class, assess_gates, assess_evidence, assess_score, assess_against, assess_review when asked, assess_commit) and stop at any gate/legitimacy fail. Do not force a wrong branch: the class/route guard holds for review.')
-    L.push('2. Follow your playbook. Draft if needed (draft_plan, draft_company, draft_write, draft_read fresh context, draft_commit) and pack (pack_cv, pack_tailor, pack_reword if needed, pack_commit) so the tailored CV, answers and SEND.md are ready and linted. Update the path steps as you go.')
-    L.push('3. Do not submit and do not send anything in this phase. Do not open a form that submits; do not message/email anyone. If the playbook says people are core (e.g. the AI/SWE track), find and research the right people and record them with the contact tools, but no outreach without owner approval.')
+    L.push('2. Follow your strategy. Draft if needed (draft_plan, draft_company, draft_write, draft_read fresh context, draft_commit) and pack (pack_cv, pack_tailor, pack_reword if needed, pack_commit) so the tailored CV, answers and SEND.md are ready and linted. Update the path steps as you go.')
+    L.push('3. Do not submit and do not send anything in this phase. Do not open a form that submits; do not message/email anyone. If the strategy has a step for finding people, or says people are core, find and research the right people and record them with the contact tools, but no outreach without owner approval.')
     L.push('4. When the pack is ready, record the job state ready and next action (hj job update ' + appId + ' --state ready --next "Owner: apply for me or name the role to send"), update the path, and tell Hax in one line what is ready and what the owner still decides.')
   }
   L.push('')

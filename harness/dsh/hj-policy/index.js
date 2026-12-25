@@ -14,7 +14,7 @@
 //   except the named protected paths and the person's files from hax.person.json; anything
 //   else outside the workspace stays refused. A refusal carries an `instead` hint.
 // - Web fetch: no local or private addresses.
-// - Reads: no credential stores or key files.
+// - Reads: no credential stores or key files, and never another person's folder (other-person.mjs).
 // Fails closed: if policy.json cannot be loaded, every tool call is denied.
 // Each decision on a judged tool is appended to the decision log (HJ_POLICY_LOG, config.log,
 // or logs/policy/YYYY-MM-DD.jsonl under the working directory).
@@ -22,6 +22,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createOtherPersonRule, OTHER_PERSON_REASON } from './other-person.mjs'
 
 export const name = 'hj-policy'
 
@@ -72,7 +73,7 @@ export function loadPolicy(path) {
       } : null,
     },
     net: { tools: new Set(p.network.web_tools), local: re(p.network.local_hosts), private: re(p.network.private_hosts) },
-    files: { tools: new Set(p.files.read_tools), secret: re(p.files.secret_paths) },
+    files: { tools: new Set([...p.files.read_tools, ...(p.files.write_tools ?? [])]), secret: re(p.files.secret_paths) },
   }
 }
 
@@ -481,12 +482,21 @@ export function isAction(re, label) {
 // (chrome-devtools-mcp --autoConnect), so typing and uploads are refused as well.
 export const ownerBrowserFromEnv = (env = process.env) => env.HJ_OWNER_BROWSER === '1'
 
-export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser = false, tempDir = tmpdir(), manifest = null, platform = process.platform } = {}) {
+const LISTS_PAGES = new Set(['list_pages', 'navigate_page', 'new_page', 'select_page', 'close_page'])
+const MOVES_PAGE = new Set(['click', 'double_click', 'compose', 'press_key', 'navigate_page', 'batch', 'fill', 'fill_form', 'type_text', 'evaluate_script'])
+
+export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser = false, tempDir = tmpdir(), manifest = null, platform = process.platform, homes = null, dshHome = null } = {}) {
   const seen = new Map()
+  /** Where each open page is, by page id, and the page each element was seen on. Forgotten after a press, which may move it. */
+  const pageAt = new Map(), seenOn = new Map()
   const norm = makeNorm(platform)
   const ws = norm(resolve(workspace))
   const temp = norm(resolve(tempDir))
   const manifestPath = manifest ?? join(resolve(workspace), 'hax.person.json')
+  const otherPerson = createOtherPersonRule({
+    workspace, homes, dshHome, norm, under, globRe, platform,
+    shell: { assignments, cwdWalk, resolveToken, splitStatements, commandWord, isRunner, separator: SEPARATOR, env: shellEnv(process.env, tempDir) },
+  })
   // Fail closed when the workspace is not a campaign folder (review R33): in the desktop app
   // `process.cwd()` is the app's own folder, so a relative `campaign/...` delete resolved inside
   // it, hit nothing protected and passed. Without a manifest the person's data cannot be
@@ -551,6 +561,10 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
   }
 
   function decide(tool, args = {}) {
+    // DSH offers to run one command outside its sandbox after a generic prompt. Outside it, Hax could rewrite the
+    // record of the owner's own yeses, so HaxJobs never asks for that. Read only to the person folder is still offered.
+    if (args.sandbox_permissions === 'danger-full-access') return { kind: 'deny', rule: 'sandbox-escape', reason: 'Denied by hj-policy (sandbox-escape): HaxJobs never runs a command outside its sandbox. Work inside the person folder and use the hj tools; if the job truly needs more, say what and let the owner do it.' }
+    if (otherPerson(tool, args, { isShell: policy.shell.tools.has(tool), isFile: policy.files.tools.has(tool) })) return { kind: 'deny', rule: 'other-person', reason: OTHER_PERSON_REASON }
     const b = policy.browser
     if (tool.startsWith(b.prefix)) {
       const t = tool.slice(b.prefix.length)
@@ -583,13 +597,22 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
         if (denied) return { kind: 'deny', rule: 'browser-key', reason: `Denied by hj-policy (browser-key): ${key || 'that key'}. ${b.keyInstead}` }
         return allow(true)
       }
+      // compose types a message and, when `send` names a button, presses it: that press is judged like a click (23 December).
+      if (t === 'compose' && args.send !== undefined) {
+        const name = String(args.send).trim(), page = seenOn.get(String(args.uid)) ?? null
+        const box = String(seen.get(String(args.uid)) ?? '').match(/"([^"]*)"/)?.[1] ?? ''
+        if (b.sendLabels.test(name)) return { ...deny('browser-send', `"${name}" sends a message, follows, posts or changes an account; the agent does not do that without the owner's yes for that action`), actionLabel: name, page, box }
+        return { ...allow(true), actionLabel: name }
+      }
       if (b.clicks.has(t)) {
         const label = seen.get(String(args.uid))
         if (label === undefined) return deny('browser-unknown-element', `element ${args.uid} was not seen in a snapshot`)
         const name = (String(label).match(/"([\s\S]*)"/)?.[1] ?? String(label)).trim()
         // A monitoring choice such as "Prefer not to share" is not a share control (owner, 2026-11-06).
         const exempt = b.neverSend ? b.neverSend.test(name) : false
-        if (!exempt && isAction(b.sendLabels, label)) return deny('browser-send', `"${name}" sends a message, follows, posts or changes an account; the agent does not do that without the owner's yes for that action`)
+        if (!exempt && isAction(b.sendLabels, label)) return { ...deny('browser-send', `"${name}" sends a message, follows, posts or changes an account; the agent does not do that without the owner's yes for that action`), actionLabel: name, page: seenOn.get(String(args.uid)) ?? null }
+        // Plan 041 S3: expose the clicked label so the HaxJobs permission gate can judge submit and approval rows.
+        return { ...allow(true), actionLabel: name }
       }
       if (b.navigate.has(t) && args.url && b.accountPages?.re.test(String(args.url))) return deny('account-page', b.accountPages.why)
       if (b.navigate.has(t) && args.url) {
@@ -631,7 +654,8 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
         if (r.id === 'local-network' && REQUEST_VERBS.test(bare)) return deny(r.id, r.why)
         if (r.id === 'secrets' && READ_VERBS.test(bare)) return deny(r.id, r.why)
       }
-      if (netRule(bare) || (netRule(cmd) && REQUEST_VERBS.test(bare))) {
+      // Inline code sits inside quotes, so a script runtime is judged on the whole command.
+      if (netRule(bare) || (netRule(cmd) && (REQUEST_VERBS.test(bare) || (SCRIPT_RUNTIME.test(bare) && SCRIPT_REQUEST.test(cmd))))) {
         return deny('local-network', 'local and private network addresses are out of bounds')
       }
       const env = shellEnv(process.env, tempDir)
@@ -723,21 +747,29 @@ export function createPolicy(policy, { workspace = process.cwd(), ownerBrowser =
     }
     if (policy.files.tools.has(tool)) {
       const target = String(args.file_path ?? args.path ?? args.pattern ?? '')
-      if (policy.files.secret.test(target)) return deny('secrets', 'credential stores, keys and browser profiles are never read')
+      if (policy.files.secret.test(target)) return deny('secrets', 'credential stores, keys, browser profiles and the record of your approvals are never read or changed')
       return allow(false)
     }
     return allow(false)
   }
 
-  function learn(tool, content) {
+  function learn(tool, content, args = {}) {
     if (!tool.startsWith(policy.browser.prefix)) return
+    const t = tool.slice(policy.browser.prefix.length), id = String(args.pageId ?? '')
+    if (MOVES_PAGE.has(t)) pageAt.delete(id)
     for (const block of content || []) {
-      const text = typeof block === 'string' ? block : block?.type === 'text' ? block.text : ''
-      for (const m of String(text).matchAll(/uid=(\S+)\s+([^\n]*)/g)) seen.set(m[1], m[2].trim())
+      const text = String(typeof block === 'string' ? block : block?.type === 'text' ? block.text : '')
+      // Addresses come only from the browser's own page list and a snapshot's first line, never from a page's words.
+      if (LISTS_PAGES.has(t)) for (const m of (text.split(/^## Pages$/m)[1] ?? '').matchAll(/^(\d+): (https?:\S+)/gm)) pageAt.set(m[1], m[2])
+      if (t === 'take_snapshot') { const root = text.match(/^## Latest page snapshot\nuid=\S+ RootWebArea (?:"(?:[^"\\]|\\.)*" )?url="(https?:[^"]+)"/); if (root) pageAt.set(id, root[1]) }
+      for (const m of text.matchAll(/uid=(\S+)\s+([^\n]*)/g)) {
+        seen.set(m[1], m[2].trim())
+        if (pageAt.has(id)) seenOn.set(m[1], pageAt.get(id)); else seenOn.delete(m[1])
+      }
     }
   }
 
-  return { decide, learn }
+  return { decide, learn, browserPrefix: policy.browser.prefix }
 }
 
 const mask = (s) => String(s).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '<email>').replace(/\+?\d[\d ()-]{8,}\d/g, '<number>')
@@ -760,6 +792,8 @@ function logger(config) {
 // Commands that would act on a local address or a secret they quote, as opposed to merely printing
 // or searching it.
 const REQUEST_VERBS = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|nc|ncat|telnet|ssh|scp|sftp|ftp|Test-NetConnection|Resolve-DnsName|nslookup|ping)\b/i
+const SCRIPT_RUNTIME = /\b(?:python[0-9.]*|py|node|deno|bun|ruby|perl|php|pwsh)\b/i
+const SCRIPT_REQUEST = /urlopen|urlretrieve|\bfetch\s*\(|\bhttps?\b[^\n]{0,24}\.(?:get|request)\s*\(|requests\.(?:get|post|put|request)|httpx\.|http\.client|net\.connect|createConnection|new\s+WebSocket|HTTP\.(?:get|post)|LWP::|file_get_contents\s*\(\s*['"]http/i
 const READ_VERBS = /\b(?:Get-Content|gc|cat|type|Select-String|sls|rg|grep|head|tail|more|less)\b/i
 
 /** The command with every quoted span blanked, so a quotation is not mistaken for an action.
@@ -774,30 +808,78 @@ export function unquoted(command) {
     .replace(/"[^"]*"|'[^']*'/g, (span) => ' '.repeat(span.length))
 }
 
+import { createHaxPermissionsGate, permissionsClosed } from './haxjobs-permissions.mjs'
+
+/** Why the rules could not be read when this part last started, or null. */
+let unread = null
+/** With the rules unreadable, only what hj-guard has let through may run: the few calls that need none of them (Plan 054). */
+const passed = (exec) => globalThis[Symbol.for('haxjobs.guard.passed')]?.has(exec) === true
+
+/** For hj-guard: why this part is not doing its work, or null. */
+export function health(config = {}) {
+  if (unread) return unread
+  if (!config.workspace) return 'its settings name no person folder'
+  // Before anybody is set up there are no permissions to read. Every tool that needs one is refused, as it should be.
+  if (!existsSync(join(config.workspace, 'hax.person.json'))) return null
+  const why = permissionsClosed(config.workspace)
+  return why ? `the permissions file cannot be read: ${why}` : null
+}
+
+function closed(ctx, log, why, reason) {
+  unread = why
+  log({ decision: 'deny-all', reason })
+  ctx.on('tools/pre-execute', async (exec, next) => (passed(exec) ? next() : { kind: 'deny', reason }))
+}
+
 export function apply(ctx, config = {}) {
   const log = logger(config)
+  unread = null
   let policy
   try {
     policy = createPolicy(loadPolicy(process.env.HJ_POLICY || config.policy || join(here, 'policy.json')),
       { ownerBrowser: ownerBrowserFromEnv() || config.ownerBrowser === true, workspace: config.workspace ?? process.cwd(), tempDir: config.tempDir ?? tmpdir(), manifest: config.manifest ?? join(config.workspace ?? process.cwd(), 'hax.person.json') })
   } catch (err) {
     const reason = `hj-policy could not load its rules (${err.message}); every tool is blocked until the owner fixes it. ${STOP}`
-    log({ decision: 'deny-all', reason })
-    ctx.on('tools/pre-execute', async () => ({ kind: 'deny', reason }))
-    return
+    return closed(ctx, log, `its rules cannot be read: ${err.message}`, reason)
+  }
+  // Plan 041 S3: when the bundle passes a HaxJobs workspace, the permission rows, standing caps, freeze and host
+  // grants are enforced at the same tool boundary. Missing/broken HaxJobs settings close every tool. Standalone
+  // policy tests without a workspace keep the original policy only.
+  let gate = null
+  if (config.workspace) {
+    try { gate = createHaxPermissionsGate({ root: config.workspace }) }
+    catch (err) {
+      const reason = `HaxJobs permissions could not be loaded (${err.message}); every tool is blocked until the owner fixes the campaign. ${STOP}`
+      return closed(ctx, log, `the permissions cannot be read: ${err.message}`, reason)
+    }
   }
   ctx.on('tools/pre-execute', async (exec, next) => {
-    const d = policy.decide(exec.name, exec.arguments || {})
-    if (d.judged || d.kind === 'deny') {
-      const a = exec.arguments || {}
-      log({ tool: exec.name, decision: d.kind, rule: d.rule, input: mask(a.command ?? a.url ?? a.uid ?? a.file_path ?? '').slice(0, 160), ...(d.install ? { install: d.install } : {}) })
+    const args = exec.arguments || {}
+    const judge = (name, a) => {
+      const base = policy.decide(name, a), g = gate?.decide(name, a, base)
+      // The gate may only refuse, or let through the one base refusal it names: a connection note or a message whose row is Always.
+      return g?.kind === 'deny' || (g?.kind === 'allow' && g.over && g.over === base.rule) ? { ...g, judged: true } : base
     }
+    let d = judge(exec.name, args)
+    // A batch is its steps: each is judged as if it had been called alone, so a press cannot hide in one (23 December).
+    const prefix = policy.browserPrefix
+    if (d.kind !== 'deny' && exec.name === `${prefix}batch`) {
+      for (const step of Array.isArray(args.actions) ? args.actions : []) {
+        const s = judge(`${prefix}${step?.tool}`, { ...step, pageId: args.pageId })
+        if (s.kind === 'deny') { d = s; break }
+      }
+    }
+    if (d.judged || d.kind === 'deny') {
+      log({ tool: exec.name, decision: d.kind, rule: d.rule, input: mask(args.command ?? args.url ?? args.uid ?? args.file_path ?? '').slice(0, 160), ...(d.install ? { install: d.install } : {}) })
+    }
+    // With the permissions unreadable, hj-guard has cut Hax down to the few calls that need none of them.
+    if (d.rule === 'permissions-closed' && passed(exec)) return next()
     if (d.kind === 'deny') return { kind: 'deny', reason: d.reason }
     return next()
   })
   ctx.on('tools/execute', async (exec, next) => {
     const result = await next()
-    if (!result.isError) policy.learn(exec.name, result.content)
+    if (!result.isError) policy.learn(exec.name, result.content, exec.arguments || {})
     return result
   })
 }

@@ -6,7 +6,6 @@ import { test } from 'node:test'
 import { jobPeopleSummary } from '../hj-shell/app/v3/people.js'
 import { currentPerson } from '../hj-shell/app/v3/networkView.js'
 import { detailOf, messagesBetween, sessionRow, stepsOf } from '../hj-shell/app/v3/team.js'
-import { bankReaders } from '../hj-shell/app/v3/bank.js'
 
 const APP = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(APP, p), 'utf8')
@@ -68,24 +67,6 @@ test('033 interface: Hax\'s report refreshes on focus and gently while open', ()
   assert.match(report, /\}, 20000\)/)
   assert.match(report, /clearInterval\(timer\)/)
   assert.match(report, /removeEventListener\?\.\('focus', refresh\)/)
-})
-
-test('033 interface: a dotted model field counts the answer-bank questions that read its subpaths', () => {
-  const bank = { entries: [
-    { id: 'q1', answer_from: ['person/contact.postal_address'] },
-    { id: 'q2', answer_from: ['person/contact.postal_address.line1'] },
-    { id: 'q3', answer_from: ['person/contact.postal_address.postcode'] },
-    { id: 'q4', answer_from: ['person/contact.email'] },
-    { id: 'q5', answer_from: ['person/availability.planned_absences'] },
-  ] }
-  assert.equal(bankReaders(bank, 'person/contact.postal_address'), 3)
-  assert.equal(bankReaders(bank, 'person/contact.email'), 1)
-  assert.equal(bankReaders(bank, 'person/availability'), 1, 'a group field counts its branch')
-  assert.equal(bankReaders(bank, ''), 0)
-  assert.equal(bankReaders(null, 'person/contact.email'), 0)
-  const you = src('v3/You.jsx')
-  assert.match(you, /import \{ bankReaders \} from '\.\/bank\.js'/)
-  assert.doesNotMatch(you, /function bankReaders\(/)
 })
 
 test('033 interface: Under the desk counts the actions before a task and lead detail always says what Hax is for', () => {

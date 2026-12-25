@@ -158,7 +158,7 @@ function tieBreak(record, tied, apps) {
  */
 export function match(record, apps) {
   const kind = record.recognised?.kind
-  if (kind === 'noise') return { status: 'skipped', app_id: null, points: 0, candidates: [] }
+  if (kind === 'noise' || kind === 'about_you') return { status: 'skipped', app_id: null, points: 0, candidates: [] }
   const before = new Date(Date.parse(record.date) + 864e5).toISOString()
   // A reply is about an application that was sent; a role only scored has nobody to reply (Lendable, 2026-11-16).
   const sentOnly = REPLY_TO_SENT.has(kind)

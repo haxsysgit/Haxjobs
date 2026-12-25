@@ -74,7 +74,7 @@ test('the mail places are wired: A job Email, Network Mail tab, Under the desk M
   const desk = src('v3/Desk.jsx')
   const watch = src('v3/WatchSheet.jsx')
   const css = src('v3/mail-places.css')
-  for (const word of ['Email', 'job-mail-list', 'from your inbox', 'Open in Gmail', 'view.mail']) assert.ok(job.includes(word), word)
+  for (const word of ['jobStory', 'is-mail', 'Open in Gmail', 'view.mail']) assert.ok(job.includes(word), word)
   assert.match(jobShape, /mailJobRows\(role\.mail\)/)
   for (const word of ["'Mail'", 'mailPeople', 'mailPeopleRows', 'MailPeople']) assert.ok(network.includes(word), word)
   for (const word of ['Mail read', 'mailActivityView', 'mailp-days', 'Open Gmail connector']) assert.ok(desk.includes(word), word)

@@ -1,0 +1,21 @@
+/* Plan 047: the What changed list. The theme's own tokens, which the app sets on the page. */
+.hj-changes { box-sizing: border-box; width: 100%; margin: 10px 0 2px; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); overflow: hidden; font-family: var(--font-ui, inherit); color: var(--ink); }
+.hj-changes header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.hj-changes header b { font-weight: 600; }
+.hj-changes button { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.hj-changes header button, .hj-changes-more { padding: 0; font-size: 12.5px; color: var(--ink-3); }
+.hj-changes header button:hover, .hj-changes-more:hover { color: var(--ink); }
+.hj-changes-more { display: block; padding: 8px 14px 10px; }
+.hj-changes ul { list-style: none; margin: 0; padding: 0; }
+.hj-changes li + li { border-top: 1px solid color-mix(in srgb, var(--rule) 60%, transparent); }
+.hj-changes .hj-change { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 9px 14px; text-align: left; }
+.hj-changes .hj-change:hover:not(:disabled), .hj-changes .hj-change:focus-visible { background: var(--wash); outline: none; }
+.hj-changes .hj-change:disabled { cursor: default; }
+.hj-change > svg { color: var(--ink-3); }
+.hj-change-what { display: block; min-width: 0; }
+.hj-change-title, .hj-change-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj-change-title { font-size: 13.5px; font-weight: 500; line-height: 19px; }
+.hj-change-detail { font-size: 12.5px; line-height: 17px; color: var(--ink-3); }
+.hj-change-tag { font-size: 12.5px; white-space: nowrap; color: var(--ink-2); }
+.hj-change-tag.is-good { color: var(--green); font-weight: 600; }
+.hj-change-tag.is-warn { color: var(--amber); font-weight: 600; }

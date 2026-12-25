@@ -1,11 +1,10 @@
 # profile-watch: one row. Installing this bundle in a profile is all it takes; nothing here names
 # a particular profile, preset or folder, so the same package works for every profile.
 #
-# The row names the Host half by a path relative to this patch rather than by package specifier:
-# the Client module scan resolves a path row through the nearest package.json, which is how this
-# bundle's own package.json (and so its `dsh.client` half) is found. A package-specifier row
-# resolves through the profile's link and the scan finds no client half at all, so the notice
-# never appears.
+# The row names the Host half by a path beside this file rather than by package specifier: the Client module
+# scan resolves a path row through the nearest package.json, which is how this bundle's own
+# package.json (and so its `dsh.client` half) is found. A package-specifier row resolves through
+# the profile's link and the scan finds no client half at all, so the notice never appears.
 - insert:
     - id: profile-watch
       name: './index.js'

@@ -18,7 +18,7 @@ function fixture(edit = (intent) => intent) {
   put(root, 'build.mjs', "// writes Model.json\nwriteFileSync('Model.json', x)\n")
   put(root, 'Model.json', '{}\n')
   put(root, 'campaign/timeline.jsonl', '')
-  put(root, 'campaign/bin/watch.mjs', '#!/usr/bin/env node\n// Watch tower: poll company job boards, report roles not seen before.\n')
+  put(root, 'campaign/bin/discover.mjs', '#!/usr/bin/env node\n// Watch tower: poll company job boards, report roles not seen before.\n')
   put(root, 'campaign/cv/ai.md', '# CV\n')
   put(root, 'hj/bin/hj.mjs', "if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline') }\nif (cmd === 'timeline') x()\nelse if (cmd === 'brief') y()\nelse if (cmd === 'map') z()\n")
   put(root, 'hj/bin/hj-mcp.mjs', "const TOOLS = [\n  {\n    name: 'brief',\n    description: 'Start here. One short call returns who Hax works for. More detail.',\n  },\n  {\n    name: 'map_where',\n    description: \"What a path is for, and whether it may be edited by hand.\",\n  },\n]\n")
@@ -61,7 +61,7 @@ test('facts come from the code: commands, MCP tools, browser tools, skills, scri
     assert.equal(f.mcpTools[0].about, 'Start here.', 'the first sentence only')
     assert.deepEqual(f.browserTools.map((t) => t.name), ['click', 'compose'])
     assert.deepEqual(f.skills, [{ name: 'fit', about: 'Score one job posting against the applicant model.' }])
-    assert.deepEqual(f.scripts, [{ path: 'campaign/bin/watch.mjs', about: 'Watch tower: poll company job boards, report roles not seen before.' }])
+    assert.deepEqual(f.scripts, [{ path: 'campaign/bin/discover.mjs', about: 'Watch tower: poll company job boards, report roles not seen before.' }])
     assert.deepEqual(f.ignored.find((i) => i.pattern === 'campaign/mail/'), { pattern: 'campaign/mail/', why: 'Mail stays on this machine.' })
     assert.equal(f.ignored.find((i) => i.pattern === 'node_modules/').why, 'Packages.', 'a comment after a pattern starts a new reason')
   } finally { rmSync(root, { recursive: true, force: true }) }

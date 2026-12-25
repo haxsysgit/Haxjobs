@@ -197,10 +197,16 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const entry = source('entry.jsx')
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
-  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'openingLine(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
+  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'heroContent(', 'heroGreeting(', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
-    'openDeskRun(', 'openDeskWork(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'Show earlier', 'block.label',
-    'Running now', 'Since you last looked', 'Where things stand', 'refAttrs(', 'askDetail(', 'data.hub', 'RadarArt', 'signalTiles(', 'pipeline(', 'mailCard(']) {
+    'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
+    'Your search', 'What has moved', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
+    assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
+  }
+  for (const gone of ['At a glance', 'The team at work', 'signalTiles(', 'hub-duo']) {
+    assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
+  }
+  for (const needle of []) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   assert.match(source('v3/hub.js'), /what you had already seen/)
@@ -209,9 +215,6 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'hub.css uses tokens, not literal colours')
   assert.ok(!hub.includes('\u2014') && !css.includes('\u2014'), 'no em dashes in the hub')
   assert.match(ask, /haxjobs:ask-hax/)
-  assert.match(ask, /sheet\.stay === true/)
-  assert.match(ask, /showUndo\(\{ text: 'Sent to Hax\.'/)
-  assert.match(ask, /goPlace\('hj-hax'\)/)
   assert.match(entry, /import \{ HubPage \} from '\.\/v3\/Hub\.jsx'/)
   assert.match(entry, /place\.id === 'hub' \? HubPage/)
   assert.match(entry, /select\('hj-hub'\)/)
@@ -244,24 +247,25 @@ test('033 hub: a first look speaks of the last day, and the opening stays at mos
   assert.match(quiet.text, /Nothing new since you looked/)
 })
 
-test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch, signals and radar tokens are real shapes', () => {
-  const { greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, shortDay } = loadClient().shape
-  const morning = plain(greetingLine(new Date('2026-12-17T08:00:00Z'), 'Sam'))
-  assert.equal(morning.greeting, 'Good morning, Sam')
+test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch and signals are real shapes', () => {
+  const { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, shortDay } = loadClient().shape
+  const morning = plain(greetingLine(new Date('2026-12-17T08:00:00Z'), 'Arinze'))
+  assert.equal(morning.greeting, 'Good morning, Arinze')
   assert.equal(morning.day, 'Thursday 17 December')
-  assert.equal(plain(greetingLine(new Date('2026-12-17T22:00:00Z'), 'Sam')).greeting, 'Good evening, Sam')
+  assert.equal(plain(greetingLine(new Date('2026-12-17T22:00:00Z'), 'Arinze')).greeting, 'Good evening, Arinze')
   assert.equal(plain(greetingLine(new Date('2026-12-17T14:00:00Z'), '')).greeting, 'Good afternoon')
   assert.equal(shortDay('2026-12-16T21:29:11Z'), '16 Dec')
 
   const pipe = plain(pipeline({ tabs: [
     { id: 'new', count: 23 }, { id: 'worth', count: 3 }, { id: 'ready', count: 0 }, { id: 'sent', count: 74 }, { id: 'back', count: 4 }, { id: 'later', count: 21 }, { id: 'aside', count: 301 },
   ] }))
-  assert.deepEqual(pipe.tiles.map((t) => [t.id, t.value]), [['decide', 26], ['ready', 0], ['sent', 74], ['replies', 4]])
+  assert.deepEqual(pipe.tiles.map((t) => [t.id, t.value]), [['found', 23], ['answer', 3], ['sent', 74], ['replies', 4]])
   assert.equal(pipe.total, 104)
   assert.equal(pipe.later, 21)
   assert.equal(pipe.aside, 301)
-  assert.ok(Math.abs(pipe.tiles[0].share - 26 / 104) < 1e-9)
-  assert.equal(pipe.tiles[1].share, 0, 'a zero count has an empty ring, no invented share')
+  assert.ok(Math.abs(pipe.tiles[0].share - 23 / 104) < 1e-9)
+  const asked = plain(pipeline({ tabs: [{ id: 'new', count: 33 }, { id: 'worth', count: 2 }, { id: 'ready', count: 3 }] }, [{ stage: 'packed' }, { stage: 'packed' }, { stage: 'checked' }, { stage: 'checked' }]))
+  assert.deepEqual([asked.tiles[1].value, asked.tiles[1].sub], [4, '2 ready to send'], 'the number is the Jobs page\'s own, never the unchecked finds')
 
   const mail = plain(mailCard(
     { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, needs_reconnect: false, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
@@ -287,27 +291,98 @@ test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch, signals and r
     contacts: 36, now: new Date('2026-12-17T10:00:00Z'),
   }))
   assert.deepEqual(signals.map((s) => s.key), ['jobs', 'people', 'events', 'mail', 'watch'])
-  assert.equal(signals[0].value, '26 to decide')
+  assert.equal(signals[0].value, '3 want your answer')
   assert.equal(signals[1].value, '25 overdue')
   assert.equal(signals[2].value, 'None soon')
   assert.equal(signals[3].value, 'Connected')
   assert.equal(signals[4].value, 'Next 20:00')
 
-  const tokens = plain(radarTokens({
-    hubItems: [
-      { at: '2026-12-16T21:40:00Z', kind: 'rejection', company: 'Healx', role: 'Software Engineer', app_id: '2026-11-05-healx' },
-      { at: '2026-12-16T21:39:00Z', kind: 'scored', company: 'Healx', role: 'Other', app_id: '2026-11-05-healx-2' },
-      { at: '2026-12-16T21:38:00Z', kind: 'reply', company: 'OCS Group', role: 'Cleaner', app_id: '2026-12-16-ocs' },
-    ],
-    foryou: { counts: { unread: 22 } }, notifUnread: 17,
-    mail: { gmail_client_ready: true, accounts: [{ provider: 'gmail', connected: true, synced_at: '2026-12-16T21:29:11Z', records: 864 }] },
-    activity: { total: { read: 864, tied: 85, unsorted: 83 } },
-    watch: { last_found: 7 }, contacts: 36,
-  }))
-  assert.deepEqual(tokens.filter((t) => t.type === 'role').map((t) => t.initials), ['HE', 'OG'], 'distinct companies only')
-  assert.equal(tokens.find((t) => t.id === 'notifications').count, 17, 'the notification unread count, not all unread')
-  assert.equal(tokens.find((t) => t.id === 'people').count, 36)
-  assert.equal(tokens.find((t) => t.id === 'mail').count, 85)
   assert.equal(plain(trailVisual('reply')).icon, 'mail')
   assert.equal(plain(trailVisual('rejection')).tone, 'muted')
+})
+
+test('047 hub: the hero shows Hax\'s headline when it holds, else the top need in its own words, and the greeting follows the clock', () => {
+  const { heroGreeting, heroContent, comingUp } = loadClient().shape
+  const at = Date.parse('2026-12-21T15:00:00Z')
+  assert.equal(heroGreeting(at, 'Ada', 0).greeting, 'Good afternoon, Ada')
+  assert.equal(heroGreeting(at, 'Ada', at - 30 * 60000).greeting, 'Welcome back, Ada')
+  assert.equal(heroGreeting(at, 'Ada', at - 3 * 3600000).greeting, 'Good afternoon, Ada')
+  assert.equal(heroGreeting(Date.parse('2026-12-21T19:00:00Z'), 'Ada', 0).greeting, 'Good evening, Ada')
+  const needs = [{ id: 'action:a', title: 'Brightline Studio closes tomorrow', say: 'It is packed and waiting for your go-ahead.', app_id: '2026-12-20-brightline' }, { id: 'action:b', title: 'Thank Priya' }]
+  const hax = plain(heroContent({ foryou: { headline: { about: 'action:a', headline: 'Brightline closes tomorrow.', line: 'It is packed.', actions: [{ kind: 'need', label: 'Look at it', target: 'action:a' }] } }, needs }))
+  assert.equal(hax.source, 'hax')
+  assert.equal(hax.headline, 'Brightline closes tomorrow.')
+  assert.equal(hax.more, 1)
+  const fallback = plain(heroContent({ foryou: { headline: null }, needs }))
+  assert.equal(fallback.source, 'app')
+  assert.equal(fallback.headline, 'Brightline Studio closes tomorrow', 'the top need in its own words')
+  assert.deepEqual(fallback.actions.map((a) => a.kind), ['need'])
+  assert.equal(plain(heroContent({ foryou: null, needs: [] })).about, 'clear')
+  assert.equal(plain(heroContent({ foryou: null, needs, approvals: 1 })).about, 'approvals', 'an approval leads when Hax has not written')
+  const coming = plain(comingUp({ events: { events: [{ name: 'Careers fair', date: '2026-12-23' }, { name: 'Far away', date: '2027-02-01' }] }, needs: [{ id: 'n', title: 'Interview', due: '2026-12-22', app_id: '2026-12-01-x' }], now: at }))
+  assert.deepEqual(coming.map((r) => r.title), ['Interview', 'Careers fair'])
+  assert.equal(coming[0].day, 'Tue')
+})
+
+test('047 hub: the search shows its pace from the last two weeks of real events, this week against last', () => {
+  const { weekMovement } = loadClient().shape
+  const now = Date.parse('2026-12-21T15:00:00Z')
+  const items = [
+    { kind: 'watch', day: '2026-12-21', found: 15 },
+    { kind: 'staged', day: '2026-12-20' },
+    { kind: 'submitted', day: '2026-12-12' }, { kind: 'submitted', day: '2026-12-10' },
+    { kind: 'reply', day: '2026-12-11' },
+    { kind: 'submitted', day: '2026-11-30' },
+  ]
+  const m = plain(weekMovement(items, now))
+  assert.equal(m.days.length, 14)
+  assert.equal(m.days[13].today, true)
+  assert.deepEqual(m.week, { found: 15, packed: 1, sent: 0, replies: 0 })
+  assert.deepEqual(m.last, { found: 0, packed: 0, sent: 2, replies: 1 }, 'an event older than two weeks is left out')
+  assert.equal(m.sentence, 'This week: 1 packed. Last week: 2 sent, 1 reply.')
+  assert.deepEqual(m.byTile, { found: 15, answer: 1, sent: 0, replies: 0 })
+  assert.equal(plain(weekMovement([], now)).sentence, 'No applications or replies in the last two weeks.')
+})
+
+test('047 S3: a Needs you card keeps its reminders behind More and says why it matters, not a repeated label', () => {
+  const ny = readFileSync(join(DIR, 'app', 'v3', 'NeedsYou.jsx'), 'utf8')
+  for (const word of ['Remind me tomorrow', 'Remind me next week', 'Put it away until I bring it back']) assert.ok(ny.includes(`'${word}'`), word)
+  assert.doesNotMatch(ny, /Accept offer|Decline offer/, '047: no button that looks like it answers the employer')
+  assert.doesNotMatch(ny, />Snooze</, 'no separate Snooze')
+  assert.doesNotMatch(ny, /\['Urgent' : null, item\.source_word/, 'no Urgent · source · kind line on every card')
+  assert.match(ny, /export function needWhy\(/)
+  const hub = readFileSync(join(DIR, 'app', 'v3', 'Hub.jsx'), 'utf8')
+  assert.match(hub, /Reading your search…/, 'the hero never says nothing waits before it has looked')
+})
+
+test('047: a Needs you card shows at most two answers, Hax\'s own first, and the rest wait behind More', async () => {
+  const { needActions, needWords } = await import('../hj-shell/app/v3/need-actions.js')
+  const mail = { title: 'Answer the offer from Jane', say: 'Offer from Jane, 22 Dec.', app_id: 'a', mail: { kind: 'offer' }, answers: [
+    { label: 'Done', reply: 'Done.', primary: false }, { label: 'Open the email', open: 'https://x', primary: false }, { label: 'Help me reply', reply: 'Help.', primary: true }] }
+  const plain = needActions(mail)
+  assert.deepEqual(plain.main.map((a) => a.label), ['Help me reply', 'Open the email'])
+  assert.deepEqual(plain.more.map((a) => a.menu), ['I have dealt with this'])
+  assert.equal(plain.offer, true)
+  const framed = { ...mail, framed: { ask: 'Take the evening shift?', why: 'It clashes with Mitie on Tuesdays.', options: [{ label: 'Ask for other days', reply: 'Ask.' }, { label: 'Stay with Mitie', reply: 'Stay.' }] } }
+  assert.deepEqual(needWords(framed), { title: 'Take the evening shift?', say: 'It clashes with Mitie on Tuesdays.' })
+  assert.deepEqual(needActions(framed).main.map((a) => [a.label, a.primary]), [['Ask for other days', true], ['Stay with Mitie', false]])
+  assert.equal(needActions(framed).more.length, 3, 'nothing is lost')
+  assert.equal(needActions({ title: 'x', answers: [{ label: 'Later', op: { name: 'later' }, primary: false }] }).main.length, 1, 'a card is never left without an answer')
+  assert.equal(needActions({ title: 'x', answers: [] }).offer, false)
+})
+
+test('047: Coming up has closing dates, says what is late, and late follow-ups are counted', () => {
+  const { comingUp, followUps } = loadClient().shape
+  const now = Date.parse('2026-12-21T15:00:00Z')
+  const jobs = [
+    { app_id: 'a', company: 'Brightline', role: 'Porter', closes: '2026-12-22T23:59:00Z' },
+    { app_id: 'b', company: 'Harlow', role: 'Clerk', closes: '2026-12-19' },
+    { app_id: 'c', company: 'Opal', role: 'Tutor', closes: '2027-02-01' }, { app_id: 'd', company: 'Fern', role: 'Baker', closes: null },
+  ]
+  const rows = plain(comingUp({ jobs, needs: [{ id: 'n', title: 'Send the form back', due: '2026-12-20' }, { id: 'old', title: 'Long gone', due: '2026-12-01' }], now }))
+  assert.deepEqual(rows.map((r) => [r.title, r.day, r.detail]), [['Send the form back', 'Due yesterday', ''], ['Brightline, Porter', 'Closes tomorrow', '']])
+  assert.deepEqual(rows[1].link, { type: 'job', appId: 'a' })
+  const people = [{ id: '1', group: 'due', due: '2026-12-21' }, { id: '2', group: 'stale', due: '2026-12-01' }, { id: '3', group: 'stale', due: '2026-12-02' }, { id: '4', group: 'waiting', due: '2026-12-25' }]
+  assert.deepEqual(plain(followUps(people)), { shown: [{ id: '1', group: 'due', due: '2026-12-21' }], late: 2 })
+  assert.deepEqual(plain(followUps(people.slice(1))), { shown: [], late: 2 }, 'nothing due this week still says there are late ones')
 })

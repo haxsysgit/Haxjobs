@@ -2,7 +2,8 @@
 // its contested state. No real role, person or sandbox value is copied here.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { V3_TABS, V3_MORE, v3Tab, countFor, rowsFor, rowStatus, checksOf, actionsOf, jobView, statusLine, stateWords, ageGroup, groupRowsByAge, LONG_TAB_MIN, leadPersonForJob } from '../hj-shell/app/v3/job.js'
+import { readFileSync } from 'node:fs'
+import { V3_TABS, rowStatus, checksOf, actionsOf, jobView, statusLine, stateWords, leadPersonForJob } from '../hj-shell/app/v3/job.js'
 import { JOB_TRACK, jobPeopleStatus } from '../hj-shell/app/jobs.js'
 
 const base = (over = {}) => ({
@@ -14,22 +15,11 @@ const base = (over = {}) => ({
 const passStep = (step, label) => ({ step, label, result: 'pass', detail: `${label} passed`, at: null, by: null, model: null, record: null })
 const gateStep = (gates, over = {}) => ({ step: 'gates', label: 'Your rules', result: 'fail', detail: 'Stopped at place', gates, ...over })
 
-test('033 S4: the v3 tabs fold the real stage counts; To decide shows worth-it rows first', () => {
+test('033 S4: Hax opens Jobs, or one of its lists, by a name that does not change', () => {
   assert.deepEqual(V3_TABS.map((t) => [t.id, t.label, t.main]), [
     ['decide', 'To decide', true], ['ready', 'Getting ready', true], ['sent', 'Sent', true], ['back', 'Replies', true],
     ['later', 'Later', false], ['aside', 'Put aside', false],
   ])
-  assert.deepEqual(V3_MORE.map((t) => t.id), ['later', 'aside'])
-  const tabs = [{ id: 'new', count: 10 }, { id: 'worth', count: 1 }, { id: 'ready', count: 4 }, { id: 'sent', count: 77 }, { id: 'back', count: 5 }, { id: 'later', count: 21 }, { id: 'aside', count: 245 }]
-  assert.equal(countFor('decide', tabs), 11)
-  assert.equal(countFor('back', tabs), 5)
-  assert.equal(countFor('aside', tabs), 245)
-  assert.equal(countFor('decide', []), 0)
-  const rows = rowsFor('decide', { new: [{ app_id: 'n1' }], worth: [{ app_id: 'w1' }], sent: [{ app_id: 's1' }] })
-  assert.deepEqual(rows.map((r) => r.app_id), ['w1', 'n1'])
-  assert.deepEqual(rowsFor('sent', { sent: [{ app_id: 's1' }] }).map((r) => r.app_id), ['s1'])
-  assert.deepEqual(rowsFor('aside', {}), [])
-  assert.equal(v3Tab('nope').id, 'decide')
 })
 
 test('033 S4: a row shows a spinner while Hax works, red for a deadline, words for needs-you and none for quiet work', () => {
@@ -61,6 +51,7 @@ test('033 S4: a row shows a spinner while Hax works, red for a deadline, words f
 test('033 S4 / 037: actions cover every stage: check, get ready, apply for me, aside, and bring back when ended', () => {
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'found' }).map((a) => [a.id, a.op, a.kind, a.primary]), [['check', 'check_role', 'task', true], ['aside', 'job_aside', 'instant', undefined]])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'checked' }).map((a) => [a.id, a.op, a.kind]), [['ready', 'job_get_ready', 'task'], ['aside', 'job_aside', 'instant']])
+  assert.equal(actionsOf({ app_id: 'a', stage: 'drafted' })[0].op, 'job_get_ready', 'a draft with no finished papers cannot be sent yet')
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'packed' }).map((a) => [a.id, a.op, a.kind]), [['apply', 'job_apply', 'task'], ['aside', 'job_aside', 'instant']])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'sent' }), [])
   assert.deepEqual(actionsOf({ app_id: 'a', stage: 'heard_back' }), [])
@@ -118,7 +109,7 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
 
   const packed = jobView(base({
     stage: 'packed', stage_n: 4, tab: 'ready', state: 'Ready to send.',
-    papers: [{ name: 'cv.md', text: '# CV\n' }, { name: 'cover.md', text: 'Cover\n' }, { name: 'answers.md', text: 'Answers\n' }, { name: 'SEND.md', text: '| Field | Answer | Autonomy |\n| --- | --- | --- |\n| Name | Sam | Agent fills |\n' }],
+    papers: [{ name: 'cv.md', text: '# CV\n' }, { name: 'cover.md', text: 'Cover\n' }, { name: 'answers.md', text: 'Answers\n' }, { name: 'SEND.md', text: '| Field | Answer | Autonomy |\n| --- | --- | --- |\n| Name | Arinze | Agent fills |\n' }],
   }))
   assert.equal(packed.stageLabel, 'People')
   assert.equal(packed.stepOf, 5)
@@ -253,17 +244,6 @@ test('037 Block 0: A job has one status line, with no stage badge beside an equi
   assert.equal(statusLine(null), '')
 })
 
-test('stream C: a long tab groups by age, a short tab stays a plain list', () => {
-  const today = new Date('2026-12-16T12:00:00Z')
-  const row = (on, extra = {}) => ({ found: { on }, ...extra })
-  assert.deepEqual(ageGroup(row('2026-12-14'), today), { key: 'week', label: 'This week' })
-  assert.deepEqual(ageGroup(row('2026-12-01'), today), { key: 'earlier', label: 'Earlier' })
-  assert.equal(groupRowsByAge([row('2026-12-14'), row('2026-12-01')], today), null)
-  const long = Array.from({ length: LONG_TAB_MIN }, (_, i) => row(i < 4 ? '2026-12-14' : '2026-12-01', { app_id: `r${i}` }))
-  const groups = groupRowsByAge(long, today)
-  assert.deepEqual(groups.map((g) => [g.label, g.rows.length]), [['This week', 4], ['Earlier', LONG_TAB_MIN - 4]])
-})
-
 test('stream C: past 72 hours is Hax\'s clock, never urgent; an employer deadline stays red', () => {
   const packedPast = rowStatus({
     tab: 'ready', stage: 'packed', answer: 'Packed and read back; waiting for you to send it.',
@@ -345,7 +325,7 @@ test('033 S4: the role read carries the papers, fit, posting, applying and after
 test('the row words are short and the age is a mark (owner, 2026-12-15: too much text at a glance)', async () => {
   const { shortStatus, rowAge } = await import('../hj-shell/app/v3/job.js')
   for (const [a, w] of [['Its form asks about your right to work; Hax reads the question when it checks it.', 'Form asks right to work'], ['Its form asks about security clearance; Hax reads the question when it checks it.', 'Form asks clearance'], ['Its form has a question that may rule you out; Hax reads it when it checks it.', 'Form may rule you out'], ['Checked against you: worth applying.', 'Worth applying'], ['Checked today: worth a look.', 'Worth a look'], ['Acknowledged; waiting for a reply.', ''], ['Sent 29 Nov; waiting for a reply.', ''],
-    ['Kept for later by 6 Dec.', 'By 6 Dec'], ['Kept for later.', ''], ['Offer received.', 'Offer'], ['Interview on 7 Dec.', 'Interview 7 Dec'], ['They asked you to an interview.', 'Interview invite'],
+    ['Kept for later by 6 Dec.', 'By 6 Dec'], ['Kept for later.', ''], ['Offer received.', 'Offer'], ['Interview on 7 Dec.', 'Interview 7 Dec'], ['You had an interview on 7 Dec.', 'Interviewed 7 Dec'], ['You accepted the offer.', 'Offer accepted'], ['They asked you to an interview.', 'Interview invite'],
     ['A task from them.', 'Task'], ['pays £12.71 an hour, below the owner\'s £14.00 rate for hands-on roles (2026-11-20)', '']]) assert.equal(shortStatus(a), w, a)
   const today = new Date('2026-12-15T12:00:00Z')
   assert.deepEqual(rowAge({ found: { on: '2026-12-15' } }, today), { mark: 'today', title: 'Found today' })
@@ -393,4 +373,62 @@ test('037: a packed or sent role does not keep an old failed-score alert after t
   assert.equal(checksOf(sent).alert, null, 'a sent role has moved past the score alert')
   const view = jobView(packed)
   assert.equal(view.checks.alert, null)
+})
+
+test('Owner 23 Dec: A job lists the linked application once, as a row that opens it, not again in the story', () => {
+  const words = 'Carries on your earlier application: Anabas, Evening Cleaning Operative VA2895'
+  const view = jobView(base({
+    story: [{ on: '2026-12-23', when: '23 Dec', text: words }, { on: '2026-11-26', when: '26 Nov', text: 'Checked: skip' }],
+    linked: [{ app_id: '2026-11-23-anabas-evening-cleaning-operative-va2895', relation: 'continues', direction: 'from', words, reason: 'New recruitment system' }, { app_id: 'not an id', words: 'x' }],
+  }))
+  assert.deepEqual(view.linked, [{ appId: '2026-11-23-anabas-evening-cleaning-operative-va2895', words, reason: 'New recruitment system' }])
+  assert.deepEqual(view.story.map((s) => s.text), ['Checked: skip'])
+  assert.deepEqual(jobView(base()).linked, [])
+})
+
+test('047: the checks are counted as they are listed, and only the whole run says how many there are', async () => {
+  const { checkCount } = await import('../hj-shell/app/v3/job.js')
+  const steps = [['pass'], ['pass'], ['fail'], ['todo'], ['todo']].map(([key]) => ({ result: { key } }))
+  assert.deepEqual(checkCount({ checks: { steps } }), { passed: 2, shown: 3, all: 5 })
+  assert.deepEqual(checkCount(null), { passed: 0, shown: 0, all: 0 })
+})
+
+test('047: the notes in full carry no codes, scores or file marks', async () => {
+  const { fitForReading } = await import('../hj-shell/app/v3/job.js')
+  const out = fitForReading(['# x', '## Class', '', 'career: 7 of 8', '', '## Parts', '', '| Part | Points | Why |', '|---|---|---|', '| E | 22 | five |', '',
+    '## Evidence', '', '| Requirement or duty | State | Cites | Missing |', '|---|---|---|---|', '| Excel | partial | skill/excel | The model shows no Excel use. |', '',
+    '## The case against', '', '1. S is 0 of 25: the title shares nothing with your targets. [part:S]', '2. No payments work is recorded. [part:E] [flag:employer_unconfirmed]', '',
+    '## Requirement map', '', '| Requirement | Status | Evidence / gap |', '|---|---|---|', '| Python | met | p11 v07 q6h |', '| Marketing data | gap | no numbers - `information_missing` |', '',
+    '## Open questions', '', '', '## The chain', '', '| Step | State | Hash |', '|---|---|---|', '| posting | ok | 8fe3575febbe |'].join('\n'))
+  assert.doesNotMatch(out, /\[part|\[flag|Points|Class|chain|Hash|`|q6h|0 of 25|information_missing|The model|## Open questions/)
+  assert.match(out, /1\. The title shares nothing with your targets\./)
+  assert.match(out, /2\. No payments work is recorded\./)
+  assert.match(out, /Your record shows no Excel use\./)
+  assert.match(out, /\| Marketing data \| gap \| no numbers - not known yet \|/)
+  assert.match(out, /\| Requirement or duty \| State \| What is missing \|/)
+})
+
+test('what Hax prepared can be discarded until it is sent: the letter on its own, or all of it', () => {
+  const papers = ['SEND.md', 'cv.md', 'cover.md', 'answers.md'].map((name) => ({ name, label: name, text: 'x' }))
+  assert.deepEqual(jobView(base({ stage: 'packed', tab: 'ready', papers })).discard, { alone: ['cover.md'], all: true, back: null })
+  assert.deepEqual(jobView(base({ stage: 'sent', tab: 'sent', papers })).discard, { alone: [], all: false, back: null })
+  assert.deepEqual(jobView(base({ stage: 'packed', papers, ended: { kind: 'aside' } })).discard, { alone: [], all: false, back: null })
+  assert.deepEqual(jobView(base({ stage: 'checked', papers: [] })).discard, { alone: [], all: false, back: null })
+})
+
+test('a discarded paper can be brought back later, until Hax has made it again or the job has gone', () => {
+  const cv = [{ name: 'cv.md', label: 'cv', text: 'x' }], letter = { name: 'cover.md', label: 'c', text: 'x' }, discarded = { paper: 'cover.md', at: '2026-12-25T09:00:00Z' }
+  const back = (over) => jobView(base({ stage: 'checked', papers: cv, discarded, ...over })).discard.back
+  assert.match(back({}).words, /^You discarded the cover letter on .*25 Dec/)
+  assert.equal(back({}).one, true)
+  assert.equal(back({ papers: [...cv, letter] }), null)
+  assert.equal(back({ stage: 'sent' }), null)
+  assert.match(back({ papers: [], discarded: { ...discarded, paper: null } }).words, /what Hax prepared/)
+})
+
+test('the job page has Stop while Hax works, and Discard on the papers', () => {
+  const page = readFileSync(new URL('../hj-shell/app/v3/Job.jsx', import.meta.url), 'utf8')
+  assert.match(page, /running && runSid && typeof runStop === 'function' \? <button[^>]*onClick=\{stopWork\}/)
+  assert.match(page, /Discard these/)
+  assert.match(readFileSync(new URL('../hj-shell/app/v3/PaperSheet.jsx', import.meta.url), 'utf8'), /Discard it/)
 })

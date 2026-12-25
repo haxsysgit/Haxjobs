@@ -130,7 +130,7 @@ test('order: a denial from a plugin registered earlier is still logged', withTem
 test('privacy: a masked input never writes an email, phone or key', withTempDir(async (dir) => {
   const file = join(dir, 'activity.jsonl')
   const hooks = harness({ log: file })
-  const exec = call({ name: 'pwsh', arguments: { command: 'mail sam@example.com or ring 07700 900123 with sk-abcdefgh1234' } })
+  const exec = call({ name: 'pwsh', arguments: { command: 'mail arinze@example.com or ring 07700 900123 with sk-abcdefgh1234' } })
   await hooks['tools/pre-execute'](exec, async () => ({ kind: 'allow' }))
   hooksResult(hooks, exec, { isError: false, content: [] })
   const raw = readFileSync(file, 'utf8')
@@ -219,7 +219,7 @@ test('trace: a successful call says what came back, masked and short (owner, 202
   const hooks = harness({ log: file })
   const exec = call({ name: 'mcp__browser__list_pages' })
   await hooks['tools/pre-execute'](exec, async () => ({ kind: 'allow' }))
-  const long = `1: https://job-boards.eu.greenhouse.io/polyai/jobs/5032627101 [selected] contact sam@example.com ${'x '.repeat(400)}`
+  const long = `1: https://job-boards.eu.greenhouse.io/polyai/jobs/5032627101 [selected] contact arinze@example.com ${'x '.repeat(400)}`
   hooksResult(hooks, exec, { isError: false, content: [{ type: 'text', text: long }] })
   const row = lines(file)[0]
   assert.match(row.result, /^1: https:\/\/job-boards\.eu\.greenhouse\.io\/polyai/)

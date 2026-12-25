@@ -22,7 +22,7 @@ const W = { by: 'owner', model: 'haxjobs-app', now: NOW }
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
-const NEED_KEYS = ['id', 'source', 'needs_you', 'kind', 'kind_label', 'urgent', 'urgent_why', 'title', 'say', 'work', 'app_id', 'full', 'more', 'meanwhile', 'due', 'when', 'group', 'at', 'answers', 'reply_hint', 'go', 'done', 'new', 'read', 'put_away'].sort()
+const NEED_KEYS = ['answers', 'app_id', 'ask', 'at', 'done', 'due', 'full', 'go', 'group', 'id', 'job_next', 'job_state', 'kind', 'kind_label', 'matter', 'meanwhile', 'more', 'needs_you', 'new', 'put_away', 'read', 'reply_hint', 'say', 'source', 'stale', 'title', 'urgent', 'urgent_why', 'wants', 'when', 'work'].sort()
 const TELL_KEYS = ['id', 'source', 'needs_you', 'kind', 'kind_label', 'urgent', 'urgent_why', 'title', 'say', 'work', 'app_id', 'full', 'more', 'meanwhile', 'due', 'when', 'group', 'at', 'answers', 'reply_hint', 'go', 'done', 'new', 'read', 'put_away', 'by', 'text'].sort()
 const COUNT_KEYS = ['needs', 'urgent', 'put_away', 'updates', 'updates_unread', 'unread', 'all', 'done'].sort()
 
@@ -49,7 +49,7 @@ function withHome(home, fn) {
 }
 
 function assertShape(r) {
-  assert.deepEqual(Object.keys(r).sort(), ['at', 'counts', 'items', 'needs', 'sources', 'updates'])
+  assert.deepEqual(Object.keys(r).sort(), ['at', 'counts', 'headline', 'items', 'needs', 'sources', 'updates'])
   assert.equal(typeof r.at, 'string')
   assert.ok(Array.isArray(r.needs) && Array.isArray(r.updates) && Array.isArray(r.items))
   assert.deepEqual(Object.keys(r.counts).sort(), COUNT_KEYS)
@@ -60,7 +60,7 @@ function assertShape(r) {
   }
   for (const n of r.needs) {
     validateForyouItem(n)
-    assert.deepEqual(Object.keys(n).sort().filter((k) => !['mail', 'finished', 'by', 'text'].includes(k)), NEED_KEYS)
+    assert.deepEqual(Object.keys(n).sort().filter((k) => !['mail', 'finished', 'by', 'text', 'also', 'aside'].includes(k)), NEED_KEYS)
     assert.equal(n.needs_you, true)
     assert.ok(['yes', 'question', 'errand'].includes(n.kind))
     assert.equal(n.kind_label, { yes: 'Approve', question: 'Answer', errand: 'Your task' }[n.kind])
@@ -159,6 +159,7 @@ test('033 contract: postForyouNote refuses bad input and writes source-prefixed 
   const r = foryou(root, { now: NOW })
   assertShape(r)
   const byId = new Map(r.items.map((i) => [i.id, i]))
+  assert.deepEqual(r.needs.filter((n) => n.aside).map((n) => [n.id, n.aside]), [])
   assert.equal(byId.get(hax.id).source, 'hax')
   assert.equal(byId.get(way.id).source, 'wayin')
   assert.equal(byId.get(way.id).read, false)
@@ -189,6 +190,7 @@ test('032 S2: the read gathers owner actions, agency calls, profile checks and m
   mkdirSync(join(root, 'campaign', 'network'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'network', 'agencies.json'), JSON.stringify({
     schema: 'hax.agencies/1',
+    reminders: { on: true },
     branches: [{
       id: 'blue-arrow-lewisham', agency: 'Blue Arrow', branch: 'Lewisham', desks: ['cleaning'],
       phone: '020 8852 7494', email: null, checked_at: '2026-12-01', checked_url: null,
@@ -263,7 +265,7 @@ test('032 S2: the read gathers owner actions, agency calls, profile checks and m
   assert.ok(mail)
   assert.equal(mail.source, 'mail')
   assert.equal(mail.kind, 'errand')
-  assert.equal(mail.say, 'sign-in needed')
+  assert.equal(mail.say, 'Hax is signed out of your email, so it cannot read replies.')
   assert.deepEqual(mail.go, { place: 'you', tab: 'settings' })
   const reconnect = mail.answers.find((a) => a.label === 'Reconnect')
   assert.ok(reconnect)
@@ -780,6 +782,7 @@ test('033 sources: watch looks, finished checks, pending checks, track and way-i
   const r = foryou(root, { now: NOW })
   assertShape(r)
   const byId = new Map(r.items.map((i) => [i.id, i]))
+  assert.deepEqual(r.needs.filter((n) => n.aside).map((n) => [n.id, n.aside]), [])
   const pending = byId.get('checks:pending')
   assert.ok(pending)
   assert.equal(pending.source, 'checks')
@@ -848,7 +851,7 @@ test('033 all: recent timeline activity in words, leading to its job or person; 
   assert.ok(find(/^Interview invitation from Acme$/))
   assert.ok(find(/^Interview scheduled with Acme$/))
   assert.ok(find(/^Rejection from Beta$/))
-  assert.ok(find(/^Outcome for Beta: rejection$/))
+  assert.ok(find(/^Beta said no$/))
   assert.ok(find(/^Connected with /))
   assert.ok(find(/^Referral from /))
   assert.ok(find(/^A lead came in: Gamma, Analyst$/))
@@ -965,4 +968,25 @@ test('033 read and unread: a new need and note start unread, tapping marks read,
   assert.equal(old.read, false, 'an event after the board started is unread')
   runOp(root2, 'update_read', { id: old.id }, { ...W, now: NOW })
   assert.equal(foryou(root2, { now: NOW }).items.find((i) => i.id === old.id).read, true)
+})
+
+test('047 item 17: a role card shows the line Hax left about that role, else the stand-in', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { haxLines } = await import('../lib/today.mjs')
+  const root = mkdtempSync(join(tmpdir(), 'hj-haxline-'))
+  mkdirSync(join(root, 'campaign'), { recursive: true })
+  const now = new Date('2026-12-22T10:00:00Z')
+  const line = (ts, text, app_id, by = 'hax') => JSON.stringify({ ts, event: 'update/added', id: `hax:${ts}:1`, source: 'hax', by, text, app_id })
+  writeFileSync(join(root, 'campaign', 'foryou.jsonl'), [
+    line('2026-12-20T09:00:00Z', 'Older line.', '2026-12-19-acme-analyst'),
+    line('2026-12-21T09:00:00Z', 'Pay meets your floor; the shift pattern fits.', '2026-12-19-acme-analyst'),
+    line('2026-12-01T09:00:00Z', 'Too old to show.', '2026-11-30-old-role'),
+    line('2026-12-21T09:00:00Z', 'Not from Hax.', '2026-12-19-other-role', 'owner'),
+  ].join('\n') + '\n')
+  const said = haxLines(root, now)
+  assert.equal(said.get('2026-12-19-acme-analyst'), 'Pay meets your floor; the shift pattern fits.')
+  assert.equal(said.has('2026-11-30-old-role'), false)
+  assert.equal(said.has('2026-12-19-other-role'), false)
 })

@@ -1,0 +1,40 @@
+/* Plan 041 S2: HaxJobs' current-chat access picker and calm Full access warning in the composer. Warm HaxJobs tokens,
+   short copy, focus rings, and reduced-motion support. */
+.hxp-root { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.hxp-trigger { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 7px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); font-family: 'Public Sans', system-ui, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .16s ease, color .16s ease; }
+.hxp-trigger:hover, .hxp-trigger[aria-expanded='true'] { background: var(--wash); color: var(--ink); }
+.hxp-trigger:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hxp-trigger:disabled { opacity: .55; cursor: default; }
+.hxp-trigger svg:first-child { color: var(--blue); }
+.hxp-label { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.hxp-error { color: var(--red); font-size: 11.5px; }
+.hxp-menu { position: fixed; z-index: 2147483300; padding: 6px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--paper-2); color: var(--ink); box-shadow: var(--shadow); font-family: 'Public Sans', system-ui, sans-serif; animation: hxp-menu-in .16s ease both; }
+.hxp-menu-head { padding: 6px 8px 8px; color: var(--ink-3); font-size: 11px; font-weight: 500; }
+.hxp-option { display: flex; align-items: flex-start; gap: 9px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; transition: background-color .14s ease; }
+.hxp-option:hover, .hxp-option:focus-visible { background: var(--wash); outline: none; }
+.hxp-option:focus-visible { box-shadow: inset 0 0 0 2px var(--action); }
+.hxp-option-ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 7px; background: var(--paper-3); color: var(--ink-2); margin-top: 1px; }
+.hxp-option.on .hxp-option-ic { color: var(--blue); }
+.hxp-option.danger .hxp-option-ic { color: var(--amber); }
+.hxp-option-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hxp-option-main b { font-size: 12.5px; font-weight: 550; }
+.hxp-option-main span { color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }
+.hxp-option > svg { color: var(--blue); margin-top: 6px; flex: none; }
+.hxp-menu-note { padding: 8px 8px 4px; margin-top: 4px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 11px; line-height: 1.4; }
+.hxp-scrim { position: fixed; inset: 0; z-index: 2147483400; display: grid; place-items: center; padding: 24px; background: var(--scrim); font-family: 'Public Sans', system-ui, -apple-system, sans-serif; }
+.hxp-confirm { width: min(430px, 100%); padding: 20px 20px 16px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); animation: hxp-confirm-in .18s ease both; box-sizing: border-box; }
+.hxp-confirm *, .hxp-confirm *::before { box-sizing: border-box; }
+.hxp-confirm h3 { margin: 0 0 8px; font-family: 'Archivo', 'Public Sans', sans-serif; font-size: 18px; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }
+.hxp-confirm p { margin: 0 0 9px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; }
+.hxp-check { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 2px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.hxp-check input { margin-top: 2px; accent-color: var(--action); }
+.hxp-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.hxp-btn { min-height: 32px; padding: 6px 12px; border: 1px solid transparent; border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer; transition: background-color .14s ease, filter .14s ease; }
+.hxp-btn:hover { background: var(--wash); }
+.hxp-btn.danger { background: var(--danger); color: var(--on-fill); }
+.hxp-btn.danger:hover { filter: brightness(1.07); }
+.hxp-btn:disabled { opacity: .5; cursor: default; }
+.hxp-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+@keyframes hxp-menu-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes hxp-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { .hxp-menu, .hxp-confirm, .hxp-trigger, .hxp-option, .hxp-btn { animation: none; transition: none; } }

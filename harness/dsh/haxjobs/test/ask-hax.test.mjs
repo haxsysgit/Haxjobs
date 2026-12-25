@@ -84,7 +84,7 @@ test('refs: fallback descriptions read as records a person can recognise', () =>
   assert.match(describeRef('model:person/identity.full_name'), /You · Model person\/identity.full_name/)
   assert.match(describeRef('rule:12'), /You · Person rule 12/)
   assert.match(describeRef('bank:question/rtw'), /You · Answer bank question\/rtw/)
-  assert.match(describeRef('track:data-analysis'), /Track team · Track data-analysis/)
+  assert.match(describeRef('track:data-analysis'), /Team · Track data-analysis/)
   assert.match(describeRef('run:session-1#step:2'), /Under the desk · Run session-1 · Step 2/)
   assert.match(describeRef('permission:email'), /You · Permission email/)
   assert.equal(describeRef('bad:x'), '')
@@ -195,7 +195,7 @@ test('sending: the home session is used when known, else loadHome, else the answ
   assert.equal(empty.ok, false)
 })
 
-test('source: AskHax captures selections inside [data-hj-ref] only, ignores chat and editables, and opens Hax', () => {
+test('source: AskHax captures selections inside [data-hj-ref] only, ignores chat and editables, and asks beside the page', () => {
   const ask = SRC('v3/AskHax.jsx')
   const css = SRC('v3/ask.css')
   // Selection capture: root-scoped, non-empty, nearest refs, ignores inputs and DSH's own chat surface.
@@ -225,12 +225,9 @@ test('source: AskHax captures selections inside [data-hj-ref] only, ignores chat
   assert.match(ask, />Cancel<\/button>/)
   assert.match(ask, /sending \? 'Sending…' : 'Send'/)
   assert.match(ask, /onPointerDown=\{\(event\) => \{ if \(event\.pointerType !== 'touch'\) event\.preventDefault\(\) \}\}/)
-  // Send path: through the app's answer route to the lead/home session, then open Hax.
-  assert.match(ask, /sendAskMessage\(/)
-  assert.match(ask, /loadHome/)
-  assert.match(ask, /homeSession\.chosen\(\)/)
-  assert.match(ask, /homeSession\.choose\(out\.sessionId\)/)
-  assert.match(ask, /goPlace\('hj-hax'\)/)
+  // Send path: Plan 047 S4, a side chat beside the page; asking never leaves the page.
+  assert.match(ask, /askAbout\(/)
+  assert.doesNotMatch(ask, /goPlace|homeSession/)
   assert.match(ask, /That did not send\. Try again\./)
   assert.ok(!ask.includes('\u2014'), 'no em dashes in the AskHax copy')
   // Styles stay scoped under .hj3 and make button/summary content selectable without changing layout.
@@ -269,12 +266,15 @@ test('source: every search surface carries refs for the records a person can sel
   assert.match(notif, /updateRef\(/)
   assert.match(notif, /refAttrs\(updateRef/)
   const you = SRC('v3/You.jsx')
-  for (const kind of ['modelRef', 'ruleRef', 'bankRef', 'permissionRef', 'trackRef']) assert.match(you, new RegExp(`${kind}\\(`), kind)
-  assert.match(you, /refAttrs\(modelRef/)
+  const settings = SRC('v3/Settings.jsx')
+  assert.match(SRC('v3/AboutYou.jsx'), /refAttrs\(modelRef/)
+  for (const kind of ['ruleRef', 'bankRef', 'trackRef']) assert.match(you, new RegExp(`${kind}\\(`), kind)
   assert.match(you, /refAttrs\(ruleRef/)
   assert.match(you, /refAttrs\(bankRef/)
-  assert.match(you, /refAttrs\(permissionRef/)
   assert.match(you, /refAttrs\(trackRef/)
+  assert.match(settings, /permissionRef\(row\.id\)/)
+  assert.match(settings, /refAttrs\(permissionRef/)
+  assert.match(settings, /cleanLabel\(row\.label/)
   const team = SRC('v3/Team.jsx')
   assert.match(team, /refAttrs\(trackRef/)
   assert.match(team, /refAttrs\(runRef/)

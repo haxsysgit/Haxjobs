@@ -2,11 +2,12 @@
 // the shape DSH's page loads: one `window.__ModuleLoader__.load({ id, factory: require => ... })` call, with the modules
 // the page shares (React, Cordis, slots, primitives, store, zod) taken from the page through `require`, and its CSS
 // injected as one style tag. Each fork's build.mjs passes its own esbuild (pinned in its package.json) and the DSH
-// packages its source imports; those are read from the installed DSH (`/opt/DSH NEXT`, or DSH_APP) into the fork's
+// packages its source imports; those are read from the DSH that HaxJobs runs on (dsh-app.mjs) into the fork's
 // git-ignored .vendor/ with DSH's own binary, which can read its app.asar.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { dshFolder } from './dsh-app.mjs'
 
 /** The page's shared modules: never bundled, taken through the loader's require, exactly as DSH's own build. */
 export const SHARED = [
@@ -40,7 +41,7 @@ function vendor({ here, app, fromDsh }) {
 
 /** Build the fork in `here` with the given esbuild `build` function. `define` adds build-time constants. */
 export async function compileFork({ here, build, fromDsh, define = {}, outFile = join(here, 'lib', 'client.js') }) {
-  const app = process.env.DSH_APP || '/opt/DSH NEXT'
+  const app = dshFolder()
   if (!existsSync(join(app, 'dsh-desktop-next'))) throw new Error(`build: DSH not found at ${app} (set DSH_APP)`)
   const PKG = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'))
   const VENDOR = vendor({ here, app, fromDsh })

@@ -11,8 +11,9 @@ import { readFileSync, existsSync, realpathSync, mkdirSync, appendFileSync, watc
 import { resolve, isAbsolute, sep, join, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { redactText } from '../lib/redact.mjs'
 import { defaultPipe, browserOf, METHODS, tokenPathFor } from '../lib/pipe-backend.mjs'
-import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '../../../hj/lib/cred.mjs'
+import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, credentialAgentList, maskLogin, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '../../../hj/lib/cred.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // Unix: create this helper's socket, token, folders and logs owner-only from the start (chmod on listening closes the
@@ -26,7 +27,8 @@ const knownSecrets = new Map()
 // Which browser started this helper: `--browser=` from its host .cmd file (registration), Chrome when
 // there is none. Chrome adds its own arguments (the caller's origin, a window handle); they are ignored.
 const BROWSER = browserOf({}, process.argv.find((a) => a.startsWith('--browser='))?.slice(10))
-const PIPE = defaultPipe({ HJ_BROWSER_PIPE: process.env.HJ_BROWSER_PIPE, HJ_BROWSER_PIPE_SUFFIX: process.env.HJ_BROWSER_PIPE_SUFFIX }, BROWSER)
+const PIPE = defaultPipe({ HJ_BROWSER_PIPE: process.env.HJ_BROWSER_PIPE, HJ_BROWSER_PIPE_SUFFIX: process.env.HJ_BROWSER_PIPE_SUFFIX, HJ_BROWSER_RUNTIME_DIR: process.env.HJ_BROWSER_RUNTIME_DIR, XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR }, BROWSER)
+const DEFAULT_RUNTIME = !process.env.HJ_BROWSER_PIPE
 // Plan 041 S0 P0-8: only a driver holding this owner-only token may join the pipe. The helper writes it 0600 beside
 // the socket when it starts listening; a second helper never overwrites a live helper's token.
 const TOKEN_FILE = tokenPathFor(PIPE)
@@ -36,11 +38,17 @@ const sameToken = (a, b) => {
   const y = Buffer.from(String(b ?? ''))
   return x.length === y.length && x.length > 0 && timingSafeEqual(x, y)
 }
+function ownRuntimeDir(dir) {
+  // Only the default runtime folder is ours to create/chmod; a test or managed HJ_BROWSER_PIPE path is left as set.
+  if (!DEFAULT_RUNTIME) return
+  try { mkdirSync(dir, { recursive: true, mode: 0o700 }); chmodSync(dir, 0o700) } catch { /* platform */ }
+}
 function writeToken() {
   const token = randomBytes(32).toString('hex')
   const tmp = `${TOKEN_FILE}.${process.pid}.tmp`
   try {
-    mkdirSync(dirname(TOKEN_FILE), { recursive: true })
+    ownRuntimeDir(dirname(TOKEN_FILE))
+    mkdirSync(dirname(TOKEN_FILE), { recursive: true, mode: 0o700 })
     writeFileSync(tmp, token + '\n', { mode: 0o600 })
     try { chmodSync(tmp, 0o600) } catch { /* Windows has no mode bits */ }
     renameSync(tmp, TOKEN_FILE)
@@ -74,7 +82,9 @@ function log(kind, detail = {}) {
   try {
     mkdirSync(config.logDir, { recursive: true })
     const now = new Date()
-    appendFileSync(join(config.logDir, `host-${now.toISOString().slice(0, 10)}.jsonl`), JSON.stringify({ ts: now.toISOString(), browser: BROWSER, kind, ...detail }) + '\n')
+    const safe = { ...detail }
+    for (const k of ['error', 'why', 'asked', 'reason', 'holder']) if (typeof safe[k] === 'string') safe[k] = redactText(safe[k])
+    appendFileSync(join(config.logDir, `host-${now.toISOString().slice(0, 10)}.jsonl`), JSON.stringify({ ts: now.toISOString(), browser: BROWSER, kind, ...safe }) + '\n')
   } catch { /* logging never stops the browser */ }
 }
 
@@ -222,7 +232,7 @@ function finishPrompt(requestId, msg) {
     knownSecrets.set(value, maskOf(p.name))
     log('credential_prompt_result', { name: p.name, host: p.host, action: msg.action, replaced: existed })
     const status = msg.action === 'generated' ? 'generated' : 'set'
-    reply({ result: { status, name: p.name, mask: maskOf(p.name), host: p.host, login: storedLogin, replaced: existed } })
+    reply({ result: { status, name: p.name, mask: maskOf(p.name), host: p.host, login: maskLogin(storedLogin), replaced: existed } })
   } catch (e) {
     log('credential_prompt_result', { name: p.name, host: p.host, action: 'error', error: String(e?.message ?? e) })
     reply({ error: `credential prompt failed: ${e?.message ?? e}` })
@@ -302,7 +312,7 @@ const server = net.createServer((sock) => {
       // Plan 033 UI-4: metadata only for the agent, and the owner's prompt for a new password.
       if (m.cmd === 'credentialList') {
         try {
-          const entries = credentialList(readBank(BANK_FILE))
+          const entries = credentialAgentList(readBank(BANK_FILE))
           log('credential_list', { driver: me, count: entries.length })
           reply({ result: { entries } })
         } catch (e) {
@@ -347,6 +357,20 @@ const server = net.createServer((sock) => {
           } catch (e) {
             log('credential_fill', { driver: me, ok: false, error: String(e?.message ?? e) })
             reply({ error: `credential fill refused: ${e?.message ?? e}` })
+            continue
+          }
+        } else if (args[3] && typeof args[3] === 'object' && args[3].secret === true) {
+          // Host-only protected fill for a card password or a one-time code: the value comes from the identity host,
+          // never from the model; it is recorded as a secret and the extension checks the destination frame origin.
+          try {
+            const host = normalizeHost(args[3].host)
+            if (!host) throw new Error('no host was given for the protected fill, so the site cannot be checked')
+            knownSecrets.set(String(value), '[secret]')
+            forwardArgs = [args[0], args[1], value, { secret: true, host, hosts: Array.isArray(args[3].hosts) && args[3].hosts.length ? args[3].hosts : [host] }]
+            log('secret_fill', { driver: me, host, chars: String(value).length })
+          } catch (e) {
+            log('secret_fill', { driver: me, ok: false, error: String(e?.message ?? e) })
+            reply({ error: `protected fill refused: ${e?.message ?? e}` })
             continue
           }
         } else {
@@ -404,7 +428,10 @@ server.once('listening', () => {
   if (!writeToken()) { try { server.close() } catch { /* already closed */ } process.exit(1) }
   log('started', { pipe: PIPE, tokenFile: TOKEN_FILE, uploadRoots: uploadRoots.length })
 })
-function listen() { server.listen(PIPE) }
+function listen() {
+  if (process.platform !== 'win32') ownRuntimeDir(dirname(PIPE))
+  server.listen(PIPE)
+}
 server.on('error', async (e) => {
   if (UNIX && e.code === 'EADDRINUSE' && !retried) {
     retried = true

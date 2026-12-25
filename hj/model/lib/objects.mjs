@@ -93,7 +93,7 @@ export function checkObjects(list, { themes = [] } = {}) {
   const ids = new Set(byId.keys())
   const theme = new Set(themes)
   const detailKeys = new Map()
-  for (const [id, o] of byId) if (id.startsWith('achievement/')) detailKeys.set(id, new Set((o.values?.details ?? []).map((d) => d?.key)))
+  for (const [id, o] of byId) if (id.startsWith('achievement/')) detailKeys.set(id, new Set((Array.isArray(o.values?.details) ? o.values.details : []).map((d) => d?.key)))
   const pathExists = (path) => {
     const m = PATH.exec(path)
     if (!m) return false
@@ -163,7 +163,7 @@ export function checkObjects(list, { themes = [] } = {}) {
       if (typeof of !== 'string' || !/^(experience|project)\//.test(of)) p.push(`${id}.of must be an experience/ or project/ id`)
       else if (!slug.startsWith(`${of.split('/')[1]}-`)) p.push(`${id}: an achievement's slug starts with what it belongs to (${of.split('/')[1]}-...)`)
       const seen = new Set()
-      for (const [i, d] of (values.details ?? []).entries()) {
+      for (const [i, d] of (Array.isArray(values.details) ? values.details : []).entries()) {
         const at = `${id} details[${i}]`
         if (!isObj(d)) { p.push(`${at} must be an object`); continue }
         for (const k of Object.keys(d)) if (!DETAIL_KEYS.includes(k)) p.push(`${at} has "${k}"; a detail has ${DETAIL_KEYS.join(', ')}`)
@@ -335,9 +335,20 @@ export function find(model, { theme = null, skill = null } = {}) {
         used_by: d.used_by ?? null, in_production: d.in_production ?? null, measured: d.measured ?? null, usage: meta.usage, ...(meta.usage_note ? { usage_note: meta.usage_note } : {}) })
     }
   }
-  // Details a hiring reader trusts most first: measured, then in production, then used by someone else.
-  const weight = (d) => (d.measured ? 4 : 0) + (d.in_production ? 2 : 0) + (d.used_by && d.used_by !== 'the_person' ? 1 : 0)
-  return out.sort((a, b) => weight(b) - weight(a))
+  return inTurns(out)
+}
+
+/**
+ * No head start for being paid, in production or used by a business (Plan 053a): which of those matters depends on the
+ * reader, and that is Hax's to judge. So every piece of work that matches is seen before any one of them is seen twice,
+ * pieces in name order; inside one piece, what has been measured comes first.
+ */
+function inTurns(details) {
+  const works = new Map()
+  for (const d of [...details].sort((a, b) => Number(!!b.measured) - Number(!!a.measured))) works.set(d.of, [...(works.get(d.of) ?? []), d])
+  const name = (id) => String(id).split('/').pop()
+  const rows = [...works].sort(([a], [b]) => name(a).localeCompare(name(b))).map(([, list]) => list)
+  return Array.from({ length: Math.max(0, ...rows.map((r) => r.length)) }, (_, i) => rows.flatMap((r) => r[i] ?? [])).flat()
 }
 
 /** The person's private values (types.mjs PRIVATE) that are long enough to find in other files: phone digits, address, names. */

@@ -4,17 +4,17 @@
 // first and Never.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
-import { PERMISSION_ROWS, LEVERS, readPermissions, setPermission, writePermissions, migratePermissions, PERMISSIONS_FILE, PERMISSIONS_SCHEMA, LEGACY_PERMISSIONS_SCHEMA } from '../lib/permissions.mjs'
+import { PERMISSION_ROWS, LEVERS, readPermissions, readStandingRules, setPermission, writePermissions, migratePermissions, PERMISSIONS_FILE, PERMISSIONS_SCHEMA, LEGACY_PERMISSIONS_SCHEMA } from '../lib/permissions.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
 
 const NOW = new Date('2026-12-15T11:30:00Z')
 const W = { by: 'owner', model: 'haxjobs-app', now: NOW }
-const DEFAULTS = { find: 'always', prepare: 'always', submit: 'named', messages: 'ask', notes: 'always', browser: 'ask', away: 'always', docs: 'always' }
-const CLOSED = { find: 'never', prepare: 'never', submit: 'named', messages: 'never', notes: 'never', browser: 'never', away: 'never', docs: 'never' }
+const DEFAULTS = { find: 'always', prepare: 'always', submit: 'named', declarations: 'ask', signin: 'ask', messages: 'ask', notes: 'ask', browser: 'ask', away: 'always', docs: 'always' }
+const CLOSED = { find: 'never', prepare: 'never', submit: 'named', declarations: 'ask', signin: 'ask', messages: 'never', notes: 'never', browser: 'never', away: 'never', docs: 'never' }
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
@@ -33,16 +33,19 @@ function writeLegacy(dir, ways, extra = {}) {
   writeDoc(dir, { schema: LEGACY_PERMISSIONS_SCHEMA, mode: 'ask_first', ways, ...extra })
 }
 
-test('033 S5: eight rows, the send row locked to Only when I name it, everything else Always / Ask first / Never', () => {
-  assert.equal(PERMISSION_ROWS.length, 8)
-  assert.deepEqual(PERMISSION_ROWS.map((r) => r.id), ['find', 'prepare', 'submit', 'messages', 'notes', 'browser', 'away', 'docs'])
+test('041 S3: ten rows, send locked to Only when I name it, declarations and sign-in always ask, everything else Always / Ask first / Never', () => {
+  assert.equal(PERMISSION_ROWS.length, 10)
+  assert.deepEqual(PERMISSION_ROWS.map((r) => r.id), ['find', 'prepare', 'submit', 'declarations', 'signin', 'messages', 'notes', 'browser', 'away', 'docs'])
+  const notes = PERMISSION_ROWS.find((r) => r.id === 'notes')
+  assert.equal(notes.value, 'ask', 'connection notes are a per-person choice, not an inherited standing exception')
+  assert.ok(!/linkedin/i.test(notes.label), 'the row is not tied to one person\'s network example')
   const submit = PERMISSION_ROWS.find((r) => r.id === 'submit')
   assert.equal(submit.locked, true)
   assert.equal(submit.value, 'named')
   assert.deepEqual(Object.keys(LEVERS), ['always', 'ask', 'never', 'named'])
   const r = root()
   const read = readPermissions(r, { now: NOW })
-  assert.equal(read.rows.length, 8)
+  assert.equal(read.rows.length, 10)
   assert.deepEqual(read.values, DEFAULTS)
   const s = read.rows.find((x) => x.id === 'submit')
   assert.equal(s.value, 'named')
@@ -68,6 +71,10 @@ test('033 S5: a permission moves and stays saved; the locked send row, unknown r
   assert.throws(() => planOp(r, 'permission_set', { id: 'submit', value: 'always' }, { now: NOW }), /locked to Only when I name it/)
   assert.throws(() => runOp(r, 'permission_set', { id: 'submit', value: 'always' }, W), /locked to Only when I name it/)
   assert.throws(() => setPermission(r, { id: 'submit', value: 'always', now: NOW }), /locked to Only when I name it/)
+  for (const id of ['declarations', 'signin']) {
+    assert.throws(() => runOp(r, 'permission_set', { id, value: 'always' }, W), /locked to "Always ask"/)
+    assert.throws(() => setPermission(r, { id, value: 'always', now: NOW }), /locked to "Always ask"/)
+  }
   assert.throws(() => runOp(r, 'permission_set', { id: 'nope', value: 'always' }, W), /not one of the permissions/)
   assert.throws(() => runOp(r, 'permission_set', { id: 'docs', value: 'named' }, W), /value must be always, ask or never/)
   // A dry run writes nothing; an absent file still reads the defaults.
@@ -124,8 +131,10 @@ test('P1-7: unified write/read round-trip places hax.permissions/1 and every row
   assert.equal(read.values.notes, 'never')
   assert.equal(read.values.browser, 'always')
   assert.equal(read.values.submit, 'named')
-  assert.equal(read.rows.length, 8)
+  assert.equal(read.rows.length, 10)
   assert.equal(read.rows.find((x) => x.id === 'submit').value, 'named')
+  assert.equal(read.rows.find((x) => x.id === 'declarations').value, 'ask')
+  assert.equal(read.rows.find((x) => x.id === 'signin').value, 'ask')
   // setPermission reads the saved rows and writes the same unified snapshot back with one changed row.
   setPermission(r, { id: 'docs', value: 'ask', now: NOW })
   const after = readPermissions(r, { now: NOW })
@@ -154,7 +163,7 @@ test('P1-7: a legacy haxjobs.permissions/1 file migrates safely without losing c
   assert.equal(read.legacy, true)
   assert.equal(read.values.messages, 'always', 'message and chase tell_me_after are carried into messages')
   assert.equal(read.values.submit, 'named', 'old apply/smaller_boards cannot move the locked submit row')
-  assert.equal(read.values.notes, 'always', 'rows with no old equivalent keep the documented defaults')
+  assert.equal(read.values.notes, 'ask', 'rows with no old equivalent keep the documented defaults')
   assert.equal(read.migrated.from, LEGACY_PERMISSIONS_SCHEMA)
   assert.equal(read.migrated.ways.apply, 'tell_me_after')
   assert.deepEqual(read.migrated.mapped, { messages: 'always', submit: 'named' })
@@ -222,14 +231,14 @@ test('P1-7: invalid JSON, foreign schema, bad rows and corrupt legacy data fail 
   }
   writeFileSync(join(r, PERMISSIONS_FILE), 'not json')
   checkClosed('invalid JSON')
-  writeFileSync(join(r, PERMISSIONS_FILE), JSON.stringify({ schema: 'hax.someone-else/1', values: { find: 'always', prepare: 'always', submit: 'named', messages: 'always', notes: 'always', browser: 'always', away: 'always', docs: 'always' } }))
+  writeFileSync(join(r, PERMISSIONS_FILE), JSON.stringify({ schema: 'hax.someone-else/1', values: { find: 'always', prepare: 'always', submit: 'named', messages: 'always', notes: 'ask', browser: 'always', away: 'always', docs: 'always' } }))
   checkClosed('foreign schema')
   assert.match(readPermissions(r, { now: NOW }).error, /schema|expected/)
   for (const [label, doc] of [
     ['no schema', { values: { messages: 'always' } }],
     ['not an object', []],
     ['null', null],
-    ['invalid value', { schema: PERMISSIONS_SCHEMA, values: { browser: 'sometimes', notes: 'always', messages: 'always' } }],
+    ['invalid value', { schema: PERMISSIONS_SCHEMA, values: { browser: 'sometimes', notes: 'ask', messages: 'always' } }],
     ['unknown row', { schema: PERMISSIONS_SCHEMA, values: { unknown: 'always' } }],
     ['submit moved', { schema: PERMISSIONS_SCHEMA, values: { messages: 'always', submit: 'always' } }],
     ['values not an object', { schema: PERMISSIONS_SCHEMA, values: null }],
@@ -282,4 +291,26 @@ test('033 S5 policy test: every permission row maps to real levers in hj-policy,
   const r = root()
   runOp(r, 'permission_set', { id: 'docs', value: 'ask' }, W)
   assert.equal(readFileSync(join(import.meta.dirname, '..', '..', 'harness', 'dsh', 'hj-policy', 'policy.json'), 'utf8'), before, 'changing a permission never edits the safety policy')
+})
+
+
+test('041 S3: standing rule caps come from campaign/network/network.json and fail closed', () => {
+  const r = root()
+  assert.equal(readStandingRules(r).available, false, 'no network file closes the standing rule')
+  assert.equal(readStandingRules(r).closed, true)
+  mkdirSync(join(r, 'campaign', 'network'), { recursive: true })
+  writeFileSync(join(r, 'campaign', 'network', 'network.json'), JSON.stringify({ schema: 'hax.network/1', caps: { invitations: { day: 10, week: 50 }, messages: { day: 15 } } }))
+  const live = readStandingRules(r)
+  assert.equal(live.available, true)
+  assert.equal(live.closed, false)
+  assert.deepEqual(live.caps, { invitations: { day: 10, week: 50 }, messages: { day: 15 } })
+  assert.equal(live.source, 'campaign/network/network.json')
+  // readPermissions carries the same live caps for Settings; the row still uses the documented default.
+  const read = readPermissions(r, { now: NOW })
+  assert.deepEqual(read.standing.caps, live.caps)
+  assert.equal(read.values.notes, 'ask')
+  writeFileSync(join(r, 'campaign', 'network', 'network.json'), '{broken')
+  assert.equal(readStandingRules(r).available, false)
+  assert.equal(readStandingRules(r).closed, true)
+  assert.equal(readPermissions(r, { now: NOW }).standing.available, false)
 })

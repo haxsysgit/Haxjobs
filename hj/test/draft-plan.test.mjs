@@ -152,3 +152,74 @@ test('slice 11: the plan is a draft-plan record after the score', () => {
   assert.equal(rec.step, 'draft-plan')
   assert.equal(rec.data.lead, 'achievement/acme#built')
 })
+
+// Plan 053a slice 3: no kind of work has a head start, and Hax can settle what leads.
+/** The same campaign with these requirements and details in place of its own. */
+function withWork({ details, requirements, posting = null, extra = {} }) {
+  const root = campaign()
+  const file = join(root, TEST_MODEL)
+  const model = JSON.parse(readFileSync(file, 'utf8'))
+  const obj = (id, values) => ({ id, values, meta: { default: { source: 'source/x', status: 'user_reported', usage: 'usable' } }, history: [] })
+  model.objects['project/own'] = obj('project/own', { name: 'Own project' })
+  for (const [id, of, d] of details) (model.objects[id] ??= obj(id, { of, details: [] })).values.details.push({ themes: ['data'], skills: [], ...d })
+  Object.assign(model.objects, Object.fromEntries(Object.entries(extra).map(([id, v]) => [id, obj(id, v)])))
+  writeFileSync(file, JSON.stringify(model))
+  if (posting) writeFileSync(join(root, 'campaign', 'applications', APP, 'posting.md'), posting)
+  const at = (ts) => ({ by: 'agent', model: 'deepseek-flash', ts })
+  writeRecord(root, APP, 'evidence', { profile: 'analysis', requirements: requirements.map((r) => ({ floor: false, state: 'met', ...r })), duties: [] }, at('2026-12-11T18:00:40Z'))
+  writeRecord(root, APP, 'score', { class: 'career', profile: 'analysis', score: 70, verdict: 'APPLY', parts: { E: { points: 35 }, S: { points: 15 }, P: { points: 15 }, Q: { points: 5 }, K: { points: 0 } }, review_required: false, open_questions: [], weights_version: 'w' }, at('2026-12-11T18:00:50Z'))
+  return root
+}
+const PAID = ['achievement/paid', 'experience/acme', { key: 'ran', text: 'Kept 40 staff records in order.', in_production: true, used_by: 'business', measured: '40 records', numbers: ['40'] }]
+const OWN = ['achievement/own', 'project/own', { key: 'made', text: 'Kept a public record in order.', used_by: 'nobody_yet' }]
+
+test('053a: the kind of work adds nothing, so the advert decides and not production, users, numbers or lead_with', () => {
+  for (const order of [[PAID, OWN], [OWN, PAID]]) {
+    const cites = order.map(([id, , d]) => `${id}#${d.key}`)
+    const p = draftPlan(withWork({ details: [PAID, OWN], requirements: [{ text: 'Build reliable systems', cites }] }), APP)
+    assert.equal(p.lead, cites[0], 'two that answer the same thing: the one named first, whichever it is')
+    assert.equal(new Set(p.lead_choices.map((c) => c.path)).size, 2)
+  }
+  const p = draftPlan(withWork({ details: [PAID, OWN], requirements: [{ text: 'Build reliable systems', cites: ['achievement/own#made'] }, { text: 'Experience with SQL', cites: ['achievement/paid#ran'] }] }), APP)
+  assert.equal(p.lead, 'achievement/own#made', 'the one that answers the essential requirement, not the paid one')
+})
+
+test('053a: Hax picks what leads from the work that answers an essential requirement, and says why', () => {
+  const root = withWork({ details: [PAID, OWN], requirements: [{ text: 'Build reliable systems', cites: ['achievement/paid#ran', 'achievement/own#made'] }, { text: 'Experience with SQL', cites: ['achievement/acme#sql'] }] })
+  const p = draftPlan(root, APP, { cover: true })
+  assert.equal(p.lead_by, 'the advert')
+  assert.deepEqual(p.lead_choices.map((c) => [c.path, c.work]), [['achievement/paid#ran', 'experience/acme'], ['achievement/own#made', 'project/own']])
+  assert.equal(p.lead_choices[1].says, 'Kept a public record in order.')
+  assert.deepEqual(p.lead_choices[1].answers, ['Build reliable systems'])
+  const mine = draftPlan(root, APP, { cover: true, lead: 'achievement/own#made', lead_why: 'They can open it for themselves.' })
+  assert.equal(mine.lead, 'achievement/own#made')
+  assert.equal(mine.lead_by, 'Hax')
+  assert.equal(mine.lead_why, 'They can open it for themselves.')
+  const cover = mine.pieces.find((x) => x.kind === 'cover')
+  assert.equal(cover.lead, 'achievement/own#made', 'the check on the letter follows the choice')
+  assert.equal(cover.details[0], 'achievement/own#made')
+  assert.throws(() => draftPlan(root, APP, { lead: 'achievement/own#made' }), /lead_why/)
+  assert.throws(() => draftPlan(root, APP, { lead: 'achievement/acme#sql', lead_why: 'I like it.' }), /achievement\/paid#ran/)
+})
+
+test('053a: a letter leads with work, never with a right to work or a check', () => {
+  const root = withWork({ details: [OWN], requirements: [{ text: 'Build reliable systems', cites: ['person/right-to-work.public_wording', 'achievement/own#made'] }] })
+  assert.equal(draftPlan(root, APP).lead, 'achievement/own#made')
+  const none = withWork({ details: [], requirements: [{ text: 'Build reliable systems', cites: ['person/right-to-work.public_wording'] }] })
+  const p = draftPlan(none, APP, { cover: true })
+  assert.equal(p.lead, null)
+  assert.deepEqual(p.lead_choices, [])
+  assert.ok(p.pieces.every((x) => !x.lead))
+})
+
+test('053a: a letter in the chat to a saved role is shown the work that could open it, until one is chosen with a reason', async () => {
+  const { letterReview } = await import('../lib/letter-check.mjs')
+  const cites = ['achievement/paid#ran', 'achievement/own#made']
+  const root = withWork({ details: [PAID, OWN], requirements: [{ text: 'Build reliable systems', cites }] })
+  const ask = (more) => letterReview(root, { text: 'I built the system.', app_id: APP, ...more })
+  const shown = ask({})
+  assert.ok(new Set(shown.lead_choices.map((c) => c.work)).size > 1)
+  assert.match(shown.problems.join(' '), /lead_why/)
+  assert.deepEqual(ask({ lead: shown.lead_choices[0].path, lead_why: 'They worry it has never run for real users.' }).problems, [])
+  assert.match(ask({ lead: shown.lead_choices[0].path }).problems.join(' '), /lead_why is needed/)
+})

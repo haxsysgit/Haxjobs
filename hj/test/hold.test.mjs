@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { writePerson } from './helpers.mjs'
+import { writePerson, writeAutomation } from './helpers.mjs'
 import { validate, heldIds, status, readTimeline } from '../lib/timeline.mjs'
 import { setHold, liftHold, listHolds, overdueRoles, binOverdue } from '../lib/hold.mjs'
 import { nextSteps } from '../lib/next.mjs'
@@ -26,6 +26,7 @@ function campaign(lines) {
   const root = mkdtempSync(join(tmpdir(), 'hj-hold-'))
   made.push(root)
   writePerson(root)
+  writeAutomation(root)
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
   return root
 }

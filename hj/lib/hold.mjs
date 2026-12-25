@@ -8,6 +8,7 @@
 import { paths, modelRevision } from './root.mjs'
 import { contactIdsOf } from './contact.mjs'
 import { readTimeline, append, heldIds, roleStates, effective } from './timeline.mjs'
+import { readAutomation } from './automation.mjs'
 
 const stamp = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
 const slug = (t) => String(t ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -73,13 +74,13 @@ export const asHoldList = (list) => (list.length
   ? [`${list.length} in the bin:`, ...list.map((h) => `  ${h.id}  since ${h.since.slice(0, 10)}${h.until ? `, until ${h.until}` : ''}: ${h.reason}`)].join('\n')
   : 'the bin is empty')
 
-// Person rule 27 (owner, 2026-12-08: "overdue roles needs to be put in the bin, then i can manually bring it back if i need
-// to"): a scored or packed role still to send past its 72 hours goes in the bin without asking. A packed role whose check
-// said SKIP is in the same place, so it goes too. Saved roles are the owner's choice and are left alone.
+// Optional per-person choice (campaign/surfaces/automation.json, overdue_bin): a scored or packed role still to send
+// past its 72 hours goes in the bin without asking. Off by default for a new person; saved roles are always left alone.
 export const OVERDUE_REASON = 'Past its 72 hours; overdue roles go in the bin and you can bring one back'
 
-/** The roles rule 27 puts in the bin now: their ids, or [] when none. */
+/** The roles the person's overdue-bin choice puts in the bin now: their ids, or [] when off or none. */
 export function overdueRoles(root, { now = new Date() } = {}) {
+  if (!readAutomation(root).overdue_bin) return []
   const { events } = readTimeline(paths(root).timeline)
   const pastDue = (r) => r.due && Date.parse(r.due) < now.getTime()
   return roleStates(events, now, { contactIds: contactIdsOf(root) })

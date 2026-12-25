@@ -3,13 +3,16 @@
 // agency's phone and script, the route to a hiring manager, how to check a profile) stays with that tool (owner,
 // 2026-12-01: "not 1 tool doing a billion thing"). Read-only.
 //   nextSteps(root, { now }) -> { at, steps: [{ app_id, state, step, rank, due }], inbox: { path, unscored }, counts }
+import { discardedOf } from './prep-discard.mjs'
 import { existsSync, readFileSync } from 'node:fs'
+import { snoozedNeedIds, acceptedOfferIds } from './needs-state.mjs'
 import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { readTimeline, roleStates } from './timeline.mjs'
 import { readFill } from './fill.mjs'
 import { showContacts, contactIdsOf } from './contact.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
+import { peopleWork } from './peoplework.mjs'
 import { savedStep } from './save.mjs'
 import { traceGate } from './trace.mjs'
 import { liveChecksDue } from './surface.mjs'
@@ -25,15 +28,15 @@ const SOON = { task: 'a task', interview: 'an interview', intro_call: 'an intro 
 // A date with no zone is read as UTC, like the rest of the timeline.
 const whenOf = (d) => Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(d) || d.length <= 10 ? (d.length <= 10 ? `${d}T23:59:00Z` : d) : `${d}Z`)
 
-function stepOf(root, r, now, linked, kindOf, gate = null) {
+function stepOf(root, r, now, linked, wantsPeople, gate = null) {
   const dir = join(paths(root).applications, r.app_id)
   const due = r.due ? r.due.slice(0, 16).replace('T', ' ') + ' UTC' : 'no deadline'
   // Plan 013 S3b, widened by 013.5 I: every live APPLY role of an office profile with nobody linked to it is missing its
-  // hiring manager, sent or not. Plan 013.5 A4: a hands-on role gets no outreach; a line with no profile or track is read
-  // by its title.
+  // hiring manager, sent or not. Plan 048: the agreed strategy says whether people are part of it; with none, a hands-on
+  // role gets no outreach (Plan 013.5 A4). A line with no profile or track is read by its title.
   const live = r.state === 'to_send' || r.state === 'waiting'
   // The route to one is the contact tool's (hj contact route), so the step only names it.
-  const find = live && r.verdict === 'APPLY' && kindOf(r) === 'office' && !linked.has(r.app_id) ? `; no hiring manager linked: hj contact route ${r.app_id}` : ''
+  const find = live && r.verdict === 'APPLY' && !linked.has(r.app_id) && wantsPeople(r) ? `; no hiring manager linked: hj contact route ${r.app_id}` : ''
   if (r.state === 'replied') {
     const k = r.reply?.kind ?? r.reply?.stage ?? r.reply?.event
     const by = r.reply?.deadline ?? r.reply?.date ?? r.interview_at
@@ -63,6 +66,8 @@ function stepOf(root, r, now, linked, kindOf, gate = null) {
     if (fill) return { rank: r.overdue ? 2 : 3, due: r.due, step: `form filled ${String(fill.filled_at).slice(0, 16)}; Submit when the owner names it (hj refill ${r.app_id} if the page was lost). Due ${due}${find}` }
     if (r.overdue) return { rank: 2, due: r.due, step: `past the 72-hour deadline (${due}): send it if the owner names it, or score it again${find}` }
     if (existsSync(join(dir, 'send'))) return { rank: 4, due: r.due, step: `packed; waiting for the owner to name it for sending. Due ${due}${find}` }
+    const dropped = discardedOf(root, r.app_id)
+    if (dropped) return { rank: 5, due: r.due, step: `the person discarded ${dropped.paper ? 'a paper' : 'what was prepared'} on ${dropped.at.slice(0, 10)}: get it ready again only when they ask. Due ${due}${find}` }
     return { rank: 3, due: r.due, step: `${r.verdict}: draft and pack it (draft skill, then hj pack ${r.app_id}). Due ${due}${find}` }
   }
   // Plan 013.5 G: a saved role is shown in its own section, with what to do when the owner comes back to it.
@@ -100,12 +105,26 @@ export function nextSteps(root, { now = new Date() } = {}) {
   try { linked = new Set(showContacts(root).contacts.flatMap((p) => p.apps ?? [])) } catch { /* unreadable people: no hiring-manager steps */ }
   let profiles = null
   try { profiles = loadProfiles(root) } catch { /* no profiles file, or a broken one: no hiring-manager steps */ }
-  const kindOf = (r) => (profiles ? profileOf(profiles, r).kind : null)
+  const wantsPeople = (r) => {
+    if (!profiles) return false
+    const { profile, kind } = profileOf(profiles, r)
+    return peopleWork(root, { appId: r.app_id, profile, track: r.track, profiles }) ?? kind === 'office'
+  }
   for (const r of rows) {
-    const s = stepOf(root, r, now, linked, kindOf, traceGate(events, r.app_id, { now }))
+    const s = stepOf(root, r, now, linked, wantsPeople, traceGate(events, r.app_id, { now }))
     if (s) steps.push({ app_id: r.app_id, state: r.state, ...s })
   }
   steps.sort((a, b) => a.rank - b.rank || String(a.due ?? '~').localeCompare(String(b.due ?? '~')) || a.app_id.localeCompare(b.app_id))
+  // Plan 042 S5: a snoozed need and an accepted offer leave Next and Brief too, the same as they leave Today and Needs you.
+  const snoozed = snoozedNeedIds(root, now)
+  const accepted = acceptedOfferIds(root)
+  const keptSteps = steps.filter((s) => {
+    if (accepted.has(s.app_id) && /\boffer\b/i.test(String(s.step ?? ''))) return false
+    const ids = [s.app_id, `today:${s.app_id}`, `action:${s.app_id}`]
+    return !ids.some((id) => snoozed.has(id))
+  })
+  steps.length = 0
+  steps.push(...keptSteps)
   const counts = {}
   for (const r of rows) counts[r.state] = (counts[r.state] ?? 0) + 1
   // Plan 013.5 H: a public profile not checked against its last pack for a month.

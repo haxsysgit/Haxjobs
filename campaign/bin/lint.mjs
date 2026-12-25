@@ -16,6 +16,7 @@ import { allowedNumbers } from '../../hj/model/lib/objects.mjs'
 import { checkCitations } from '../../hj/model/lib/cites.mjs'
 import { checkBank } from '../../hj/model/lib/bank.mjs'
 import { reviewProblems } from './lib/review.mjs'
+import { readAutomation } from '../../hj/lib/automation.mjs'
 
 // Plan 021: the linter is code and stays at the checkout's fixed place; the person folder it lints is an argument
 // (`--root <person folder>`), because code and one person's data are no longer the same folder. Without it the repo's
@@ -41,6 +42,20 @@ const renamed = { ...Object.fromEntries(Object.entries(renames.claims ?? {}).map
 // Numbers may only repeat what a usable value says.
 const NUMBERS = allowedNumbers(model)
 const FORM_NUMBERS = allowedNumbers(model, { formOnly: true })
+// The right-to-work end date is person data, not a fixed year in code. Read it from the built model and match only
+// that date in prose; a missing date means this check does not run.
+const RTW_UNTIL = model.objects?.['person/right-to-work']?.values?.valid_until
+const RTW_END_RE = (() => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(RTW_UNTIL ?? ''))
+  if (!m) return null
+  const year = m[1], month = Number(m[2])
+  const names = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
+  const full = names[month - 1], short = full?.slice(0, 3)
+  const parts = []
+  if (full) parts.push(`(?:${full}|${short})\\.?\\s+${year}`)
+  parts.push(`${year}-${m[2]}-${m[3]}`)
+  return new RegExp(parts.join('|'), 'i')
+})()
 
 /** The marker that starts the owner's own notes at the end of a role file. */
 const QUESTIONS = /^##\s+Questions for owner\s*$/i
@@ -66,7 +81,7 @@ export function isRoleFile(path) {
 /** A role's form-answer file holds answers to form fields, where a form-only value is allowed. */
 export const isFormAnswers = (path) => /[\\/]answers\.md$/.test(String(path))
 
-export function lint(text, { formAnswers = false, voice = false, cover = false } = {}) {
+export function lint(text, { formAnswers = false, voice = false, cover = false, voiceRules = undefined } = {}) {
   const cited = checkCitations(text, model, { technologies: TECHNOLOGIES, renamed })
   const errors = formAnswers ? cited.errors.filter((e) => !/ is form_only: /.test(e)) : [...cited.errors]
   const warnings = [...cited.warnings]
@@ -82,18 +97,19 @@ export function lint(text, { formAnswers = false, voice = false, cover = false }
     for (const w of [token, ...kinds]) if (new RegExp(`\\b${w}\\b`, 'i').test(body)) errors.push(`never reintroduce: ${w}`)
   }
   if (/\bvisa\b/i.test(body)) errors.push('visa: write "full right to work in the UK" (DECISIONS §2)')
-  // The right-to-work end date is inner model information (owner, 2026-11-23): only a form field that asks for it gets it.
-  if (/\b(?:until|till|to|expires?|ends?|from)\s+(?:\d{1,2}\s+)?(?:Oct(?:ober)?\s+)?2028\b/i.test(body) || /\bOctober\s+2028\b/i.test(body)) {
+  // The right-to-work end date is inner model information: only a form field that asks for it gets it. The date is
+  // read from the person's model above, never hardcoded for one person.
+  if (RTW_END_RE && RTW_END_RE.test(body)) {
     (formAnswers ? warnings : errors).push('right-to-work end date: write "full right to work in the UK"; the date goes only into a field that asks for it (person rules, Right to work)')
   }
   for (const e of openerProblems(body)) errors.push(e)
   // "a, not b" (owner, 2026-11-07: "this kind of sentences is the kind that should be banned. it's a prime giveaway of ai
   // speak"). Say the positive thing and stop; a needed contrast gets its own sentence (Plan 020: Hax wrote one that passed).
-  for (const m of body.matchAll(/[^.!?\n]*,\s+not\s+(?:a|an|the|just|only|some)?\s*[A-Za-z][^.!?,;:\n]{0,60}[.!?]/g)) {
+  if (voiceRules?.contrast !== false) for (const m of body.matchAll(/[^.!?\n]*,\s+not\s+(?:a|an|the|just|only|some)?\s*[A-Za-z][^.!?,;:\n]{0,60}[.!?]/g)) {
     errors.push(`"a, not b" contrast ("${m[0].trim().slice(-70)}"): say the positive thing and stop (person rules, Voice)`)
   }
   if (/£\s?\d/.test(body)) errors.push('salary figure: never state a number (targeting §2)')
-  if (voice) for (const e of voiceProblems(body, { cover })) { if (/\(warning\)/.test(e)) warnings.push(e); else errors.push(e) }
+  if (voice) for (const e of voiceProblems(body, { cover, rules: voiceRules })) { if (/\(warning\)/.test(e)) warnings.push(e); else errors.push(e) }
   // A phone number is a form answer; it is allowed in answers.md and refused in prose.
   if (!formAnswers) for (const m of body.matchAll(/\+?\d[\d ()-]{8,}\d/g)) {
     if (m[0].replace(/\D/g, '').length >= 10) errors.push(`looks like a phone number: ${m[0]}`)
@@ -162,7 +178,7 @@ function selfTest() {
   assert.equal(isRoleFile('C:/x/campaign/applications/2026-11-05-acme-role/answers.md'), true)
   assert.equal(isRoleFile('C:/x/campaign/surfaces/linkedin/packs/a.md'), false)
   // POSIX and relative paths too (2026-11-18): agents call lint with campaign/applications/... from the root.
-  assert.equal(isRoleFile('/home/x/HJharness/campaign/applications/2026-11-05-acme-role/cv.md'), true)
+  assert.equal(isRoleFile('/srv/x/HJharness/campaign/applications/2026-11-05-acme-role/cv.md'), true)
   assert.equal(isRoleFile('campaign/applications/2026-11-05-acme-role/cv.md'), true)
   assert.equal(isRoleFile('campaign/surfaces/linkedin/packs/a.md'), false)
   assert.deepEqual(lint(good).errors, [])
@@ -182,7 +198,7 @@ function selfTest() {
   assert.ok(lint('A bad turn is broken code someone has to live with, not a poor sentence.').errors.some((e) => e.includes('"a, not b"')))
   assert.ok(lint('I build AI systems that do a job, not demos.').errors.some((e) => e.includes('"a, not b"')))
   assert.ok(!lint('I did not stop there. Whether or not it ships, I test it.').errors.some((e) => e.includes('"a, not b"')))
-  const voice = (t, o = {}) => lint(t, { voice: true, ...o }).errors.join('\n')
+  const voice = (t, o = {}) => { const r = lint(t, { voice: true, ...o }); return [...r.errors, ...r.warnings].join('\n') }
   assert.match(voice('I built it from August to November.'), /timing/)
   assert.match(voice('I built it for three months.'), /timing/)
   assert.match(voice("I'm excited to apply."), /wind-up/)
@@ -207,13 +223,16 @@ if (process.argv[2] === '--test') {
   }
   // A bank that holds a value of the person's, or cites a path that is not there, stops every lint, because a
   // draft built from it could carry a fact the model does not hold.
+  const AUTO = readAutomation(root)
   const BANK = join(root, manifest.paths.answer_bank)
   const bankProblems = existsSync(BANK) ? checkBank(JSON.parse(readFileSync(BANK, 'utf8')), model) : []
   for (const p of bankProblems) console.log(`${manifest.paths.answer_bank}: ERROR: ${p}`)
   let failed = bankProblems.length > 0
   for (const f of files) {
     const source = readFileSync(f, 'utf8')
-    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f), voice: /(?:answers|cover|outreach)\.md$/.test(basename(f)), cover: /cover\.md$/.test(basename(f)) })
+    const voiceFile = /(?:answers|cover|outreach)\.md$/.test(basename(f))
+    const voiceOn = AUTO.voice.enabled && voiceFile
+    const { errors, warnings } = lint(isRoleFile(f) ? outgoingText(source) : source, { formAnswers: isFormAnswers(f), voice: voiceOn, cover: voiceOn && /cover\.md$/.test(basename(f)), voiceRules: AUTO.voice })
     // Plan 013.5 H: a public piece needs a passing fresh-context review of its current text (person rules 21).
     errors.push(...reviewProblems(f, source))
     for (const w of warnings) console.log(`${f}: warn: ${w}`)

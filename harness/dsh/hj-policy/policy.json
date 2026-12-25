@@ -60,7 +60,15 @@
         "save application for later"
       ]
     },
-    "never_send_when": "^(?:prefer not|do not|no thanks|not now|decline|unsubscribe)\\b"
+    "never_send_when": "^(?:prefer not|do not|no thanks|not now|decline|unsubscribe)\\b|\\b(?:candidate connect login|sign[ -]?in|log[ -]?in)\\b",
+    "declarations": {
+      "why": "declarations are owner-only and always ask for the exact wording; no standing permission covers them",
+      "allowed": []
+    },
+    "signin": {
+      "why": "using a saved sign-in is owner-only and always asks; Hax never sees the password",
+      "allowed": []
+    }
   },
   "shell": {
     "tools": [
@@ -82,8 +90,8 @@
       },
       {
         "id": "secrets",
-        "why": "credential stores, keys, keyrings, browser profiles and the campaign's secret files are never read",
-        "pattern": "\\.credentials\\.yaml|redact\\.local\\.txt|\\.secrets\\.env\\b|campaign[\\\\/]secrets[\\\\/]|[\\\\/]\\.ssh\\b|[\\\\/]\\.gnupg\\b|[\\\\/]\\.local[\\\\/]share[\\\\/]keyrings\\b|[\\\\/]\\.password-store\\b|\\.git-credentials\\b|[\\\\/]\\.netrc\\b|[\\\\/]\\.aws[\\\\/]credentials\\b|[\\\\/]\\.config[\\\\/]gh[\\\\/]hosts\\.yml|[\\\\/]\\.config[\\\\/](?:google-chrome(?:-beta|-unstable)?|chromium|BraveSoftware|microsoft-edge(?:-beta|-dev)?)\\b|[\\\\/]\\.mozilla\\b|AppData[\\\\/]Local[\\\\/](?:Google[\\\\/]Chrome|Microsoft[\\\\/]Edge|BraveSoftware[\\\\/]Brave-Browser)[\\\\/]User Data|(?:Login|Web)(?:\\\\ | |%20)Data|Local State|[\\\\/]Cookies\\b"
+        "why": "credential stores, keys, keyrings, browser profiles, the campaign's secret files and the record of the owner's approvals are never read or changed",
+        "pattern": "\\.credentials\\.yaml|redact\\.local\\.txt|\\.secrets\\.env\\b|campaign[\\\\/]secrets[\\\\/]|[\\\\/]\\.ssh\\b|[\\\\/]\\.gnupg\\b|[\\\\/]\\.local[\\\\/]share[\\\\/]keyrings\\b|[\\\\/]\\.password-store\\b|\\.git-credentials\\b|[\\\\/]\\.netrc\\b|[\\\\/]\\.aws[\\\\/]credentials\\b|[\\\\/]\\.config[\\\\/]gh[\\\\/]hosts\\.yml|[\\\\/]\\.config[\\\\/](?:google-chrome(?:-beta|-unstable)?|chromium|BraveSoftware|microsoft-edge(?:-beta|-dev)?)\\b|[\\\\/]\\.mozilla\\b|AppData[\\\\/]Local[\\\\/](?:Google[\\\\/]Chrome|Microsoft[\\\\/]Edge|BraveSoftware[\\\\/]Brave-Browser)[\\\\/]User Data|(?:Login|Web)(?:\\\\ | |%20)Data|Local State|[\\\\/]Cookies\\b|(?:^|[\\\\/\\s'\"=])credentials\\.json\\b|[\\\\/]\\.haxjobs(?:-dev)?[\\\\/](?:secrets|backups)\\b|\\bgmail-token-|\\bhaxjobs-open\\b|[\\\\/]\\.haxjobs(?:-dev)?[\\\\/]authority\\b|\\$\\{?HAXJOBS_HOME\\}?[\\\\/](?:authority|secrets|backups)\\b|(?:^|[\\\\/\\s'\"=])\\.\\.[\\\\/]\\.\\.[\\\\/](?:authority|secrets|backups)\\b|\\bcred\\s+(?:show|set|remove)\\b"
       }
     ],
     "delete_verbs": "\\b(?:Remove-Item|rm|rmdir|del|rd|erase|unlink|shred)\\b|(?:^|\\s)-delete\\b",
@@ -126,7 +134,7 @@
     "web_tools": [
       "web_fetch"
     ],
-    "local_hosts": "\\b(?:localhost|127(?:\\.\\d{1,3}){3}|0\\.0\\.0\\.0)\\b|\\[::1\\]",
+    "local_hosts": "\\b(?:localhost|127(?:\\.\\d{1,3}){3}|0\\.0\\.0\\.0)\\b|\\[::1\\]|://0(?=[:/])",
     "private_hosts": "(?:\\/\\/)(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})\\b|\\b(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2}):\\d+"
   },
   "files": {
@@ -136,6 +144,10 @@
       "grep",
       "read_image"
     ],
-    "secret_paths": "\\.credentials\\.yaml|redact\\.local\\.txt|\\.secrets\\.env\\b|campaign[\\\\/]secrets[\\\\/]|[\\\\/]\\.ssh\\b|[\\\\/]\\.gnupg\\b|[\\\\/]\\.local[\\\\/]share[\\\\/]keyrings\\b|[\\\\/]\\.password-store\\b|\\.git-credentials\\b|[\\\\/]\\.netrc\\b|[\\\\/]\\.aws[\\\\/]credentials\\b|[\\\\/]\\.config[\\\\/]gh[\\\\/]hosts\\.yml|[\\\\/]\\.config[\\\\/](?:google-chrome(?:-beta|-unstable)?|chromium|BraveSoftware|microsoft-edge(?:-beta|-dev)?)\\b|[\\\\/]\\.mozilla\\b|AppData[\\\\/]Local[\\\\/](?:Google[\\\\/]Chrome|Microsoft[\\\\/]Edge|BraveSoftware[\\\\/]Brave-Browser)[\\\\/]User Data|(?:Login|Web)(?:\\\\ | |%20)Data|Local State|[\\\\/]Cookies\\b"
+    "write_tools": [
+      "write",
+      "edit"
+    ],
+    "secret_paths": "\\.credentials\\.yaml|redact\\.local\\.txt|\\.secrets\\.env\\b|campaign[\\\\/]secrets[\\\\/]|[\\\\/]\\.ssh\\b|[\\\\/]\\.gnupg\\b|[\\\\/]\\.local[\\\\/]share[\\\\/]keyrings\\b|[\\\\/]\\.password-store\\b|\\.git-credentials\\b|[\\\\/]\\.netrc\\b|[\\\\/]\\.aws[\\\\/]credentials\\b|[\\\\/]\\.config[\\\\/]gh[\\\\/]hosts\\.yml|[\\\\/]\\.config[\\\\/](?:google-chrome(?:-beta|-unstable)?|chromium|BraveSoftware|microsoft-edge(?:-beta|-dev)?)\\b|[\\\\/]\\.mozilla\\b|AppData[\\\\/]Local[\\\\/](?:Google[\\\\/]Chrome|Microsoft[\\\\/]Edge|BraveSoftware[\\\\/]Brave-Browser)[\\\\/]User Data|(?:Login|Web)(?:\\\\ | |%20)Data|Local State|[\\\\/]Cookies\\b|(?:^|[\\\\/\\s'\"=])credentials\\.json\\b|[\\\\/]\\.haxjobs(?:-dev)?[\\\\/](?:secrets|backups)\\b|\\bgmail-token-|\\bhaxjobs-open\\b|[\\\\/]\\.haxjobs(?:-dev)?[\\\\/]authority\\b|\\$\\{?HAXJOBS_HOME\\}?[\\\\/](?:authority|secrets|backups)\\b|(?:^|[\\\\/\\s'\"=])\\.\\.[\\\\/]\\.\\.[\\\\/](?:authority|secrets|backups)\\b"
   }
 }

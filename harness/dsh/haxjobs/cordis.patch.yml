@@ -23,28 +23,56 @@
   name: '@deepseek-ai/dsh-mcp-client'
   disabled: false
 
+# Plan 047 (owner, 24 December): steps stay grouped while Hax works. Which replies stay when a turn ends is HaxJobs' own
+# rule (hj-shell/app/turn-fold.js), because a profile's saved chat settings replace this whole row.
+- id: ui-chat
+  name: '@deepseek-ai/dsh-client-ui-chat'
+  config:
+    transcriptView: compact
+
 # The label in the chat header says where the chat runs.
 - id: hax-label
   config:
     label: HaxJobs
 
-# A chat in the app may write only inside its workspace (the campaign folder; the sandbox copy in HaxjobsDev) and is
-# never asked to allow more: DSH's own confinement (bwrap on Linux). The campaign's writes go through hj, which checks
-# them; no full-access preset is offered.
+# Plan 041 S2: runtime access for Hax's own tools. HaxJobs (workspace-write + ask) is the default for new chats; a
+# wider action asks through DSH's native approval card. Read only is the quiet option. Full access is opt-in only, with
+# a warning in Settings, and never relaxes HaxJobs' own approvals for applications, declarations, sign-ins or mail.
+# The campaign's writes still go through hj, which checks them; DSH's confinement is the outer boundary (bwrap on Linux).
 - id: permission
   name: '@deepseek-ai/dsh-permission-presets'
   config:
     presets:
       campaign:
         name: HaxJobs
-        description: Writes only inside the campaign folder, through the campaign tools; nothing to approve.
+        description: Works inside your person folder and asks you before doing anything wider.
         sandbox: workspace-write
-        approval: never
+        approval: ask
       read-only:
         name: Read only
+        description: Hax can read your search and look things up, but cannot write files or change anything.
         sandbox: read-only
+        approval: ask
+      danger-full-access:
+        name: Full access
+        description: Everything on this computer without prompts. Only for a task you trust. In this mode HaxJobs cannot fully protect your approvals and passwords.
+        sandbox: danger-full-access
         approval: never
     defaultPreset: campaign
+
+# Each person's chats are in a store of their own, <app home>/sessions/<person>, which serve.mjs works out from the open
+# person. Without it (a run not started by serve.mjs) DSH's shared store is used, as before.
+- id: session-persistence-jsonl
+  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  config:
+    root: !!js "process.env.HAXJOBS_SESSIONS || dshHomePath('sessions')"
+
+# Plan 054: a program Hax writes can only call its tools. With Node open to it, a program could read any file and reach any address,
+# past every rule on tools, because no tool is called.
+- id: ptc-runtime
+  name: '@deepseek-ai/dsh-ptc-runtime-node'
+  config:
+    disableNodeApi: true
 
 # A new chat starts in Hax mode, as in the HaxJobs profile.
 - id: agent-preset-registry
@@ -53,20 +81,31 @@
     default: hax
     selectedDefault: hax
 
+# Plan 054, the core: the smallest safety part. While hj-policy or hj-roles is not working it limits Hax to reading and talking, and
+# it says how every part in surfaces.json is doing. serve.mjs opens HaxJobs only when it is in place.
+- insert:
+    - id: hj-guard
+      name: ./hj-guard/index.js
+      config:
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+
 - insert:
     # 017b S4: a Hax chat as a task: its to-do list as steps, its tool calls as the actions under them. A session
     # projection over the log, so nothing is written; the window reads it with useProjection('haxjobs.task').
     - id: hj-tasks
-      name: '@local/dsh-haxjobs/hj-tasks'
+      name: ./hj-tasks/index.js
 
     # Plan 033: Hax's turn plan and close (`update_plan`, `wrap_up`) and the `haxjobs.plan` projection the window
     # reads to fold the list and close under Hax's latest reply. Built-in events only; the tools append `todo/write`.
     - id: hj-turn
-      name: '@local/dsh-haxjobs/hj-turn'
+      name: ./hj-turn/index.js
+      config:
+        # How often Hax speaks while it works is the person's own setting.
+        root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
 
     # The page's reads (read-only hj commands behind GET /haxjobs/read), the one answer route, the CV files and the brand.
     - id: hj-data
-      name: '@local/dsh-haxjobs/hj-data'
+      name: ./hj-data/index.js
       config:
         # Plan 021: the person's folder is the data; the code is separate, so the reads run the checkout's hj.
         root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
@@ -81,28 +120,38 @@
         watchSchedule: true
 
     # The window: the rail in the sidebar seat, one page per place in main, our composer bar and conversation.
-    # held: roles put on hold by the owner's word, by app_id prefix; only a role still to send is held. A stand-in
-    # until holds become timeline events (Plan 014.5). callKey: unset (root decision 15).
+    # Holds come from the person's campaign timeline (hold/set), not from shared bundle config. callKey: unset (root decision 15).
     - id: hj-shell
-      name: '@local/dsh-haxjobs/hj-shell'
+      name: ./hj-shell/index.js
       config:
         callKey: null
         # The name the window shows. Change it here only.
         appName: HaxJobs
         # The folder the app's chats run in, which the rail adds as the workspace (Plan 021: the open person).
         workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
-        held:
-          - match: 2026-11-23-mitie-
-            why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
-          - match: 2026-11-23-trainline-
-            why: Trainline (owner, 2026-11-23, same words)
 
 # Plan 024: site_fill, the site adapters as one HaxJobs tool, driving the owner's Chrome through mcp-browser-owner, and
 # the context engine, which gives Hax the site guidance for the action in hand. Missing from the app until 2026-12-09
 # (only the contract tests inserted them); test/plugins-loaded.test.mjs holds them.
 - insert:
     - id: hj-sites
-      name: '@local/dsh-haxjobs/hj-sites'
+      name: ./hj-sites/index.js
     - id: hj-context
-      name: '@local/dsh-haxjobs/hj-context'
+      name: ./hj-context/index.js
 
+# Plan 041 S3: the owner's safety policy and HaxJobs permission rows at the tool boundary. The workspace is the open
+# person folder (the app sets HAXJOBS_WORKSPACE). With missing or broken permission files it does not start, and hj-guard limits Hax.
+- insert:
+    - id: hj-policy
+      name: ../dsh-hj-policy/index.js
+      config:
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+        manifest: !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/hax.person.json'"
+
+# Plan 047: each agent's role, enforced by the host: whose job it is, what is Hax's alone, and the instructions saved on
+# the Team page, given to the running agent.
+- insert:
+    - id: hj-roles
+      name: ./hj-roles/index.js
+      config:
+        workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"

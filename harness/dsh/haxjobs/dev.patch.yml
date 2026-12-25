@@ -1,7 +1,7 @@
 # HaxjobsDev: the building copy of the app, on a person folder under ~/.haxjobs-dev (Plan 021).
 #
 # Passed by the `haxjobs-dev` launch entry with --patch, after the profile's own patch. Each row restates its whole
-# config, as a patch replaces it; the test checks that the held list and the names match the bundle's.
+# config, as a patch replaces it; held roles come from the sandbox campaign timeline, never shared bundle config.
 #
 # Plan 021: the app works in the open person's folder, not the sandbox copy. `harness/dsh/bin/serve.mjs` sets
 # HAXJOBS_HOME=~/.haxjobs-dev, HAXJOBS_WORKSPACE to the open person and HJ_CODE to this checkout before DSH starts; the
@@ -12,6 +12,8 @@
 # person folder (~/.haxjobs-dev), Haxjobs runs the same checkout on the real search. Haxjobs picks up a change when its
 # launch entry is restarted; Dev stays off the real search through the sandbox variables this patch sets.
 
+# Started without serve.mjs, as the upgrade check does, these rows fall back to the practice home and never to the folder DSH was started
+# in: that is the checkout, with the archived campaign in it.
 - id: mcp-hj
   name: '@deepseek-ai/dsh-mcp-client'
   config:
@@ -20,8 +22,8 @@
     command: node
     args:
       - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/hj/bin/hj-mcp.mjs'"
-    env: {}
-    cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+    env: { HAX_IN_APP: '1' }
+    cwd: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev'"
     toolCallTimeoutMs: 180000
     failOnStartupError: true
 
@@ -36,23 +38,21 @@
   name: '@deepseek-ai/dsh-mcp-client'
   disabled: true
 
+# These rows change a plugin's settings, not which plugin runs: the bundle loads each one from the folder the app was started from.
+# site_fill and the site guidance come from the bundle too. Dev has no page of its own to fill, so site_fill stops with no_page.
 - id: hax-activity
   config:
-    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/logs/hax'"
+    logDir: !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev') + '/logs/hax'"
 
 - id: hax-label
   config:
     label: Dev, a person folder
 
-- id: hj-tasks
-  name: '@local/dsh-haxjobs/hj-tasks'
-
 - id: hj-data
-  name: '@local/dsh-haxjobs/hj-data'
   config:
-    root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+    root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev'"
     code: !!js "process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()"
-    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev'"
     agentPreset: hax
     permissionPreset: campaign
     title: Today
@@ -60,24 +60,7 @@
     watchSchedule: true
 
 - id: hj-shell
-  name: '@local/dsh-haxjobs/hj-shell'
   config:
     callKey: null
     appName: HaxJobs
-    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()"
-    held:
-      - match: 2026-11-23-mitie-
-        why: the Mitie batch (owner, 2026-11-23, "i already told you to keep these on hold")
-      - match: 2026-11-23-trainline-
-        why: Trainline (owner, 2026-11-23, same words)
-
-# Plan 024: site_fill, the site adapters as one HaxJobs tool. In Dev it is present, but Dev has no browser row, so it
-# stops with no_page; the recorded-browser contract test is where it drives a page.
-- insert:
-    - id: hj-sites
-      name: '@local/dsh-haxjobs/hj-sites'
-
-# Plan 024: the context engine, which gives Hax the site guidance for the action in hand.
-- insert:
-    - id: hj-context
-      name: '@local/dsh-haxjobs/hj-context'
+    workspace: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev'"

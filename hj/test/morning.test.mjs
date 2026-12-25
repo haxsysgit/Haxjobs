@@ -19,8 +19,9 @@ const CAME_IN_KEYS = ['found', 'worth_it', 'put_aside', 'replies'].sort()
 const REPLY_KEYS = ['app_id', 'company', 'kind', 'kind_label', 'text'].sort()
 const DID_KEYS = ['text', 'go'].sort()
 const STANDING_KEYS = ['waiting', 'replied', 'to_send'].sort()
-const OPEN_NEED_KEYS = ['id', 'title', 'state'].sort()
-const SETTLED_NEED_KEYS = ['id', 'title', 'state', 'settled_by', 'settled_when'].sort()
+const OPEN_NEED_KEYS = ['id', 'title', 'state', 'job_state'].sort()
+const SETTLED_NEED_KEYS = ['id', 'title', 'state', 'settled_by', 'settled_when', 'job_state'].sort()
+const bareNeed = (n) => { const { job_state, ...rest } = n; return rest }
 
 function tempRoot() {
   const root = mkdtempSync(join(tmpdir(), 'hj-morning-'))
@@ -47,6 +48,7 @@ function writeAgencyCalls(root, calls) {
   mkdirSync(join(root, 'campaign', 'network'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'network', 'agencies.json'), JSON.stringify({
     schema: 'hax.agencies/1',
+    reminders: { on: true },
     branches: [{
       id: 'blue-arrow-lewisham', agency: 'Blue Arrow', branch: 'Lewisham', desks: ['cleaning'],
       phone: '020 8852 7494', email: null, checked_at: '2026-12-01', checked_url: null,
@@ -253,11 +255,11 @@ test('032 S3: stored fields stay identical; a need settled by a timeline line sh
   assertShape(second)
   assert.deepEqual(storedFields(second), fieldsBefore, 'the stored message part did not change')
   const settledAction = second.needs.find((n) => n.id === 'action:2026-12-08-acme-analyst')
-  assert.deepEqual(settledAction, {
+  assert.deepEqual(bareNeed(settledAction), {
     id: 'action:2026-12-08-acme-analyst', title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
   const settledRole = second.needs.find((n) => n.id === needRole)
-  assert.deepEqual(settledRole, {
+  assert.deepEqual(bareNeed(settledRole), {
     id: needRole, title: interview.title, state: 'settled', settled_by: 'hax', settled_when: '09:40',
   })
   // Reading again gives the same result.
@@ -272,7 +274,7 @@ test('032 S3: owner-actions ticked line and a foryou line settle needs, and a la
   writeOwnerActions(root, ['- [x] 2026-12-14 18:00 | 2026-12-08-acme-analyst | Right-to-work check. Send the share code from the app. | | source: email'])
   // No timeline or foryou time: the ticked owner action is the evidence, and the fallback word is stable.
   let r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(r.needs, [{ id, title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME }])
+  assert.deepEqual(r.needs, [{ id, title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME, job_state: null }])
 
   // A foryou settlement line gives a time and caller (owner -> you).
   const root2 = tempRoot()
@@ -282,7 +284,7 @@ test('032 S3: owner-actions ticked line and a foryou line settle needs, and a la
   writeOwnerActions(root2, [])
   writeFileSync(join(root2, 'campaign', 'foryou.jsonl'), JSON.stringify({ ts: '2026-12-14T09:30:00Z', event: 'item/answered', id, by: 'owner' }) + '\n')
   r = readMorning(root2, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(r.needs, [{ id, title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: '09:30' }])
+  assert.deepEqual(r.needs.map(bareNeed), [{ id, title: 'Right-to-work check', state: 'settled', settled_by: 'you', settled_when: '09:30' }])
 
   // With no ticked match, a settling timeline line is the evidence, and a settlement on the next day is worded with
   // its day.
@@ -322,7 +324,7 @@ test('032 S3: non-settling timeline lines are not settlement evidence for a role
   ])
   r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
   const settled = r.needs.find((n) => n.id === needRole)
-  assert.deepEqual(settled, {
+  assert.deepEqual(bareNeed(settled), {
     id: needRole, title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
 })
@@ -337,7 +339,7 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   assert.ok(need && need.state === 'open')
   writeAgencyCalls(root, [{ date: '2026-12-13', answered_by: null, said: 'Called before the morning', next_step: null }])
   r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham'), {
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
     id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
 
@@ -347,7 +349,7 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   buildMorning(root2, { at: AT })
   writeAgencyCalls(root2, [{ date: '2026-12-14', answered_by: null, said: 'Called today', next_step: null }])
   r = readMorning(root2, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham'), {
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
     id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '14 Dec',
   })
 
@@ -357,7 +359,7 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   buildMorning(root3, { at: AT })
   writeAgencyCalls(root3, [{ date: '2026-12-14', ts: '2026-12-14T09:30:00Z', answered_by: null, said: 'Called later', next_step: null }])
   r = readMorning(root3, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham'), {
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
     id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '09:30',
   })
 })

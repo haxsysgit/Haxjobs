@@ -1,11 +1,13 @@
 // Plan 033 S6: the watch tower as the app shows it, and the 08:00/20:00 schedule the app runs itself. Read-only:
 // files under campaign/watch (sources, sweep boards, careers sites, notices, recon, inbox, schedule state) are read;
-// the actual sweep is the host's job (campaign/bin/watch.mjs --person <root>) and writes through that tool.
+// the actual sweep is the host's job (runWatchSweep in hj-data) and writes through that tool.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { paths } from './root.mjs'
 import { readWatchInbox, inboxDayList } from './watchinbox.mjs'
 import { withLock } from './lock.mjs'
+import { readRecipes, readRecipeChanges } from './watchrecipes.mjs'
+import { watchHealth } from './watchhealth.mjs'
 
 export const WATCH_SCHEDULE_FILE = 'campaign/watch/app-schedule.json'
 export const WATCH_SCHEDULE_SCHEMA = 'hax.watch-schedule/1'
@@ -13,6 +15,7 @@ export const WATCH_TIMES = Object.freeze(['08:00', '20:00'])
 export const WATCH_ZONE = 'Europe/London'
 const noMs = (d) => d.toISOString().replace(/\.\d{3}Z$/, 'Z')
 const pad = (n) => String(n).padStart(2, '0')
+const cleanSlots = (hours) => { const list = Array.isArray(hours) ? hours.map(Number).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23) : []; return list.length ? [...new Set(list)].sort((a, b) => a - b) : [8, 20] }
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return null } }
 
 export function londonParts(date = new Date()) {
@@ -21,7 +24,7 @@ export function londonParts(date = new Date()) {
   return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour), minute: Number(p.minute) }
 }
 const londonDayOf = (date) => { const p = londonParts(date); return `${p.year}-${pad(p.month)}-${pad(p.day)}` }
-function londonToUtc(year, month, day, hour, minute) {
+export function londonToUtc(year, month, day, hour, minute) {
   const guess = Date.UTC(year, month - 1, day, hour, minute, 0)
   const offAt = (date) => { const p = londonParts(date); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, 0) - date.getTime() }
   let utc = guess - offAt(new Date(guess))
@@ -30,12 +33,13 @@ function londonToUtc(year, month, day, hour, minute) {
 }
 
 /** The next watch run: 08:00 or 20:00 Europe/London, strictly after now. */
-export function nextWatchRun(now = new Date()) {
+export function nextWatchRun(now = new Date(), hours = [8, 20]) {
+  const slots = cleanSlots(hours)
   const t = londonParts(now)
   for (const addDays of [0, 1]) {
     const d = new Date(Date.UTC(t.year, t.month - 1, t.day + addDays))
     const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate()
-    for (const hour of [8, 20]) {
+    for (const hour of slots) {
       const at = londonToUtc(y, m, day, hour, 0)
       if (at.getTime() > now.getTime()) return { iso: noMs(at), when: `${pad(hour)}:00` }
     }
@@ -47,9 +51,9 @@ export function nextWatchRun(now = new Date()) {
  * Which scheduled watch is due at this instant, or null. The app's timer ticks often; a slot is the London day and
  * hour (08 or 20), and the first few minutes of that hour count so a late start still runs it once.
  */
-export function watchSlotDue(now = new Date(), lastSlot = null) {
+export function watchSlotDue(now = new Date(), lastSlot = null, hours = [8, 20]) {
   const p = londonParts(now)
-  if (!(p.hour === 8 || p.hour === 20) || p.minute > 4) return null
+  if (!cleanSlots(hours).includes(p.hour) || p.minute > 4) return null
   const slot = `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}`
   if (slot === lastSlot) return null
   return { slot, hour: p.hour, day: `${p.year}-${pad(p.month)}-${pad(p.day)}`, at: noMs(now) }
@@ -102,21 +106,28 @@ export function watchSources(root) {
 }
 
 /** The watch read for the Watch tower sheet: schedule, next/last look, today's inbox, configuration and state. */
-export function readWatchState(root, { now = new Date(), auto = false } = {}) {
+export function readWatchState(root, { now = new Date(), auto = false, hours = [8, 20] } = {}) {
+  const slots = cleanSlots(hours)
   let last = null
   try { last = readWatchInbox(root) } catch { last = null }
   let today = null
   const day = londonDayOf(now)
   try { today = readWatchInbox(root, { day }) } catch { today = null }
   const days = (() => { try { return inboxDayList(root) } catch { return [] } })()
-  const next = nextWatchRun(now)
+  const next = nextWatchRun(now, slots)
   const state = readScheduleState(root)
   const sources = watchSources(root)
   const read = { boards: last?.read?.boards ?? 0, sites: last?.read?.sites ?? 0, notices: last?.read?.notices ?? 0 }
+  let recipeList = []
+  try { recipeList = readRecipes(root) } catch { recipeList = [] }
+  let changes = []
+  try { changes = readRecipeChanges(root) } catch { changes = [] }
+  let health = null
+  try { health = watchHealth(root, { now }) } catch { health = null }
   const freshOf = (rec) => (rec?.roles ?? []).filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
   return {
     at: noMs(now),
-    schedule: { times: [...WATCH_TIMES], zone: WATCH_ZONE, doc: 'campaign/watch/watch-tower.md', auto: auto === true },
+    schedule: { times: slots.map((h) => `${pad(h)}:00`), zone: WATCH_ZONE, doc: 'campaign/watch/watch-tower.md', auto: auto === true },
     next_run: next?.iso ?? null,
     next_run_when: next?.when ?? null,
     last_run: last?.at ?? null,
@@ -130,6 +141,8 @@ export function readWatchState(root, { now = new Date(), auto = false } = {}) {
     latest_inbox_day: days.at(-1) ?? null,
     configured: sources.companies > 0,
     sources,
+    health,
+    recipes: { count: recipeList.length, list: recipeList.map((r) => ({ id: r.id, version: r.version, title: r.title, purpose: r.purpose, sources: r.sources.length, searches: r.searches.length, updated_at: r.updated_at })), changes: changes.slice(-10).reverse().map((c) => ({ id: c.id, at: c.at, recipe_id: c.recipe_id, version: c.version, summary: c.summary, undoable: c.undoable !== false })) },
     schedule_state: state,
     files: {
       steps: 'campaign/watch/watch-tower.md',
@@ -149,4 +162,11 @@ function londonClock(value) {
   if (Number.isNaN(d.getTime())) return null
   const p = londonParts(d)
   return `${pad(p.hour)}:${pad(p.minute)}`
+}
+
+/** The scheduled hour that also writes the day list: the first look, the last one, or none, as Settings says. */
+export function digestHour(user) {
+  const hours = user?.watch?.hours ?? [8, 20]
+  const digest = user?.notifications?.digest ?? 'morning'
+  return digest === 'off' ? null : digest === 'evening' ? hours.at(-1) : hours[0]
 }

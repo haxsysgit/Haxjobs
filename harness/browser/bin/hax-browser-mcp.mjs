@@ -9,7 +9,12 @@
 // come from. --browser=chrome|edge|brave (or HJ_BROWSER_APP) picks the browser, Chrome by default.
 // HJ_BROWSER_PIPE overrides the helper's pipe.
 import { createBrowserServer } from '../lib/server.mjs'
+import { createHuman } from '../lib/human.mjs'
+import { readAutomation } from '../../../hj/lib/automation.mjs'
+import { noteStep, notesOnAlways } from '../../../hj/lib/connection-notes.mjs'
+import { justApproved } from '../../../hj/lib/outbox.mjs'
 import { pipeBackend, browserOf, BROWSERS } from '../lib/pipe-backend.mjs'
+import { launchOwnerBrowser } from '../lib/launch.mjs'
 import { serveStdio } from '../lib/stdio.mjs'
 import { startBrowserControl, serialQueue } from '../lib/control.mjs'
 
@@ -20,8 +25,18 @@ const label = flag('label')[0] ?? process.env.HJ_BROWSER_LABEL ?? driver
 const roots = [...flag('filesystemRoot'), ...flag('workspace')]
 
 const browser = browserOf(process.env, flag('browser')[0])
-const backend = pipeBackend({ browser, driver, label })
-const server = createBrowserServer({ backend, roots, driver })
+// Plan 042 S7 follow-up: the live HaxJobs session sets HJ_BROWSER_LAUNCH=1; then a closed Chrome is started by Hax.
+const launch = process.env.HJ_BROWSER_LAUNCH === '1' ? () => launchOwnerBrowser({ browser }) : null
+const backend = pipeBackend({ browser, driver, label, launch })
+let browserPolicy = null
+// Read at each press, so turning connection notes off in Settings stops them at once. The limits are kept where the press is
+// judged (hj-policy) and again when it is recorded (hj contact stage).
+const mayPress = (at) => {
+  const root = process.env.HAXJOBS_WORKSPACE || process.cwd()
+  return (noteStep(at) !== null && notesOnAlways(root)) || justApproved(root, at)
+}
+  try { browserPolicy = readAutomation(process.cwd()).browser } catch { browserPolicy = null }
+  const server = createBrowserServer({ backend, roots, driver, workspace: process.cwd(), human: createHuman({ policy: browserPolicy, mayPress }) })
 const enqueue = serialQueue()
 const call = (tool, args) => enqueue(() => server.call(tool, args))
 const control = process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || flag('control')[0]

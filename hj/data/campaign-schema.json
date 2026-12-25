@@ -586,7 +586,8 @@
     "contact/found",
     "contact/connected",
     "contact/closed",
-    "referral/received"
+    "referral/received",
+    "role/linked"
   ],
   "x-count-invariants": [
     "jobs tabs = roles by tab; jobs.total = roles.length",

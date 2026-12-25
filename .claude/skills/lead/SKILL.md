@@ -1,6 +1,6 @@
 ---
 name: lead
-description: Default workflow for a recruiter lead or role: record and verify, research the company and role, read the applicant model and proof bank, build the hiring case, ask only owner-owned questions, draft, run the evidence auditor and blind recruiter critic, and leave sending to the owner. Use when a recruiter lead lands, a role needs a case, or the owner asks to prepare, review or revive a lead or role.
+description: "Default workflow for a recruiter lead or role: record and verify, research the company and role, read the applicant model and proof bank, build the hiring case, ask only owner-owned questions, draft, run the evidence auditor and blind recruiter critic, and leave sending to the owner. Use when a recruiter lead lands, a role needs a case, or the owner asks to prepare, review or revive a lead or role."
 argument-hint: <app_id or lead message>
 ---
 
@@ -171,8 +171,8 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
   or put it aside through the guarded path; never silently bin or omit it.
 - Budget cap reached, source access blocked, or a refusal: report what failed and what was tried. After three failed attempts at
   one step, stop and report (`AGENTS.md`, stop rule).
-- Reuse the track's playbooks (`hj strategy list --track <id>`, `hj strategy show <id>`); update them when a case teaches
-  something worth keeping.
+- Work from the plan the person agreed (`strategy_list`, `strategy_show`). When a case teaches something worth keeping, tell Hax
+  what it was, so it can go into a change the person agrees.
 
 ## Case and lead tools
 

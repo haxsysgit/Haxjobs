@@ -109,6 +109,31 @@ function checkQuote(problems, label, quote, places, source = null) {
   if (!pool.some((p) => normalise(p.text).includes(want))) problems.push(label + ' is not in ' + (source ?? 'the posting') + ': "' + String(quote).slice(0, 120) + '"')
 }
 
+/**
+ * The shape each fact is read in, and the names that carry it. A fact given any other way used to be dropped without a
+ * word, so a job in the right town failed the place check. Null, or left out, means the advert does not say.
+ */
+export const FACT_SHAPES = Object.freeze({
+  entry_bar: { reads: ['value', 'quote'], needs: ['value', 'quote'], like: '{ "value": "years", "quote": "words copied from the advert" }' },
+  pay: { reads: ['quote'], needs: ['quote'], like: '{ "quote": "the pay, copied from the advert", "source": null }' },
+  hours: { reads: ['quote'], needs: ['quote'], like: '{ "quote": "the hours, copied from the advert" }' },
+  contract: { reads: ['value'], needs: ['value', 'quote'], like: '{ "value": "permanent", "quote": "words copied from the advert" }' },
+  workplace: { reads: ['value', 'kind'], needs: ['value', 'site', 'quote'], like: '{ "value": "on-site", "site": "office", "quote": null }' },
+  place: { reads: ['city'], needs: ['city', 'quote'], like: '{ "city": "Leeds", "quote": null }' },
+})
+export const FACT_SHAPE_WORDS = Object.entries(FACT_SHAPES).map(([name, s]) => `${name} ${s.like}`).join('; ')
+
+function checkShapes(problems, input) {
+  for (const [name, { reads, like }] of Object.entries(FACT_SHAPES)) {
+    const given = input[name]
+    if (given === null || given === undefined) continue
+    const wrong = typeof given !== 'object' || Array.isArray(given)
+    const keys = wrong ? [] : Object.keys(given)
+    // Something was said, but under no name this reads.
+    if (wrong || (keys.some((k) => given[k] !== null && k !== 'quote') && !reads.some((k) => keys.includes(k)))) problems.push(`${name} must look like ${like}, with null for what the advert does not say`)
+  }
+}
+
 function listOf(v) { return Array.isArray(v) ? v : [] }
 
 /**
@@ -123,6 +148,8 @@ export async function checkFacts({ posting, input, form = null, sources = {}, ur
   const employer = input.employer ?? {}
   if (!employer.name || typeof employer.name !== 'string') problems.push('employer.name is required')
   if (!input.title || typeof input.title !== 'string') problems.push('title is required')
+
+  checkShapes(problems, input)
 
   const duties = listOf(input.duties)
   if (duties.length < 3) problems.push('at least three duties are needed (or every duty sentence when the posting has fewer)')

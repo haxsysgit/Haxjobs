@@ -67,11 +67,14 @@ test('P0-4: a valid open person is the workspace, and the home is never chosen',
     assert.equal(r.workspace === h, false)
     assert.equal(existsSync(join(h, 'setup')), false, 'no setup folder is made for a valid person')
     assert.equal(sessionWorkspaceRefusal(r.workspace, h), null)
-    const { env } = workspaceEnv({ profile: 'Haxjobs', env: { HAXJOBS_HOME: h } })
+    const { env } = workspaceEnv({ profile: 'Haxjobs', env: { HAXJOBS_HOME: h, HAXJOBS_RUNTIME: join(h, 'runtime') } })
     assert.equal(env.HAXJOBS_HOME, h)
     assert.equal(env.HAXJOBS_WORKSPACE, ada)
     assert.equal(env.HJ_WORKSPACE, ada)
     assert.equal(env.HAXJOBS_WORKSPACE === h, false)
+    assert.equal(env.DSH_HOME, join(h, 'runtime', 'dsh-home'))
+    const trial = workspaceEnv({ profile: 'Haxjobs', env: { HAXJOBS_HOME: h, HAXJOBS_DSH_HOME: '/tmp/a-trial-home' } }).env
+    assert.equal(trial.DSH_HOME, '/tmp/a-trial-home', 'a test or trial keeps the DSH home it named')
   } finally { rmSync(h, { recursive: true, force: true }) }
 })
 

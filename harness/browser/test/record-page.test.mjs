@@ -8,7 +8,7 @@ import { render } from '../lib/snapshot.mjs'
 import { pageHits, personalData, snapshotToPage } from '../bin/record-page.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
-const PERSON = { names: ['Sam', 'Okafor', 'Sam Okafor', 'Sam', 'Okafor', 'Sam Okafor'], emails: ['sam.okafor@example.test'], phones: ['07700 900000'] }
+const PERSON = { names: ['Arinze', 'Elenasulu', 'Arinze Elenasulu', 'Sam', 'Okafor', 'Sam Okafor'], emails: ['sam.okafor@example.test'], phones: ['07700 900000'] }
 const walk = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name)
@@ -54,11 +54,11 @@ test('024: a signed-in header and account menu are recorded with the person blan
 })
 
 test('024: the name is blanked whole and in parts, in any case', () => {
-  const named = { ref: 'root', role: 'RootWebArea', name: 'SAM okafor', children: [{ ref: 't', role: 'StaticText', name: 'sAm oKAfor' }] }
+  const named = { ref: 'root', role: 'RootWebArea', name: 'ARINZE elenasulu', children: [{ ref: 't', role: 'StaticText', name: 'sAm oKAfor' }] }
   const { text } = render(3, named)
   const recorded = snapshotToPage(text, { url: 'https://jobs.example.test/apply', ...PERSON })
   const json = JSON.stringify(recorded)
-  assert.doesNotMatch(json, /sam|okafor|sam|okafor/i)
+  assert.doesNotMatch(json, /arinze|elenasulu|sam|okafor/i)
   assert.match(json, /Candidate/)
 })
 
@@ -79,7 +79,7 @@ test('024: a saved page holding the person\'s email, phone, name or an answer is
   assert.ok(hits.some((h) => h.startsWith('phone 07700 900000')))
   assert.ok(!hits.some((h) => h.includes('recruitment@employer.test')))
   assert.ok(!hits.some((h) => h.includes('020 7946')))
-  assert.ok(personalData('Sam Okafor applied', PERSON).some((h) => h.startsWith('name')))
+  assert.ok(personalData('Arinze Elenasulu applied', PERSON).some((h) => h.startsWith('name')))
 })
 
 test('024: the committed recorded pages hold no person\'s email, phone, name or answer', () => {

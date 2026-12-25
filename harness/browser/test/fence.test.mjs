@@ -74,7 +74,7 @@ test('038 S6: fencing does not grant upload, tab-group or human-mode exceptions'
   assert.match(fenceResult(otherTab).content[0].text, /not in the HaxJobs tab group/)
 
   // Human mode refuses select_option on a high-sensitivity site even when the content is fenced.
-  backend.tabs.get(101).url = 'https://www.linkedin.com/in/sam-okafor/'
+  backend.tabs.get(101).url = 'https://www.linkedin.com/in/arinze-elenasulu/'
   const human = { siteOf: (url) => (/linkedin\.com/.test(url) ? { platform: 'linkedin', bot_sensitivity: 'high' } : null), refuseTool() {} }
   const hs = createBrowserServer({ backend, roots: ['/tmp/hax-fence-none'], human, driver: 'test' })
   const refused = await hs.call('select_option', { pageId: 101, uid: 'country', value: 'United Kingdom' })

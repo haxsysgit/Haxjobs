@@ -17,16 +17,17 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshFolder } from './dsh-app.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 export const OUT = join(REPO, 'harness', 'dsh', 'haxjobs-web', 'cordis.patch.yml')
-export const INSTALL = process.env.DSH_APP || '/opt/DSH NEXT'
+export const INSTALL = dshFolder()
 export const SHIPPED = 'node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml'
 
 /**
- * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation and sidebar are HaxJobs' own
- * forks of the shipped DSH packages, mounted by a path relative to this bundle in the installed profile (`@local`).
- * The row id keeps the `hj-*` convention; the client module id is the fork's package name.
+ * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation is HaxJobs' own fork of
+ * `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.1, mounted through the link beside this bundle's own
+ * link in the profile (profile-links.mjs), so the code can be in any folder. The row id keeps the `hj-*` convention; the client module id is the fork's package name.
  */
 export const FORK_ROWS = [
   {

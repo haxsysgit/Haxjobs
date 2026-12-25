@@ -282,6 +282,8 @@ export interface InputActions {
    * @returns whether editing accepted it.
    */
   insertQuote(text: string, summary?: QuoteSummary): boolean
+  /** HaxJobs (Plan 047): put the cursor in the message box, where typing goes on. */
+  focus(): void
   /** @returns a revision-guarded copy of the current editor selection. */
   captureInsertion(): TokenSpan
   /**

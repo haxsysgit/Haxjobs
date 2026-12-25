@@ -76,7 +76,7 @@ export function marketData(root, { now = new Date() } = {}) {
     if (e.event === 'interview/scheduled') { r.replies.push('interview'); r.positive = true }
     if (e.event === 'outcome/recorded') {
       if (e.outcome === 'rejection') r.rejected = true
-      if (e.outcome === 'offer') r.positive = true
+      if (['offer', 'accepted', 'declined'].includes(e.outcome)) r.positive = true
     }
     byApp.set(e.app_id, r)
   }

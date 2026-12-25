@@ -1,7 +1,7 @@
 // Plan 013.5 H: the review of a public piece, written beside it (see campaign/bin/lib/review.mjs for the rule).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve, relative, isAbsolute } from 'node:path'
-import { REVIEW_SCHEMA, PUBLIC_MARK, draftHash, reviewPathOf, reviewProblems, isPublicPiece } from '../../campaign/bin/lib/review.mjs'
+import { REVIEW_SCHEMA, PUBLIC_MARK, draftHash, reviewPathOf, reviewProblems, isPublicPiece } from './campaign-review.mjs'
 
 const clean = (xs) => (Array.isArray(xs) ? xs : xs ? [xs] : []).map((x) => String(x).trim()).filter(Boolean)
 

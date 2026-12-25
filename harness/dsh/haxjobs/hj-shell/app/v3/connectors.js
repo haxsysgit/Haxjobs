@@ -2,6 +2,7 @@
 // The connector page follows Claude's Gmail connector (the owner's images): a status for the account, the tools
 // grouped read-only, write and sorting, and each tool's permission (Always allow, Needs approval, Never).
 
+import { dateFormat } from '../when.js'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (value) => (Array.isArray(value) ? value : [])
@@ -11,7 +12,7 @@ export function lastReadLabel(iso) {
   const ms = Date.parse(String(iso ?? ''))
   if (!Number.isFinite(ms)) return null
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms))
+    const parts = dateFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms))
     const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
     return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]} ${p.hour}:${p.minute}`
   } catch {
@@ -33,10 +34,9 @@ export function connectorStatus(mail = null) {
     const lastRead = lastReadLabel(gmail.synced_at)
     const records = Number.isFinite(Number(gmail.records)) ? Number(gmail.records) : null
     if (gmail.needs_reconnect === true) {
-      const reason = clean(gmail.reconnect_reason) || 'sign-in needed'
       return {
         key: 'reconnect', label: 'Sign-in needed', tone: 'warn', accountText: 'Sign-in needed',
-        detail: `Google sign-in needs renewing (${reason}). Reconnect to start reading mail again.`,
+        detail: 'Google signed Hax out of your email. Reconnect to start reading mail again.',
         canConnect: clientReady, canDisconnect: true, connected: false, lastRead, records,
       }
     }

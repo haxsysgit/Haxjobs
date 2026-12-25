@@ -221,7 +221,7 @@ test('snapshot and restore: verified tree, refuses non-empty target, catches tam
   for (const name of ['home', 'people', 'campaign']) {
     const bad = join(out, name); mkdirSync(bad, { recursive: true })
     if (name === 'home') writeFileSync(join(bad, 'haxjobs.json'), '{}\n')
-    if (name === 'people') mkdirSync(join(bad, 'sam'), { recursive: true })
+    if (name === 'people') mkdirSync(join(bad, 'arinze'), { recursive: true })
     if (name === 'campaign') writeFileSync(join(bad, 'hax.person.json'), '{}\n')
     assert.throws(() => restoreSnapshot(snap.dir, bad), /looks like a campaign, app home or people folder/, name)
   }
@@ -278,4 +278,21 @@ test('mail to_decide is the union of the three needs, so an overlapping suspicio
   assert.equal(validateState(disjoint).some((p) => /to_decide/.test(p)), false, 'a disjoint union of 132 is valid')
   assert.ok(validateState(withCounts(133)).some((p) => /to_decide/.test(p)), 'more than the sum is refused')
   assert.ok(validateState(withCounts(10)).some((p) => /to_decide/.test(p)), 'less than the largest need is refused')
+})
+
+test('Plan 045: data audit checks job ledger hygiene and the job claim store', async () => {
+  const root = pack()
+  await rebuildCanonicalState(root, { at: NOW, modelAudit: false, holder: 'test-rebuild' })
+  mkdirSync(join(root, 'campaign', 'jobs', 'claims'), { recursive: true })
+  writeFileSync(join(root, 'campaign', 'jobs', `${A}.json`), JSON.stringify({ schema: 'hax.job/1', app_id: A, state: 'routed', agent: 'hax', write_scopes: ['campaign/applications/someone-else/'], depends_on: [A], rev: 0 }))
+  writeFileSync(join(root, 'campaign', 'jobs', 'claims', `${A}.json`), JSON.stringify({ schema: 'foreign/1', app_id: 'wrong', holder: '', expires_at: 'not-a-date' }))
+  const bad = await auditCampaign(root, { at: NOW, includeModelAudit: false })
+  assert.equal(bad.ok, false)
+  const text = JSON.stringify(bad.errors)
+  assert.match(text, /job ledger problem/)
+  assert.match(text, /write scope/)
+  assert.match(text, /depends_on has a duplicate or self reference/)
+  assert.match(text, /rev must be a whole number/)
+  assert.match(text, /job claim problem/)
+  assert.match(text, /foreign claim schema/)
 })

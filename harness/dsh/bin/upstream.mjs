@@ -10,12 +10,12 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { dshFolder } from './dsh-app.mjs'
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 export const PROVEN = join(REPO, 'harness', 'dsh', 'proven-dsh.json')
-export const INSTALL = '/opt/DSH NEXT'
+export const INSTALL = dshFolder()
 export const HOOKS = ['dsh-tools', 'dsh-agent', 'dsh-agent-loop', 'dsh-system-prompt', 'dsh-skill', 'dsh-subagent', 'dsh-schedule', 'dsh-goal']
-const ELECTRON = join(INSTALL, 'dsh-desktop-next')
 
 export function readProven(file = PROVEN) {
   return JSON.parse(readFileSync(file, 'utf8'))

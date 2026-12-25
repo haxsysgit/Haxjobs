@@ -11,12 +11,21 @@ import { paths, modelRevision } from './root.mjs'
 import { contactIdsOf } from './contact.mjs'
 import { readTimeline, append, roleStates, savedLines } from './timeline.mjs'
 import { readFill } from './fill.mjs'
+import { slugOf } from './document.mjs'
 
 const stamp = (now) => now.toISOString().replace(/\.\d{3}Z$/, 'Z')
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const KINDS = ['apply_later', 'mid_fill']
 
 function need(v, what) { if (typeof v !== 'string' || !v.trim()) throw new Error(`hj save: ${what} is required`) }
+
+/** The ID of a job saved before it is scored: day, employer, title. The same title at another link gets a number. */
+function newId(rows, { company, role, url, now }) {
+  const base = `${stamp(now).slice(0, 10)}-${slugOf(company)}-${slugOf(role)}`
+  let id = base
+  for (let n = 2; rows.has(id) && rows.get(id).url !== url; n++) id = `${base}-${n}`
+  return id
+}
 
 function write(root, event, id, fields, { by, model, dryRun, now }) {
   const p = paths(root)
@@ -28,11 +37,12 @@ const WHY = { waiting: 'already sent', replied: 'already sent and answered', clo
 
 export function saveRoles(root, { ids = [], reason, kind = null, by_date = null, url = null, company = null, role = null, by, model, dryRun = false, now = new Date() } = {}) {
   need(reason, 'reason (the owner\'s words, or why the agent saved it)'); need(by, 'by'); need(model, 'model')
-  if (!ids.length) throw new Error('hj save: name the roles to save')
+  if (!ids.length && !(url && company && role)) throw new Error('hj save: name the roles to save, or give url, company and role for a new job')
   if (kind !== null && !KINDS.includes(kind)) throw new Error(`hj save: kind must be one of ${KINDS.join(', ')}`)
   if (by_date !== null && !DATE.test(by_date)) throw new Error('hj save: --by-date must be YYYY-MM-DD')
   const { events } = readTimeline(paths(root).timeline)
   const rows = new Map(roleStates(events, now, { contactIds: contactIdsOf(root) }).map((r) => [r.app_id, r]))
+  if (!ids.length) ids = [newId(rows, { company, role, url, now })]
   const plan = []
   // Every id is checked before any line is written, so a refusal writes nothing.
   for (const id of ids) {

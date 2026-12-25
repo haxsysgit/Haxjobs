@@ -1,32 +1,29 @@
 /* Plan 033: HaxJobs v3 transcript over DSH's chat DOM. Scoped under html.hax-conversation (set by HaxHeader while a
-   Hax chat is mounted), so task runs and DSH's own coding chat keep their own look. Tokens mirror v3.css; DSH's
+   Hax chat is mounted), so task runs and DSH's own coding chat keep their own look. Its colours are written from themes.js; DSH's
    module hashes are avoided in favour of its stable data attributes. No DSH chrome is left visible in Hax: blue user
    bubbles, Hax mark and time on replies, calm process folds, v3 code blocks and quiet turn controls. */
 
+/* themes:start. Written from v3/themes.js by `node tokens/check-palettes.mjs --write`. Do not edit by hand. */
 html.hax-conversation {
-  --paper: #ECEEEC; --paper-2: #E2E6E3; --paper-3: #D7DCD8; --card: #F7F9F7;
-  --ink: #0F1A20; --ink-2: #3B4B53; --ink-3: #55666E;
-  --rule: #CDD3CE; --rule-2: #B0B9B3; --wash: #E2E6E3;
-  --blue: #1C9CE5; --action: #0B6EA8; --action-hover: #095D8F; --on-action: #FFFFFF;
-  --blue-ink: #075B8A; --blue-wash: #E4F2FA;
-  --red: #C42834; --green: #1B7448; --amber: #96580B;
+  --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;
+  --ink-3: #766C5E; --rule: #DBD2C2; --rule-2: #C4B9A5; --wash: #E8E1D3; --blue: #1C9CE5; --action: #0B6EA8;
+  --action-hover: #095D8F; --on-action: #FFFFFF; --blue-ink: #075B8A; --blue-wash: #E2EEF2; --red: #B33A2E;
+  --green: #2F6E48; --amber: #94601B; --shadow: 0 1px 2px rgba(31, 27, 22, .07), 0 16px 40px rgba(31, 27, 22, .14);
   --mark-blue: #1C9CE5; --mark-ink: #1B1B1B; --mark-edge: #000; --mark-paper: #FFFFFF; --mark-dots: #3A3A3A;
-  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --shadow: 0 1px 2px rgba(12, 22, 27, .08), 0 16px 44px rgba(12, 22, 27, .18);
-  color-scheme: light;
+  --mark-glow: rgba(190, 215, 235, .55); color-scheme: light;
 }
 html.hax-conversation[data-ds-theme-source='dark'],
 html.hax-conversation:has(body[data-ds-dark-theme]) {
-  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18;
-  --ink: #F3EEE4; --ink-2: #CFC7BA; --ink-3: #A79E90;
-  --rule: #322D27; --rule-2: #463F37; --wash: #25211D;
-  --blue: #5BB9ED; --action: #2AA5E6; --action-hover: #49B6EF; --on-action: #0C1A21;
-  --blue-ink: #82CCF2; --blue-wash: #1A2C36;
-  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55);
-  color-scheme: dark;
+  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18; --ink: #F3EEE4; --ink-2: #CFC7BA;
+  --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --blue: #5BB9ED; --action: #2AA5E6;
+  --action-hover: #49B6EF; --on-action: #0C1A21; --blue-ink: #82CCF2; --blue-wash: #1A2C36; --red: #FF7A6E;
+  --green: #63D29A; --amber: #F0B45C; --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55); color-scheme: dark;
+}
+/* themes:end */
+html.hax-conversation {
+  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* The conversation canvas matches HaxHeader's paper so the transcript, report and composer read as one page. */
@@ -45,43 +42,47 @@ html.hax-conversation [data-slot="conversation.chat.flow"] {
   font-family: var(--font-ui);
   color: var(--ink);
 }
-html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="user"] { margin-top: 18px !important; }
-html.hax-conversation [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="user"]:first-child { margin-top: 10px !important; }
-html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="turn-process"] { margin-top: 8px !important; padding-left: 38px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) { margin-top: 18px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] > :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]):first-child { margin-top: 10px !important; }
+html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="turn-process"] { margin-top: 8px !important; margin-bottom: -10px !important; padding-left: 38px !important; }
 html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-group-part="response"] { margin-top: 4px !important; }
 html.hax-conversation [data-slot="conversation.chat.flow"] [data-chat-flow-kind="turn-tail"] { margin-top: 0 !important; min-height: 0 !important; }
 
-/* User message: a blue right-aligned bubble, the time quiet beneath it, copy only on hover or focus. */
-html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] {
-  background: var(--action) !important;
-  color: var(--on-action) !important;
-  border: 0 !important;
-  border-radius: 18px 18px 6px 18px !important;
-  padding: 9px 14px !important;
+/* User message (Plan 047; owner, 22 December: the blue was loud and out of place): a quiet raised card in the theme's
+   own paper, like the box it was typed in. Dark themes lift it a shade, light themes use the card with a fine edge; the
+   accent stays on quotes. The time is quiet beneath it, copy only on hover or focus. */
+html.hax-conversation { --said: var(--card); --said-edge: var(--rule); }
+html.hax-conversation:has(body[data-ds-dark-theme]) { --said: var(--paper-3); --said-edge: color-mix(in srgb, var(--rule-2) 60%, transparent); }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] {
+  background: var(--said) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--said-edge) !important;
+  border-radius: 16px 16px 5px 16px !important;
+  padding: 10px 15px !important;
   font-family: var(--font-ui) !important;
   font-size: 15px !important;
-  line-height: 1.45 !important;
-  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  font-weight: 400 !important;
   letter-spacing: 0 !important;
   width: fit-content !important;
   max-width: 100% !important;
   box-shadow: none !important;
   overflow-wrap: anywhere;
 }
-html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] * { color: inherit !important; }
-html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] a { text-decoration: underline; text-underline-offset: 2px; }
-html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] code {
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] * { color: inherit !important; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] a { text-decoration: underline; text-underline-offset: 2px; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] code {
   font-family: var(--font-mono) !important; font-size: 13px !important;
-  background: color-mix(in srgb, var(--on-action) 14%, transparent) !important;
+  background: color-mix(in srgb, var(--ink) 9%, transparent) !important;
   border: 0 !important; border-radius: 5px; padding: 1px 4px;
 }
-html.hax-conversation [data-chat-flow-kind="user"] [class*="_userStack"] { max-width: min(78%, 560px) !important; }
-html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] {
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: min(78%, 560px) !important; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] {
   position: relative; height: 24px; min-height: 24px; gap: 6px; margin-top: 0 !important; align-items: center;
   justify-content: flex-end !important; padding-right: 0 !important;
   font-family: var(--font-ui); color: var(--ink-3) !important;
 }
-html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] [class*="_timeStart"] {
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] [class*="_timeStart"] {
   padding-right: 0 !important;
   font-family: var(--font-ui) !important; font-size: 11px !important; line-height: 16px !important; color: var(--ink-3) !important;
 }
@@ -93,86 +94,62 @@ html.hax-conversation [data-clock] button {
 html.hax-conversation [data-clock] button:hover { background: var(--wash) !important; color: var(--ink) !important; }
 html.hax-conversation [data-clock] button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 /* The copy button sits in the row before the time (order -1), so the two can never overlap; it only fades on hover. */
-html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { order: -1; position: static; opacity: 0; transition: opacity .14s ease; }
-html.hax-conversation [data-chat-flow-kind="user"]:hover [data-clock="start"] button,
-html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"]:focus-within button { opacity: 1; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] button { order: -1; position: static; opacity: 0; transition: opacity .14s ease; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]):hover [data-clock="start"] button,
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"]:focus-within button { opacity: 1; }
 @media (hover: none) {
-  html.hax-conversation [data-chat-flow-kind="user"] [data-clock="start"] button { opacity: .65; }
+  html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] button { opacity: .65; }
 }
 
-/* Hax's reply: mark avatar, "Hax" and the turn clock at the left, then the markdown body. */
-html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
-  position: relative;
-  padding-left: 38px;
-  padding-top: 20px;
-  min-height: 28px;
-  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22242%22%20height%3D%22242%22%20viewBox%3D%220%200%20242%20242%22%3E%3Cg%20transform%3D%22translate%2810%2C10%29%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%22210%22%20height%3D%22210%22%20rx%3D%2234%22%20fill%3D%22%231C9CE5%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%22204%22%20height%3D%22204%22%20rx%3D%2231%22%20fill%3D%22%231B1B1B%22%20stroke%3D%22%23000%22%20stroke-width%3D%226%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%2258%22%20width%3D%22198%22%20height%3D%2298%22%20rx%3D%2249%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.016%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2262%22%20width%3D%22190%22%20height%3D%2290%22%20rx%3D%2245%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.034%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2266%22%20width%3D%22182%22%20height%3D%2282%22%20rx%3D%2241%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.052%22%2F%3E%3Crect%20x%3D%2222%22%20y%3D%2270%22%20width%3D%22174%22%20height%3D%2274%22%20rx%3D%2237%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.070%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2274%22%20width%3D%22166%22%20height%3D%2266%22%20rx%3D%2233%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.088%22%2F%3E%3Crect%20x%3D%2230%22%20y%3D%2278%22%20width%3D%22158%22%20height%3D%2258%22%20rx%3D%2229%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.106%22%2F%3E%3Crect%20x%3D%2234%22%20y%3D%2282%22%20width%3D%22150%22%20height%3D%2250%22%20rx%3D%2225%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.124%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2286%22%20width%3D%22142%22%20height%3D%2242%22%20rx%3D%2221%22%20fill%3D%22%231C9CE5%22%20opacity%3D%220.142%22%2F%3E%3Crect%20x%3D%2242%22%20y%3D%2290%22%20width%3D%22134%22%20height%3D%2234%22%20rx%3D%2217%22%20fill%3D%22%231C9CE5%22%2F%3E%3Ccircle%20cx%3D%2259%22%20cy%3D%22107%22%20r%3D%2214%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2271%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3Ccircle%20cx%3D%22111%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3Ccircle%20cx%3D%22151%22%20cy%3D%22159%22%20r%3D%229%22%20fill%3D%22%233A3A3A%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat;
-  background-position: -2px -2px;
-  background-size: 32px 32px;
-}
-html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before {
-  content: "Hax";
-  position: absolute; left: 38px; top: 0;
-  font-family: var(--font-ui); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--ink);
-  letter-spacing: 0;
-}
-html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::after {
-  content: attr(data-hj-time);
-  position: absolute; left: 66px; top: 1px;
-  font-family: var(--font-ui); font-size: 11px; font-weight: 400; line-height: 16px; color: var(--ink-3);
-}
+/* What Hax says. Its name and mark are the turn's first line (WorkArea.jsx), once a turn. On the way to the answer the
+   newest sentence reads plainly and falls quiet when Hax goes on working; the answer is what stays. */
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] { position: relative; padding-left: 38px; }
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-turn-process-member] [data-text-interaction-source] { transition: color .35s ease; }
+html.hax-conversation [data-chat-flow-kind="assistant-step"][data-turn-process-member]:has(~ [data-step-process], ~ [data-chat-group-part="response"]) [data-text-interaction-source] { color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-flow] [data-clock][data-clock] span[data-hj-time][data-hj-time] { font-size: 0 !important; }
+html.hax-conversation [data-hj-time]::after { content: attr(data-hj-time); font-size: 11px; }
+html.hax-conversation [data-hj-tucked="all"] { display: none !important; }
+html.hax-conversation [data-hj-tucked="card"] [data-text-interaction-source] > :not(:has([data-hj-fence])) { display: none !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-slot="conversation.chat.node"] { display: contents; }
 
-/* Assistant markdown: v3 body type, lists, links, tables and quotes. */
+/* An answer: a comfortable measure, the first line a touch larger, quiet structure. */
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] {
-  font-family: var(--font-ui) !important;
-  font-size: 15px !important;
-  line-height: 1.52 !important;
-  color: var(--ink) !important;
-  letter-spacing: 0 !important;
-  overflow-wrap: anywhere;
+  font-family: var(--font-ui) !important; font-size: 15px !important; line-height: 1.6 !important; color: var(--ink) !important;
+  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 68ch;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 10px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 12px !important; text-wrap: pretty; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :last-child { margin-bottom: 0 !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1,
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2,
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3,
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 {
-  font-family: var(--font-display) !important; font-weight: 700 !important; color: var(--ink) !important;
-  line-height: 1.25 !important; margin: 16px 0 8px !important;
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 {
+  font-family: var(--font-display) !important; font-weight: 650 !important; color: var(--ink) !important; line-height: 1.3 !important; margin: 22px 0 6px !important; text-wrap: balance;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 21px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 18px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 16px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 { font-size: 14.5px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul,
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol {
-  margin: 8px 0 10px !important; padding-left: 22px !important;
-}
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 4px 0 !important; line-height: 1.5 !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li::marker { color: var(--ink-3); }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] strong { font-weight: 600 !important; color: var(--ink) !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a {
-  color: var(--blue-ink) !important; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px;
-}
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a:hover { color: var(--action); }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :first-child { margin-top: 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 19px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 17px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 15.5px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 { font-size: 15px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol { margin: 4px 0 14px !important; padding-left: 20px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 5px 0 !important; line-height: 1.55 !important; padding-left: 3px; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li > p { margin: 0 0 4px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] strong { font-weight: 650 !important; color: var(--ink) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a { color: var(--blue-ink) !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] a:hover { color: var(--action) !important; text-decoration-color: currentColor !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] :not(pre) > code {
-  font-family: var(--font-mono) !important; font-size: 12.5px !important;
-  background: var(--wash) !important; color: var(--ink) !important;
-  padding: 1px 5px !important; border-radius: 5px !important; border: 1px solid var(--rule) !important;
+  font-family: var(--font-mono) !important; font-size: 12.5px !important; background: var(--wash) !important; color: var(--ink) !important;
+  padding: 1px 5px !important; border-radius: 5px !important; border: 0 !important;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote {
-  margin: 10px 0 !important; padding: 2px 0 2px 12px !important;
-  border-left: 2px solid var(--rule-2) !important; color: var(--ink-2) !important;
-}
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 14px 0; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse; font-size: 13.5px; margin: 10px 0; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th,
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td {
-  border: 1px solid var(--rule); padding: 5px 8px; text-align: left;
-}
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th { background: var(--wash); font-weight: 600; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote { margin: 4px 0 14px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--wash) !important; color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p { margin: 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p + p { margin-top: 8px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 18px 0; }
+/* A table is rows on the page, not a grid of boxes: the first column names the thing. */
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse !important; border: 0 !important; font-size: 14px; line-height: 1.45; margin: 6px 0 16px; width: 100%; font-variant-numeric: tabular-nums; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td { font-family: var(--font-ui) !important; border: 0 !important; border-bottom: 1px solid var(--rule) !important; padding: 9px 16px 9px 0 !important; text-align: left; vertical-align: top; background: none !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th { font-weight: 500 !important; font-size: 12.5px; color: var(--ink-3) !important; padding-top: 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] tbody tr:last-child td { border-bottom: 0 !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td:first-child { font-weight: 550; color: var(--ink) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td:not(:first-child) { color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] thead:not(:has(th:not(:empty))) { display: none; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] img { max-width: 100%; border-radius: 12px; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] [class*="_fenceSeat"] { margin: 10px 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] [data-slot="conversation.chat.markdown.fence"] { display: contents; }
@@ -248,8 +225,9 @@ html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-proc
 }
 html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] svg { width: 13px !important; height: 13px !important; opacity: .65; }
 
-/* Running status: DSH's whale and "Deep diving" are not shown in Hax; the plan dock names the current step. */
-html.hax-conversation [data-chat-running] { display: none !important; }
+/* Running status: DSH's whale and "Deep diving" are not shown in Hax; LiveLine.jsx draws its own line in that seat
+   (live-line.css), and until it does the seat stays hidden. */
+html.hax-conversation [data-chat-running]:not(:has(.hj-foot)) { display: none !important; }
 
 /* Process group when a turn is unfolded: a calm indented thread of tool and thinking rows. */
 html.hax-conversation [data-step-process] {
@@ -346,13 +324,22 @@ html.hax-conversation [data-hj-history] { display: flex; flex-direction: column;
 html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
 html.hax-conversation .hj-day-divider {
   display: flex; align-items: center; gap: 10px; width: 100%; flex: none;
-  margin: 16px 0 4px !important; box-sizing: border-box; padding: 0;
-  font-family: var(--font-ui); font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink-3);
+  margin: 28px 0 10px !important; box-sizing: border-box; padding: 0;
+  font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: var(--ink);
 }
 html.hax-conversation .hj-day-divider::before,
-html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule-2, var(--rule)); }
+/* Plan 047: the since card under today's line. */
+html.hax-conversation .hj-since {
+  width: 100%; box-sizing: border-box; margin: 0 0 14px !important; padding: 11px 14px;
+  border: 1px solid var(--rule); border-radius: 12px; background: var(--card);
+  font-family: var(--font-ui); font-size: 13px; line-height: 1.5; color: var(--ink-2);
+}
+html.hax-conversation .hj-since b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+html.hax-conversation .hj-since ul { margin: 0; padding-left: 18px; }
+html.hax-conversation .hj-since li { margin: 2px 0; }
 html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
-html.hax-conversation .hj-earlier-day [class*="_frame"] > :not([class*="_root"]) { display: none !important; }
+html.hax-conversation .hj-earlier-day :not(button)[class*="_frame"] > :not([class*="_root"]) { display: none !important; }
 html.hax-conversation .hj-earlier-day [class*="_older"],
 html.hax-conversation .hj-earlier-day [class*="_asideSlot"] { display: none !important; }
 html.hax-conversation .hj-earlier-day [class*="_scroll"] { padding-top: 4px !important; padding-bottom: 4px !important; }
@@ -362,6 +349,11 @@ html.hax-conversation .hj-earlier-day input,
 html.hax-conversation .hj-earlier-day textarea,
 html.hax-conversation .hj-earlier-day select,
 html.hax-conversation .hj-earlier-day [contenteditable] { pointer-events: none !important; }
+/* Plan 047: quoting earlier text and opening a turn's working steps only read, so they stay usable. */
+html.hax-conversation .hj-earlier-day .hj-qbar button,
+html.hax-conversation .hj-earlier-day .hj-work-head { pointer-events: auto !important; }
+/* Plan 048: a strategy or record card acts on what is true now, whichever day it was shown. */
+html.hax-conversation .hj-earlier-day [data-hj-live] :is(button, input, textarea) { pointer-events: auto !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-turn-tail] { margin-top: 0 !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] {
   height: 22px !important; min-height: 22px !important; margin-top: 2px !important; gap: 2px !important;
@@ -374,7 +366,23 @@ html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"]:has([
 @media (hover: none) {
   html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] { opacity: .7; }
 }
-html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] > span { display: none !important; }
+html.hax-conversation:not([data-hj-usage="shown"]) [data-chat-flow-kind="turn-tail"] [data-clock="end"] > span { display: none !important; }
+/* Settings, Chat. Tokens used shown: under the answer without hovering; the clock is already beside Hax's name. */
+html.hax-conversation[data-hj-usage="shown"] [data-chat-flow-kind="turn-tail"] [data-clock="end"] { opacity: 1; }
+html.hax-conversation[data-hj-usage="shown"] [data-chat-flow-kind="turn-tail"] [data-clock="end"] [class*="timeEnd"] { display: none !important; }
+html.hax-conversation[data-hj-usage="shown"] [data-chat-flow-kind="turn-tail"] [data-clock="end"] [class*="endInfo"] button {
+  display: inline-flex !important; align-items: center; width: auto !important; height: 22px !important; padding: 0 6px !important; gap: 5px;
+  font-size: 12px !important; line-height: 1 !important; color: var(--ink-3) !important; white-space: nowrap;
+}
+html.hax-conversation[data-hj-usage="shown"] [data-chat-flow-kind="turn-tail"] [data-clock="end"] [class*="endInfo"] :is(svg, [class*="label"]) { position: static !important; margin: 0 !important; height: auto; flex: none; }
+html.hax-conversation[data-hj-usage="shown"] [data-chat-flow-kind="turn-tail"] [data-clock="end"] [class*="endInfo"] svg { width: 13px; height: 13px; }
+/* Settings, Chat. Work details hidden: no runs of steps, except the one behind the moving line when it is pressed. */
+html.hax-conversation[data-hj-work="hidden"] [data-step-process]:not([data-hj-live]) { display: none !important; }
+/* Detailed names each step; the pauses to think between them say nothing, so only Everything shows those. */
+html.hax-conversation[data-hj-work="detailed"] [data-step-process] [data-chat-group-part="reasoning"],
+html.hax-conversation[data-hj-work="detailed"] [data-chat-group-part="reasoning"] { display: none !important; }
+/* Steps shown one by one stand where a run of steps would. */
+html.hax-conversation [data-chat-flow] > * [data-chat-flow-kind="tool-call"]:not([data-step-process] *), html.hax-conversation [data-chat-group-part="reasoning"]:not([data-step-process] *) { padding-left: 38px !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] > button:not(:first-of-type) { display: none !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-clock="end"] button { opacity: 1 !important; }
 html.hax-conversation [data-chat-flow-kind="turn-tail"] [data-slot="conversation.chat.turnTail"] { display: contents; }
@@ -398,8 +406,8 @@ html.hax-conversation [data-chat-flow-kind] { text-wrap: pretty; }
   html.hax-conversation [data-chat-flow-kind="turn-process"] { padding-left: 32px !important; }
   html.hax-conversation [data-step-process] { margin-left: 32px !important; }
   html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] { font-size: 15px !important; }
-  html.hax-conversation [data-chat-flow-kind="user"] [class*="_userStack"] { max-width: 86% !important; }
-  html.hax-conversation [data-chat-flow-kind="user"] [data-message-bubble] { padding: 8px 12px !important; }
+  html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: 86% !important; }
+  html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] { padding: 8px 12px !important; }
   html.hax-conversation [data-code-block-content] pre { font-size: 12px !important; padding: 10px 12px !important; }
 }
 
@@ -419,4 +427,12 @@ html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-proc
 html.hax-conversation [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child::before { content: 'What Hax did'; font: inherit !important; font-size: 11px !important; letter-spacing: .02em; margin-right: 2px; }
 html.hax-conversation [data-step-process] > div > button > span:last-child { font: inherit !important; font-size: 0 !important; }
 html.hax-conversation [data-step-process] > div > button > span:last-child > * { display: none !important; }
-html.hax-conversation [data-step-process] > div > button > span:last-child::before { content: 'Hax worked'; font: inherit !important; font-size: 11px !important; letter-spacing: .02em; }
+html.hax-conversation [data-step-process] > div > button > span:last-child::before { content: 'Details'; font: inherit !important; font-size: 11px !important; letter-spacing: .02em; }
+
+/* Plan 047: an agent's chat is the same view under the agent's own name and tile. */
+html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] { background-image: var(--hj-talk-avatar); }
+html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before { content: var(--hj-talk-name); }
+html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::after { left: auto; right: 0; }
+html.hax-conversation[data-hj-talk] [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child::before { content: 'What it did'; }
+html[data-hj-talk] .hj-hero-mark { display: inline-block; width: 40px; height: 40px; background: var(--hj-talk-avatar) center / 40px 40px no-repeat; }
+html[data-hj-talk] .hj-hero-mark > * { visibility: hidden; }

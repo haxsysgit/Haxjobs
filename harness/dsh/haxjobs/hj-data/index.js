@@ -23,38 +23,80 @@
 //
 // The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
 // process runs from wherever it was started.
+import { claimJob, releaseJobClaim } from '../../../../hj/lib/jobclaim.mjs'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { readModel, readBank, readRules } from './v3read.mjs'
 import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
+import { readApprovals, decideApproval, revokeGrant, consumeGrant } from '../../../../hj/lib/approvals.mjs'
+import { sheetFile, withSheets } from '../../../../hj/lib/send-sheet.mjs'
+import { noteSend, readSendState, sendCards } from '../../../../hj/lib/send-state.mjs'
+import { askChange, attach, choices, clearCopies, detach, original, readFile as readCardFile, sendCard } from '../../../../hj/lib/outbox.mjs'
+import { mailboxFor } from '../../../../hj/lib/mail/compose.mjs'
+import { FILES_MAX } from '../../../../hj/lib/mail/files.mjs'
 import { readStrategies, readPaths, readResearch, readPath } from '../../../../hj/lib/strategies.mjs'
-import { readJobs as readJobLedger, readJob as readJobRecord } from '../../../../hj/lib/jobteam.mjs'
+import { readJobs as readJobLedger, readJob as readJobRecord, updateJob as updateJobRecord, jobDependencies, agentTrack, teamTracks } from '../../../../hj/lib/jobteam.mjs'
+import { readJobStates } from '../../../../hj/lib/jobstate.mjs'
+import { putPendingSignup } from '../../../../hj/lib/signup-pending.mjs'
+import { readRecord as readTeamRecord, readTeamInbox, inboxCounts as teamInboxCounts } from '../../../../hj/lib/teamrecord.mjs'
+import { truthOfNeeds } from '../../../../hj/lib/needs-truth.mjs'
+import { acceptedOfferIds } from '../../../../hj/lib/offers.mjs'
+import { readRoster, readProposals, readChangeLog, listAgents, addNote } from '../../../../hj/lib/agents.mjs'
+import { loadProfiles } from '../../../../hj/lib/profile.mjs'
+import * as teamLife from '../../../../hj/lib/team-life.mjs'
+import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
+import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
+import { agentChatId, createTeamMail } from './team-mail.mjs'
+import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
+import { chatUsage, readTeamDay } from './team-day.mjs'
+import { createReadCache } from './read-cache.mjs'
+import { withLooks } from '../../../../hj/lib/agent-looks.mjs'
 import { readCase as readHiringCase, readAudit as readCaseAudit, readCritic as readCaseCritic, caseReady as caseReadiness } from '../../../../hj/lib/case.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
-import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts } from '../../../../hj/lib/watchstate.mjs'
+import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts, digestHour } from '../../../../hj/lib/watchstate.mjs'
+import { readUserSettings, setUserSettings } from '../../../../hj/lib/user-settings.mjs'
+import { lookDone, saveSetting, settingFromCard, takeLook } from '../../../../hj/lib/app-control.mjs'
+import { allowSigninSite, revokeSigninSite, listSigninSites } from '../../../../hj/lib/signin-rules.mjs'
+import { readAppInfo, createBackup, switchPerson } from '../../../../hj/lib/app-info.mjs'
+import { dshInfo, useVersion, versionInfo } from '../../bin/release.mjs'
 import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
+import { readRecipes } from '../../../../hj/lib/watchrecipes.mjs'
+import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE, OLD_LISTS_MESSAGE } from '../../../../hj/lib/watchloop.mjs'
+import { makeFetchText } from '../../../../hj/lib/watchfetch.mjs'
+import { runStrategyLook } from '../../../../hj/lib/strategyclock.mjs'
+import { boardUse, generalLook, generalRecipes, runStrategyLooks } from '../../../../hj/lib/boarduse.mjs'
+import { agreedFor, agreedStrategies, stepsOf } from '../../../../hj/lib/strategy.mjs'
+import { jobPlan } from '../../../../hj/lib/strategyrecord.mjs'
+import { planView, planAct } from '../../../../hj/lib/planview.mjs'
+import { youView, youAct } from '../../../../hj/lib/youview.mjs'
+import { attachTaskUsage } from './task-usage.mjs'
+import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '../../../../hj/lib/wakeworker.mjs'
+import { claimNextWake, completeWake, failWake } from '../../../../hj/lib/wakequeue.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { mailLive } from '../../../../hj/lib/mail/index.mjs'
 import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
 import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/lib/checks.mjs'
-import { planOp } from '../../../../hj/lib/ops.mjs'
+import { planOp, canonicalOp } from '../../../../hj/lib/ops.mjs'
 import { lintCv } from '../../../../hj/lib/cv.mjs'
 import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
-import { defaultBankPath, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE } from '../../../../hj/lib/cred.mjs'
+import { defaultBankPath, maskLogin, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE, maskOf, isDeniedHost } from '../../../../hj/lib/cred.mjs'
+import { recordCredentialResult } from '../../../../hj/lib/credential-results.mjs'
+import { importChromeLogins } from '../../../../hj/lib/chrome-import.mjs'
 import { createCheckRunner, checkOutcomeOf } from './check-runner.mjs'
 import { readControlActions } from '../../../../harness/browser/lib/control.mjs'
 import { sessionWorkspaceRefusal as serveSessionWorkspaceRefusal } from '../../bin/serve.mjs'
 import { effective } from '../../../../hj/lib/timeline.mjs'
 import {
   haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
-  createRolloverNotes, rolloverNotesFile, listLeadSessions,
+  createRolloverNotes, rolloverNotesFile, listLeadSessions, carryFromEvents, personHasSpoken,
 } from './rollover.mjs'
+import { summariseConversation, withSummary } from './handoff.mjs'
 
 export {
   readModel, readBank, readRules,
@@ -69,6 +111,9 @@ export const ROUTE = '/haxjobs/read'
 // already owns the home chat. Plan 021 adds one more: the owner's own document upload, which runs hj document add (the
 // checked tool). Everything else the app writes stays the agent's alone.
 export const ANSWER_ROUTE = '/haxjobs/answer'
+/** Plan 047: opens an agent's own ongoing chat: { agent, fresh? } gives { sessionId, name }. */
+export const AGENT_CHAT_ROUTE = '/haxjobs/agent-chat'
+export const SIDE_ROUTE = '/haxjobs/side'
 // Plan 032 S3: the client's note naming the lead talk (the home session), and the morning event's host seam.
 export const HOME_ROUTE = '/haxjobs/home'
 // Plan 033: the quiet rollover of Hax's DSH session and the lead line's day list.
@@ -81,6 +126,15 @@ export const DOCUMENT_ROUTE = '/haxjobs/document'
 // Plan 033 UI-4: the owner's credential manager. The list read never carries a value; the route carries reveal and the
 // owner's own add, edit and delete. No Hax tool calls this route; the agent gets only metadata from credential_list.
 export const CREDENTIAL_ROUTE = '/haxjobs/credential'
+export const APPROVAL_ROUTE = '/haxjobs/approval'
+export const SETTINGS_ROUTE = '/haxjobs/settings'
+export const APP_ROUTE = '/haxjobs/app'
+export const TEAM_ROUTE = '/haxjobs/team'
+/** Plan 048 slice 7: the person's own buttons on a strategy or a question about their record. */
+export const PLAN_ROUTE = '/haxjobs/plan'
+export const YOU_ROUTE = '/haxjobs/you'
+export const SIGNIN_ALLOW_ROUTE = '/haxjobs/signin-allow'
+export const RUNTIME_ROUTE = '/haxjobs/runtime'
 export const DOCUMENT_MAX = 25 * 1024 * 1024
 // Plan 029: the same browser Hax drives, as a picture for the app's browser pane.
 export const BROWSER_ROUTE = '/haxjobs/browser'
@@ -145,6 +199,7 @@ export const READS = Object.freeze({
   jobs: Object.freeze(['jobs', '--json']),
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
   hub: Object.freeze(['hub', '--json']),
+  reports: Object.freeze(['run', 'list', '--json']),
 })
 
 // Plan 033 decision 8 as changed 2026-12-15: the UI is the person's own, so no read is scrubbed (owner: "I'm very sure I
@@ -256,7 +311,7 @@ export const PAPERS = Object.freeze([
   Object.freeze({ name: 'fit.md', label: 'Why it fits' }),
   Object.freeze({ name: 'interview.md', label: 'Interview notes' }),
   Object.freeze({ name: 'cv.md', label: 'Your CV for this' }),
-  Object.freeze({ name: 'cover.md', label: 'Cover note' }),
+  Object.freeze({ name: 'cover.md', label: 'Cover letter' }),
   Object.freeze({ name: 'answers.md', label: 'Form answers' }),
   Object.freeze({ name: 'posting.md', label: 'The advert' }),
   // 033 owner day: what Hax writes after the send (a follow-up, a note to a person, an email) is a paper too.
@@ -307,6 +362,9 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     read: (await readJson('draft/read.json'))?.data ?? null,
     send: papers.find((p) => p.name === 'SEND.md')?.text ?? null,
   }
+  // What the person last discarded and can still bring back (hj/lib/prep-discard.mjs).
+  const dropped = await readJson('discarded/last.json')
+  const discarded = dropped?.folder ? { paper: dropped.paper ?? null, at: dropped.at ?? null } : null
   // Plan 039: the hiring case and its two-brain records ride the role read, so A job can show the case and its
   // readiness without another request. Missing files are null, never invented.
   let hiring = null
@@ -314,7 +372,7 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     const held = readHiringCase(root, appId)
     hiring = { case: held?.case ?? null, case_sha: held?.sha ?? null, audit: readCaseAudit(root, appId), critic: readCaseCritic(root, appId), ready: caseReadiness(root, appId) }
   } catch { hiring = null }
-  const base = { app_id: appId, papers, pack, ...(hiring ? { hiring_case: hiring } : {}), ...(await readStory(appId, { root, readFile })) }
+  const base = { app_id: appId, papers, pack, ...(discarded ? { discarded } : {}), ...(hiring ? { hiring_case: hiring } : {}), ...(await readStory(appId, { root, readFile })) }
   let ledger = null
   try { ledger = readJobRecord(root, appId) } catch { ledger = null }
   if (ledger) {
@@ -346,10 +404,15 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
   try {
     const j = readJobRecord(root, appId)
     if (j) {
-      merged.owner = j.track ? { id: j.track.id, name: j.track.name, aim: j.track.aim ?? null, agent: j.agent } : { id: null, name: 'Hax', aim: null, agent: j.agent }
+      merged.owner = j.track ? { id: j.track.id, name: j.track.name, aim: j.track.aim ?? null, agent: j.agent, called: calledOf(root, j.agent) } : { id: null, name: 'Hax', aim: null, agent: j.agent }
       merged.job_state = j.state; merged.job_next = j.next ?? null; merged.job_strategy = j.strategy_id ? { id: j.strategy_id, version: j.strategy_version } : null
     }
     const path = readPath(root, appId); if (path) merged.job_path = path
+    // Plan 048: the plan the person agreed says what happens to this job. Steps from the older kind show only where no
+    // agreed plan has taken that line over.
+    const plan = jobPlan(root, appId)
+    if (plan) merged.job_plan = plan
+    else if (path && j?.track && agreedFor(root, j.track).length) merged.job_path_over = true
   } catch { /* role reads still work without the ledger */ }
   return merged
 }
@@ -778,7 +841,15 @@ export function joinForyou(hjRead = {}, questionNeeds = [], state = null) {
     items,
     ...(base.sources && typeof base.sources === 'object' ? { sources: base.sources } : {}),
     counts,
+    headline: headlineStillHolds(base.headline, needs),
   }
+}
+
+/** Plan 047 S1: Hax's For you headline passes through only while its need is still waiting here (not put away in the app). */
+function headlineStillHolds(headline, needs) {
+  if (!headline || typeof headline !== 'object' || typeof headline.headline !== 'string') return null
+  if (['clear', 'working', 'first'].includes(headline.about)) return headline.about === 'clear' && needs.some((n) => !n.put_away) ? null : headline
+  return needs.some((n) => n.id === headline.about && !n.put_away) ? headline : null
 }
 
 /** GET q=foryou: hj's read joined with Hax's pending timed questions and the campaign/foryou.jsonl state. */
@@ -799,7 +870,11 @@ export async function readForyou({
   try { text = await readFile(join(root, 'campaign', 'foryou.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
   const state = foryouStateFromLines(String(text).split('\n'))
   const questions = pendingQuestionNeeds({ sessions, projections, sessionTitle, state })
-  return joinForyou(hjRead, questions, state)
+  const joined = joinForyou(hjRead, questions, state)
+  // Plan 042 S5: the truth view keeps real owner decisions and moves Hax working or settled items aside.
+  let truth = null
+  try { truth = truthOfNeeds(joined.needs, { now: new Date(), acceptedOffers: (() => { try { return acceptedOfferIds(root) } catch { return [] } })() }) } catch { truth = null }
+  return { ...joined, ...(truth ? { truth } : {}) }
 }
 
 /** Read an optional service through Cordis's ctx.get(), which needs no inject declaration. Never touch ctx[name] directly. */
@@ -953,9 +1028,11 @@ export function createMorningKeeper({
   enabled = false,
   now = () => new Date(), access = fsAccess,
   getSessions = () => null, getAgents = () => null, getSessionTitle = () => null,
+  homeStore = null,
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
 } = {}) {
-  let homeId = null
+  // Plan 047: the current session outlives the server, so a restart or another window goes to it, not to an old one.
+  let homeId = homeStore?.read?.() ?? null
   let disposed = false
   let tail = Promise.resolve()
   let scheduled = null
@@ -1016,6 +1093,7 @@ export function createMorningKeeper({
     noteHome(sessionId) {
       if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return false
       homeId = sessionId
+      homeStore?.write?.(sessionId)
       return true
     },
     forgetHome(sessionId) {
@@ -1078,11 +1156,20 @@ export function attachMorningHost(ctx, keeper, { retryMs = MORNING_RETRY_MS, set
  * /haxjobs/home, a Node handler: POST notes which session is the lead talk (Hax's home); GET reads it back, so a page
  * load can open the lead talk rather than whichever run is newest. Guarded like the other routes.
  */
-export function makeHomeNote({ port, keeper }) {
+export function makeHomeNote({ port, keeper, workspace = null, sessions = null, sessionQuery = null }) {
+  // Only a session started in the open person's folder may be their home. One that cannot be read is left to the page.
+  const foreign = async (id) => {
+    if (!workspace) return false
+    const header = (await sessionHeaderOf(id, { sessions, sessionQuery }))?.header
+    return Boolean(header) && !samePath(header.cwd, workspace)
+  }
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
-    if (req.method === 'GET') return sendNode(res, 200, { ok: true, homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null })
+    if (req.method === 'GET') {
+      const homeId = typeof keeper?.homeId === 'string' ? keeper.homeId : null
+      return sendNode(res, 200, { ok: true, homeId: homeId && !(await foreign(homeId)) ? homeId : null })
+    }
     if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
     const length = Number(req.headers?.['content-length'] ?? 0)
     if (length > 4096) return sendNode(res, 413, { ok: false, error: 'the body is too large' })
@@ -1093,35 +1180,39 @@ export function makeHomeNote({ port, keeper }) {
     const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : ''
     if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
     if (!keeper || typeof keeper.noteHome !== 'function') return sendNode(res, 409, { ok: false, error: 'the home session cannot be noted on this server right now' })
+    if (await foreign(sessionId)) return sendNode(res, 403, { ok: false, error: 'that chat belongs to another folder' })
     keeper.noteHome(sessionId)
     if (typeof keeper.schedule === 'function') keeper.schedule('lead-note')
     return sendNode(res, 200, { ok: true, sessionId })
   }
 }
 
+/** A session's header: from the live store, else (with its events) through the read-only query; null if neither has it. */
+async function sessionHeaderOf(sessionId, { sessions = null, sessionQuery = null } = {}) {
+  const store = typeof sessions === 'function' ? sessions() : sessions
+  const live = store?.get?.(sessionId) ?? null
+  if (live) return { live, header: live.header ?? null, events: null }
+  const query = typeof sessionQuery === 'function' ? sessionQuery() : sessionQuery
+  if (!query || typeof query.readSession !== 'function') return null
+  try {
+    const snap = await query.readSession(sessionId)
+    return { live: null, header: snap?.session ?? null, events: Array.isArray(snap?.events) ? snap.events : [] }
+  } catch { return null }
+}
+
 /**
  * One session's rollover facts: the London day it began, the Hax instruction stamp it began on, and whether it is
  * running or has an open turn. Live sessions are read from the store; cold ones through the read-only session query.
  */
-export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null, notes = null } = {}) {
+export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null, notes = null, workspace = null } = {}) {
   if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return null
-  const store = typeof sessions === 'function' ? sessions() : sessions
-  const live = store?.get?.(sessionId) ?? null
-  let header = null
-  let events = null
-  if (live) {
-    header = live.header ?? null
-    events = await sessionEventsOf(live)
-  } else {
-    const query = typeof sessionQuery === 'function' ? sessionQuery() : sessionQuery
-    if (!query || typeof query.readSession !== 'function') return null
-    try {
-      const snap = await query.readSession(sessionId)
-      header = snap?.session ?? null
-      events = Array.isArray(snap?.events) ? snap.events : []
-    } catch { return null }
-  }
+  const found = await sessionHeaderOf(sessionId, { sessions, sessionQuery })
+  const header = found?.header
   if (!header || typeof header !== 'object') return null
+  // Another person's session is not there as far as this server is concerned: nothing of it is read or carried over.
+  if (workspace && !samePath(header.cwd, workspace)) return null
+  const live = found.live
+  const events = live ? await sessionEventsOf(live) : found.events
   // The notes file first; older rolled sessions carried the facts in a (now retired) context event.
   const source = notes?.get?.(sessionId) ?? rolloverSourceOf(events ?? [])
   const createdAt = Number(header.createdAt) || null
@@ -1130,7 +1221,51 @@ export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQ
   const agent = agents?.get?.(sessionId) ?? null
   const running = agent?.status === 'running' || live?.running === true
   const openTurn = live ? await sessionTurnIsOpen(live, agents) : eventsTurnIsOpen(events ?? [])
-  return { id: sessionId, createdAt, day, instructions, running, openTurn }
+  // Plan 047: the handoff this session carries, while the person has not yet sent their first message in it.
+  const carry = typeof source?.carry === 'string' && source.carry && !personHasSpoken(events ?? []) ? source.carry : null
+  return { id: sessionId, createdAt, day, instructions, running, openTurn, carry, events }
+}
+
+/** A session's rollover facts for the page, without its event list. */
+function publicSession(session) {
+  if (!session || typeof session !== 'object') return session ?? null
+  const { events, ...rest } = session
+  return rest
+}
+
+/** Plan 047: POST /haxjobs/agent-chat. Opens an agent's own chat; `fresh` starts a new session of it. */
+export function makeAgentChat({ port, open }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 4096)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: 'the body must be JSON' }) }
+    if (typeof body?.agent !== 'string' || !/^[a-z][a-z0-9-]{0,39}$/.test(body.agent)) return sendNode(res, 400, { ok: false, error: 'agent is not an agent id' })
+    try { return sendNode(res, 200, { ok: true, ...(await open(body.agent, { fresh: body.fresh === true })) }) } catch (error) {
+      return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) })
+    }
+  }
+}
+
+const SIDE_KEY = /^[a-z]{1,20}(?::[^\s<>]{1,240})?$/
+/** Plan 047 S4: /haxjobs/side. GET lists today's side chats; POST { key, label, text } asks in the one about that thing. */
+export function makeSide({ port, side }) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method === 'GET') return sendNode(res, 200, { ok: true, chats: side.list() })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'GET or POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: 'the body must be JSON' }) }
+    const { key, label, text } = body ?? {}
+    if (typeof key !== 'string' || !SIDE_KEY.test(key)) return sendNode(res, 400, { ok: false, error: 'key does not say what this is about' })
+    if (typeof label !== 'string' || !label.trim() || label.length > 160 || /[\u0000-\u001f\u007f<>]/.test(label)) return sendNode(res, 400, { ok: false, error: 'label must be a short line of words' })
+    if (typeof text !== 'string' || !text.trim() || text.length > 4000) return sendNode(res, 400, { ok: false, error: 'text must be 1 to 4000 characters' })
+    try { return sendNode(res, 200, { ok: true, ...(await side.ask({ key, label: label.trim(), text: text.trim() })) }) } catch (error) {
+      return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) })
+    }
+  }
 }
 
 /**
@@ -1141,10 +1276,13 @@ export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQ
  */
 export function makeRolloverRoute({
   port, keeper = null, workspace = null, code = null, now = () => new Date(),
-  sessions = null, sessionQuery = null, agents = null, create = null, notes = null, readCodeFile = undefined,
+  sessions = null, sessionQuery = null, agents = null, create = null, notes = null, readCodeFile = undefined, llm = null,
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
 } = {}) {
   const run = async (fn) => (typeof fn === 'function' ? await fn() : await fn)
+  // Read once: DSH loads Hax's instructions when the server starts, so an edit made while it runs is not in any new
+  // session yet, and replacing a session for it would only repeat the old ones.
+  const instructions = haxInstructionsStamp(code, readCodeFile ? { readFile: readCodeFile } : {})
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1153,7 +1291,6 @@ export function makeRolloverRoute({
     const sessionService = typeof sessions === 'function' ? sessions() : sessions
     const dateNow = typeof now === 'function' ? now() : now
     const today = londonDayOf(dateNow instanceof Date ? dateNow : new Date(dateNow))
-    const instructions = haxInstructionsStamp(code, readCodeFile ? { readFile: readCodeFile } : {})
     const readLead = async (extraId) => {
       if (!queryService || typeof queryService.listSessions !== 'function') return []
       let records = []
@@ -1170,19 +1307,19 @@ export function makeRolloverRoute({
       const rawSince = params.get('since')
       const since = typeof rawSince === 'string' && /^[a-f0-9]{4,64}$/i.test(rawSince) ? rawSince : null
       const session = asked
-        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes })
+        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace })
         : null
       const decision = rolloverDecision({ today, instructions, session, since })
       return sendNode(res, 200, {
         ok: true,
-        homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null,
-        targetId: asked ?? null,
+        homeId: typeof keeper?.homeId === 'string' && (keeper.homeId !== asked || session) ? keeper.homeId : null,
+        targetId: session ? asked : null,
         today,
         instructions,
-        session,
+        session: publicSession(session),
         due: decision.due,
         why: decision.why,
-        sessions: await readLead(asked),
+        sessions: await readLead(session ? asked : null),
       })
     }
     if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'GET or POST only' })
@@ -1195,24 +1332,53 @@ export function makeRolloverRoute({
     const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : (typeof keeper?.homeId === 'string' ? keeper.homeId : '')
     if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
     const since = typeof body?.since === 'string' && /^[a-f0-9]{4,64}$/i.test(body.since) ? body.since : null
-    const session = await sessionRolloverInfo(sessionId, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes })
+    const infoOf = (id) => sessionRolloverInfo(id, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace })
+    // Plan 047: a window can still be on a session that has since been replaced. It is sent on to the newest one, and
+    // a refresh there carries the newest talk; replacing the old one again would skip everything said since.
+    const newerId = notes?.latestAfter?.(sessionId) ?? null
+    const newer = newerId ? await infoOf(newerId) : null
+    const fromId = newer ? newerId : sessionId
+    const session = newer ?? await infoOf(sessionId)
     if (!session) return sendNode(res, 404, { ok: false, error: 'that session is not on this server' })
-    const decision = rolloverDecision({ today, instructions, session, since })
-    if (!decision.due) return sendNode(res, 200, { ok: true, rolled: false, reason: 'current', today, instructions, session })
-    if (session.running || session.openTurn) return sendNode(res, 200, { ok: true, rolled: false, wait: 'turn', today, instructions, session })
+    const manual = body?.manual === true
+    if (newer && !manual) {
+      keeper?.noteHome?.(newerId)
+      return sendNode(res, 200, { ok: true, rolled: true, sessionId: newerId, from: sessionId, today, instructions, why: ['replaced'], carry: Boolean(newer.carry) })
+    }
+    const decision = manual ? { due: true, why: ['manual'] } : rolloverDecision({ today, instructions, session, since })
+    if (!decision.due) return sendNode(res, 200, { ok: true, rolled: false, reason: 'current', today, instructions, session: publicSession(session) })
+    if (session.running || session.openTurn) return sendNode(res, 200, { ok: true, rolled: false, wait: 'turn', today, instructions, session: publicSession(session) })
     if (typeof create !== 'function') return sendNode(res, 409, { ok: false, error: 'this profile cannot start a new lead session' })
     let made
     try { made = await create({ lead: true }) } catch (error) {
       return sendNode(res, 500, { ok: false, error: `could not start the new lead session: ${String(error?.message ?? error).slice(0, 300)}` })
     }
     // Nothing goes into the new session (DSH needs its system message first); Hax reads its handoff through brief.
-    const noted = notes?.set?.(made.sessionId, { day: today, instructions, from: sessionId }) ?? false
+    // Plan 047: the new session carries a handoff of the old one (its conversation, the last two messages in full),
+    // added to the person's first message there; a session not yet spoken in passes its own carry on.
+    let carry = null
+    try { carry = carryFromEvents(session.events ?? [], { day: session.day }) ?? session.carry ?? null } catch (error) { log('hj-data: could not build the handoff for the new lead session', error) }
+    const noted = notes?.set?.(made.sessionId, { day: today, instructions, from: fromId, ...(carry ? { carry } : {}) }) ?? false
+    // HaxJobs' own summary replaces the line-per-message part when it arrives (a few seconds, one model call on the
+    // old session's model); until then, and if it fails, the plain handoff stands.
+    const llmService = typeof llm === 'function' ? llm() : llm
+    if (carry && llmService && (session.events ?? []).length) {
+      const newId = made.sessionId
+      const plain = carry
+      summariseConversation({ llm: llmService, events: session.events, sessionId: fromId })
+        .then((summary) => {
+          if (!summary) return
+          const now = notes?.get?.(newId)
+          if (!now || now.carry !== plain) return
+          notes.set(newId, { day: now.day, instructions: now.instructions, from: now.from, carry: withSummary(plain, summary) })
+        }, (error) => log('hj-data: the handoff summary failed; the plain handoff stands', error))
+    }
     if (notes && !noted) log('hj-data: could not keep the rollover note for the new lead session')
     if (keeper && typeof keeper.noteHome === 'function') keeper.noteHome(made.sessionId)
     if (keeper && typeof keeper.schedule === 'function') keeper.schedule('rollover')
     return sendNode(res, 200, {
-      ok: true, rolled: true, sessionId: made.sessionId, from: sessionId,
-      today, instructions, why: decision.why,
+      ok: true, rolled: true, sessionId: made.sessionId, from: fromId,
+      today, instructions, why: decision.why, carry: Boolean(carry),
     })
   }
 }
@@ -1340,6 +1506,16 @@ export async function readLibrary({ root, readFile = (p) => fsReadFile(p, 'utf8'
     const sha256 = markdown ? createHash('sha256').update(markdown, 'utf8').digest('hex') : null
     cv.push({ ...item, bytes: Buffer.byteLength(markdown, 'utf8'), sha256, pdfUrl: item.pdf ? `${CV_ROUTE}?name=${encodeURIComponent(item.name)}` : null })
   }
+  // Papers Hax wrote for the person (paper_save), kept apart from the files they gave.
+  const written = []
+  let wrote = []
+  try { wrote = (await readdir(join(root, 'documents', 'papers'))).filter((name) => name.endsWith('.md')).sort() } catch { wrote = [] }
+  for (const name of wrote) {
+    let body = ''
+    try { body = String(await readFile(join(root, 'documents', 'papers', name))) } catch { continue }
+    const words = name.slice(0, -3).replace(/[-_]+/g, ' ')
+    written.push({ stored: `papers/${name}`, label: words[0].toUpperCase() + words.slice(1), written: true, bytes: Buffer.byteLength(body, 'utf8'), text: `documents/papers/${name}`, preview: body.slice(0, DOCUMENT_PREVIEW).trimEnd(), characters: body.length, truncated: body.length > DOCUMENT_PREVIEW })
+  }
   const documents = []
   for (const row of listKeptDocuments(root)) {
     let preview = null
@@ -1379,8 +1555,9 @@ export async function readLibrary({ root, readFile = (p) => fsReadFile(p, 'utf8'
     at: new Date().toISOString(),
     cv,
     documents,
+    written,
     rolePapers: roleRows,
-    counts: { cv: cv.length, documents: documents.length, roles: roleRows.length, papers: totalPapers },
+    counts: { cv: cv.length, documents: documents.length + written.length, roles: roleRows.length, papers: totalPapers },
   }
 }
 
@@ -1476,19 +1653,19 @@ Your job is to get this person hired, honestly. You are the ${name} agent, the p
 
 Decide in this order: hard rules are constraints, never trade-offs (truth and provenance, gates, privacy, signed-in site pace, the stop rule, binding declarations, and owner-named applications and sends); then the owner's decisions in their model, rules and this conversation; then getting this person hired, honestly; then local efficiency. Never ask again what the owner has already decided.
 
-Your job is to run your track's jobs end to end, following the researched playbook for the route, not a generic people search. For each job: read the posting and the applicant model; check/assess if needed; follow the playbook's channels and steps; draft and pack the tailored CV, answers and SEND.md; keep the job search path current; apply through the person's Chrome with the HaxJobs browser extension and site_fill when the owner has named the role or clicked Apply for me; read the acknowledgement mail; track replies, interviews and outcomes; and update the path and the job ledger. People and contacts are a tactic only where the playbook's people policy says so (for example the AI/SWE track); for cleaning, agency and public-sector routes, follow those routes instead.
+Your job is to run your track's jobs end to end, following the plan the person agreed for this kind of work, not a generic people search. For each job: read the posting and the applicant model; check/assess if needed; follow the strategy's channels and steps; draft and pack the tailored CV, answers and SEND.md; keep the job search path current; apply through the person's Chrome with the HaxJobs browser extension and site_fill when the owner has named the role or clicked Apply for me; read the acknowledgement mail; track replies, interviews and outcomes; and update the path and the job ledger. Write to people only where that plan has a step for it; otherwise follow the route the plan or the advert gives.
 
 The default for a lead or a role on your track is to prepare, not to screen. Record and verify it, research the company and role with dated sources, read the applicant model and proof bank for the evidence that answers the employer's need, build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions), draft, and run the evidence auditor and blind recruiter critic through the lead skill's workflow and the case tools (hj case build/show/check/audit/critic, hj case ready; MCP case_build, case_show, case_check, case_audit, case_critic, case_ready); both reviews are fresh-context on deepseek-flash. Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned. Ask the owner only what only they own, one round of at most two questions through ask_user_question in its timed mode, and carry on meanwhile. Draft freely; sending stays owner-named and applications are always owner-named. Case before bin: an agent-initiated aside (job_aside or not_for_me) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may be a fast, named skip; the owner can override. The assess gates and score stay a priority and separate from the case readiness judgement; a score alone never bins a role. Evidence comes from the applicant model and the person's real work, never from memory; load the lead skill for the full workflow.
 
 Track brief:
-${how || 'Follow the researched playbook for this track.'}
+${how || 'Follow the researched strategy for this track.'}
 
 Track rules:
 ${rules}
 
 Sources for this track: ${sources}.
 
-The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented. Read the playbook with hj strategy list --track ${String(track.id ?? '')} and hj strategy show <id>; read and update the job's path with hj path show ${'<app_id>'} and hj path step; read the job ledger with hj job show ${'<app_id>'}.
+The applicant model is the centre: every claim in outgoing text names a model path, and nothing is invented. What their work would ordinarily involve counts as something they can do, and a gap nobody has asked them about is a question, not a no. Read the agreed plans with strategy_list and strategy_show; read and update the job's path with hj path show ${'<app_id>'} and hj path step; read the job ledger with hj job show ${'<app_id>'}.
 
 The boundaries are the person's rules and AGENTS.md. Never present yourself as the applicant, never claim what the model does not hold, never submit a role other than the one named by the owner (clicking Apply for me on that job names it), never sign a binding declaration beyond the person file's allowances, never solve a CAPTCHA or security check, and never send an email or message without the owner's yes. For an application, submit only after filling and reading back; stop and ask the owner if anything is missing or conflicts. Do not edit the code or a file an hj tool covers; all writes go through the hj tools in your folder.
 
@@ -1497,7 +1674,7 @@ Talk plainly, briefly, in British English. No flattery, no filler, no emoji, no 
 Your workspace is the person's folder: their manifest, model, documents and campaign. The code that runs the tools is elsewhere and the app sets HJ_CODE to it; node "$HJ_CODE/hj/bin/hj.mjs" where code prints it. Run a code script as node "$HJ_CODE/campaign/bin/<script>".`
 }
 
-/** The first message a new track agent gets: read the model, playbook and routed jobs; report to Hax in one short note. */
+/** The first message a new track agent gets: read the model, strategy and routed jobs; report to Hax in one short note. */
 export function trackAgentBrief(track = {}, permissions = null) {
   const name = String(track.name ?? track.id ?? '').trim() || 'track'
   const aim = String(track.aim ?? 'Next').trim() || 'Next'
@@ -1506,7 +1683,7 @@ export function trackAgentBrief(track = {}, permissions = null) {
   const permLine = rows.length
     ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
     : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
-  return `You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}). Your first assignment is a short read-only note to Hax. Read the applicant model for this track's job families, this track's researched playbooks (hj strategy list --track ${String(track.id ?? '')} --json), and the jobs routed to this track (hj job list --json; each has a path). Then tell Hax in one short note which routed roles are worth a look and why, which playbook applies, and what you will do next on this track. Keep it to one short turn and at most eight tool calls: do not use the browser; do not change any files or records; do not apply, send, submit or message anything. ${permLine} Hax and the app will route the first job to you.`
+  return `You are the ${name} agent, the persistent track agent for the ${name} track (aim: ${aim}; job families: ${branches}). Your first assignment is a short read-only note to Hax. Read the applicant model for this track's job families, this track's researched strategys (hj strategy list --track ${String(track.id ?? '')} --json), and the jobs routed to this track (hj job list --json; each has a path). Then tell Hax in one short note which routed roles are worth a look and why, which strategy applies, and what you will do next on this track. Keep it to one short turn and at most eight tool calls: do not use the browser; do not change any files or records; do not apply, send, submit or message anything. ${permLine} Hax and the app will route the first job to you.`
 }
 
 function clonePlugins(plugins) {
@@ -1550,6 +1727,8 @@ export async function ensureTrackPreset(agentPresets, track = {}) {
 export async function registerTrackPresets(agentPresets, root, { now = new Date() } = {}) {
   let read = []
   try { read = (await import('../../../../hj/lib/tracks.mjs')).readTracks(root, { now }).tracks } catch { read = [] }
+  // Plan 047: an agent added on the Team page has no track; its saved record stands in, so it can work and be reopened.
+  try { for (const a of readRoster(root).agents) { const own = read.some((t) => t.id === a.id) ? null : agentTrack(root, [], a.id); if (own) read.push(own) } } catch { /* tracks alone */ }
   const out = []
   for (const track of read) {
     try { if (await ensureTrackPreset(agentPresets, track)) out.push(trackPresetId(track.id)) } catch (error) { console.warn('hj-data: track preset failed', track.id, error?.message ?? error) }
@@ -1575,7 +1754,7 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
   const sessionTitle = ctx.sessionTitle ?? ctx.get?.('sessionTitle')
   const defaults = ctx.agentDefaultModel ?? ctx.get?.('agentDefaultModel')
   if (!config.workspace || !agentPresets || !workspaceRegistry || !permissionPresets || !sessionTitle) return null
-  return async ({ title, agentPreset, lead } = {}) => {
+  return async ({ title, agentPreset, lead, chatOf, id } = {}) => {
     // Plan 041 P0-4: a session starts only in a valid person folder or the empty setup workspace under HAXJOBS_HOME.
     // The app home itself, path escapes and symlinked folders fail closed here.
     const refusal = sessionWorkspaceRefusal(config.workspace)
@@ -1585,7 +1764,7 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
     try {
       const workspace = await workspaceRegistry.create(config.workspace)
       // Plan 033: the lead rollover session keeps DSH's `session-*` conversation id; task runs keep `haxjobs-*`.
-      const sessionId = `${lead ? 'session' : 'haxjobs'}-${randomUUID()}`
+      const sessionId = id ?? (chatOf ? agentChatId(chatOf) : `${lead ? 'session' : 'haxjobs'}-${randomUUID()}`)
       const controller = new AbortController()
       const handle = await ctx.agents.create({
         sessionId,
@@ -1593,7 +1772,8 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
         // 017k: the model DSH's own chats get (the session controller's recipe): the person's saved default, read at
         // each call. Without it the agent has no provider and its first turn ends in an error.
         ...(agentOptionsFrom(defaults) ? { agentOptions: agentOptionsFrom(defaults) } : {}),
-        meta: { cwd: workspace.path, agentPreset: preset.id },
+        // The folder that was checked above, never one DSH names: 0.4.0 names none, and Hax then worked where the app was started.
+        meta: { cwd: resolve(config.workspace), agentPreset: preset.id },
         setup: async (agentCtx) => { await agentPresets.mount(agentCtx, preset.id) },
       })
       await workspace.attachSession(sessionId)
@@ -1623,7 +1803,7 @@ export const FORYOU_OPS = Object.freeze(new Set([
   'put_away', 'bring_back_item', 'dismiss_update', 'clear_updates', 'seen_foryou',
   'need_put_away', 'need_bring_back', 'update_read', 'update_unread', 'update_dismiss', 'update_restore',
   'updates_clear', 'updates_restore',
-  'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all',
+  'need_done', 'need_undone', 'needs_read_all', 'needs_unread_all', 'need_snooze', 'need_unsnooze',
 ]))
 const ANSWER_KEY = /^[a-z][a-z0-9_]{0,31}$/
 const PATH_ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -1660,6 +1840,12 @@ export function parseOp(body) {
     }
     const id = cleanRecordId(body.id)
     if (!id) throw bad('id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
+    if (body.op === 'need_snooze') {
+      const hours = Number(body.hours ?? 24)
+      if (!Number.isInteger(hours) || hours < 1 || hours > 336) throw bad('hours must be a whole number from 1 to 336')
+      return { op: body.op, id, hours }
+    }
+    if (body.op === 'need_unsnooze') return { op: body.op, id }
     if (body.op === 'need_done') {
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240) : undefined
       const source = typeof body.source === 'string' && body.source.trim() ? body.source.trim().slice(0, 64) : undefined
@@ -1772,12 +1958,13 @@ export function parseOp(body) {
     if (!contact_id) throw bad('contact_id is a non-empty id of at most 240 characters, with no control characters or angle brackets')
   }
   if (body.reason !== undefined && body.reason !== null && (typeof body.reason !== 'string' || body.reason.length > 600)) throw bad('reason is at most 600 characters')
-  return { op: body.op, app_id: body.app_id, ...(body.by_date ? { by_date: body.by_date } : {}), ...(contact_id ? { contact_id } : {}), ...(typeof body.reason === 'string' && body.reason.trim() ? { reason: body.reason.trim() } : {}) }
+  if (body.paper !== undefined && (body.op !== 'prep_discard' || !['cover.md', 'outreach.md'].includes(body.paper))) throw bad('paper is not one that can be discarded on its own')
+  return { op: body.op, app_id: body.app_id, ...(body.paper ? { paper: body.paper } : {}), ...(body.by_date ? { by_date: body.by_date } : {}), ...(contact_id ? { contact_id } : {}), ...(typeof body.reason === 'string' && body.reason.trim() ? { reason: body.reason.trim() } : {}) }
 }
 
 /** The hj arguments for an op: plan (read-only) or run (as the app, the owner's caller). */
 export function opArgs(kind, opBody) {
-  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, text, aim, branches, profile, why, title, source, go, tool, group, reason } = opBody
+  const { op, app_id, by_date, contact_id, path, value, expect, words, quote, ask, id, ids, index, agree, key, gate, check, name, text, aim, branches, profile, why, title, source, go, tool, group, reason, paper } = opBody
   const base = ['op', kind, op, '--json']
   if (title) base.splice(base.length - 1, 0, '--title', title)
   if (source) base.splice(base.length - 1, 0, '--source', source)
@@ -1798,6 +1985,7 @@ export function opArgs(kind, opBody) {
   if (profile) base.splice(base.length - 1, 0, '--profile', profile)
   if (why) base.splice(base.length - 1, 0, '--why', why)
   if (reason) base.splice(base.length - 1, 0, '--reason', reason)
+  if (paper) base.splice(base.length - 1, 0, '--paper', paper)
   if (words) base.splice(base.length - 1, 0, '--words', words)
   if (quote) base.splice(base.length - 1, 0, '--quote', quote)
   if (ask) base.splice(base.length - 1, 0, '--ask', ask)
@@ -1838,6 +2026,16 @@ export function attachCheckEvents(ctx, { root, checkRunner, started, routeJobAft
     }
     const sid = session?.id ?? session?.sessionId ?? event?.sessionId ?? null
     const info = sid && started instanceof Map ? started.get(sid) : null
+    // Plan 045 P1-3: a prepare/apply task's job claim is released when its turn ends, as well as on owner stop or expiry.
+    if (info?.claim) {
+      started.delete(sid)
+      try { releaseJobClaim(root, info.claim.app_id ?? info.app_id, { holder: info.claim.holder }) } catch (error) { log('hj-data: could not release the job claim at turn end', error) }
+      // A person's Stop: the job is not being prepared any more, so no page may go on saying that it is.
+      if (event?.data?.reason?.kind === 'aborted') {
+        const id = info.claim.app_id ?? info.app_id
+        try { if (['preparing', 'applying'].includes(readJobRecord(root, id)?.state)) updateJobRecord(root, id, { state: 'routed', next: 'Stopped by the person; carry on only when they ask' }, { by: 'owner', model: 'haxjobs-app' }) } catch (error) { log('hj-data: could not note that the work was stopped', error) }
+      }
+    }
     if (info && info.op === 'check_role' && info.app_id) {
       started.delete(sid)
       try {
@@ -1850,7 +2048,7 @@ export function attachCheckEvents(ctx, { root, checkRunner, started, routeJobAft
   return () => { try { off?.() } catch { /* listener already gone */ } try { checkRunner?.dispose?.() } catch { /* already disposed */ } }
 }
 
-export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null, checkRunner = null }) {
+export function makeOp({ port, hj, create, agents, started = new Map(), trackPreset = null, trackBrief = null, wayBrief = null, checkRunner = null, root = null }) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -1859,11 +2057,14 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     try { parsed = parseOp(JSON.parse(await readBody(req, 512 * 1024))) } catch (error) {
       return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
     }
+    parsed.op = canonicalOp(parsed.op)
     if (parsed.stop) {
+      const info = started.get(parsed.stop)
       const agent = agents?.get?.(parsed.stop)
-      if (!agent || !started.has(parsed.stop)) return sendNode(res, 404, { ok: false, error: 'that task is not one the app started, or it has ended' })
+      if (!agent || !info) return sendNode(res, 404, { ok: false, error: 'that task is not one the app started, or it has ended' })
       try { agent.cancel({ kind: 'user' }) } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 300) }) }
-      return sendNode(res, 200, { ok: true, stopped: parsed.stop })
+      if (info.claim && root) { try { releaseJobClaim(root, info.claim.app_id, { holder: info.claim.holder }) } catch (error) { console.warn('hj-data: could not release the job claim after stop', error?.message ?? error) } }
+      return sendNode(res, 200, { ok: true, stopped: parsed.stop, ...(info.claim ? { jobClaimReleased: true } : {}) })
     }
     const timeout = opTimeoutMs(parsed.op)
     let plan
@@ -1940,6 +2141,20 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
         if (jobRoute?.track) plan.track = jobRoute.track
       } catch (error) { console.warn('hj-data: could not route the job before starting its agent', error?.message ?? error) }
     }
+    // Plan 047: work on a job goes to the agent that has it, whichever button started it. Hax is refused that work.
+    if (root && parsed.app_id && !plan.track && !plan.way?.track) {
+      try { const owner = ownerOf(root, parsed.app_id); if (owner && owner !== 'hax' && !restingReason(root, owner)) plan.track = agentTrack(root, readTracks(root).tracks, owner) } catch (error) { console.warn('hj-data: could not read who has the job', error?.message ?? error) }
+    }
+    // Plan 047: a paused or removed agent starts nothing, whoever asks.
+    const resting = root && ['job_get_ready', 'job_apply', 'way_start'].includes(parsed.op) ? restingReason(root, plan.track?.id ?? plan.way?.track?.id ?? 'hax') : null
+    if (resting) return sendNode(res, 409, { ok: false, error: resting })
+    // Plan 045 P1-3: one live prepare/apply task per job; a second is refused before any agent starts.
+    let jobClaim = null
+    if ((parsed.op === 'job_get_ready' || parsed.op === 'job_apply') && parsed.app_id && root) {
+      try { const deps = jobDependencies(root, parsed.app_id); if (!deps.ok) return sendNode(res, 409, { ok: false, error: `job ${parsed.app_id} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`, unmet: deps.unmet }) } catch (error) { console.warn('hj-data: could not check job dependencies', error?.message ?? error) }
+      try { jobClaim = claimJob(root, parsed.app_id, { holder: `app-${randomUUID()}`, by: 'app', model: null }) } catch (error) { return sendNode(res, error?.status ?? 409, { ok: false, error: String(error?.message ?? error).slice(0, 400), busy: true, claim: error?.claim ?? null }) }
+    }
+    const releaseClaim = () => { if (jobClaim && root) { try { releaseJobClaim(root, parsed.app_id, { holder: jobClaim.holder }) } catch { /* expires on its own */ } } }
     const planTrack = plan.track ?? planWay?.track ?? null
     let planPreset = null
     if (planTrack && typeof trackPreset === 'function') {
@@ -1948,18 +2163,19 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     const planTitle = parsed.op === 'way_start' && planWay?.track?.name ? `${planWay.track.name} agent` : (plan.title || (planTrack?.name ? `${planTrack.name} agent` : 'Hax'))
     let made
     try { made = await create({ title: planTitle, ...(planPreset ? { agentPreset: planPreset } : {}) }) } catch (error) {
+      releaseClaim()
       return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
     }
     try {
       const prompt = parsed.op === 'way_start' && planWay && typeof wayBrief === 'function' ? await wayBrief(planWay) : plan.prompt
       made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: prompt }], source: { kind: 'user' } })
-    } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    } catch (error) { releaseClaim(); return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
     if (jobRoute && parsed.app_id) {
       try {
-        await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the playbook, draft and pack; then report ready', '--json'])
+        await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the strategy, draft and pack; then report ready', '--json'])
       } catch (error) { console.warn('hj-data: could not update the job ledger after starting its agent', error?.message ?? error) }
     }
-    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), at: Date.now() })
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), ...(jobClaim ? { claim: { app_id: parsed.app_id, holder: jobClaim.holder } } : {}), at: Date.now() })
     return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}), ...(jobRoute ? { track: jobRoute.track ?? null, agent: jobRoute.agent, strategy_id: jobRoute.strategy_id ?? null } : {}) })
   }
 }
@@ -2193,6 +2409,437 @@ function credName(value) {
   return value
 }
 
+/** Plain view of DSH's permission catalog for Settings: default for new chats and the configured presets. */
+export function runtimeValue(pp) {
+  const cat = pp?.catalog?.()
+  if (!cat) throw new Error('runtime access is not available in this profile')
+  const option = (o) => ({ value: o.value, name: o.name ?? o.value, description: o.description ?? '' })
+  return {
+    defaultPreset: cat.defaultPreset,
+    options: (cat.options ?? []).map(option),
+    defaultOptions: (cat.defaultOptions ?? []).map(option),
+    note: 'This controls Hax\'s own tools on this computer. HaxJobs still asks before applications, declarations, sign-ins or mail leave the house.',
+  }
+}
+
+/**
+ * Plan 041 S2: POST /haxjobs/runtime. The owner's screen sets the default preset for new chats through DSH's own
+ * settings service, which writes the permission namespace and pins later sessions. Full access is opt-in and needs
+ * explicit confirmation; no current session is rewritten here. The current chat's picker lives in the composer.
+ */
+export function makeRuntime({ port, permissionPresets, settings } = {}) {
+  const get = (value) => (typeof value === 'function' ? value() : value)
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    if (body.action !== 'set_default') return sendNode(res, 400, { ok: false, error: 'action must be set_default' })
+    try {
+      const pp = get(permissionPresets)
+      const cat = pp?.catalog?.()
+      if (!cat) throw Object.assign(new Error('runtime access is not available in this profile'), { status: 500 })
+      const preset = typeof body.preset === 'string' ? body.preset : ''
+      const allowed = (cat.defaultOptions ?? []).map((o) => o.value)
+      if (!allowed.includes(preset)) throw Object.assign(new Error(`preset must be one of ${allowed.join(', ')}`), { status: 400 })
+      if (preset === 'danger-full-access' && body.confirm_full_access !== true) {
+        throw Object.assign(new Error('Full access needs your explicit confirmation'), { status: 400 })
+      }
+      const st = get(settings)
+      if (!st || typeof st.describe !== 'function' || typeof st.update !== 'function') {
+        throw Object.assign(new Error('runtime defaults are not available in this profile'), { status: 500 })
+      }
+      const descriptor = st.describe().find((d) => d.ns === 'permission')
+      if (!descriptor) throw Object.assign(new Error('the permission settings form is not available'), { status: 500 })
+      await st.update('permission', { defaultPreset: preset }, descriptor.revision)
+      const next = runtimeValue(pp)
+      if (next.defaultPreset !== preset) throw Object.assign(new Error('the runtime default did not change'), { status: 500 })
+      return sendNode(res, 200, { ok: true, action: 'set_default', defaultPreset: preset, runtime: next })
+    } catch (error) {
+      return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
+/**
+ * Plan 041 S4: POST /haxjobs/approval. The owner's own screen is the only caller: Allow mints a single-use grant,
+ * Decline records the refusal, Revoke cancels an active grant. For an email or a message the card's own buttons are Send
+ * (with the person's edits), ask for a change, and read the email being answered. Hax's tools read the ledger and checks, never this route.
+ */
+export function makeApproval({ port, root, bankPath = defaultBankPath, now = () => new Date(), mailbox = mailboxFor(root), tell = null } = {}) {
+  // Plan 047 S3: after a press on a card, the chat that filled the form is woken. The press stands either way.
+  const carryOn = async (appId, text) => {
+    if (typeof tell !== 'function') return false
+    try { return (await tell(text, readSendState(root, appId).session ?? null)) === true } catch (error) { console.warn('hj-data: could not tell Hax about a card', error?.message ?? error); return false }
+  }
+  const jobWords = (c) => `${c.role ?? 'this job'}${c.employer ? ` at ${c.employer}` : ''} (app_id ${c.app_id})`
+  const allowedWords = (request) => request.type === 'submit'
+    ? `The owner said yes on the card: send the application for ${jobWords({ ...request.payload, app_id: request.app_id })}. Call site_fill now with the same app_id, answers and reason, and submit: true. The yes covers exactly the answers and files on the card and does not last: do it first. Do not press Submit yourself.`
+    : `The owner said yes to the statement on the card for ${jobWords({ ...request.payload, app_id: request.app_id })}. Call site_fill again now with the same app_id and answers. Do not tick anything yourself.`
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, FILES_MAX * 1.4 + 65536)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    try {
+      if (body.action === 'send') return sendNode(res, 200, { ok: true, action: 'send', data: await sendCard(root, { id: body.request_id, edit: body.edit ?? null, mailbox, now: now() }) })
+      if (body.action === 'change') return sendNode(res, 200, { ok: true, action: 'change', data: askChange(root, { id: body.request_id, words: body.words, edit: body.edit ?? null, now: now() }) })
+      if (body.action === 'choices') return sendNode(res, 200, { ok: true, action: 'choices', data: choices(root, { id: body.request_id, now: now() }) })
+      if (body.action === 'attach') return sendNode(res, 200, { ok: true, action: 'attach', data: attach(root, { id: body.request_id, path: body.path ?? null, picked: body.picked ?? null, now: now() }) })
+      if (body.action === 'detach') return sendNode(res, 200, { ok: true, action: 'detach', data: detach(root, { id: body.request_id, path: body.path, now: now() }) })
+      if (body.action === 'file') return sendNode(res, 200, { ok: true, action: 'file', data: readCardFile(root, { id: body.request_id, file: body.file, now: now() }) })
+      if (body.action === 'original') return sendNode(res, 200, { ok: true, action: 'original', data: await original(root, { id: body.request_id, mailbox, now: now() }) })
+      if (body.action === 'decide') {
+        // Plan 041 S4 follow-up: one-window sign-in. Allow on a save-sign-in request carries the password the owner
+        // typed or made in the card. The host saves it in the password bank, mints the grant, then records a one-time
+        // result (no password) so the retried credential_request returns without opening the extension prompt.
+        if (body.credential !== undefined) {
+          if (body.decision !== 'allow') return sendNode(res, 400, { ok: false, error: 'a credential can only be sent with Allow' })
+          const view = readApprovals(root, { now: now() })
+          if (!view.valid || view.closed) return sendNode(res, 409, { ok: false, error: `the approval record cannot be trusted (${view.error || 'closed'})` })
+          const req = view.requests.find((r) => r.id === body.request_id)
+          // Plan 042 S7: a sign-up card collects the password on the secure card. Save it, or hold it briefly for one
+          // use outside the bank. The password never enters the approval record, the response or any log.
+          if (req && req.type === 'signup') {
+            if (req.state !== 'pending') return sendNode(res, 409, { ok: false, error: `this sign-up request is ${req.state}` })
+            const cred = body.credential && typeof body.credential === 'object' && !Array.isArray(body.credential) ? body.credential : {}
+            const host = normalizeHost(req.payload.host)
+            if (!host) throw credBad('the sign-up request has no valid host')
+            if (isDeniedHost(host)) return sendNode(res, 403, { ok: false, error: `HaxJobs never signs in or signs up on ${host}; that account is the owner's own` })
+            const value = credValue(cred.value, { required: true })
+            const login = credLogin(cred.login ?? req.payload.login ?? null)
+            const made = credMade(cred.generated ? 'generated' : 'owner_set')
+            const save = cred.save !== false
+            const file = typeof bankPath === 'function' ? bankPath() : bankPath
+            // Replacing a saved login by signing up with a new username: one existing entry on the exact host is updated;
+            // two entries on one host are ambiguous and refused. Otherwise sign-up uses its own signup-<host> name.
+            let existing = []
+            try { const bank = readCredBank(file); existing = Object.values(bank.entries ?? {}).filter((e) => Array.isArray(e.hosts) && e.hosts.some((h) => normalizeHost(h) === host)) } catch { existing = [] }
+            if (existing.length > 1) throw credBad('more than one saved login covers this site, so the sign-up cannot choose which one to replace; remove the extra saved login in Settings first')
+            const name = existing[0]?.name ?? credName(('signup-' + host.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).slice(0, 48))
+            // Decide first so a refused or expired card never writes a password or a pending value.
+            const out = decideApproval(root, { id: body.request_id, decision: 'allow', by: 'owner', now: now() })
+            if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+            if (save) updateBank(file, (bank, at) => { setCredential(bank, { name, hosts: [host], login, value, made, now: at }); return { changed: true } }, { now: now() })
+            else putPendingSignup(root, { request_id: req.id, name, host, login, value, now: now() })
+            if (save) { try { recordCredentialResult(root, { id: out.request.id, name, host, login, status: made === 'generated' ? 'generated' : 'set', approval_id: req.id, now: now() }) } catch { /* best effort */ } }
+            return sendNode(res, 200, { ok: true, action: 'decide', decision: out.decision, request: out.request, grant: out.grant, credential: { name, host, mask: maskOf(name), login: login ? maskLogin(login) : null, status: save ? (made === 'generated' ? 'generated' : 'set') : 'use_once', saved: save, use_once: !save } })
+          }
+          // Plan 042 S7: a reset card collects its own new password, separately from sign-in. The same save or use-once
+          // rule applies, and the decision is made before any write.
+          if (req && req.type === 'reset') {
+            if (req.state !== 'pending') return sendNode(res, 409, { ok: false, error: `this reset request is ${req.state}` })
+            const cred = body.credential && typeof body.credential === 'object' && !Array.isArray(body.credential) ? body.credential : {}
+            const host = normalizeHost(req.payload.host)
+            if (!host) throw credBad('the reset request has no valid host')
+            if (isDeniedHost(host)) return sendNode(res, 403, { ok: false, error: `HaxJobs never signs in or signs up on ${host}; that account is the owner's own` })
+            const value = credValue(cred.value, { required: true })
+            const login = credLogin(cred.login ?? req.payload.login ?? null)
+            const made = credMade(cred.generated ? 'generated' : 'owner_set')
+            const save = cred.save !== false
+            const file = typeof bankPath === 'function' ? bankPath() : bankPath
+            let existing = []
+            try { const bank = readCredBank(file); existing = Object.values(bank.entries ?? {}).filter((e) => Array.isArray(e.hosts) && e.hosts.some((h) => normalizeHost(h) === host)) } catch { existing = [] }
+            if (existing.length > 1) throw credBad('more than one saved login covers this site, so the reset cannot choose one; remove the extra saved login in Settings first')
+            const name = existing[0]?.name ?? credName(('reset-' + host.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')).slice(0, 48))
+            const out = decideApproval(root, { id: body.request_id, decision: 'allow', by: 'owner', now: now() })
+            if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+            if (save) updateBank(file, (bank, at) => { setCredential(bank, { name, hosts: [host], login, value, made, now: at }); return { changed: true } }, { now: now() })
+            else putPendingSignup(root, { request_id: req.id, name, host, login, value, now: now() })
+            if (save) { try { recordCredentialResult(root, { id: out.request.id, name, host, login, status: made === 'generated' ? 'generated' : 'set', approval_id: req.id, now: now() }) } catch { /* best effort */ } }
+            return sendNode(res, 200, { ok: true, action: 'decide', decision: out.decision, request: out.request, grant: out.grant, credential: { name, host, mask: maskOf(name), login: login ? maskLogin(login) : null, status: save ? (made === 'generated' ? 'generated' : 'set') : 'use_once', saved: save, use_once: !save } })
+          }
+
+          if (!req || req.type !== 'sign_in' || req.payload?.save_credential !== true) return sendNode(res, 400, { ok: false, error: 'this approval does not take a password' })
+          if (req.state !== 'pending') return sendNode(res, 409, { ok: false, error: `this sign-in request is ${req.state}` })
+          const cred = body.credential && typeof body.credential === 'object' && !Array.isArray(body.credential) ? body.credential : {}
+          const name = credName(req.payload.credential)
+          const host = normalizeHost(req.payload.host)
+          if (!host) throw credBad('the sign-in request has no valid host')
+          if (isDeniedHost(host)) return sendNode(res, 403, { ok: false, error: `HaxJobs never signs in or signs up on ${host}; that account is the owner's own` })
+          const value = credValue(cred.value, { required: true })
+          const login = credLogin(cred.login ?? req.payload.login ?? null)
+          const made = credMade(cred.generated ? 'generated' : 'owner_set')
+          const file = typeof bankPath === 'function' ? bankPath() : bankPath
+          const saveCred = cred.save !== false
+          const out = decideApproval(root, { id: body.request_id, decision: 'allow', by: 'owner', now: now() })
+          if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+          if (saveCred) updateBank(file, (bank, at) => {
+            setCredential(bank, { name, hosts: [host], login, value, made, now: at })
+            return { changed: true }
+          }, { now: now() })
+          else putPendingSignup(root, { request_id: req.id, name, host, login, value, now: now() })
+          let recorded = true
+          if (saveCred) { try { recordCredentialResult(root, { id: out.request.id, name, host, login, status: made === 'generated' ? 'generated' : 'set', approval_id: req.id, now: now() }) } catch { recorded = false } }
+          return sendNode(res, 200, { ok: true, action: 'decide', decision: out.decision, request: out.request, grant: out.grant, credential: { name, host, mask: maskOf(name), login: login ? maskLogin(login) : null, status: saveCred ? (made === 'generated' ? 'generated' : 'set') : 'use_once', saved: saveCred, use_once: !saveCred, recorded } })
+        }
+        if (body.decision === 'allow') {
+          const pendingReq = readApprovals(root, { now: now() }).requests.find((r) => r.id === body.request_id)
+          if (pendingReq && (pendingReq.type === 'signup' || pendingReq.type === 'reset')) return sendNode(res, 400, { ok: false, error: `this ${pendingReq.type} card needs its password on the card` })
+          if (pendingReq?.type === 'send') return sendNode(res, 400, { ok: false, error: 'an email or a message goes with its own Send button' })
+          // Plan 047: a setting Hax asked to loosen. The yes is the person's own, so the app makes the change here and
+          // spends the approval with it; Hax is never handed one.
+          if (pendingReq?.type === 'standing_rule' && pendingReq.payload?.setting !== undefined) {
+            let patch
+            try { patch = settingFromCard(root, pendingReq); saveSetting(root, patch, { now: now(), dryRun: true }) } catch (error) { return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
+            const out = decideApproval(root, { id: pendingReq.id, decision: 'allow', by: 'owner', now: now() })
+            if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+            consumeGrant(root, { grant_id: out.grant.grant_id, type: pendingReq.type, payload: pendingReq.payload, now: now() })
+            const settings = saveSetting(root, patch, { now: now() })
+            return sendNode(res, 200, { ok: true, action: 'decide', decision: 'allow', request: out.request, settings })
+          }
+        }
+        const out = decideApproval(root, { id: body.request_id, decision: body.decision, by: 'owner', ...(body.reason ? { reason: body.reason } : {}), now: now() })
+        if (out.ok && out.request?.type === 'send') clearCopies(root, { now: now() })
+        if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+        const resumes = out.decision === 'allow' && (out.request.type === 'submit' || out.request.type === 'declaration') && out.request.app_id
+        const told = resumes ? await carryOn(out.request.app_id, allowedWords(out.request)) : undefined
+        // The card must not say Hax is sending when nothing told it to.
+        if (told === false) noteSend(root, out.request.app_id, { untold: out.request.id })
+        return sendNode(res, 200, { ok: true, action: 'decide', decision: out.decision, request: out.request, ...(out.grant ? { grant: out.grant } : {}), ...(out.declined ? { declined: out.declined } : {}), ...(resumes ? { told } : {}) })
+      }
+      // Plan 047 S3: Ask me again only asks Hax to check the form; the new card is Hax's ordinary one. The app never
+      // makes a card itself, and nothing old is extended or reused.
+      if (body.action === 'ask_again') {
+        const card = sendCards(root, { now: now() }).find((c) => c.request_id === body.request_id)
+        if (!card || !['ran_out', 'yes_ran_out', 'not_sent'].includes(card.state)) return sendNode(res, 409, { ok: false, error: 'there is nothing to ask again for this card' })
+        const how = card.type === 'submit' ? 'with the same app_id, answers and reason, and submit: true' : 'again with the same app_id and answers'
+        const told = await carryOn(card.app_id, `The owner pressed Ask me again on the card for ${jobWords(card)}. Check the form is still filled: call site_fill ${how}. That raises a new card; nothing is sent until they say yes to it.`)
+        return sendNode(res, 200, { ok: true, action: 'ask_again', told })
+      }
+      // Plan 047 S3: Change, Put away and opening a file decide nothing: no approval is made, ended or used.
+      if (body.action === 'change_answer') {
+        const card = withSheets(root, readApprovals(root, { now: now() })).pending.find((r) => r.id === body.request_id)
+        const words = String(body.words ?? '').trim().slice(0, 2000)
+        const listed = card?.sheet?.answers.some((a) => a.label === body.label)
+        if (!listed || !words) return sendNode(res, 409, { ok: false, error: card ? 'say which answer and what it should say' : 'this card is no longer waiting' })
+        const told = await carryOn(card.app_id, `On the send card for ${jobWords({ ...card.payload, app_id: card.app_id })}, the owner wants the answer to ${JSON.stringify(body.label)} changed. Their words: ${JSON.stringify(words)}. Fill the form again with site_fill, the same app_id and submit: true, so a new card is raised. Nothing is sent until they say yes to it.`)
+        return sendNode(res, 200, { ok: true, action: 'change_answer', told })
+      }
+      if (body.action === 'put_away') {
+        const card = sendCards(root, { now: now() }).find((c) => c.request_id === body.request_id)
+        if (!card || card.state === 'sending') return sendNode(res, 409, { ok: false, error: 'this card cannot be put away' })
+        noteSend(root, card.app_id, { hidden: [...(readSendState(root, card.app_id).hidden ?? []), card.request_id].slice(-20) })
+        return sendNode(res, 200, { ok: true, action: 'put_away' })
+      }
+      if (body.action === 'sheet_file') {
+        const at = { now: now() }
+        const waiting = readApprovals(root, at).pending.find((r) => r.id === body.request_id)
+        const card = waiting ? { app_id: waiting.app_id, hash: waiting.payload?.answers_hash } : sendCards(root, at).find((c) => c.request_id === body.request_id)
+        if (!card) return sendNode(res, 409, { ok: false, error: 'this card is gone' })
+        try { return sendNode(res, 200, { ok: true, action: 'sheet_file', data: sheetFile(root, card, String(body.name ?? '')) }) } catch (error) { return sendNode(res, 409, { ok: false, error: String(error?.message ?? error) }) }
+      }
+      if (body.action === 'arrived') {
+        const card = sendCards(root, { now: now() }).find((c) => c.request_id === body.request_id)
+        if (card?.state === 'press_yourself') {
+          noteSend(root, card.app_id, { press: { ...readSendState(root, card.app_id).press, done: now().toISOString() } })
+          const told = await carryOn(card.app_id, `The owner says they pressed Submit themselves and sent the application for ${jobWords(card)}. Record it as submitted by the owner. Do not press Submit.`)
+          return sendNode(res, 200, { ok: true, action: 'arrived', told })
+        }
+        if (card?.state !== 'unconfirmed') return sendNode(res, 409, { ok: false, error: 'this application is not waiting to be checked' })
+        noteSend(root, card.app_id, { outcome: { request: card.request_id, state: 'sent', by: 'owner' } })
+        const told = await carryOn(card.app_id, `The owner checked: the application for ${jobWords(card)} did arrive. If it is not recorded as submitted yet, record it. Do not press Submit.`)
+        return sendNode(res, 200, { ok: true, action: 'arrived', told })
+      }
+      if (body.action === 'revoke') {
+        const out = revokeGrant(root, { grant_id: body.grant_id, by: 'owner', ...(body.reason ? { reason: body.reason } : {}), now: now() })
+        if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+        return sendNode(res, 200, { ok: true, action: 'revoke', grant: out.grant })
+      }
+      return sendNode(res, 400, { ok: false, error: 'that is not something a card can do' })
+    } catch (error) {
+      return sendNode(res, error?.status ?? 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
+/**
+ * Plan 041 S6: POST /haxjobs/app. Owner actions for the person folder: create a backup snapshot, or switch the open
+ * person for the next app start. Snapshots exclude mail and secrets; switching a person never restarts a running app.
+ * Plan 054: use_version puts another numbered version in use and has the starter begin it at once. It waits for nobody: while
+ * Hax or an agent is working it refuses.
+ */
+export function makeApp({ port, root, now = () => new Date(), home = null, running = () => false, env = process.env, change = useVersion, tell = (pid) => process.kill(pid, 'SIGUSR2') } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    try {
+      if (body.action === 'snapshot') return sendNode(res, 200, { ok: true, action: 'snapshot', backup: createBackup(root, { now: now(), home }) })
+      if (body.action === 'switch_person') {
+        if (typeof body.id !== 'string' || !body.id.trim()) return sendNode(res, 400, { ok: false, error: 'id is required' })
+        return sendNode(res, 200, { ok: true, action: 'switch_person', ...switchPerson(root, body.id.trim(), { home }) })
+      }
+      if (body.action === 'use_version') {
+        const starter = Number(env.HAXJOBS_STARTER)
+        if (!env.HAXJOBS_VERSION || !Number.isInteger(starter) || starter < 2) return sendNode(res, 409, { ok: false, error: 'this HaxJobs runs from its working folder, so there is no version to change' })
+        if (!Number.isInteger(body.number) || body.number < 1) return sendNode(res, 400, { ok: false, error: 'number is required' })
+        if (running()) return sendNode(res, 409, { ok: false, busy: true, error: 'Hax is working. Try again when it has finished' })
+        const out = change(body.number, { how: body.back === true ? 'back' : 'use', knowing: body.knowing === true, appHome: home ?? env.HAXJOBS_HOME ?? null, env, now: now() })
+        sendNode(res, 200, { ok: true, action: 'use_version', number: out.to })
+        setTimeout(() => { try { tell(starter) } catch (error) { console.error(`hj-data: the starter was not told about version ${out.to}: ${error.message}`) } }, 300)
+        return undefined
+      }
+      return sendNode(res, 400, { ok: false, error: 'action must be snapshot, switch_person or use_version' })
+    } catch (error) {
+      if (error?.code === 'records') return sendNode(res, 409, { ok: false, records: true, error: error.message })
+      return sendNode(res, 400, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
+
+/** The saved roster with each agent's team name, bot and colour on it. */
+/** What the team calls the agent that has a job, or null when Hax or nobody on the team has it. */
+const calledOf = (root, agent) => { try { return lookedRoster(root).agents.find((a) => a.id === agentName(agent) && a.state !== 'removed')?.team_name ?? null } catch { return null } }
+/** Waiting proposals, each suggested agent with the name, bot and colour it would get. */
+const lookedProposals = (root) => {
+  const out = readProposals(root, { state: 'proposed' }), team = readRoster(root).agents
+  return { ...out, proposals: out.proposals.map((p) => (p.kind === 'team' || p.kind === 'add' ? { ...p, agents: withLooks([...team, ...p.agents.map((a) => ({ ...a, created_at: '9999' }))]).slice(team.length).map(({ created_at, ...a }) => a) } : p)) }
+}
+/** The team for its page: each agent with the kinds of job that reach it now, and every kind there is to choose. */
+const teamView = (root) => {
+  const roster = lookedRoster(root)
+  let kinds = []; try { kinds = loadProfiles(root).profiles.map((p) => ({ id: p.id, name: p.name })) } catch { kinds = [] }
+  roster.agents = roster.agents.map((a) => { const t = teamTracks(root, { keep: a.id }).find((x) => x.id === a.id); return { ...a, kinds: t?.profiles ?? a.kinds ?? [], words: t?.sector_keywords ?? a.words ?? [] } })
+  return { roster, agents: roster.agents, kinds, proposals: lookedProposals(root), changes: readChangeLog(root) }
+}
+const lookedRoster = (root) => { const roster = readRoster(root); return { ...roster, agents: withLooks(roster.agents) } }
+
+/**
+ * Plan 042 S2: POST /haxjobs/team. The person's own actions on the agent team: accept or reject Hax's proposal
+ * (whole, or one suggested agent), edit, pause or remove an agent, add a note and assign or release a job. There is
+ * no way to create an agent here: only Hax suggests one. The caller is always the
+ * person; a model cannot use this route. Hax's proposals come from the host/CLI side.
+ */
+export function makeTeam({ port, root, now = () => new Date() } = {}) {
+  const view = () => teamView(root)
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 512 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    const at = now()
+    try {
+      const base = { by: 'person', now: at }
+      let jobs = []
+      if (body.action === 'accept') { if (!body.id) throw new Error('accept needs a proposal id'); jobs = teamLife.accept(root, { id: body.id, only: body.only, why: body.why, now: at }).jobs }
+      else if (body.action === 'reject') { if (!body.id) throw new Error('reject needs a proposal id'); teamLife.refuse(root, { id: body.id, only: body.only, why: body.why, now: at }) }
+      else if (body.action === 'edit') { if (!body.id) throw new Error('edit needs an agent id'); const a = body.agent && typeof body.agent === 'object' ? body.agent : body; jobs = teamLife.edit(root, { id: body.id, name: a.name, team_name: a.team_name, tone: a.tone, kinds: a.kinds, words: a.words, purpose: a.purpose, instructions: a.instructions, area: a.area, why: a.why ?? body.why, now: at }).jobs }
+      else if (body.action === 'set_state') { if (!body.id) throw new Error('set_state needs an agent id'); jobs = teamLife.setState(root, { id: body.id, state: body.state, why: body.why, now: at }).jobs }
+      else if (body.action === 'note') { if (!body.id || !body.text) throw new Error('note needs an agent id and text'); addNote(root, { id: body.id, text: body.text, who: body.who ?? 'person', why: body.why, ...base }) }
+      else if (body.action === 'assign') { if (!body.id || !(body.job ?? body.app_id)) throw new Error('assign needs an agent id and a job'); giveJob(root, { id: body.id, job: body.job ?? body.app_id, why: body.why, ...base }) }
+      else if (body.action === 'release') { if (!body.id || !(body.job ?? body.app_id)) throw new Error('release needs an agent id and a job'); takeBackJob(root, { id: body.id, job: body.job ?? body.app_id, why: body.why, ...base }) }
+      else return sendNode(res, 400, { ok: false, error: 'action must be accept, reject, edit, set_state, note, assign or release' })
+      return sendNode(res, 200, { ok: true, action: body.action, jobs, team: view() })
+    } catch (error) {
+      return sendNode(res, 400, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
+/**
+ * Plan 048 slice 7: POST /haxjobs/plan. A press on a strategy card or its page is the person's own yes, no or change; the
+ * route does the work, then `tell` wakes Hax in the person's chat so it can carry on. No tool of Hax's reaches this.
+ */
+export function makePlan({ port, root, tell = null, now = () => new Date() } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    let out
+    try { out = planAct(root, body, { now: now() }) } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
+    // The press is saved whether or not Hax could be told: say which, never undo the person's choice over it.
+    let told = null
+    if (out.tell && typeof tell === 'function') { try { told = (await tell(out.tell)) === true } catch (error) { told = false; console.warn('hj-data: could not tell Hax about a press', error?.message ?? error) } }
+    return sendNode(res, 200, { ok: true, told, also: out.also ?? [], ...(out.proof ? { proof: out.proof } : {}), ...(out.unkept ? { unkept: true } : {}), plan: planView(root, { now: now() }) })
+  }
+}
+
+/**
+ * Plan 047 S4: POST /haxjobs/you. The person changes, confirms or puts back one fact on the You page. Their own press, so
+ * no tool of Hax's reaches this. Answers with the page as it now stands.
+ */
+export function makeYou({ port, root, now = () => new Date() } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 64 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    try {
+      const out = youAct(root, body, { now: now() })
+      if (!out.ok) return sendNode(res, out.busy ? 409 : 400, { ok: false, error: out.busy ? 'Hax is saving something to your record. Try again in a moment' : String(out.error).slice(0, 400), ...(out.changed ? { changed: true } : {}) })
+      return sendNode(res, 200, { ok: true, path: out.path, revision: out.revision ?? null, you: youView(root, { now: now() }) })
+    } catch (error) { return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
+  }
+}
+
+/**
+ * Plan 041 S5: POST /haxjobs/settings. The owner's screen changes how Hax runs the search: watch schedule,
+ * notification budget, quiet hours, digest and email notices. Email notices update the Gmail mail_notify row too.
+ */
+
+/**
+ * Plan 042 S7: owner-only allow list for saved sign-ins. One exact host at a time; the model never calls this route.
+ * It only covers using a saved sign-in; sign-up, code sharing and reset keep their own cards.
+ */
+export function makeSigninAllow({ port, root, now = () => new Date() } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    try {
+      if (body.action === 'allow') {
+        const entry = allowSigninSite(root, body.host, { by: 'owner', now: now(), ...(body.note !== undefined ? { note: body.note } : {}) })
+        return sendNode(res, 200, { ok: true, site: entry, sites: listSigninSites(root) })
+      }
+      if (body.action === 'revoke') {
+        revokeSigninSite(root, body.host, { by: 'owner', now: now() })
+        return sendNode(res, 200, { ok: true, sites: listSigninSites(root) })
+      }
+      return sendNode(res, 400, { ok: false, error: 'action must be allow or revoke' })
+    } catch (error) { return sendNode(res, 400, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
+  }
+}
+
+export function makeSettings({ port, root, now = () => new Date() } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 16 * 1024)) } catch (error) { return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) }) }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    try {
+      const settings = setUserSettings(root, body, { now: now() })
+      return sendNode(res, 200, { ok: true, settings })
+    } catch (error) {
+      return sendNode(res, 400, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+    }
+  }
+}
+
 /**
  * Plan 033 UI-4: POST /haxjobs/credential. The owner's screen is the only caller: reveal returns a password to that
  * screen; create, update and remove change the owner's bank under its lock. The bank path is fixed by the host (outside
@@ -2211,6 +2858,10 @@ export function makeCredential({ port, bankPath = defaultBankPath, now = () => n
     if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
     const action = body.action
     try {
+      if (action === 'import_chrome') {
+        const out = importChromeLogins({ bankPath: file(), now: now() })
+        return sendNode(res, 200, { ok: true, action, found: out.found, updated: out.updated, added: out.added })
+      }
       if (action === 'reveal') {
         const name = credName(body.name)
         const bank = readCredBank(file())
@@ -2346,7 +2997,6 @@ export function makeBrowserStatus({ port, root }) {
 // Plan 033 S6: the watch tower run. The app's own sweep runs the campaign's board check (the same script the watch
 // tower's Find step runs), which writes its inbox; the host returns counts, never the role lines, so the page reads
 // them from the inbox read. The scheduled slot builds the morning too at 08:00. Nothing is sent or submitted.
-const watchExec = promisify(execFile)
 const londonDay = (now = new Date()) => { const p = londonParts(now); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` }
 
 /** Run the watch's board check for this person folder. Returns counts and whether it finished. */
@@ -2377,25 +3027,54 @@ export async function runMailForWatch({ root, model = 'deepseek-flash', now = ne
   }
 }
 
-export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date(), mailModel = 'deepseek-flash', mailRun = null } = {}) {
+/**
+ * Plan 048 slice 8: the set round, morning and evening. It reads boards only for someone who had a watch before
+ * strategies; for everyone it reads the mail and clears what is overdue. `asked` is Look now: every agreed strategy's
+ * boards are read too. With no boards anywhere, nothing was looked at, so the counts are null and not nought.
+ */
+export async function runWatchSweep({ root, code = root, timeout = 300000, now = new Date(), mailModel = 'deepseek-flash', mailRun = null, fetchText = null, asked = false } = {}) {
   const started = Date.now()
-  const script = join(code, 'campaign', 'bin', 'watch.mjs')
-  try {
-    await watchExec(process.execPath, [script, '--person', root], { cwd: root, timeout, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, HJ_ROOT: root, HJ_CODE: code } })
-    const rec = readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root)
-    const roles = rec?.roles ?? []
-    const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
-    // 033 owner day, person rule 27: each look also puts the roles past their 72 hours in the bin.
+  const looks = asked ? await runStrategyLooks(root, { fetchText: typeof fetchText === 'function' ? fetchText : makeFetchText({}), now }) : []
+  if (generalLook(root) === null) {
     let binned = 0
     try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
     const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-    return { ok: true, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: fresh, matching: roles.length, binned, mail, took_ms: Date.now() - started }
-  } catch (error) {
-    const rec = (() => { try { return readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root) } catch { return null } })()
-    const roles = rec?.roles ?? []
-    const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-    return { ok: false, error: String(error?.stderr || error?.message || error).slice(-300), exit: typeof error?.code === 'number' ? error.code : null, day: rec?.day ?? null, boards: rec?.read?.boards ?? 0, found: roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length, matching: roles.length, mail, took_ms: Date.now() - started }
+    const failed = looks.length > 0 && looks.every((l) => !l.ok)
+    const roles = looks.length ? readWatchInbox(root, { day: londonDay(now) })?.roles ?? [] : []
+    const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
+    return { ok: !failed, source: looks.length ? 'strategies' : 'none', ...(failed ? { read_nothing: true, error: LOOK_FAILED_MESSAGE } : {}), day: londonDay(now), boards: looks.length, found: looks.length ? fresh : null, matching: looks.length ? roles.length : null, binned, mail, took_ms: Date.now() - started }
   }
+  // Plan 042 S6: saved recipes are the watch, with the inbox, the overdue bin and the mail read after it.
+  let recipes = []
+  try { recipes = readRecipes(root) } catch { recipes = [] }
+  if (recipes.length) {
+    try {
+      const fetcher = typeof fetchText === 'function' ? fetchText : makeFetchText({})
+      // Plan 048: an agreed strategy looks at its own recipes in its own time, so this look leaves them alone.
+      recipes = generalRecipes(root)
+      const out = await runWatch(root, { fetchText: fetcher, dryRun: false, now, recipes, by: 'hax', model: mailModel })
+      if (lookFailed(out)) {
+        const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+        return { ok: false, read_nothing: true, source: 'recipes', error: LOOK_FAILED_MESSAGE, exit: null, day: londonDay(now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
+      }
+      writeWatchInbox(root, out.candidates, { now, run: 'scheduled' })
+      const rec = readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root)
+      const roles = rec?.roles ?? []
+      const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
+      let binned = 0
+      try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
+      const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+      return { ok: true, source: 'recipes', recipes: recipes.length, errors: out.errors.length, day: rec?.day ?? londonDay(now), boards: recipes.length, found: fresh, matching: roles.length, binned, mail, took_ms: Date.now() - started }
+    } catch (error) {
+      const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+      return { ok: false, source: 'recipes', error: String(error?.message ?? error).slice(0, 300), exit: null, day: londonDay(now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
+    }
+  }
+  // A list from before saved boards is not read any more: say so, and still do the rest.
+  let binned = 0
+  try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
+  const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
+  return { ok: false, read_nothing: true, source: 'lists', error: OLD_LISTS_MESSAGE, exit: null, day: londonDay(now), boards: 0, found: 0, matching: 0, binned, mail, took_ms: Date.now() - started }
 }
 
 /** POST /haxjobs/watch: run the watch now (one run at a time). Guarded like the op route. */
@@ -2408,7 +3087,7 @@ export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, t
     gate.running = true
     try {
       const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
-      const out = await run({ root, code, timeout })
+      const out = await run({ root, code, timeout, asked: true })
       if (!out?.ok) return sendNode(res, 502, { ok: false, error: out?.error || 'the watch did not finish', ...out })
       let checks = null
       if (typeof afterLook === 'function') {
@@ -2421,25 +3100,124 @@ export function makeWatchRoute({ port, root, code = root, run = runWatchSweep, t
   }
 }
 
+/** The watch read, with whether this person has a Watchtower at all and which strategies it looks for. */
+export async function watchView(root, { now = new Date(), auto = false, hours = [8, 20], on = true } = {}) {
+  const state = await readWatchState(root, { now, auto, hours })
+  const use = boardUse(root, { now })
+  const next = on ? [use.general ? state.next_run : null, use.next].filter(Boolean).sort()[0] ?? null : null
+  return { ...state, in_use: use.in_use, general: use.general, looks: use.looks, next_run: next, next_run_when: next ? lookWhen(next, now) : null }
+}
+/** "08:00" for the next look today or tomorrow morning, else its day too: "Monday 08:00". */
+function lookWhen(next, now) {
+  const at = new Date(next)
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+  return at - now < 86400000 ? clock : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long' }).format(at)} ${clock}`
+}
+
+/** The Team screen's list: agreed strategies first, then the older library's, less any that have moved across. */
+export function strategyView(root) {
+  const old = readStrategies(root)
+  const agreed = agreedStrategies(root)
+  const moved = new Set(agreed.flatMap((s) => [s.id, s.from_old?.id]))
+  const view = agreed.map((s) => ({ id: s.id, title: s.title, status: 'active', track: s.tracks[0] ?? s.goal, thesis: s.why.says, evidence: s.why.sources, steps: stepsOf(s).map((x) => ({ label: x.label, actor: x.actor })), channels: [], eligibility: s.judge.gates }))
+  return { ...old, strategies: [...view, ...old.strategies.filter((s) => !moved.has(s.id))] }
+}
+
 /**
  * Plan 033 S6: the app's own watch clock. Every tick it asks whether the London 08:00 or 20:00 slot is due and not yet
  * run (state in campaign/watch/app-schedule.json); if so it runs the sweep and, for 08:00, builds the morning. The
  * first few minutes of the hour count so a late start still runs once. Disabled unless the profile sets watchSchedule.
  */
 export function startWatchScheduler({
-  root, code = root, watchAuto = false,
+  root, code = root, watchAuto = false, useQueue = false,
   runSweep = (args) => runWatchSweep(args), build = (r, now) => buildMorning(r, { now }),
+  runBookLook = (r, id, step, options) => runStrategyLook(r, id, step, options),
   afterLook = null,
   now = () => new Date(), setTimer = setInterval, clearTimer = clearInterval, everyMs = 30000,
   gate = { running: false },
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
 } = {}) {
   if (!watchAuto) return () => {}
+  // Plan 048: one strategy's own look, when one has come due. True when it had one, so the general look waits a tick.
+  const strategyLook = async (at) => {
+    let wake
+    try { wake = claimNextWake(root, { now: at, owner: 'app', kinds: ['strategy_look'], leaseMs: 120000 }) } catch (error) {
+      if (error?.code !== 'wake_queue_busy') log('hj-data: could not claim a strategy look', error)
+      return false
+    }
+    if (!wake) return false
+    gate.running = true
+    try {
+      const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
+      const out = await runBookLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), now: at, run: wake.id })
+      completeWake(root, { id: wake.id, state: 'done', result: { ok: true, candidates: out.candidates ?? 0 }, now: at })
+      if (typeof afterLook === 'function') { try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after a strategy look failed', error) } }
+    } catch (error) {
+      failLook(root, wake, { error: String(error?.message ?? error).slice(0, 240), now: at })
+    } finally { gate.running = false }
+    return true
+  }
   const tick = async () => {
     if (gate.running) return
     const at = now()
+    // Follow-ups and expiring approvals wake Hax whether or not the scheduled look is on.
+    if (useQueue) { try { runDueChores(root, { now: at, owner: 'app' }) } catch (error) { log('hj-data: could not do the due chores', error) } }
+    // Plan 047: a look Hax asked for runs whether or not the set times are on, as the person's own Run now does.
+    if (takeLook(root, { now: at })) {
+      gate.running = true
+      let out = null
+      try {
+        const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
+        out = await runSweep({ root, code, asked: true })
+        if (out?.ok && typeof afterLook === 'function') await afterLook(out, { beforeKeys, now: at, run: 'run_now' })
+      } catch (error) { log('hj-data: the look Hax asked for failed', error); out ??= { ok: false, error: String(error?.message ?? error) } } finally {
+        gate.running = false
+        try { lookDone(root, out, { now: now() }) } catch (error) { log('hj-data: could not note how the look went', error) }
+      }
+      return
+    }
+    const user = readUserSettings(root)
+    if (!user.watch.schedule) return
+    if (useQueue && await strategyLook(at)) return
     const state = readScheduleState(root)
-    const due = watchSlotDue(at, state.last_slot)
+    const hours = user.watch.hours
+    const due = watchSlotDue(at, state.last_slot, hours)
+    // Plan 042 S9: when useQueue is on, the app and the worker share one saved wake queue and one worker state, so a
+    // slot is claimed once and a live lease keeps them from running the same look twice.
+    if (useQueue) {
+      let queued
+      try { queued = enqueueDueWatch(root, { now: at, user }) } catch (error) { log('hj-data: could not queue the watch slot', error); return }
+      if (!queued.enqueued && !queued.duplicate) return
+      let wake
+      try { wake = claimNextWake(root, { now: at, owner: 'app', kinds: ['schedule'], leaseMs: 120000 }) } catch (error) {
+        if (error?.code === 'wake_queue_busy') return
+        log('hj-data: could not claim the watch wake', error); return
+      }
+      if (!wake) return
+      gate.running = true
+      try {
+        const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
+        const out = await runSweep({ root, code })
+        if (typeof afterLook === 'function') { try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after the scheduled watch failed', error) } }
+        const slots = Array.isArray(wake.payload?.missed_due) ? wake.payload.missed_due.map(String).filter((s) => Number.isFinite(Date.parse(s))) : []
+        const doneDue = slots.length ? slots.sort().at(-1) : wake.due_at
+        const doneHour = due?.hour ?? (doneDue ? londonParts(new Date(doneDue)).hour : null)
+        let morning = null
+        // The morning build never depends on the boards: it still happens on the first try of a look that failed.
+        const failed = out?.read_nothing === true
+        if (doneHour === digestHour(user) && (!failed || wake.attempts === 1)) { try { morning = await build(root, at) } catch (error) { log('hj-data: the scheduled morning build failed', error) } }
+        if (failed) failLook(root, wake, { error: out.error, now: at })
+        else completeWake(root, { id: wake.id, state: 'done', result: { ok: out?.ok === true, found: out?.found ?? null }, now: at })
+        const ws = readWorkerState(root)
+        writeWorkerState(root, { ...ws, last_due: failed ? ws.last_due : doneDue, last_at: new Date(at).toISOString().replace(/\.\d{3}Z$/, 'Z'), last_ok: out?.ok === true, last_error: out?.ok === true ? null : String(out?.error ?? '').slice(0, 240), runs: ws.runs + 1 })
+        writeScheduleState(root, { ...state, last_slot: due?.slot ?? state.last_slot, last_at: due?.at ?? state.last_at, last_ok: out?.ok === true, found: out && typeof out.found === 'number' && Number.isFinite(out.found) ? out.found : null, morning_id: morning?.id ?? (due ? null : state.morning_id) })
+      } catch (error) {
+        log('hj-data: the scheduled watch failed', error)
+        try { failWake(root, { id: wake.id, error: String(error?.message ?? error).slice(0, 240), now: at }) } catch { /* queue stays */ }
+        try { writeScheduleState(root, { ...state, last_slot: due?.slot ?? state.last_slot, last_at: due?.at ?? state.last_at, last_ok: false, found: null, morning_id: null }) } catch {}
+      } finally { gate.running = false }
+      return
+    }
     if (!due) return
     gate.running = true
     try {
@@ -2451,7 +3229,7 @@ export function startWatchScheduler({
         try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after the scheduled watch failed', error) }
       }
       let morning = null
-      if (due.hour === 8) { try { morning = await build(root, at) } catch (error) { log('hj-data: the scheduled morning build failed', error) } }
+      if (due.hour === digestHour(user)) { try { morning = await build(root, at) } catch (error) { log('hj-data: the scheduled morning build failed', error) } }
       writeScheduleState(root, { ...state, last_slot: due.slot, last_at: due.at, last_ok: out?.ok === true, found: out && typeof out.found === 'number' && Number.isFinite(out.found) ? out.found : null, morning_id: morning?.id ?? null })
     } catch (error) {
       log('hj-data: the scheduled watch failed', error)
@@ -2472,7 +3250,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   const store = typeof sessions === 'function' ? sessions() : sessions
   const liveAgent = agent ?? (typeof agents?.get === 'function' ? agents.get(sessionId) : null)
   const session = liveAgent?.session ?? (typeof store?.get === 'function' ? store.get(sessionId) : null)
-  if (!session) return { done: true, failed: true, reason: 'the check session is not running any more' }
+  if (!session) return { done: true, failed: true, reason: 'it stopped before it finished' }
   let events = []
   try { events = await sessionEventsOf(session) } catch { events = [] }
   let lastStart = -1
@@ -2498,7 +3276,7 @@ export async function probeCheckSession({ sessionId, agent = null, agents = null
   return { done: false }
 }
 
-export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, watch = null, strategies = null, paths = null, research = null, jobteam = null, leads = null }) {
+export function makeResource({ port, read, role, model, roles, documents, cv, library = null, credentials = null, bank, rules, accounts, foryou = null, morning = null, tracks = null, permissions = null, runtime = null, approvals = null, watch = null, strategies = null, plan = null, you = null, paths = null, research = null, jobteam = null, team = null, teamDay = null, teamUsage = null, leads = null, settings = null, about = null }) {
   return async (request) => {
     const why = guard(request, { port: typeof port === 'function' ? port() : port })
     if (why) return json(403, { ok: false, error: why })
@@ -2561,12 +3339,30 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
     }
     // Plan 037: the researched strategy library, append-only research notes and per-job search paths.
     if (q === 'strategies' && strategies) { try { return json(200, { ok: true, q, data: await strategies() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'plan' && plan) { try { return json(200, { ok: true, q, data: await plan() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'you' && you) { try { return json(200, { ok: true, q, data: await you() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'paths' && paths) { try { return json(200, { ok: true, q, data: await paths() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'research' && research) { try { return json(200, { ok: true, q, data: await research() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'jobteam' && jobteam) { try { return json(200, { ok: true, q, data: await jobteam() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'team' && team) { try { return json(200, { ok: true, q, data: await team() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    // Plan 047 step 4: the Team page's day, and what each chat used (asked for only when technical details are on).
+    if (q === 'team_day' && teamDay) { try { return json(200, { ok: true, q, data: await teamDay() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
+    if (q === 'team_usage' && teamUsage) { try { return json(200, { ok: true, q, data: await teamUsage() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'leads' && leads) { try { return json(200, { ok: true, q, data: await leads() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) } }
     if (q === 'permissions' && permissions) {
       try { return json(200, { ok: true, q, data: await permissions() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (q === 'runtime' && runtime) {
+      try { return json(200, { ok: true, q, data: await runtime() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (q === 'about' && about) {
+      try { return json(200, { ok: true, q, data: await about() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (q === 'settings' && settings) {
+      try { return json(200, { ok: true, q, data: await settings() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
+    }
+    if (q === 'approvals' && approvals) {
+      try { return json(200, { ok: true, q, data: await approvals() }) } catch (error) { return json(500, { ok: false, q, error: String(error?.message ?? error).slice(0, 500) }) }
     }
     // Plan 033 S6: the watch tower (schedule, configured sources, last/next look, today's inbox).
     if (q === 'watch' && watch) {
@@ -2655,7 +3451,9 @@ export function apply(ctx, config = {}) {
     const userQuestions = () => serviceOf(ctx, 'userQuestions')
     const sessionTitle = () => ctx.sessionTitle ?? ctx.get?.('sessionTitle')
     const morningEvent = config.morningEvent === true
+    const rolloverNotes = createRolloverNotes(config.rolloverNotes ?? rolloverNotesFile(config.workspace ?? root))
     const keeper = createMorningKeeper({
+      homeStore: { read: () => rolloverNotes.home(), write: (id) => rolloverNotes.setHome(id) },
       root,
       workspace: config.workspace ?? root,
       title: config.title ?? 'Today',
@@ -2667,9 +3465,19 @@ export function apply(ctx, config = {}) {
       getSessionTitle: sessionTitle,
     })
     const watchAuto = config.watchSchedule === true
+    // Plan 047: a read is worked out once and kept until the person's folder changes; a write goes past it and clears it.
+    const answers = createReadCache({ root })
+    /** Who will get each job nobody has started. Kept until a file changes, since pages ask for it often. */
+    const foundNow = () => answers.keep('found_jobs', () => { try { return teamLife.foundJobs(root) } catch { return [] } })
+    const quickRead = (q, input = {}) => runRead(q, { root, code, ...input, exec: answers.exec })
+    const runHjHere = (args, opts = {}) => runHj(args, { root, code, ...opts, exec: (...a) => answers.write(...a) })
+    // The first page asks for these together; having them ready means it does not wait.
+    const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'onboarding', 'next', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
+    ready.unref?.()
+    ctx.effect(() => () => clearTimeout(ready))
     const resource = makeResource({
       port: () => ctx.webServer.port,
-      read: (q, input = {}) => runRead(q, { root, code, ...input }),
+      read: quickRead,
       role: (id) => readRole(id, { root }),
       model: () => readModel({ root }),
       roles: () => readRoles({ root }),
@@ -2681,15 +3489,37 @@ export function apply(ctx, config = {}) {
       rules: () => readRules({ root }),
       accounts: () => readAccounts({ root }),
       tracks: () => readTracks(root),
-      strategies: () => readStrategies(root),
+      team: () => ({ schema: 'hax.team/1', ...teamView(root), tracks: (() => { try { return readTracks(root) } catch { return null } })(), record: (() => { try { return readTeamRecord(root, { limit: 30 }) } catch { return [] } })(), inbox: (() => { try { return readTeamInbox(root, { agent: 'hax' }) } catch { return { count: 0, wakes: [] } } })(), counts: (() => { try { return teamInboxCounts(root) } catch { return null } })() }),
+      teamDay: () => answers.keep('team_day', async () => readTeamDay(root, { found: await foundNow() })),
+      teamUsage: async () => {
+        const day = londonDayOf(new Date()), agents = {}
+        const chats = { ...teamMail.chats(), ...(keeper.homeId ? { hax: keeper.homeId } : {}) }
+        await Promise.all(Object.entries(chats).map(async ([id, sessionId]) => {
+          const info = await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents }).catch(() => null)
+          if (info) agents[id] = chatUsage(info.events, day)
+        }))
+        return { schema: 'hax.teamusage/1', day, agents }
+      },
+      about: () => ({ ...readAppInfo(root), version: versionInfo(process.env.HAXJOBS_VERSION), harness: dshInfo() }),
+      settings: async () => {
+        const user = readUserSettings(root)
+        const watch = await watchView(root, { auto: watchAuto && user.watch.schedule, hours: user.watch.hours, on: user.watch.schedule })
+        return { settings: user, watch: { in_use: watch.in_use, general: watch.general, looks: watch.looks, schedule: watch.schedule, next_run: watch.next_run, next_run_when: watch.next_run_when, last_run: watch.last_run, sources: watch.sources, configured: watch.configured, auto: watch.schedule.auto } }
+      },
+      strategies: () => strategyView(root),
+      plan: () => planView(root),
+      you: () => youView(root),
       paths: () => readPaths(root),
       research: () => readResearch(root),
-      jobteam: () => readJobLedger(root),
+      // Plan 042 S1: the app reads one derived working state per job, not the raw ledger state.
+      jobteam: async () => { const base = readJobLedger(root); const states = readJobStates(root); const byId = new Map(states.states.map((x) => [x.app_id, x])); return { ...base, found: (await foundNow()).map(({ app_id, agent }) => ({ app_id, agent })), jobs: base.jobs.map((j) => { const d = byId.get(j.app_id); return d ? { ...j, state: d.state, next: d.next ?? j.next, derived_state: d.state, ledger_state: j.state, owner_agent: d.owner_agent } : j }) } },
       leads: () => ({ leads: readJobLedger(root).jobs.filter((j) => j.lead).map((j) => ({ app_id: j.app_id, company: j.company ?? null, role: j.role ?? null, url: j.url ?? null, lead: j.lead, state: j.state, agent: j.agent, track: j.track ?? null, updated_at: j.updated_at ?? null, case_ready: (() => { try { const r = caseReadiness(root, j.app_id); return { ready: r.ready, state: r.state, reasons: r.reasons ?? [] } } catch { return null } })() })) }),
       permissions: () => readPermissions(root),
-      watch: async () => ({ ...(await readWatchState(root, { now: new Date(), auto: watchAuto })), checks: readChecksSummary(root, { now: new Date() }) }),
+      approvals: () => ({ ...withSheets(root, { ...readApprovals(root), sends: (() => { try { return sendCards(root) } catch { return [] } })() }), signin_allow: (() => { try { return listSigninSites(root) } catch { return [] } })() }),
+      runtime: () => runtimeValue(ctx.permissionPresets ?? serviceOf(ctx, 'permissionPresets')),
+      watch: async () => { const user = readUserSettings(root); return { ...(await watchView(root, { auto: watchAuto && user.watch.schedule, hours: user.watch.hours, on: user.watch.schedule })), checks: readChecksSummary(root, { now: new Date() }) } },
       foryou: () => readForyou({
-        root, code,
+        root, code, read: (q) => quickRead(q),
         sessions: sessions(),
         projections: projections(),
         sessionTitle: sessionTitle(),
@@ -2709,33 +3539,123 @@ export function apply(ctx, config = {}) {
       const found = await controller.resolveAgent(sessionId)
       return found && found.agent ? found.agent : undefined
     }
-    const create = makeCreator(ctx, config, { onHome })
+    const rawCreate = makeCreator(ctx, config, { onHome })
+    // Plan 042 S4: when the person has enabled helpers in a run, switch DSH Team mode on for that new session only.
+    const enableRunHelpers = async (agent) => {
+      if (!agent) return
+      try {
+        let helpers = false
+        try { helpers = readUserSettings(root).agents?.helpers === true } catch { helpers = false }
+        if (!helpers) return
+        const teams = typeof ctx.get === 'function' ? ctx.get('agentTeams') : null
+        if (teams && typeof teams.setEnabled === 'function') await teams.setEnabled(agent, true)
+      } catch (error) { console.warn('hj-data: could not switch on helpers for this run', error?.message ?? error) }
+    }
+    const create = async (opts) => { const made = await rawCreate(opts); await enableRunHelpers(made?.agent); return made }
     const answer = makeAnswer({
       port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections,
       onHome, resolveAgent, getHomeId: () => keeper.homeId,
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ANSWER_ROUTE, handler: answer }))
     // Plan 032 S3: the client's note naming the lead talk, the morning's home session.
-    const homeNote = makeHomeNote({ port: () => ctx.webServer.port, keeper })
+    const homeNote = makeHomeNote({
+      port: () => ctx.webServer.port, keeper, workspace: config.workspace ?? root,
+      sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'),
+    })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
     // Plan 033: the quiet rollover of Hax's DSH session by London day or changed instructions.
     const rollover = makeRolloverRoute({
       port: () => ctx.webServer.port, keeper, workspace: config.workspace ?? root, code,
       now: config.now ? () => new Date(config.now) : () => new Date(),
       sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'), agents: () => ctx.agents, create,
-      notes: createRolloverNotes(config.rolloverNotes ?? rolloverNotesFile(config.workspace ?? root)),
+      // Plan 047: DSH's model service, when present, for HaxJobs' own handoff summary (optional: absent, the plain handoff).
+      llm: () => serviceOf(ctx, 'llm'),
+      notes: rolloverNotes,
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROLLOVER_ROUTE, handler: rollover }))
     // Gated off by default: DSH 0.3.0-rc.1 cannot reopen a session with the event (see haxjobs-on-dsh.md).
+    // A rule changed while the app runs is in what Hax reads on the next turn, not after a restart.
+    if (existsSync(join(root, 'hax.person.json'))) ctx.effect(() => keepInstructions(root, { log: (message) => console.warn('hj-data: ' + message) }))
     if (morningEvent) ctx.effect(() => attachMorningHost(ctx, keeper))
     // Plan 021: the owner's own document, added from the first-session screen through the checked tool.
-    const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHj(args, { root, code }) })
+    const document = makeDocument({ port: () => ctx.webServer.port, hj: (args) => runHjHere(args) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DOCUMENT_ROUTE, handler: document }))
     // Plan 033 UI-4: the owner's credential manager (metadata read, and reveal/add/edit/delete from the app screen).
     const credential = makeCredential({ port: () => ctx.webServer.port })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CREDENTIAL_ROUTE, handler: credential }))
+    // Plan 041 S4: the owner's approval decisions and revocations; Hax never calls this route.
+    // Copies of files picked for an email that ran out while the app was closed.
+    clearCopies(root)
+    // A rested chat is woken; with none named, or one that is gone, Hax's own chat is told.
+    const tellChat = async (text, sessionId = null) => {
+      let agent
+      for (const id of [sessionId, keeper.homeId]) {
+        if (agent || !id) continue
+        agent = ctx.agents.get(id) ?? await resolveAgent(id).catch(() => undefined)
+      }
+      if (!agent) return false
+      agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text }], source: { kind: 'haxjobs-press', form: 'notice' } })
+      return true
+    }
+    const approval = makeApproval({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date(), tell: tellChat })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APPROVAL_ROUTE, handler: approval }))
+    const settingsRoute = makeSettings({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETTINGS_ROUTE, handler: settingsRoute }))
+    const signinAllowRoute = makeSigninAllow({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SIGNIN_ALLOW_ROUTE, handler: signinAllowRoute }))
+    const appRoute = makeApp({ port: () => ctx.webServer.port, root, running: () => ctx.agents.list().some((a) => a.status === 'running'), now: config.now ? () => new Date(config.now) : () => new Date() })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APP_ROUTE, handler: appRoute }))
+    const teamRoute = makeTeam({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: TEAM_ROUTE, handler: teamRoute }))
+    // Plan 041 S2: the owner's runtime default (DSH permission namespace); the current chat uses DSH's composer picker.
+    const runtimeRoute = makeRuntime({ port: () => ctx.webServer.port, permissionPresets: () => ctx.permissionPresets ?? serviceOf(ctx, 'permissionPresets'), settings: () => serviceOf(ctx, 'settings') })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: RUNTIME_ROUTE, handler: runtimeRoute }))
     // Plan 017k: the operations, which live in hj. Plan 033 S5: a track answer also starts its hax-track-<id> agent.
     const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
+    const eventsOfChat = async (sessionId) => (await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents }))?.events ?? []
+    // Plan 047: the team's messages wake the one they are for, each agent in its own chat for the day.
+    const teamMail = createTeamMail({
+      root,
+      openChat: async (_id, sessionId) => ctx.agents.get(sessionId) ?? resolveAgent(sessionId).catch(() => undefined),
+      startChat: async (id, name) => {
+        const agentPreset = await trackPreset(agentTrack(root, readTracks(root).tracks, id))
+        if (!agentPreset) throw new Error(`the ${name} agent could not be set up`)
+        return create({ title: name, agentPreset, chatOf: id })
+      },
+      readChat: eventsOfChat,
+      hax: async ({ wake }) => { const id = keeper.homeId; return id ? ctx.agents.get(id) ?? (wake ? await resolveAgent(id).catch(() => undefined) : undefined) : undefined },
+      log: (text, error) => console.warn(text, error?.message ?? error ?? ''),
+    })
+    // Plan 047 S4: a question asked beside a page has its own chat, and Hax's own is told what came of it.
+    const sideChats = createSideChats({
+      file: sideChatFile(root),
+      openChat: async (sessionId) => ctx.agents.get(sessionId) ?? resolveAgent(sessionId).catch(() => undefined),
+      startChat: async (label) => create({ title: `Beside: ${label}`, id: sideChatId() }),
+      readChat: eventsOfChat,
+      readMain: async () => (keeper.homeId ? eventsOfChat(keeper.homeId) : []),
+      hax: async () => (keeper.homeId ? ctx.agents.get(keeper.homeId) : undefined),
+      log: (text, error) => console.warn(text, error?.message ?? error ?? ''),
+    })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SIDE_ROUTE, handler: makeSide({ port: () => ctx.webServer.port, side: sideChats }) }))
+    ctx.effect(() => {
+      const off = typeof ctx.on === 'function' ? ctx.on('session/event', (session, event) => {
+        const id = session?.id ?? session?.sessionId ?? event?.sessionId ?? null
+        if (event?.type === 'turn/end' && isSideChat(id)) setTimeout(() => { sideChats.ended(id).then(() => sideChats.tell()).catch((error) => console.warn('hj-data: a side chat was not noted', error?.message ?? error)) }, 0).unref?.()
+      }) : null
+      const timer = setInterval(() => { sideChats.tell() }, 5000)
+      timer.unref?.()
+      return () => { clearInterval(timer); try { off?.() } catch { /* already gone */ } }
+    })
+    // Plan 048: only Hax's own chat is told, and it is woken if it was resting.
+    const tellHax = (text) => tellChat(text)
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: YOU_ROUTE, handler: makeYou({ port: () => ctx.webServer.port, root }) }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: PLAN_ROUTE, handler: makePlan({ port: () => ctx.webServer.port, root, tell: tellHax }) }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: AGENT_CHAT_ROUTE, handler: makeAgentChat({ port: () => ctx.webServer.port, open: teamMail.open }) }))
+    ctx.effect(() => {
+      const timer = setInterval(() => { teamMail.deliver() }, 2000)
+      timer.unref?.()
+      return () => clearInterval(timer)
+    })
     // Plan 033 S5/S6: the first track assignment names the person's permissions so a row set to Ask first or Never reaches
     // the agent that would otherwise act on it. The full DSH tool guard (hj-policy) stays unmounted until public release.
     const sweepGate = { running: false }
@@ -2748,10 +3668,10 @@ export function apply(ctx, config = {}) {
     const routeJobAfterCheck = async ({ appId, verdict }) => {
       if (!appId) return
       let route = null
-      try { route = await runHj(['job', 'route', appId, '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not route the checked job', appId, error?.message ?? error); return }
-      if (!route?.track || !['APPLY', 'MAYBE'].includes(verdict)) return
+      try { route = await runHjHere(['job', 'route', appId, '--json']) } catch (error) { console.warn('hj-data: could not route the checked job', appId, error?.message ?? error); return }
+      if (!route?.track || !['APPLY', 'MAYBE'].includes(verdict) || restingReason(root, route.track.id)) return
       let plan = null
-      try { plan = await runHj(['op', 'plan', 'job_get_ready', '--app', appId, '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not plan the track preparation', appId, error?.message ?? error); return }
+      try { plan = await runHjHere(['op', 'plan', 'job_get_ready', '--app', appId, '--json']) } catch (error) { console.warn('hj-data: could not plan the track preparation', appId, error?.message ?? error); return }
       if (!plan?.prompt) return
       let presetId = null
       try { presetId = await trackPreset(route.track) } catch (error) { console.warn('hj-data: could not prepare the track preset after check', error?.message ?? error) }
@@ -2759,14 +3679,15 @@ export function apply(ctx, config = {}) {
         const made = await create({ title: plan.title || `${route.track.name} agent`, ...(presetId ? { agentPreset: presetId } : {}) })
         made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: plan.prompt }], source: { kind: 'user' } })
         started.set(made.sessionId, { op: 'job_get_ready', app_id: appId, track: route.track.id, job: appId, auto: 'after_check', at: Date.now() })
-        try { await runHj(['job', 'update', appId, '--state', 'preparing', '--next', 'Track agent preparing the job after the check', '--json'], { root, code }) } catch (error) { console.warn('hj-data: could not mark the job preparing', appId, error?.message ?? error) }
+        try { await runHjHere(['job', 'update', appId, '--state', 'preparing', '--next', 'Being prepared', '--json']) } catch (error) { console.warn('hj-data: could not mark the job preparing', appId, error?.message ?? error) }
       } catch (error) { console.warn('hj-data: could not start the track agent after check', appId, error?.message ?? error) }
     }
     const checkRunner = createCheckRunner({
       root,
       create,
       planCheck: async (appId) => planOp(root, 'check_role', { app_id: appId }, { now: new Date() }),
-      trackPreset,
+      // A paused agent's checks go to Hax, so a job found meanwhile is still checked.
+      trackPreset: async (track) => (restingReason(root, track.id) ? null : trackPreset(track)),
       probe: ({ sessionId, agent }) => probeCheckSession({ sessionId, agent, agents: ctx.agents, sessions: sessions() }),
       afterCheck: routeJobAfterCheck,
       now: config.now ? () => new Date(config.now) : () => new Date(),
@@ -2781,7 +3702,7 @@ export function apply(ctx, config = {}) {
     }
     // Plan 037: one shared map of app-started sessions (op, app_id, track) for the op handler and the check follow-up.
     const started = new Map()
-    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHj(args, { root, code, ...opts }), started, trackPreset, trackBrief, wayBrief, checkRunner })
+    const op = makeOp({ port: () => ctx.webServer.port, agents: ctx.agents, create, hj: (args, opts) => runHjHere(args, opts), started, trackPreset, trackBrief, wayBrief, checkRunner, root })
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))
@@ -2790,10 +3711,12 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
     // Plan 033 S6: the watch tower's Run now route and its 08:00/20:00 clock (only when the profile turns it on).
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WATCH_ROUTE, handler: makeWatchRoute({ port: () => ctx.webServer.port, root, code, gate: sweepGate, afterLook: afterWatchLook, run: runWatch }) }))
-    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, gate: sweepGate, afterLook: afterWatchLook, runSweep: runWatch, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
+    ctx.effect(() => startWatchScheduler({ root, code, watchAuto, useQueue: true, gate: sweepGate, afterLook: afterWatchLook, runSweep: runWatch, log: (message, error) => console.warn(message, error?.message ?? error ?? '') }))
     // Plan 033 check-new-jobs + Plan 037: turn/end wakes the check queue and finishes a manual Check it task (routes the
     // role; for APPLY/MAYBE starts its track agent on preparation). No submission happens here.
     ctx.effect(() => attachCheckEvents(ctx, { root, checkRunner, started, routeJobAfterCheck }))
+    // Plan 048: what each job task used, against its job.
+    ctx.effect(() => attachTaskUsage(ctx, { root, started }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))

@@ -1,18 +1,16 @@
 // Plan 033: select anything Hax can read (a job check, a paper, a fact, a need, a rule, a run step) and Ask Hax
 // about it. A compact bar appears in the viewport while a selection sits inside at least one [data-hj-ref]; the
-// sheet quotes the excerpt, names the record, takes a question, posts the envelope through the app's answer path
-// and opens Hax so the answer lands in the thread. Nothing here bypasses the checked tools or permissions.
+// sheet quotes the excerpt, names the record and takes a question. Plan 047 S4: the answer comes in a side chat beside
+// the page (side.js), so asking never takes the person away. Nothing here bypasses the checked tools or permissions.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CSS_ASK from './ask.css'
 import { Icon } from './icons.jsx'
-import { useV3, goPlace } from './store.js'
-import { showUndo } from './undo.js'
-import { homeSession } from '../store.js'
-import { loadHome, sendReply } from '../live.js'
+import { useV3 } from './store.js'
+import { askAbout } from './side.js'
 import {
   ASK_IGNORE_ATTR, MAX_QUESTION, MAX_QUOTE, REF_ATTR, REF_LABEL_ATTR, cleanLabel, contextLabel, describeRef,
-  nearestRefs, parseRef, selectionSnapshot, sendAskMessage, trimQuestion,
+  nearestRefs, parseRef, selectionSnapshot, trimQuestion,
 } from './ask.js'
 
 const TEXT_NODE = 3
@@ -190,8 +188,7 @@ export function AskHax({ rootRef }) {
     rangeRef.current = null
   }, [readSelection])
 
-  // Plan 033 stream B: a hub row's Ask Hax button opens the same sheet without a text selection, and with `stay` a
-  // sent question is a side question: it goes to Hax's thread while the person stays where they are.
+  // Plan 033 stream B: a hub row's Ask Hax button opens the same sheet without a text selection.
   useEffect(() => {
     const onAsk = (event) => {
       const detail = event?.detail && typeof event.detail === 'object' ? event.detail : null
@@ -208,7 +205,7 @@ export function AskHax({ rootRef }) {
       if (!quote) return
       sheetOpenRef.current = true
       barBusyRef.current = false
-      setSheet({ quote, refs, context: cleanLabel(detail.label) || contextLabel(refs), stay: detail.stay === true })
+      setSheet({ quote, refs, context: cleanLabel(detail.label) || contextLabel(refs) })
       setQuestion('')
       setError('')
       setSending(false)
@@ -231,26 +228,7 @@ export function AskHax({ rootRef }) {
     setSending(true)
     setError('')
     try {
-      const chosen = typeof homeSession?.chosen === 'function' ? homeSession.chosen() : null
-      const out = await sendAskMessage({
-        quote: sheet.quote,
-        refs: sheet.refs,
-        question: asked,
-        context: sheet.context,
-        chosenSession: chosen,
-        loadHome,
-        send: sendReply,
-      })
-      if (!out.ok) {
-        console.warn('haxjobs: Ask Hax could not send', out.error)
-        sendingRef.current = false
-        setSending(false)
-        setError('That did not send. Try again.')
-        return
-      }
-      if (out.sessionId && typeof homeSession?.choose === 'function') {
-        try { homeSession.choose(out.sessionId) } catch { /* the home keeper notes it again */ }
-      }
+      await askAbout({ quote: sheet.quote, refs: sheet.refs, question: asked, context: sheet.context })
       try { document.getSelection?.()?.removeAllRanges?.() } catch { /* the selection may be gone */ }
       sheetOpenRef.current = false
       sendingRef.current = false
@@ -260,12 +238,6 @@ export function AskHax({ rootRef }) {
       setError('')
       barDataRef.current = null
       rangeRef.current = null
-      if (sheet.stay === true) {
-        // A side question from the hub: the answer lands in Hax's thread but the person stays on the hub.
-        showUndo({ text: 'Sent to Hax.', undo: () => goPlace('hj-hax'), undoLabel: 'Open Hax' })
-      } else {
-        goPlace('hj-hax')
-      }
     } catch (err) {
       console.warn('haxjobs: Ask Hax could not send', err)
       sendingRef.current = false
@@ -385,7 +357,7 @@ export function AskHax({ rootRef }) {
 
   const visible = (bar && !sheet) || sheet
   const layer = visible && typeof document !== 'undefined' && document.body ? createPortal(
-    <div className={`hj3 hj3-ask-layer`} data-theme={state.theme} {...{ [ASK_IGNORE_ATTR]: 'true' }}>
+    <div className={`hj3 hj3-ask-layer`} data-theme={state.theme} data-hj-theme={state.themeId} {...{ [ASK_IGNORE_ATTR]: 'true' }}>
       {bar && !sheet ? (
         <div ref={barRef} className="hj3-ask-bar" role="toolbar" aria-label="Selection actions"
           style={{ left: `${bar.left}px`, top: `${bar.top}px`, transform: bar.above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)' }}>
@@ -412,17 +384,19 @@ export function AskHax({ rootRef }) {
               <div className="hj3-ask-quotewrap">
                 <div className="hj3-ask-label">Selected from</div>
                 <blockquote className="hj3-ask-quote">{sheet.quote}</blockquote>
-                <div className="hj3-ask-refs" aria-label="References">
-                  {sheet.refs.map((item) => <code key={item.ref} title={item.label}>{item.ref}</code>)}
-                </div>
+                {sheet.refs.length > 1 ? (
+                  <div className="hj3-ask-refs" aria-label="References">
+                    {sheet.refs.map((item) => <span key={item.ref}>{item.label}</span>)}
+                  </div>
+                ) : null}
               </div>
               <label className="hj3-ask-label" htmlFor="hj3-ask-question">Your question</label>
               <textarea id="hj3-ask-question" ref={inputRef} className="hj3-ask-input" rows={3}
                 value={question} maxLength={MAX_QUESTION} disabled={sending}
                 onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); submit(event) } }}
+                onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent?.isComposing) { event.preventDefault(); submit(event) } }}
                 placeholder="What do you want Hax to check or do about this?" aria-label="Your question for Hax" />
-              <p className="hj3-ask-hint">Hax reads the record behind this reference before answering.</p>
+              <p className="hj3-ask-hint">Hax reads what is saved about this before answering.</p>
               {error ? <p className="hj3-ask-error" role="alert">{error}</p> : null}
               <div className="hj3-ask-acts">
                 <button type="button" className="btn quiet" onClick={closeSheet} disabled={sending}>Cancel</button>

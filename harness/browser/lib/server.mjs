@@ -10,12 +10,13 @@ import { tmpdir } from 'node:os'
 import { resolve, isAbsolute, dirname, sep, join } from 'node:path'
 import { existsSync, realpathSync, mkdirSync, writeFileSync, appendFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
 import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
-import { createHuman, HumanRefusal, searchOf, SCRIPT_WRITES, SCRIPT_DYNAMIC } from './human.mjs'
+import { createHuman, HumanRefusal, searchOf } from './human.mjs'
+import { homeDir } from '../../../hj/lib/home.mjs'
 import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '../../../hj/lib/cred.mjs'
+import { takeCredentialResult } from '../../../hj/lib/credential-results.mjs'
 import { loadRegistry, matchUrl } from '../../../hj/lib/sites.mjs'
 
 export class ToolRefusal extends Error {}
@@ -54,10 +55,10 @@ const under = (p, root) => { const a = norm(p), b = norm(root); return a === b |
 const refuse = (msg) => { throw new ToolRefusal(msg) }
 
 // Plan 013.5 L: recordings of watched runs stay on this machine, beside the logs, and out of git.
-export const DEFAULT_RECORD_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'logs', 'recordings')
+export const recordingsDir = () => join(homeDir(), 'recordings')
 const hasFfmpeg = () => { try { return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0 } catch { return false } }
 
-export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), human, recordDir = DEFAULT_RECORD_DIR, sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date(), driver = 'agent', registry = null } = {}) {
+export function createBrowserServer({ backend, roots = [], workspace = null, tempDir = tmpdir(), human, recordDir = recordingsDir(), sessionId = process.env.HJ_SESSION_ID || process.env.DSH_SESSION_ID || 'session', pullMs = 5000, minFrameMs = 250, ffmpeg = hasFfmpeg, now = () => new Date(), driver = 'agent', registry = null } = {}) {
   // Plan 012.5: human mode on the high sites of the registry; `human: null` turns it off (tests of other things).
   const H = human === undefined ? createHuman() : human
   // Plan 038: the registry also activates fast/medium/human mode and carries the sign-in metadata for site_fill and
@@ -210,6 +211,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     if (!node) refuse(`element ${uid} is no longer on page ${pageId}; find the box again`)
     return { focused: !!node.props?.focused, value: node.props?.value ?? '' }
   }
+  const urlOf = async (pageId, pages) => pages?.find((p) => p.pageId === pageId)?.url ?? (await pageOf(pageId)).url
   async function compose(site, a, pages) {
     const hit = fillable(a.pageId, a.uid)
     const name = hit.node.name
@@ -218,7 +220,9 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     if (looksLikeMask(text)) refuse('a credential mask cannot be typed into a message box; use fill on the password field instead')
     if (!normText(text)) refuse('compose needs the text of the message')
     const sendName = a.send === undefined ? null : String(a.send).trim()
-    if (site && sendName) H.ownerPresses(site, sendName) // refused before anything is typed
+    if (site && sendName) H.ownerPresses(site, sendName, { box: name, url: await urlOf(a.pageId, pages), text }) // refused before anything is typed
+    const forWhom = normText(a.to).toLowerCase()
+    if (sendName && forWhom && !nodesWhere((await backend.snapshot(a.pageId)).root, (n) => normText(n.name).toLowerCase().includes(forWhom)).length) refuse(`this page does not show the name "${a.to}", so nothing was typed. Check it is their conversation that is open`)
     const input = site ? { human: H.input(site) } : {} // never undefined: over the pipe it arrives as null
     const act = async (fn, scale = 1) => { if (site) { H.gate(site); await H.pause(site, scale) } const r = await fn(); if (site) H.count(site); return r }
     const clear = async (why) => {
@@ -389,6 +393,16 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       if (!host) refuse('host must be a site host name or web address, for example careers.mitie.com')
       if (isDeniedHost(host)) refuse(`HaxJobs never signs in or signs up on ${host}; that account is the owner's own. Ask the owner to sign in there.`)
       const login = typeof a.login === 'string' && a.login.trim() ? a.login.trim().slice(0, 200) : null
+      // Plan 041 S4 follow-up: if the owner saved this sign-in inside the app's one-window approval card, return
+      // that result once and do not open the extension prompt. The marker holds no password.
+      if (workspace) {
+        let done = null
+        try { done = takeCredentialResult(workspace, { name, host, now: now() }) } catch { done = null }
+        if (done) {
+          const who = done.status === 'generated' ? 'made and saved' : 'saved'
+          return `The owner ${who} a password for ${host} as ${maskOf(name)}${done.login ? ` (login ${done.login})` : ''}. The password is not shown here and never reaches this chat. Fill the password field with ${maskOf(name)}.`
+        }
+      }
       const out = await backend.credentialRequest(name, host, login)
       if (out?.status === 'set' || out?.status === 'generated') {
         return `The owner ${out.status === 'generated' ? 'made and saved' : 'saved'} a password for ${host} as ${maskOf(name)}${out.login ? ` (login ${out.login})` : ''}. The password is not shown here and never reaches this chat. Fill the password field with ${maskOf(name)}.`
@@ -447,6 +461,35 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
       const from = element(a.pageId, a.from_uid), to = element(a.pageId, a.to_uid)
       await backend.drag(a.pageId, from.ref, to.ref)
       return withSnapshot(a.pageId, a, `Dragged "${from.node.name}" onto "${to.node.name}".`)
+    },
+    async fill_secret(a, pages) {
+      // Host-only protected fill. Not in TOOLS, so the model cannot call it through the browser tools; site_identity
+      // calls it through the local control bridge for a card password or a one-time code. The page origin is checked
+      // here on the real open page and again in the extension on the field's frame; snapshots never show the value.
+      if (typeof a.value !== 'string' || !a.value.length || a.value.length > 512) refuse('fill_secret needs a value of 1 to 512 characters')
+      if (a.kind !== 'password' && a.kind !== 'code') refuse('fill_secret needs kind password or code')
+      const list = pages ?? await backend.pages()
+      const page = list.find((p) => p.pageId === a.pageId)
+      if (!page) refuse(`page ${a.pageId} is not open`)
+      let at
+      try { at = new URL(String(page.url)) } catch { refuse('the open page address could not be checked, so nothing was typed') }
+      if (a.origin) {
+        if (at.origin !== String(a.origin)) refuse(`the open page is not the approved origin (${String(a.origin)}); nothing was typed`)
+      } else if (a.host) {
+        const want = normalizeHost(a.host)
+        if (!want || at.hostname.toLowerCase() !== want) refuse(`the open page is not ${want || 'the approved site'}; nothing was typed`)
+      } else refuse('fill_secret needs the approved host or origin; nothing was typed')
+      const { ref, node } = element(a.pageId, a.uid)
+      const isPassword = node.props?.password === true
+      if (a.kind === 'password' && !isPassword) refuse('a protected password may only go into a password field')
+      if (a.kind === 'code') {
+        if (isPassword) refuse('a one-time code may not go into a password field')
+        if (!/code|passcode|\bpin\b|verification|security|one[-\s]?time/i.test(String(node.name ?? ''))) refuse(`"${node.name}" is not a code field; nothing was typed`)
+      }
+      const host = at.hostname.toLowerCase()
+      await backend.fill(a.pageId, ref, a.value, { secret: true, host, hosts: [host], code: a.kind === 'code' })
+      credentialTabs.set(a.pageId, await documentKey(a.pageId, pages))
+      return `Typed into ${node.role} "${node.name}" (uid=${a.uid}) securely; the value is not shown here.`
     },
     async fill(a, pages) {
       const { hit, mask } = fillTarget(a.pageId, a.uid, a.value)
@@ -624,13 +667,18 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     H.read(site, 100)
     const page = await pageOf(pageId)
     viewed(site, pageId, page.url)
-    return stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '' }))
+    // Plan 045: inspect the page text, not only its URL and title, so a check or warning in the body stops the run.
+    let text = ''
+    try { text = (await read(pageId, { full: true })).full } catch { text = '' }
+    return stopLine(site, H.inspect(site, { url: page.url ?? '', title: page.title ?? '', text }))
   }
   async function afterAction(site, pageId, before, kinds = ['actions']) {
     void before
     const now = await pageOf(pageId)
     H.count(site, kinds)
-    return stopLine(site, H.inspect(site, { url: now.url ?? '', title: now.title ?? '' }))
+    let text = ''
+    try { text = (await read(pageId, { full: true })).full } catch { text = '' }
+    return stopLine(site, H.inspect(site, { url: now.url ?? '', title: now.title ?? '', text }))
   }
   async function humanType(site, pageId, hit, value) {
     const input = { human: H.input(site) }
@@ -649,16 +697,10 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
   const humanHandlers = {
     async compose(site, a, pages) { return compose(site, a, pages) },
     async evaluate_script(site, a) {
+      // Plan 045: source-regex checks cannot stop aliasing or reflective reads, so human mode refuses script evaluation
+      // outright. Read the page with take_snapshot, find or page_text; act with click, fill or type_text.
       credentialGuard(a.pageId, 'running a script')
-      const fn = String(a.function ?? '')
-      if (!fn.trim()) refuse('evaluate_script needs function')
-      if (SECRET_READS.test(fn)) refuse('the script reads cookies, storage or credentials, which HaxJobs never reads')
-      if (SCRIPT_DYNAMIC.test(fn)) refuse(`on ${site.platform} a script may only read the page; dynamic code (${fn.match(SCRIPT_DYNAMIC)[0].trim()}) is not evaluated in human mode`)
-      const w = fn.match(SCRIPT_WRITES)
-      if (w) refuse(`on ${site.platform} a script may only read the page; "${w[0]}" acts on it. Click and type with the tools instead`)
-      const refs = (a.args ?? []).map((u) => element(a.pageId, u).ref)
-      const r = await backend.evaluate(a.pageId, { fn, format: a.format ?? 'function', args: refs, isolated: true })
-      return `Script read page ${a.pageId} quietly (its own world, human mode). Returned:\n${JSON.stringify(r?.value ?? null, null, 1)}`
+      refuse(`evaluate_script is off in human mode on ${site.platform}; read the page with take_snapshot, find or page_text, and act by clicking, filling or typing at the site's pace`)
     },
     async find(site, a) {
       const { full, shown } = await read(a.pageId, { query: a.query, limit: a.limit })
@@ -704,7 +746,7 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
     },
     async click(site, a, pages) {
       const { ref, node } = element(a.pageId, a.uid)
-      H.ownerPresses(site, node.name)
+      H.ownerPresses(site, node.name, { url: await urlOf(a.pageId, pages) })
       H.gate(site, ['actions', 'page_views'])
       await H.pause(site)
       const before = pages?.find((p) => p.pageId === a.pageId)?.url ?? (await pageOf(a.pageId)).url
@@ -803,6 +845,21 @@ export function createBrowserServer({ backend, roots = [], tempDir = tmpdir(), h
 
   async function call(name, args = {}) {
     const fail = (text) => ({ content: [{ type: 'text', text }], isError: true })
+    if (name === 'fill_secret') {
+      try {
+        if (args.pageId === undefined || args.pageId === null || args.uid === undefined || args.uid === null || typeof args.value !== 'string') return fail('fill_secret needs pageId, uid and value')
+        const pages = await inGroup(args.pageId)
+        for (const p of pages) await refreshCredentialGuard(p.pageId, pages)
+        // A bot-sensitive or human-mode site keeps the owner takeover; never type a protected secret there.
+        const site = humanSite('fill', { ...args, value: 'x' }, pages)
+        if (site) refuse('human mode is on for this site, so protected fills are refused; the owner handles this step')
+        const out = await handlers.fill_secret(args, pages)
+        return { content: [{ type: 'text', text: out }], isError: false }
+      } catch (err) {
+        if (err instanceof ToolRefusal || err instanceof HumanRefusal) return fail(`fill_secret refused: ${err.message}`)
+        return fail(`fill_secret failed: ${err?.message ?? err}`)
+      }
+    }
     const t = byName.get(name)
     if (!t) return fail(`unknown tool: ${name}`)
     for (const r of t.inputSchema.required) if (args[r] === undefined || args[r] === null) return fail(`${name} needs ${r}`)

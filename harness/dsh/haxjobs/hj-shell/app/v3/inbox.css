@@ -1,14 +1,15 @@
-/* UI-1, 16 December 2026: Needs you is a temporary docked sidebar (it exists only while blocking needs wait); the
+/* UI-1, 16 December 2026: Needs you is a tab at the edge that opens over the page (it exists only while something waits); the
    bell opens Notifications, the general feed. Rows follow Slack Activity and Linear Inbox: quiet, one title, one
    reason, time on the right. v3 tokens, light and dark. */
 @keyframes hj-needs-in { from { transform: translateX(26px); opacity: .55; } to { transform: none; opacity: 1; } }
 @keyframes hj-strip-in { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 
-/* The docked sidebar. On a wide window the page keeps its room; on a phone it is the full width. */
+/* Needs you lies over the page. The page only makes room (has-needs) for a column it opened itself, such as Team's. */
 .hj3.v3-root.has-needs .top,
 .hj3.v3-root.has-needs .scroll,
 .hj3.v3-root.has-needs .dock { margin-right: 360px; }
-.hj3 .needs-side { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; z-index: 55; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: -18px 0 44px rgba(8, 16, 20, .16); animation: hj-needs-in .24s cubic-bezier(.22, 1, .36, 1); }
+.hj3 .needs-dim { position: fixed; top: 62px; right: 0; bottom: 0; left: 0; z-index: 54; background: var(--scrim); }
+.hj3 .needs-side { position: fixed; top: 62px; right: 0; bottom: 0; width: 420px; z-index: 55; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: -18px 0 44px rgba(8, 16, 20, .16); animation: hj-needs-in .24s cubic-bezier(.22, 1, .36, 1); }
 .hj3 .needs-side-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 18px 12px 13px 18px; border-bottom: 1px solid var(--rule); }
 .hj3 .needs-side-title { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .hj3 .needs-side-mark { flex: none; margin-top: 1px; }
@@ -22,7 +23,8 @@
 .hj3 .needs-side-body .fy-list { background: var(--paper); border-color: var(--rule); }
 .hj3 .needs-side-body .need.open { background: var(--wash); }
 .hj3 .needs-side-body .need-ask { font-size: 13px; }
-.hj3 .needs-side-body .need-work { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+/* Plan 047: two lines then an ellipsis; a longer line used to spill and be cut in half by the row. */
+.hj3 .needs-side-body .need-work { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; line-height: 1.35; }
 .hj3 .needs-side-body .need-when { padding-top: 1px; }
 .hj3 .needs-side-body .ny-putaway { margin-top: 14px; }
 .hj3 .needs-side-body .fy-paper { margin-bottom: 12px; }
@@ -38,13 +40,13 @@
   .hj3.v3-root.has-needs .top,
   .hj3.v3-root.has-needs .scroll,
   .hj3.v3-root.has-needs .dock { margin-right: 320px; }
-  .hj3 .needs-side { width: 320px; }
+  .hj3 .needs-side { width: 360px; }
 }
 @media (max-width: 760px) {
   .hj3.v3-root.has-needs .top,
   .hj3.v3-root.has-needs .scroll,
   .hj3.v3-root.has-needs .dock { margin-right: 0; }
-  .hj3 .needs-side { width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }
+  .hj3 .needs-side { top: 0; width: 100vw; border-left: 0; box-shadow: none; bottom: 56px; }
   .hj3 .needs-strip { top: auto; bottom: 70px; }
   .hj3.v3-root.has-needs-strip .scroll { padding-right: 58px; }
   .hj3.v3-root.has-needs-strip .top { padding-right: 58px; }
@@ -93,9 +95,3 @@
   .hj3 .nt-filters { padding: 6px 14px 8px; }
   .hj3 .nt-body { padding: 0 14px 24px; }
 }
-
-/* In the Hax conversation the whole conversation panel narrows beside the docked sidebar, so the composer and
-   messages stay clear of it. The DSH conversation root is the flex panel that holds header, messages and composer. */
-html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 360px; }
-@media (max-width: 1180px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 320px; } }
-@media (max-width: 760px) { html.hax-conversation:has(.hax-shell.has-needs) [class*="ConversationRoot_root"] { margin-right: 0; } }

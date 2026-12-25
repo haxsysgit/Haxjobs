@@ -190,7 +190,7 @@ test('033 Hax switch: the morning moved to the hub; the old folded report seat i
   const shape = src('report.js')
   const css = src('report.css')
   assert.doesNotMatch(entry, /conversation\.hero\.frame|ReportFrame/, 'the report seat is no longer registered in Hax')
-  assert.match(src('v3/Hub.jsx'), /openingLine/)
+  assert.match(src('v3/Hub.jsx'), /heroContent\(/, 'Plan 047: the hero speaks the headline Hax writes, or the top need')
   assert.match(src('v3/hub.js'), /export function openingLine/)
   assert.match(report, /export function ReportFrame\(\{ hero = false, children \}\)/)
   assert.match(report, /<ReportLine hero=\{hero\} \/>/)
@@ -290,7 +290,7 @@ test('033 check-new-jobs: Hax\'s report says how many jobs were checked from the
   })
   const line = r.lines.find((x) => x.key === 'checks')
   assert.ok(line)
-  assert.equal(line.label, 'Checked from the watch')
+  assert.equal(line.label, 'Roles checked')
   assert.equal(line.text, '3 roles checked: 1 role worth applying, 1 role worth a look, 1 role not for you; 1 role put aside without a check; 1 role left to check; 1 role checking now')
   assert.match(r.summary, /3 roles checked/)
   const failed = shapeReport({

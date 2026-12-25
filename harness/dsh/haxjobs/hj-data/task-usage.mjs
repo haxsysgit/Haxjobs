@@ -1,0 +1,35 @@
+// Plan 048 slice 3: what each job task used. The app starts a session for one job; this adds up the model use DSH
+// reports on each reply and writes one learning record when the turn ends. Only counts are kept, never the words.
+// Helpers a task starts have their own sessions and are not counted here.
+import { recordRunUsage } from '../../../../hj/lib/learning.mjs'
+import { usageOf } from '../../../../hj/lib/boundedhax.mjs'
+
+const OUTCOME = { completed: 'ok', aborted: 'stopped', interrupted: 'stopped' }
+
+/** Listen for job tasks. `started` is the app's map from session id to the task it started. Returns the off switch. */
+export function attachTaskUsage(ctx, { root, started, now = () => new Date(), log = (message, error) => console.warn(message, error?.message ?? error) }) {
+  if (!root || typeof ctx?.on !== 'function') return () => {}
+  const open = new Map()
+  const off = ctx.on('session/event', (session, event) => {
+    const id = session?.id ?? session?.sessionId
+    if (!id) return
+    if (event?.type === 'assistant/message') {
+      const app_id = open.get(id)?.app_id ?? started.get(id)?.app_id
+      if (!app_id) return
+      const sum = open.get(id) ?? { app_id, input: 0, output: 0, from: now().getTime() }
+      const used = usageOf({ usage: event.data?.usage })
+      sum.input += used.input_tokens
+      sum.output += used.output_tokens
+      open.set(id, sum)
+    } else if (event?.type === 'turn/end' && open.has(id)) {
+      const { app_id, input, output, from } = open.get(id)
+      open.delete(id)
+      const at = now()
+      const outcome = OUTCOME[event.data?.reason?.kind] ?? 'error'
+      try {
+        recordRunUsage(root, { run_id: `task-${at.getTime()}-${String(id).slice(-8)}`, agent_id: 'hax', app_id, input_tokens: input, output_tokens: output, ms: Math.max(0, at.getTime() - from), outcome, note: outcome === 'ok' ? 'A job task finished.' : 'A job task did not finish.', now: at })
+      } catch (error) { log('hj-data: could not record what a job task used', error) }
+    }
+  })
+  return () => { off?.(); open.clear() }
+}

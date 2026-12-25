@@ -10,8 +10,8 @@ import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
 import { writeRecord, readExtra } from '../assess/records.mjs'
 import { loadBank, answer } from '../answer.mjs'
-import { overlapCount, evidenceWords } from '../../../campaign/bin/lib/text.ts'
-import { voiceProblems } from '../../../campaign/bin/lib/voice.mjs'
+import { overlapCount, evidenceWords } from '../campaign-text.ts'
+import { voiceProblems } from '../campaign-voice.mjs'
 import { normalise } from '../assess/facts.mjs'
 
 const KIND = { answers: 'answer', cover: 'cover', outreach: 'message' }

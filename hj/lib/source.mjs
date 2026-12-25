@@ -8,8 +8,8 @@
 // never appears in a result or a log.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { checkEmployers } from '../../campaign/bin/lib/sources.mjs'
-import { checkPosting } from '../../campaign/bin/lib/posting.mjs'
+import { checkEmployers } from './campaign-sources.mjs'
+import { checkPosting } from './campaign-posting.mjs'
 import { readdirSync } from 'node:fs'
 import { append, readTimeline } from './timeline.mjs'
 import { modelRevision } from './root.mjs'

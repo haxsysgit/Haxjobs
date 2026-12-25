@@ -26,6 +26,7 @@ import { mergeRegister } from '@lexical/utils'
 import type { ArbitrateKey, ArbitrateOutcome } from '../../contract/draft-editor.ts'
 import { clipboardFiles } from '../file-intake.ts'
 import { $composerLayout, $detectOffsetOfPoint } from './projection.ts'
+import { $continueList } from './list-continue.ts'
 import { $isQuoteNode } from './QuoteNode.tsx'
 
 /** The bar-supplied behavior behind each intercepted gesture. */
@@ -321,7 +322,11 @@ export function registerComposerKeymap(editor: LexicalEditor, handlers: Composer
       if (event !== null && (event.altKey || event.getModifierState('AltGraph')
         || (event.ctrlKey && event.metaKey) || (event.shiftKey && (event.ctrlKey || event.metaKey)))) return true
       // Plain Shift+Enter keeps its native line break, including during composition.
-      if (event?.shiftKey === true) return false
+      if (event?.shiftKey === true) {
+        if (isComposingEvent(event, recentlyComposing) || !$continueList()) return false
+        event.preventDefault()
+        return true
+      }
       if (event !== null && isComposingEvent(event, recentlyComposing)) {
         // The IME consumes this Enter (candidate pick); neither submit nor
         // break the line. No preventDefault: the browser owns the gesture.

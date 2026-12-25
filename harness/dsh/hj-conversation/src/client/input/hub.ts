@@ -4,6 +4,7 @@
  * catalog subscription. Saved drafts enter the model before the first lookup
  * returns; Session-scope disposal releases the shell and its resources.
  */
+import { personQueue } from '../queue/person-queue.ts'
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { PlanProjection } from '@deepseek-ai/dsh-plan-mode/types'
 import type { GoalProjection } from '@deepseek-ai/dsh-goal/types'
@@ -92,6 +93,13 @@ function takeUnloadMark(sessionId: SessionId): boolean {
 }
 
 /** Session-addressed input facade registry (SessionInputResolver face + composer-layer extras). */
+
+/** HaxJobs (Plan 047): the shell may put a new session's carried-over context ahead of the first message, once. */
+function withCarry(sessionId: string, text: string): string {
+  const carry = (globalThis as { __HAXJOBS_CARRY__?: (id: string, t: string) => string | null }).__HAXJOBS_CARRY__
+  return carry?.(sessionId, text) || text
+}
+
 export class InputHub implements SessionInputResolver {
   private readonly shells = new WeakMap<SessionBinding, SessionInputShell>()
 
@@ -370,7 +378,7 @@ export class InputHub implements SessionInputResolver {
     if (text === '' && attachmentIds.length === 0) {
       return session.prompt([], mode, signal).then(result => result.ok ? { kind: 'success' } : { kind: 'error' })
     }
-    return this.conversation().sendSession(session, text, attachmentIds, mode, signal, accept)
+    return this.conversation().sendSession(session, withCarry(session.sessionId, text), attachmentIds, mode, signal, accept)
   }
 
   /**
@@ -387,7 +395,7 @@ export class InputHub implements SessionInputResolver {
    */
   private async steerQueue(session: SessionFace, shell: SessionInputShell): Promise<void> {
     const inbox = session.projections.faceOf('inbox').getSnapshot() as InboxState | undefined
-    const queued = inbox?.['next-turn'] ?? []
+    const queued = personQueue(inbox?.['next-turn'] ?? [])
     if (queued.length === 0) return
     for (const item of queued) {
       const result = await session.updateQueue(item.id, { kind: 'steer' })

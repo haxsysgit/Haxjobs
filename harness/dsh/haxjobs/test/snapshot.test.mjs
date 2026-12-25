@@ -68,5 +68,6 @@ test('profile: a flag wins, then HAXJOBS_PROFILE_DIR, then the default; the boot
   assert.equal(name(resolveProfileDir({ env: { HAXJOBS_PROFILE_DIR: '/tmp/y/Haxjobs' } })), 'Haxjobs')
   // The workbench runs in HaxJobs, so the booted profile is the wrong one to copy from here.
   assert.equal(name(resolveProfileDir({ env: { DSH_PROFILE_DIR: '/home/me/.dsh/profiles/HaxJobs' }, home: '/home/me' })), 'Haxjobs')
-  assert.equal(resolveProfileDir({ env: {}, home: '/home/me' }), '/home/me/.dsh/profiles/Haxjobs')
+  assert.equal(resolveProfileDir({ env: {}, home: '/home/me' }), '/home/me/.local/share/haxjobs/dsh-home/profiles/Haxjobs')
+  assert.equal(resolveProfileDir({ env: { HAXJOBS_DSH_HOME: '/tmp/trial' }, home: '/home/me' }), '/tmp/trial/profiles/Haxjobs')
 })

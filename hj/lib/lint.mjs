@@ -5,6 +5,8 @@
 // The role folder comes from hax.person.json (paths.applications, Plan 007 slice 3). The
 // linter does not: campaign/bin/lint.mjs is engine code at a fixed place, so a manifest can
 // never point a pack at a linter that always says yes.
+import { brokenRules } from './person-rules.mjs'
+import { mustBeCurrent } from './oldcopies.mjs'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
@@ -25,7 +27,9 @@ export function lint(root, args) {
     if (!existsSync(dir)) return { ok: false, report: `no folder ${display(root, dir)}` }
     const sources = SOURCES.filter((f) => existsSync(join(dir, `${f}.md`)))
     if (!sources.length) return { ok: false, report: `no outgoing files (${SOURCES.join(', ')}) in ${display(root, dir)}` }
-    return lintOutgoing(person.root, dir, sources)
+    const r = lintOutgoing(person.root, dir, sources)
+    try { mustBeCurrent(root, { appId: args[0] }) } catch (err) { return { ok: false, report: `${r.report}\nERROR: ${err.message}`.trim() } }
+    return r
   }
   const r = spawnSync(process.execPath, [LINTER, '--root', person.root, ...args.map((a) => resolve(a))], { cwd: person.root, encoding: 'utf8' })
   return { ok: r.status === 0, report: `${r.stdout ?? ''}${r.stderr ?? ''}`.trim() }
@@ -41,7 +45,8 @@ export function lintOpener(root, text) {
     const r = lintOutgoing(paths(root).root, tmp, ['outreach'])
     const errors = r.report.split(/\r?\n/).filter((l) => l.includes('ERROR:')).map((l) => l.replace(/^.*?ERROR:\s*/, ''))
     const warnings = r.report.split(/\r?\n/).filter((l) => l.includes('warn:')).map((l) => l.replace(/^.*?warn:\s*/, ''))
-    return { ok: r.ok, errors, warnings, report: r.report.split(tmp).join('').replace(/^[\\/]/gm, '').trim() }
+    errors.push(...brokenRules(root, { work: 'message', text: body }))
+    return { ok: r.ok && !errors.length, errors, warnings, report: r.report.split(tmp).join('').replace(/^[\\/]/gm, '').trim() }
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }

@@ -14,7 +14,7 @@ const MAX_UPLOAD = 25 * 1024 * 1024
 const PAPERS_IN_ROW = 5
 const ROLE_PAGE = 12
 const PAPER_FILTERS = [
-  ['all', 'All'], ['cv.md', 'CV'], ['cover.md', 'Cover note'], ['SEND.md', 'What goes out'],
+  ['all', 'All'], ['cv.md', 'CV'], ['cover.md', 'Cover letter'], ['SEND.md', 'What goes out'],
   ['assess.md', 'Assessment'], ['answers.md', 'Answers'],
 ]
 
@@ -74,9 +74,9 @@ function CvSheet({ sheet, busy, onChange, onEdit, onCancelEdit, onCheck, onSave,
         </div>
         {editing ? (
           <div className="doclib-editor-bar">
-            <div className="doclib-editor-info"><b>{sheet.draft.split('\n').length} lines</b><span>{formatBytes(new Blob([sheet.draft]).size)}</span><span>Markdown</span></div>
+            <div className="doclib-editor-info"><b>{sheet.draft.split('\n').length} lines</b><span>{formatBytes(new Blob([sheet.draft]).size)}</span></div>
             <div className="doclib-editor-actions">
-              <button type="button" className="btn small ghost" onClick={onCheck} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check lint'}</button>
+              <button type="button" className="btn small ghost" onClick={onCheck} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check it'}</button>
               <button type="button" className="btn small ghost" onClick={onCancelEdit} disabled={Boolean(busy)}>Discard</button>
               <button type="button" className="btn small primary" onClick={onSave} disabled={Boolean(busy) || !dirty}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>
             </div>
@@ -89,17 +89,17 @@ function CvSheet({ sheet, busy, onChange, onEdit, onCancelEdit, onCheck, onSave,
           ) : null}
           {!sheet.loading && editing && lint && !error ? (
             <div className="doclib-lint-result is-editor" aria-live="polite">
-              <div className={`doclib-lint-head tone-${lint.ok ? 'ok' : 'error'}`}><Icon name={lint.ok ? 'check' : 'fail'} size={13} /> {lint.ok ? 'Lint passes' : 'Lint found problems; nothing has been saved'}</div>
+              <div className={`doclib-lint-head tone-${lint.ok ? 'ok' : 'error'}`}><Icon name={lint.ok ? 'check' : 'fail'} size={13} /> {lint.ok ? 'Nothing to put right' : 'Some things need putting right; nothing has been saved'}</div>
               <LintLines report={lint.report} />
             </div>
           ) : null}
           {!sheet.loading && editing ? (
             <div className="doclib-editor">
               <div className="doclib-editor-pane">
-                <label htmlFor="doclib-cv-text" className="doclib-pane-label">Markdown</label>
+                <label htmlFor="doclib-cv-text" className="doclib-pane-label">Text</label>
                 <textarea id="doclib-cv-text" className="doclib-textarea" spellCheck="false" value={sheet.draft} onChange={(e) => onChange(e.target.value)}
                   onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!busy) onSave?.() } }}
-                  aria-label={`Markdown for ${sheet.label || sheet.name}`} />
+                  aria-label={`Text of ${sheet.label || sheet.name}`} />
               </div>
               <div className="doclib-editor-pane is-preview">
                 <div className="doclib-pane-label">Preview</div>
@@ -113,11 +113,11 @@ function CvSheet({ sheet, busy, onChange, onEdit, onCancelEdit, onCheck, onSave,
               <div className="doclib-lint-result" aria-live="polite">
                 {lint ? (
                   <>
-                    <div className={`doclib-lint-head tone-${lint.ok ? 'ok' : 'error'}`}><Icon name={lint.ok ? 'check' : 'fail'} size={13} /> {lint.ok ? 'Lint passes' : 'Lint found problems'}</div>
+                    <div className={`doclib-lint-head tone-${lint.ok ? 'ok' : 'error'}`}><Icon name={lint.ok ? 'check' : 'fail'} size={13} /> {lint.ok ? 'Nothing to put right' : 'Some things need putting right'}</div>
                     <LintLines report={lint.report} />
                   </>
                 ) : (
-                  <div className="doclib-save-note"><Icon name="lock" size={12} /> Edits are checked by the linter before they are saved. Undo puts the old text back.</div>
+                  <div className="doclib-save-note"><Icon name="lock" size={12} /> Edits are checked before they are saved. Undo puts the old text back.</div>
                 )}
               </div>
             </>
@@ -127,7 +127,7 @@ function CvSheet({ sheet, busy, onChange, onEdit, onCancelEdit, onCheck, onSave,
           <div className="doclib-editor-bar is-foot">
             <div className="doclib-editor-info"><span>Nothing was saved. Your text is still here.</span></div>
             <div className="doclib-editor-actions">
-              <button type="button" className="btn small ghost" onClick={onCheck} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check lint'}</button>
+              <button type="button" className="btn small ghost" onClick={onCheck} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check it'}</button>
               <button type="button" className="btn small primary" onClick={onSave} disabled={Boolean(busy) || !dirty}>{busy === 'save' ? 'Saving…' : 'Save changes'}</button>
             </div>
           </div>
@@ -145,7 +145,7 @@ function DocSheet({ sheet, onClose }) {
         <div className="doc-head">
           <div className="doc-head-main">
             <span className="doc-head-ic"><Icon name="file" size={14} /></span>
-            <div><h2>{sheet.stored}</h2><p>Kept file · documents/{sheet.stored}</p></div>
+            <div><h2>{sheet.label || sheet.stored}</h2><p>{sheet.written ? 'Written by Hax' : 'Kept file'} · documents/{sheet.stored}</p></div>
           </div>
           <div className="doc-actions"><button type="button" className="iconbtn" onClick={onClose} aria-label="Close document"><Icon name="close" size={14} /></button></div>
         </div>
@@ -159,7 +159,7 @@ function DocSheet({ sheet, onClose }) {
           ) : (
             <p className="empty-line">{sheet.text_error ? `The text could not be read: ${sheet.text_error}` : 'No text has been extracted from this file yet. It is still kept byte for byte in documents/.'}</p>
           )}
-          <div className="doclib-save-note doclib-doc-note"><Icon name="lock" size={12} /> The original is kept exactly as you gave it; this is the text Hax reads.</div>
+          <div className="doclib-save-note doclib-doc-note"><Icon name="lock" size={12} /> {sheet.written ? 'Hax wrote this for you. Ask Hax in the chat to change it.' : 'The original is kept exactly as you gave it; this is the text Hax reads.'}</div>
         </div>
         <div className="doc-foot"><span><Icon name="lock" size={12} /> Kept in documents/. Nothing is sent from here.</span></div>
       </aside>
@@ -235,7 +235,7 @@ function UploadSheet({ upload, onWhat, onCancel, onAdd }) {
             <span>What it is <em>optional</em></span>
             <input id="doclib-what" type="text" value={upload.what} onChange={(e) => onWhat(e.target.value)} placeholder="For example: cleaning CV, Right to Work share code, certificate" maxLength={300} disabled={Boolean(upload.busy)} />
           </label>
-          <p className="doclib-upload-note">Hax keeps the file exactly as you gave it, then reads its text. PDF, Word, plain text, Markdown, HTML or a LinkedIn export all work, up to 25 MB.</p>
+          <p className="doclib-upload-note">Hax keeps the file exactly as you gave it, then reads its text. PDF, Word, plain text, HTML or a LinkedIn export all work, up to 25 MB.</p>
           {upload.error ? <p className="doclib-err" role="alert">{upload.error}</p> : null}
         </div>
         <div className="doc-foot doclib-upload-foot">
@@ -418,6 +418,7 @@ export function DocumentsTab() {
 
   const cvItems = useMemo(() => (Array.isArray(lib?.cv) ? lib.cv : []), [lib])
   const docItems = useMemo(() => (Array.isArray(lib?.documents) ? lib.documents : []), [lib])
+  const writtenItems = useMemo(() => (Array.isArray(lib?.written) ? lib.written : []), [lib])
   const roleRows = useMemo(() => (Array.isArray(lib?.rolePapers) ? lib.rolePapers : []), [lib])
   const filteredRoles = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -429,7 +430,7 @@ export function DocumentsTab() {
   }, [roleRows, q, paperFilter])
   const shownRoles = filteredRoles.slice(0, roleLimit)
 
-  const counts = lib?.counts || { cv: cvItems.length, documents: docItems.length, roles: roleRows.length, papers: 0 }
+  const counts = lib?.counts || { cv: cvItems.length, documents: docItems.length + writtenItems.length, roles: roleRows.length, papers: 0 }
   const tabs = [
     ['cv', 'Base CVs', counts.cv],
     ['files', 'Your files', counts.documents],
@@ -455,12 +456,12 @@ export function DocumentsTab() {
 
       {tab === 'cv' && lib ? (
         <>
-          <div className="doclib-hint"><span><Icon name="file" size={13} /> Markdown base CVs. Edits are linted before a save and can be undone.</span><span>{counts.cv} {counts.cv === 1 ? 'base CV' : 'base CVs'} · {cvItems.filter((c) => c.pdf).length} with a PDF</span></div>
+          <div className="doclib-hint"><span><Icon name="file" size={13} /> Your base CVs. Each edit is checked before it is saved and can be undone.</span><span>{counts.cv} {counts.cv === 1 ? 'base CV' : 'base CVs'} · {cvItems.filter((c) => c.pdf).length} with a PDF</span></div>
           {cvItems.length ? (
             <div className="doclib-cards">
               {cvItems.map((item) => (
                 <button key={item.name} type="button" className="doclib-card" onClick={() => openCv(item)} aria-label={`Open ${item.label} base CV`}>
-                  <span className="doclib-card-top"><span className="doclib-card-ic" aria-hidden="true"><Icon name="file" size={17} /></span><span className="doclib-card-badges">{item.pdf ? <em className="doclib-badge is-pdf">PDF</em> : null}<em className="doclib-badge">Markdown</em></span></span>
+                  <span className="doclib-card-top"><span className="doclib-card-ic" aria-hidden="true"><Icon name="file" size={17} /></span><span className="doclib-card-badges">{item.pdf ? <em className="doclib-badge is-pdf">PDF</em> : null}</span></span>
                   <span className="doclib-card-name">{item.label}</span>
                   <span className="doclib-card-file">{item.name}.md</span>
                   <span className="doclib-card-foot"><span>{formatBytes(item.bytes)}</span><span className="doclib-open">Open <Icon name="arrow" size={12} /></span></span>
@@ -474,9 +475,20 @@ export function DocumentsTab() {
       {tab === 'files' && lib ? (
         <>
           <div className="doclib-hint"><span><Icon name="lock" size={13} /> Files you gave Hax, kept exactly as they came. Hax reads their text; the original is never changed.</span><span>{counts.documents} {counts.documents === 1 ? 'file' : 'files'}</span></div>
+          {writtenItems.length ? (
+            <div className="doclib-docs" aria-label="Written by Hax">
+              {writtenItems.map((doc) => (
+                <article key={doc.stored} className="doclib-docrow">
+                  <span className="doclib-docrow-ic" aria-hidden="true"><Icon name="file" size={16} /></span>
+                  <div className="doclib-docrow-main"><b>{doc.label}</b><span>Written by Hax · {doc.characters.toLocaleString('en-GB')} characters</span></div>
+                  <button type="button" className="btn small ghost" onClick={() => openDoc(doc)}>Read</button>
+                </article>
+              ))}
+            </div>
+          ) : null}
           <div className="doclib-drop" onDragOver={(e) => { e.preventDefault() }} onDrop={(e) => { e.preventDefault(); const file = e.dataTransfer?.files?.[0]; if (file) beginUpload(file) }}>
             <span className="doclib-drop-ic" aria-hidden="true"><Icon name="plus" size={18} /></span>
-            <div><b>Add a document</b><span>Drop a file here, or choose one from your computer. PDF, Word, text, Markdown, HTML or a LinkedIn export, up to 25 MB.</span></div>
+            <div><b>Add a document</b><span>Drop a file here, or choose one from your computer. PDF, Word, text, HTML or a LinkedIn export, up to 25 MB.</span></div>
             <button type="button" className="btn small ghost" onClick={() => fileRef.current?.click()}>Choose file</button>
           </div>
           {docItems.length ? (

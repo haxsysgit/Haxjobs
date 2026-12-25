@@ -101,8 +101,9 @@ test('mailNeeds: an unanswered invitation, offer or task tied to a job is raised
     assert.equal(inv.title, 'Answer the interview invitation from Jane Doe')
     assert.equal(inv.app_id, APP)
     assert.deepEqual(inv.go, { place: 'job', app_id: APP })
-    assert.equal(inv.answers[0].label, 'Open in Gmail')
-    assert.match(inv.answers[0].open, /^https:\/\/mail\.google\.com\/mail\/u\/0\//)
+    assert.deepEqual(inv.answers.map((a) => a.label), ['Help me reply', 'Open the email', 'Done'])
+    assert.match(inv.answers[0].reply, /Send nothing/)
+    assert.match(inv.answers[1].open, /^https:\/\/mail\.google\.com\/mail\/u\/0\//)
     assert.equal(inv.urgentReplyKind, 'interview')
     const offer = needs.find((n) => n.id === 'mail:n02')
     assert.equal(offer.app_id, null)
@@ -117,7 +118,7 @@ test('mailNeeds: an unanswered invitation, offer or task tied to a job is raised
     const fyInv = fromMail.find((n) => n.id === 'mail:n01')
     assert.equal(fyInv.urgent, true)
     assert.equal(fyInv.urgent_why, 'Interview invitation not answered')
-    assert.equal(fyInv.answers[0].open, inv.answers[0].open)
+    assert.equal(fyInv.answers[1].open, inv.answers[1].open)
   } finally { t.done() }
 })
 

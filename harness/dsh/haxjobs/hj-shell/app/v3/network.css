@@ -89,8 +89,15 @@
 .hj3 .ne-source { margin-left: auto; }
 
 /* When Needs you is docked, the page can be narrow even on a wide window: the list and the person take turns. */
-@container (max-width: 700px) {
+@container (max-width: 640px) {
   .hj3 .ne-split { grid-template-columns: 1fr; gap: 20px; }
   .hj3 .ne-list { position: static; max-height: none; padding-right: 0; }
   .hj3 .ne-detail { border-left: 0; padding-left: 0; max-width: none; }
+}
+
+/* Selecting a person scrolls the detail into view when stacked; the heading is the reading point, so no loud ring. */
+.hj3 .ne-detail:focus { outline: none; }
+.hj3 .ne-detail:focus-visible { outline: 2px solid var(--action); outline-offset: 6px; border-radius: 10px; }
+@media (max-width: 1180px) and (min-width: 761px) {
+  .hj3 .ne-split { gap: 16px; }
 }

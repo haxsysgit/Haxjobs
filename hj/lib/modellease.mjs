@@ -3,6 +3,7 @@
 // write, so two agents cannot change the same model at once.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { display, paths } from './root.mjs'
 import { withLock } from './lock.mjs'
 
@@ -12,6 +13,48 @@ const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const iso = (d) => new Date(d).toISOString()
 
 export const file = (root) => join(paths(root).modelSources, FILE)
+
+// Who is writing in this program. Two copies of Hax have the same program name, so the name alone let both in and the
+// second removed the first one's lease (24 December 2026). Every model write checks this name against a live lease.
+const pause = new Int32Array(new SharedArrayBuffer(4))
+let WRITER = `hj ${process.pid}`
+export const writer = () => WRITER
+export const setWriter = (name) => { if (isText(name)) WRITER = name; return WRITER }
+/** A name for one running program: its own name, which process it is, and a tail no other run shares. */
+export const writerName = (name) => `${name} ${process.pid}-${randomBytes(3).toString('hex')}`
+
+/** Why this program may not write the model now, or null. */
+export function leaseRefusal(root, now = new Date()) {
+  const current = leaseShow(root)
+  if (!current || leaseExpired(current, now) || current.holder === WRITER) return null
+  return `the model is leased by ${current.holder} (${current.model ?? 'unknown'}) until ${current.expires}; nothing was changed. Try again shortly`
+}
+
+/** Runs one write as `holder`, under the lease. A longer lease the holder already had is left as it was. */
+export function withModelWrite(root, { holder = WRITER, model = 'unknown', ttlMinutes = 5 } = {}, fn) {
+  const before = leaseShow(root)
+  const kept = before && !leaseExpired(before) && before.holder === holder ? before : null
+  // Another program's single write is over in a moment, so wait for it. A longer hold is refused at once.
+  for (let tries = 0; ; tries += 1) {
+    try { leaseAcquire(root, { holder, model: kept?.model ?? model, ttlMinutes }); break } catch (err) {
+      const other = leaseShow(root)
+      const brief = !other || Date.parse(other.expires) - Date.parse(other.since) <= 5 * 60_000
+      if (!brief || tries >= 40) throw err
+      Atomics.wait(pause, 0, 0, 50)
+    }
+  }
+  const was = WRITER
+  WRITER = holder
+  const end = () => {
+    WRITER = was
+    try { if (kept) writeFileSync(file(root), JSON.stringify(kept, null, 2) + '\n'); else leaseRelease(root, { holder }) } catch { /* the write already reported */ }
+  }
+  let out
+  try { out = fn() } catch (err) { end(); throw err }
+  if (typeof out?.then === 'function') return out.finally(end)
+  end()
+  return out
+}
 
 /** The current lease, or null. */
 export function leaseShow(root) {

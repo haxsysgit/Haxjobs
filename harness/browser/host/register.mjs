@@ -6,7 +6,7 @@
 // admin rights, nothing else on the machine. Edge and Brave are slice 6.
 //
 //   node harness/browser/host/register.mjs [--dry-run] [--unregister] [--out <folder>] [--no-registry]
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, realpathSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve } from 'node:path'
@@ -54,7 +54,7 @@ export function plan({ root = findRoot(), out = join(HERE, 'local'), node = proc
   return { id, out, files, reg, browser }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const has = (f) => args.includes(f)
   const outAt = args.indexOf('--out')

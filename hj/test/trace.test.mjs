@@ -135,7 +135,7 @@ test('S5: traceGate reports stale after a day; next says "trace it" and "trace a
   const B = '2026-11-27-b-staged'
   const c = campaign([
     scored(A, '2026-11-27T09:00:00Z'),
-    scored(B, '2026-11-27T09:00:00Z'),
+    scored(B, '2026-11-27T09:00:00Z', { url: 'https://news.ycombinator.com/item?id=2' }),
     traced(B, '2026-11-27T10:00:00Z', 'open'),
     staged(B, '2026-11-27T11:00:00Z'),
   ])

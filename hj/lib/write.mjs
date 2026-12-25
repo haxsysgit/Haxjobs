@@ -10,7 +10,7 @@ import { join, dirname, relative, sep } from 'node:path'
 import { withLock } from './lock.mjs'
 import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
-import { checkRegistry, checkEmployers } from '../../campaign/bin/lib/sources.mjs'
+import { checkRegistry, checkEmployers } from './campaign-sources.mjs'
 import { checkBank, QUESTION_ID, AUTONOMY } from '../model/lib/bank.mjs'
 import { commitAll } from './git.mjs'
 import { CODE_ROOT } from './code.mjs'
@@ -242,6 +242,8 @@ export function logEntry(root, { title, agent, asked, done = [], files = [], che
 // tool, who called it, what it did, the file it changed and how to undo it. A turn that edits files by hand, changes code,
 // runs a multi-step job or fails still writes its own entry with `hj log`.
 const FILE_OF = {
+  rule_draft: 'campaign/rules.json', rule_agree: 'campaign/rules.json', rule_end: 'campaign/rules.json', rule_undo: 'campaign/rules.json',
+  jobs_close: 'campaign/timeline.jsonl', jobs_reopen: 'campaign/timeline.jsonl', jobs_join: 'campaign/timeline.jsonl',
   timeline_add: 'campaign/timeline.jsonl', hold_set: 'campaign/timeline.jsonl', hold_lift: 'campaign/timeline.jsonl',
   save_role: 'campaign/timeline.jsonl', unsave_role: 'campaign/timeline.jsonl', contact_stage: 'campaign/timeline.jsonl',
   mail_apply: 'campaign/timeline.jsonl', model_set: 'model/', model_history: 'model/', model_add: 'model/', model_names_write: 'model/names.json', model_rename: 'model/', model_merge: 'model/', model_migrate: 'model/',
@@ -256,15 +258,18 @@ const FILE_OF = {
   assess_second: 'campaign/applications/', assess_legitimacy: 'campaign/applications/', assess_class: 'campaign/applications/',
   assess_gates: 'campaign/applications/', assess_evidence: 'campaign/applications/', assess_score: 'campaign/applications/',
   assess_against: 'campaign/applications/', assess_review: 'campaign/applications/', assess_commit: 'campaign/timeline.jsonl',
-  assess_override: 'campaign/timeline.jsonl', draft_plan: 'campaign/applications/', draft_company: 'campaign/applications/',
+  assess_setup: 'campaign/profiles.json', assess_override: 'campaign/timeline.jsonl', paper_save: 'documents/papers/',
+  draft_plan: 'campaign/applications/', draft_company: 'campaign/applications/',
   draft_write: 'campaign/applications/', draft_read: 'campaign/applications/', draft_commit: 'campaign/applications/',
   pack_cv: 'campaign/applications/', pack_tailor: 'campaign/applications/', pack_reword: 'campaign/applications/', pack_commit: 'campaign/timeline.jsonl',
-  foryou_tell: 'campaign/foryou.jsonl', way_plan: 'campaign/network/way-in/',
+  foryou_tell: 'campaign/foryou.jsonl', foryou_headline: 'campaign/foryou-headline.jsonl', stale_settle: 'campaign/foryou.jsonl', stale_undo: 'campaign/foryou.jsonl', way_plan: 'campaign/network/way-in/',
   mail_label_create: 'connected Gmail mailbox (labels)', mail_file: 'connected Gmail mailbox (labels)',
-  mail_draft: 'connected Gmail mailbox (drafts)', mail_notify: 'campaign/mail/notify.jsonl',
+  mail_draft: 'connected Gmail mailbox (drafts)', mail_compose: 'campaign/actions/approvals.jsonl', mail_notify: 'campaign/mail/notify.jsonl',
 }
 const UNDO = {
   timeline_add: 'a timeline/corrected line that answers it (the timeline is never edited)',
+  rule_draft: 'rule_end', rule_agree: 'rule_undo', rule_end: 'rule_undo', rule_undo: 'rule_agree or rule_end again',
+  jobs_close: 'jobs_reopen with the batch it gave', jobs_reopen: 'jobs_close again', jobs_join: 'a timeline/corrected line that voids the link',
   hold_set: 'hold_lift with the same ids or company', hold_lift: 'hold_set again',
   save_role: 'unsave_role', unsave_role: 'save_role again', contact_stage: 'a timeline/corrected line',
   mail_apply: 'a timeline/corrected line for each line written', model_set: 'model_set back to the old value (the object keeps it in history)',
@@ -306,7 +311,9 @@ const UNDO = {
   assess_against: 'run hj assess against again',
   assess_review: 'run hj assess review again',
   assess_commit: 'a timeline/corrected line by the owner',
+  assess_setup: 'restore campaign/profiles.json from the person folder history (there is no assess remove)',
   assess_override: 'a timeline/corrected line by the owner',
+  paper_save: 'save the paper again with replace true and the old text, or delete the file',
   draft_plan: 'run hj draft plan again; the old plan stays in git and the pieces go stale',
   draft_company: 'run hj draft company again; the old facts stay in git',
   draft_write: 'run hj draft write again with the old text, or restore the file from git',
@@ -316,10 +323,14 @@ const UNDO = {
   pack_tailor: 'rewrite the CV again with hj pack tailor', pack_reword: 'run hj pack reword again with the old lines',
   pack_commit: 'a timeline/corrected line by the owner; the send folder stays',
   foryou_tell: 'campaign/foryou.jsonl is append only; tell a correcting update, or dismiss it from For you',
+  foryou_headline: 'campaign/foryou-headline.jsonl is append only; write a new headline, which replaces it on For you',
+  stale_settle: 'stale_undo with the same id brings the item back to Needs you',
+  stale_undo: 'stale_settle with the same id settles it again',
   way_plan: 'plan the way in again with the earlier plan, or git checkout of the person folder',
   mail_label_create: 'delete the label in Gmail (labels themselves change no message)',
   mail_file: 'mail_file again with the opposite add_labels and remove_labels lists',
   mail_draft: 'the person deletes the draft in Gmail; Hax never sends it',
+  mail_compose: 'nothing is sent; the person discards the card',
   mail_notify: 'a sent email cannot be recalled; turn the notify switch off in campaign/mail/switches.json to stop further sends',
 }
 export const SELF_RECORDING = new Set(Object.keys(FILE_OF))
@@ -354,6 +365,7 @@ function fileOfTool(root, tool, result = null) {
   // An operation says which file it wrote (a setup answer writes onboarding.json, a hold writes the timeline), so the
   // record names the file rather than naming the timeline for every operation (Plan 016).
   if (tool === 'op_run' && typeof result?.file === 'string' && result.file.trim()) return result.file
+  if (tool === 'paper_save' && typeof result?.ref === 'string' && result.ref.trim()) return result.ref
   return FILE_OF[tool]
 }
 

@@ -80,3 +80,22 @@ test('024: a site with no guidance injects nothing, and a 4,000-character text i
   const big = new Map([['big', 'x'.repeat(4001)]])
   assert.equal(decide({ seen: new Set() }, { platform: 'x', action: 'browse', skills: ['big'] }, { skills: big }), null)
 })
+
+test('048: every chat is told the agreed strategies, or that none is agreed', async () => {
+  const { mkdtempSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { writePerson } = await import('../../../../hj/test/helpers.mjs')
+  const { apply } = await import('../hj-context/index.js')
+  const root = mkdtempSync(join(tmpdir(), 'hj-context-strategy-'))
+  try {
+    writePerson(root)
+    const sections = []
+    apply({
+      get: () => null, on: () => {}, effect: () => {},
+      inject: (needs, run) => { assert.deepEqual(needs, ['systemPrompt']); run({ systemPrompt: { section: (s) => sections.push(s) } }) },
+    }, { workspace: root })
+    assert.equal(sections.length, 1)
+    assert.match(sections[0].text({}), /No strategy is agreed yet/)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

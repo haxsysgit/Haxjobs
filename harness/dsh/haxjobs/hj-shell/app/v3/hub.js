@@ -3,6 +3,7 @@
 // come out. No React, no DOM, no CSS, no network: tested through the client's shape in the VM loader.
 import { shapeForyou } from '../foryou.js'
 import { jobRef, updateRef } from './ask.js'
+import { dateFormat } from '../when.js'
 
 export const HUB_PER_PAGE = 12
 export const HUB_FOLD_MS = 60 * 60 * 1000
@@ -21,6 +22,32 @@ const msOf = (value) => {
 const isoOf = (value) => { const ms = typeof value === 'string' ? Date.parse(value) : msOf(value); return Number.isFinite(ms) ? ms : null }
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+const DAY_MS = 864e5
+/** Looking is Hax's work, not news: boards read, and jobs checked and found wrong for the person. */
+const isLooking = (i) => i?.kind === 'watch' || (i?.kind === 'scored' && /^skip$/i.test(clean(i.words))) || (i?.kind === 'binned' && /72 hours/i.test(clean(i.words)))
+
+/**
+ * What the person wants to hear about: employers, applications, jobs worth a look. All of Hax's looking in the last week is
+ * one sentence with its true counts, instead of a row for every board read and every job that was not right.
+ */
+export function searchNews(items, now = Date.now()) {
+  const list = asList(items).filter((i) => i && typeof i === 'object')
+  const week = list.filter((i) => { const at = isoOf(i.at); return at !== null && msOf(now) - at < 7 * DAY_MS })
+  const found = week.filter((i) => i.kind === 'watch').reduce((n, i) => n + (Number(i.found) || 0), 0)
+  const checked = week.filter((i) => i.kind === 'scored')
+  const kept = checked.filter((i) => !isLooking(i)).length
+  const parts = [found ? `found ${found} new ${found === 1 ? 'job' : 'jobs'}` : '', checked.length ? `checked ${checked.length}` : ''].filter(Boolean)
+  const verdict = !checked.length ? '' : kept ? ` ${kept} ${kept === 1 ? 'is' : 'are'} worth a look.` : checked.length === 1 ? ' It was not right for you.' : ' None of those were right for you.'
+  // One job is one row: its newest news, not every step it took to get there.
+  const told = new Map()
+  for (const i of list) {
+    if (isLooking(i) || !i.app_id) continue
+    const last = told.get(i.app_id)
+    if (!last || (isoOf(i.at) ?? 0) > (isoOf(last.at) ?? 0)) told.set(i.app_id, i)
+  }
+  return { news: list.filter((i) => !isLooking(i) && (!i.app_id || told.get(i.app_id) === i)), looking: parts.length ? `This week Hax ${parts.join(' and ')}.${verdict}` : '' }
+}
 
 /** The localStorage key for one person's last visit to the hub. */
 export function seenKey(personId) { return `${SEEN_PREFIX}${personId || 'person'}` }
@@ -49,7 +76,7 @@ function zoneParts(ms) {
   const date = new Date(ms)
   if (Number.isNaN(date.getTime())) return null
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
+    const parts = dateFormat('en-CA', {
       timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'long',
     }).formatToParts(date)
@@ -417,9 +444,9 @@ function sentenceWithPrefix(prefix, segments) {
 
 function watchSentence(watch, errors) {
   if (errors?.watch) return { kind: 'failed', segments: [seg('Could not read the watch.')] }
-  if (!watch) return null
+  if (!watch || watch.in_use === false) return null
   const next = clean(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : '')
-  if (next) return { kind: 'next', segments: [seg(`The watch looks again at ${next}.`)] }
+  if (next) return { kind: 'next', segments: [seg(`The watch looks again ${/^\d/.test(next) ? `at ${next}` : `on ${next.replace(' ', ' at ')}`}.`)] }
   return { kind: 'none', segments: [seg('The watch has no next look set.')] }
 }
 
@@ -666,7 +693,7 @@ export function shapeStanding({ jobs = null, wayin = null, events = null, mail =
   const mailRead = mailLine(mail, errors)
   lines.push({ key: 'mail', label: 'Mail', error: mailRead.error, segments: mailRead.segments })
   // The watch: last look, what it found, next look; opens the Watch sheet.
-  if (errors?.watch || !watch || typeof watch !== 'object') {
+  if (watch?.in_use === false && !errors?.watch) { /* their plan looks at no job boards, so there is no line for it */ } else if (errors?.watch || !watch || typeof watch !== 'object') {
     lines.push({ key: 'watch', label: 'The watch', error: true, segments: [seg('Could not read the watch.')] })
   } else {
     const last = watch.last_run ? (watch.last_day === dayKey(nowMs) ? (watch.last_run_when || 'today') : [dateLabel(isoOf(`${watch.last_day ?? ''}T12:00:00Z`) ?? nowMs), watch.last_run_when].filter(Boolean).join(' ')) : ''

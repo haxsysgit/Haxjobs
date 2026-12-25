@@ -88,7 +88,7 @@ Same origin, loopback only:
 
 From a session in the target profile:
 
-- `plugin_manager`, `action: install_bundle`, `target: C:\Users\example\HJharness\harness\dsh\profile-watch`
+- `plugin_manager`, `action: install_bundle`, `target: C:\Users\user\HJharness\harness\dsh\profile-watch`
 
 Then restart the app once: a freshly installed plugin activates on install, but its browser half
 only reaches the window when the Host serves the page. Removing it is `remove_bundle` with

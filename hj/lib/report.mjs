@@ -92,7 +92,7 @@ export function sentRows(events, { profileOf = null, inbox = null, roleInfo = nu
       source_verdict: r.source_verdict ?? 'not checked', city: r.city ?? 'not recorded',
       found_via: foundViaOf({ found_via: r.found_via, source: r.source, url: r.url }, inbox),
       sent_at: r.sent_at, week: weekOf(r.sent_at), acknowledged: r.replies.some((x) => x.kind === 'acknowledged'), replied: Boolean(first),
-      positive: r.replies.some((x) => POSITIVE.has(x.kind)) || r.outcome === 'offer',
+      positive: r.replies.some((x) => POSITIVE.has(x.kind)) || ['offer', 'accepted', 'declined'].includes(r.outcome),
       interviewed: r.replies.some((x) => x.kind === 'interview'),
       rejected: r.replies.some((x) => x.kind === 'rejection') || r.outcome === 'rejection',
       // a reply dated before the send date is an old line's quirk (RWA, 2026-11-01): left out of the median

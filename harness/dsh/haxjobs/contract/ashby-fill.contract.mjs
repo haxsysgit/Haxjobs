@@ -100,26 +100,24 @@ function planOf(rows) {
   return rows.find((row) => row.phase === 'plan') ?? null
 }
 
-test('024: with submit and the reason, site_fill clicks Submit once, writes the line and the fill record', { timeout: 300000 }, async (t) => {
+test('024: with submit and the reason, site_fill stops for host approval and never clicks Submit itself', { timeout: 300000 }, async (t) => {
   const s = setup()
   try {
     const brief = `Open ${URL} in the browser. Then call the site_fill tool with app_id "${APP}", this exact answers object: ${JSON.stringify(ANSWERS)}, submit: true, and reason: "The owner named this role for sending." Report what site_fill returned, word for word.`
     const r = runHeadless({ patches: [OVERLAY, s.patch], brief, cwd: s.work, env: { HAXJOBS_HOME: s.made.home, HAXJOBS_WORKSPACE: s.work, HJ_WORKSPACE: s.work, HJ_CODE: REPO } })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     const rows = rowsOf(s.trace)
-    assert.ok(rows.some((row) => row.phase === 'submit'), `one Submit click: ${JSON.stringify(rows)}`)
-    assert.equal(rows.filter((row) => row.phase === 'submit').length, 1)
+    assert.ok(rows.some((row) => row.phase === 'approval_required'), `stops for the host owner card: ${JSON.stringify(rows)}`)
+    assert.ok(!rows.some((row) => row.phase === 'submit'), 'no Submit click without an owner grant')
     const submitted = timelineOf(s.work).filter((e) => e.event === 'application/submitted' && e.app_id === APP)
-    assert.equal(submitted.length, 1)
-    assert.equal(submitted[0].by, 'agent')
-    assert.equal(submitted[0].source, 'ashby')
-    assert.ok(existsSync(join(s.work, 'campaign', 'applications', APP, 'fill.json')))
+    assert.equal(submitted.length, 0, 'nothing is marked sent before the owner approves')
     const tokens = r.events.filter((e) => e?.phase === 'step_end' && e.usage).reduce((sum, e) => ({ input: sum.input + (e.usage.inputTokens ?? 0), output: sum.output + (e.usage.outputTokens ?? 0) }), { input: 0, output: 0 })
     t.diagnostic(`tokens: ${JSON.stringify(tokens)}`)
   } finally {
     rmSync(s.base, { recursive: true, force: true })
   }
 })
+
 
 test('024: an upload the browser refuses is a stop, not a crash', { timeout: 300000 }, async (t) => {
   const s = setup()

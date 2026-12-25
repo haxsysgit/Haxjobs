@@ -80,7 +80,7 @@ function HeaderLeadingControls({
 // src/client/SidebarRoot.tsx
 var import_react = require("react");
 
-// .vendor/node_modules/clsx/dist/clsx.mjs
+// node_modules/clsx/dist/clsx.mjs
 function r(e) {
   var t, f, n = "";
   if ("string" == typeof e || "number" == typeof e) n += e;

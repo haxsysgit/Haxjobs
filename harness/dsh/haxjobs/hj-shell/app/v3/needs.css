@@ -1,0 +1,77 @@
+/* Plan 047 S3: the send card, the queue's cards and the Needs you button. Theme names only. */
+
+/* The button beside the bell */
+.hj3 .ny-button, .hax-shell .ny-button { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 12.5px var(--font-ui); white-space: nowrap; cursor: pointer; }
+.hj3 .ny-button:hover { background: var(--wash); }
+.hj3 .ny-button.on { border-color: var(--action); box-shadow: 0 0 0 2px color-mix(in srgb, var(--action) 25%, transparent); }
+.hj3 .ny-button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .ny-button b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-right: -5px; border-radius: 999px; background: var(--action); color: var(--on-action); font-size: 11px; font-variant-numeric: tabular-nums; }
+
+/* A card in the queue */
+.hj3 .ny-card { border: 1px solid var(--rule); border-radius: 12px; background: var(--card); overflow: hidden; }
+.hj3 .ny-card + .ny-card { margin-top: 8px; }
+.hj3 .ny-card.hot { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }
+.hj3 .ny-card.dashed { border-style: dashed; border-color: var(--rule-2); }
+.hj3 .ny-card-line { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; }
+.hj3 .ny-card-ic { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--wash); color: var(--ink-2); }
+.hj3 .ny-card-ic.amber { background: var(--amber-wash); color: var(--amber); }
+.hj3 .ny-card-ic.red { background: var(--red-wash); color: var(--red); }
+.hj3 .ny-card-ic.good { background: var(--green-wash); color: var(--green); }
+.hj3 .ny-card-ic.blue { background: var(--blue-wash); color: var(--blue-ink); }
+.hj3 .ny-card-main { flex: 1; min-width: 0; }
+.hj3 .ny-card-ask { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.hj3 .ny-card-why { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }
+.hj3 .ny-card-when { flex: none; padding-left: 6px; font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.hj3 .ny-card-when.amber { color: var(--amber); font-weight: 600; }
+.hj3 .ny-card-body { padding: 0 12px 12px 48px; }
+.hj3 .ny-card-say { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.hj3 .ny-card-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.hj3 .ny-card-foot { display: flex; justify-content: space-between; margin-top: 10px; }
+.hj3 .ny-card-working { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); }
+.hj3 .ny-spin { width: 12px; height: 12px; border: 2px solid var(--rule-2); border-top-color: var(--action); border-radius: 50%; animation: ny-spin .8s linear infinite; }
+@keyframes ny-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hj3 .ny-spin { animation: none; } }
+.hj3 .ny-nothing { margin: 24px 4px; padding: 28px 18px; border: 1px dashed var(--rule-2); border-radius: 12px; text-align: center; }
+.hj3 .ny-nothing h3 { margin: 0 0 6px; font: 650 15px var(--font-display); }
+.hj3 .ny-nothing p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+
+/* The send card */
+.hj3 .hjs-gate-box.sheet-wide, .hjs-scrim.hj3 .hjs-gate-box.sheet-wide { width: min(800px, 100%); }
+.hj3 .ny-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 110px); border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; text-align: left; }
+.hj3 .ny-sheet-head { flex: none; padding: 14px 22px 12px; border-bottom: 1px solid var(--rule); }
+.hj3 .ny-sheet-kind { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.hj3 .ny-sheet-kind i { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.hj3 .ny-sheet-kind span { margin-left: auto; font-weight: 600; color: var(--ink-2); }
+.hj3 .ny-sheet-kind span.amber { color: var(--amber); }
+.hj3 .ny-sheet-head h2 { margin: 6px 0 2px; font: 700 21px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.hj3 .ny-sheet-head p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.hj3 .ny-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 22px 16px; background: var(--paper-2); }
+.hj3 .ny-sheet-body h3 { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 7px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.hj3 .ny-sheet-body h3 small { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.hj3 .ny-sheet-body h3.check { color: var(--amber); }
+.hj3 .ny-box { border: 1px solid var(--rule); border-radius: 10px; background: var(--card); overflow: hidden; }
+.hj3 .ny-box.check { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }
+.hj3 .ny-qa { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr) 56px; gap: 4px 14px; align-items: start; padding: 8px 12px; font-size: 12.5px; line-height: 1.45; }
+.hj3 .ny-qa + .ny-qa { border-top: 1px solid var(--rule); }
+.hj3 .ny-qa-q { color: var(--ink-3); overflow-wrap: anywhere; }
+.hj3 .ny-qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }
+.hj3 .ny-qa-a small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--amber); }
+.hj3 .ny-qa > .link { justify-self: end; }
+.hj3 .ny-qa.long { grid-template-columns: minmax(0, 1fr) 56px; }
+.hj3 .ny-qa.long .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }
+.hj3 .ny-change { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }
+.hj3 .ny-change input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: 400 12.5px var(--font-ui); }
+.hj3 .ny-file { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 12.5px; overflow-wrap: anywhere; }
+.hj3 .ny-file + .ny-file { border-top: 1px solid var(--rule); }
+.hj3 .ny-file small { color: var(--ink-3); }
+.hj3 .ny-file .link { margin-left: auto; }
+.hj3 .ny-tech { margin-top: 14px; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }
+.hj3 .ny-tech summary { cursor: pointer; }
+.hj3 .ny-tech dl { margin: 6px 0 0; }
+.hj3 .ny-tech div { display: flex; gap: 10px; padding: 2px 0; }
+.hj3 .ny-tech dt { width: 90px; flex: none; }
+.hj3 .ny-tech dd { margin: 0; min-width: 0; }
+.hj3 .ny-sheet-note { margin: 0; padding: 8px 22px 0; font-size: 12px; color: var(--ink-2); }
+.hj3 .ny-sheet-note.bad { color: var(--red); }
+.hj3 .ny-sheet-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--rule); }
+.hj3 .ny-sheet-foot p { margin: 0 auto 0 0; max-width: 420px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }

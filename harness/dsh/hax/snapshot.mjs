@@ -22,8 +22,6 @@ export const PROFILE = 'HaxJobs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_OUT = join(here, 'profile')
-// Local package links in a snapshotted profile are written as a placeholder so the public repository
-// carries no machine-specific checkout path.
 const REPO = resolve(here, '..', '..', '..')
 
 // One finding per line at most: the first check that matches is the one reported.
@@ -72,6 +70,7 @@ export function snapshot({ profileDir, outDir = DEFAULT_OUT } = {}) {
       continue
     }
     let text = readFileSync(source, 'utf8')
+    // The links are written as a placeholder: the folder the code is in belongs to one computer, not to the code.
     if (name === 'package.json') text = text.replaceAll(REPO, '{{HAXJOBS_ROOT}}')
     contents.set(name, text)
     findings.push(...scan(text, source))

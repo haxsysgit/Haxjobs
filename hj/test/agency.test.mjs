@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
-import { loadAgencies, checkAgencies, addBranch, recordCall, setRegistration, dueCalls } from '../lib/agency.mjs'
+import { loadAgencies, checkAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { nextSteps, asNextText } from '../lib/next.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
@@ -29,7 +29,7 @@ function campaign({ branches = [branch()], lines = [], file = true } = {}) {
   writePerson(root)
   const dir = join(root, 'campaign', 'network')
   mkdirSync(dir, { recursive: true })
-  if (file) writeFileSync(join(dir, 'agencies.json'), JSON.stringify({ schema: SCHEMA, branches }, null, 2) + '\n')
+  if (file) writeFileSync(join(dir, 'agencies.json'), JSON.stringify({ schema: SCHEMA, reminders: { on: true }, branches }, null, 2) + '\n')
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + (lines.length ? '\n' : ''))
   return { root, file: join(dir, 'agencies.json') }
 }
@@ -76,6 +76,17 @@ test('S2: setRegistration changes the registration and keeps the calls', () => {
   assert.throws(() => setRegistration(root, 'blue-arrow-lewisham', { status: 'done' }), /status/)
 })
 
+test('047: call reminders come only when the person turns them on, at the gaps they set', () => {
+  const old = branch({ calls: [{ date: '2026-11-13', answered_by: null, said: 'no roles', next_step: null }] })
+  const off = { schema: SCHEMA, branches: [old] }
+  assert.deepEqual(dueCalls(off, { now: new Date('2026-11-30T12:00:00Z'), events: [] }), [], 'no reminders unless turned on')
+  assert.deepEqual(dueCalls({ ...off, reminders: { on: false } }, { now: new Date('2026-11-30T12:00:00Z'), events: [] }), [])
+  const slow = dueCalls({ ...off, reminders: { on: true, call_after_working_days: 15 } }, { now: new Date('2026-11-30T12:00:00Z'), events: [] })
+  assert.deepEqual(slow, [], 'their own gap of 15 working days is not reached')
+  assert.match(checkAgencies({ ...off, reminders: { on: true, call_after_working_days: 0 } }).join('; '), /whole number of working days/)
+  assert.match(checkAgencies({ ...off, reminders: 'yes' }).join('; '), /reminders must be/)
+})
+
 test('S2: dueCalls counts working days, not calendar days, and never calls a weekend a call day', () => {
   const old = branch({ calls: [{ date: '2026-11-13', answered_by: null, said: 'no roles', next_step: null }] }) // 10 working days before 30 Nov
   const three = branch({ id: 'adecco-barking', agency: 'Adecco', branch: 'Barking', phone: '020 8594 9225', calls: [{ date: '2026-11-25', answered_by: null, said: 'no answer', next_step: null }] }) // 3 working days
@@ -83,7 +94,7 @@ test('S2: dueCalls counts working days, not calendar days, and never calls a wee
   const c = campaign({ branches: [old, three, friday] })
   const due = dueCalls(loadAgencies(c.root), { now: new Date('2026-11-30T12:00:00Z') })
   assert.deepEqual(due.map((d) => d.id), ['blue-arrow-lewisham'])
-  assert.match(due[0].reason, /10 working days|10 is the limit/)
+  assert.match(due[0].reason, /a call every 10/)
   const none = dueCalls(loadAgencies(c.root), { now: new Date('2026-11-26T12:00:00Z') })
   assert.deepEqual(none, [], '13 November is not yet 10 working days on 26 November')
 })
@@ -157,4 +168,10 @@ test('S2: the agency command writes, lists, shows, records and reports due, and 
   const saved = JSON.parse(readFileSync(file, 'utf8')).branches[0]
   assert.equal(saved.registration.status, 'started')
   assert.deepEqual(saved.registration.documents_asked, ['passport', 'CV'])
+})
+
+test('047: what the script says about starting comes from the record, and is left out when nobody has said', () => {
+  const words = (b, p) => branchScript(b, p)
+  assert.doesNotMatch(words(branch(), { full_name: 'Ada Sample' }), /short notice|full time or part time/)
+  assert.match(words(branch(), { full_name: 'Ada Sample', starts: 'Two weeks after an offer.' }), /When I can start: two weeks after an offer\.\n/)
 })

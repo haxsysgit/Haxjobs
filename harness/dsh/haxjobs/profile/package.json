@@ -2,7 +2,6 @@
   "name": "dsh-profile-Haxjobs",
   "private": true,
   "dependencies": {
-    "@changfenhuang/dsh-annotation": "1.4.11",
     "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
     "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs"
   },
@@ -14,8 +13,7 @@
         "@local/dsh-hax",
         "@local/dsh-haxjobs",
         "dshmarket",
-        "@agents-anywhere/dsh-bridge-next",
-        "@changfenhuang/dsh-annotation"
+        "@agents-anywhere/dsh-bridge-next"
       ]
     },
     "desktopNextScheduleBundle": 2,

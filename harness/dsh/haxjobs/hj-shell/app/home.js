@@ -9,9 +9,11 @@
 // - New session: DSH's own button starts a blank; when that session becomes non-blank (the person sent the first
 //   message), it is noted as the lead talk, so Hax opens it next time.
 import { loadHome as defaultLoadHome, noteHome as defaultNoteHome } from './live.js'
-import { appWorkspace, mainViewSession } from './sessions.js'
+import { appWorkspace, mainViewSession, inFolder } from './sessions.js'
 import { homeSession as defaultHomeSession } from './store.js'
 import { readStoredBaseline, writeStoredBaseline, hasSessionDraft, rolloverDecision } from './rollover.js'
+import { setCarry, hasCarry } from './carry.js'
+import { agentOfSession, openAgentChat } from './agent-chats.js'
 
 const defaultLog = (message, error) => { try { console.warn(message, error ?? '') } catch { /* ignore */ } }
 
@@ -41,6 +43,8 @@ export function createHomeKeeper(options = {}) {
     loadRollover = null,
     rollOverLead = null,
     rolloverRetryMs = 2000,
+    openAgentChat: startAgentChat = openAgentChat,
+    agentPlaceOpen = () => false,
     schedule = setTimeout,
     cancelSchedule = clearTimeout,
   } = options
@@ -72,24 +76,22 @@ export function createHomeKeeper(options = {}) {
     if (!list || !list.byId || !list.byId[id]) return false
     const workspaces = wsSnap()
     if ((workspaces?.archivedSessionIds ?? []).includes(id)) return false
-    const item = wsOf(list)
-    if (item?.sessionIds && !item.sessionIds.includes(id)) {
-      // A session can be live and openable before its workspace item lists it (seen on the dev Hax talk). The home
-      // note and browser storage still name it; a session in the person's own folder is trusted, and a DSH-created
-      // conversation too even before its summary arrives.
-      const summary = list.byId?.[id]
-      if (summary && summary.blank !== true) {
-        const cwd = summary.cwd
-        const sameFolder = !cwd || !folder() || String(cwd).replace(/\/+$/, '') === String(folder()).replace(/\/+$/, '')
-        if (sameFolder) return true
-      }
-      return String(id).startsWith('session-') && summary?.blank !== true
-    }
-    return true
+    // The browser and DSH hold every person's sessions, so a chat is this person's only when something says so: the
+    // folder it was started in, or (when it records none) their workspace listing it. A session can be live and
+    // openable before its workspace item lists it (seen on the dev Hax talk); its own folder vouches for it then.
+    const summary = list.byId[id]
+    const listed = wsOf(list)?.sessionIds?.includes(id) === true
+    if (!summary.cwd) return listed
+    return Boolean(folder()) && inFolder(summary, folder()) && (listed || summary.blank !== true)
   }
-  const appMain = () => { const list = snap(); const item = wsOf(list); return item ? mainViewSession(list, item) : null }
+  // Plan 047: an agent's chat in the main view is never Hax's, so nothing here takes it for the lead talk.
+  const shownMain = () => { const list = snap(); const item = wsOf(list); return item ? mainViewSession(list, item) : null }
+  const appMain = () => { const id = shownMain(); return agentOfSession(id) ? null : id }
+  let agentWanted = null
+  const agentShown = () => Boolean(agentWanted || agentOfSession(shownMain()) || agentPlaceOpen())
   const anyMain = () => Object.values(byId()).some((s) => (s?.retainedBy?.mainView ?? 0) > 0)
   const conversationOpen = () => {
+    if (agentShown()) return false
     try { return typeof isConversationActive === 'function' ? isConversationActive() === true : true } catch { return true }
   }
 
@@ -139,6 +141,7 @@ export function createHomeKeeper(options = {}) {
         return null
       }
       if (!state || stopped) return null
+      if (state.session?.carry) setCarry(id, state.session.carry)
       const decision = rolloverDecision({
         today: state.today,
         instructions: state.instructions,
@@ -175,11 +178,45 @@ export function createHomeKeeper(options = {}) {
       choose(nextId, true)
       if (typeof out.instructions === 'string' && out.instructions) rememberBaseline(nextId, out.instructions)
       clearRetry()
-      openSession(nextId)
+      if (!agentShown()) openSession(nextId)
+      if (out.carry) primeCarry(nextId)
       return { rolled: true, sessionId: nextId, why: out.why ?? decision.why }
     })().catch((error) => { log('haxjobs: the quiet rollover failed', error); return null }).finally(() => { rolling = null })
     rolling = task
     return task
+  }
+  // Plan 047: fetch the handoff the host kept for a new session, so the person's first message there carries it.
+  // The host's own summary replaces the plain handoff a few seconds later, so look again while it is still unsent.
+  const primeCarry = (id, tries = 4) => {
+    if (typeof loadRollover !== 'function' || !id) return
+    Promise.resolve(loadRollover(id)).then((st) => {
+      const carry = st?.session?.carry
+      if (carry) setCarry(id, carry)
+      if (carry && /\nEarlier in the conversation, one line per message:/.test(carry) && tries > 1) setTimeout(() => { if (hasCarry(id)) primeCarry(id, tries - 1) }, 6000)
+    }, () => {})
+  }
+  // Plan 047 (owner, 22 December): the person's refresh. A new session of the same conversation, now, carrying a
+  // handoff of this one; it waits for a running turn and keeps a typed draft rather than lose it.
+  const refresh = async () => {
+    if (stopped || typeof rollOverLead !== 'function') return { rolled: false, reason: 'unavailable' }
+    if (rolling) await rolling.catch(() => null)
+    const id = homeSession.chosen() || appMain()
+    if (!id) return { rolled: false, reason: 'no-session' }
+    if (runningOf(id)) return { rolled: false, wait: 'turn' }
+    if (hasDraft(id)) return { rolled: false, wait: 'draft' }
+    let out = null
+    try { out = await rollOverLead(id, baselineOf(id)?.instructions ?? null, { manual: true }) } catch (error) {
+      log('haxjobs: could not refresh the lead session', error)
+      return { rolled: false, reason: 'failed' }
+    }
+    if (!out || out.rolled !== true || typeof out.sessionId !== 'string' || !out.sessionId) return out ?? { rolled: false }
+    const nextId = out.sessionId
+    choose(nextId, true)
+    if (typeof out.instructions === 'string' && out.instructions) rememberBaseline(nextId, out.instructions)
+    clearRetry()
+    openSession(nextId)
+    if (out.carry) primeCarry(nextId)
+    return { rolled: true, sessionId: nextId }
   }
   const choose = (id, note = false) => {
     if (!id) return
@@ -243,6 +280,7 @@ export function createHomeKeeper(options = {}) {
   /** The Hax row: DSH's conversation panel, on the lead/home session. */
   const openHax = () => {
     started = true
+    agentWanted = null
     clearTimer()
     revealConversation()
     if (opening) return opening
@@ -272,6 +310,23 @@ export function createHomeKeeper(options = {}) {
     return opening
   }
 
+  /** An agent's row: the same conversation panel, on that agent's own chat. Hax's lead talk is left as it is. */
+  const openAgent = async (id, { fresh = false } = {}) => {
+    started = true
+    clearTimer()
+    agentWanted = id
+    const from = shownMain()
+    if (fresh && agentOfSession(from) === id && hasDraft(from)) return { rolled: false, wait: 'draft' }
+    const out = await startAgentChat(id, { fresh })
+    if (stopped || agentWanted !== id) return { rolled: false, reason: 'moved' }
+    if (out.wait) return { rolled: false, wait: out.wait }
+    revealConversation()
+    if (shownMain() !== out.sessionId) openSession(out.sessionId)
+    return { rolled: true, sessionId: out.sessionId }
+  }
+  /** Another place was opened, so a slow agent chat must not take the screen back. */
+  const leave = () => { agentWanted = null }
+
   /** Follow the main view only to notice a New session becoming the person's lead talk; inspected runs do not replace it. */
   const observeMain = () => {
     if (stopped) return
@@ -279,6 +334,7 @@ export function createHomeKeeper(options = {}) {
     const item = wsOf(list)
     if (!item) return
     const main = mainViewSession(list, item)
+    if (agentOfSession(main)) { lastMain = main; pendingBlank = null; return }
     const summary = main ? list?.byId?.[main] : null
     if (main && main !== lastMain) {
       lastMain = main
@@ -287,7 +343,7 @@ export function createHomeKeeper(options = {}) {
     }
     // DSH may publish the main view before the session summary; notice a blank that arrives on the next read.
     if (main && pendingBlank === null && summary?.blank === true && homeSession.chosen() !== main) pendingBlank = main
-    if (pendingBlank && main === pendingBlank && summary && summary.blank !== true) {
+    if (pendingBlank && main === pendingBlank && summary && summary.blank !== true && alive(main)) {
       const id = pendingBlank
       pendingBlank = null
       choose(id, true)
@@ -405,7 +461,7 @@ export function createHomeKeeper(options = {}) {
   }
   try { globalThis.addEventListener?.('focus', onFocus) } catch { /* no global focus event */ }
 
-  return { touch, start: touch, stop, openHax, boot, observeMain, alive, mainOf: appMain, checkRollover }
+  return { touch, start: touch, stop, openHax, openAgent, leave, boot, observeMain, alive, mainOf: appMain, checkRollover, refresh }
 }
 
 export default createHomeKeeper

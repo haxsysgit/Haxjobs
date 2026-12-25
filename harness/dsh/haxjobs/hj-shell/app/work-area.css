@@ -1,0 +1,55 @@
+/* Plan 047: who is speaking and how long it took, the plan at the foot, and the steps both of them show. */
+.hj-who, .hj-plan {
+  --hj-w-ink: var(--dsw-alias-label-primary);
+  --hj-w-ink-2: var(--dsw-alias-label-secondary);
+  --hj-w-ink-3: var(--dsw-alias-label-tertiary);
+  --hj-w-rule: var(--dsw-alias-border-l1);
+  --hj-w-blue: var(--dsw-alias-state-business-primary);
+  color: var(--hj-w-ink-2);
+}
+.hj-who { position: relative; margin: 0; }
+.hj-who-line { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; line-height: 18px; }
+.hj-who-mark { position: absolute; left: -38px; top: 0; width: 28px; height: 28px; line-height: 0; }
+.hj-who-line b { font-weight: 600; color: var(--hj-w-ink); }
+.hj-who-line time, .hj-who-said { color: var(--hj-w-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.hj-who-fold {
+  appearance: none; border: 0; background: none; margin: 0 0 0 2px; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px;
+  font: inherit; font-size: 12px; color: var(--hj-w-ink-3); cursor: pointer; transition: background .15s ease, color .15s ease;
+}
+.hj-who-fold:hover, .hj-who-fold[aria-expanded="true"] { color: var(--hj-w-ink); background: color-mix(in srgb, var(--hj-w-ink) 7%, transparent); }
+.hj-who-fold:focus-visible { outline: 2px solid var(--hj-w-blue); outline-offset: 2px; }
+.hj-who-fold svg { flex: none; transition: transform .22s ease; }
+.hj-who-fold svg.is-up { transform: rotate(180deg); }
+/* A quick reply has nothing worth opening: how long it took shows when looked for. */
+.hj-who-fold.is-quiet { opacity: 0; transition: opacity .15s ease; }
+.hj-who:hover .hj-who-fold.is-quiet, .hj-who-fold.is-quiet:focus-visible, .hj-who-fold.is-quiet[aria-expanded="true"] { opacity: 1; }
+.hj-who > .hj-work-steps { margin: 6px 0 4px; }
+
+.hj-plan { border: 1px solid var(--hj-w-rule); border-radius: 14px; background: color-mix(in srgb, var(--hj-w-ink) 2.5%, transparent); animation: hj-plan-in .32s cubic-bezier(.2, .8, .3, 1); }
+.hj-plan-head {
+  padding: 13px 16px 7px; display: flex; align-items: baseline; gap: 16px; font-size: 14px; line-height: 20px; color: var(--hj-w-ink);
+}
+.hj-plan-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hj-work-meta { flex: none; color: var(--hj-w-ink-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hj-plan .hj-work-steps { margin: 0; padding: 0 16px 12px; }
+.hj-plan .hj-work-steps li { transition: color .3s ease; }
+.hj-plan .is-completed .hj-work-dot svg { animation: hj-tick .3s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes hj-plan-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes hj-tick { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* The steps: one column of marks, one of words. Done is a filled disc, to come a dashed ring, in hand the turning Hax. */
+.hj-work-steps { list-style: none; margin: 2px 0 6px; padding: 0; }
+.hj-work-steps li { display: flex; align-items: flex-start; gap: 11px; padding: 5px 0; font-size: 14px; line-height: 20px; color: var(--hj-w-ink-3); }
+.hj-work-steps li.is-completed { color: var(--hj-w-ink-2); }
+.hj-work-steps li.is-in_progress { color: var(--hj-w-ink); font-weight: 500; }
+.hj-work-text { min-width: 0; overflow-wrap: anywhere; }
+.hj-work-left { margin-left: auto; padding-left: 8px; font-size: 12px; white-space: nowrap; }
+.hj-work-dot {
+  display: inline-grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin: 2px 1px; flex: none;
+  border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--hj-w-ink-3) 70%, transparent);
+}
+.hj-work-steps li.is-completed .hj-work-dot { border: 0; background: color-mix(in srgb, var(--hj-w-ink-3) 26%, transparent); color: var(--hj-w-ink); }
+/* The turning Hax is an icon like the marks beside it, no bigger. */
+.hj-work-steps .hj-spin { margin: 2px 1px; width: 16px; height: 16px; }
+@media (prefers-reduced-motion: reduce) { .hj-plan, .hj-plan .is-completed .hj-work-dot svg { animation: none; } .hj-who-fold, .hj-who-fold svg { transition: none; } }
+.hj-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

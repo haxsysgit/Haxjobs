@@ -33,6 +33,7 @@ import { readWatchInbox } from './watchinbox.mjs'
 import { inboxAppId } from './jobs.mjs'
 import { today, shortTitle } from './today.mjs'
 import { foryou, readForyouLines } from './foryou.mjs'
+import { acceptedOfferIds } from './needs-state.mjs'
 import { loadAgencies } from './agency.mjs'
 
 export const MORNING_DIR = 'campaign/mornings'
@@ -238,8 +239,9 @@ export function buildMorning(root, { at = undefined, now = new Date(), dryRun = 
   const did = didItems(recent, roles)
 
   const fy = foryou(root, { now: builtAt })
-  const active = fy.needs.filter((n) => !n.put_away)
-  const needs = active.map((n) => ({ id: n.id, title: n.title }))
+  const accepted = acceptedOfferIds(root)
+  const active = fy.needs.filter((n) => !n.put_away && !n.snoozed && !(n.app_id && accepted.has(n.app_id)))
+  const needs = active.map((n) => ({ id: n.id, title: n.title, job_state: n.job_state ?? null }))
   const urgentNeeds = active.filter((n) => n.urgent)
   const urgent_at_build = urgentNeeds.length
   const standing = {
@@ -291,7 +293,7 @@ function tickedOwnerActions(text) {
 
 function settlementContext(root, stored) {
   const p = paths(root)
-  const events = readTimeline(p.timeline).events
+  const events = effective(readTimeline(p.timeline).events)
   const foryouLines = readForyouLines(root)
   let ownerText = ''
   try { if (p.ownerActions && existsSync(p.ownerActions)) ownerText = readFileSync(p.ownerActions, 'utf8') } catch { ownerText = '' }
@@ -384,13 +386,15 @@ export function readMorning(root, { id = null, now = new Date() } = {}) {
     throw new Error(`morning ${day} is not a morning record`)
   }
   const live = new Map(foryou(root, { now }).needs.map((n) => [n.id, n]))
+  // Plan 042 S1: prefer the live job state for a stored need; fall back to the state saved at build time.
+  const jobStateOf = (id, raw) => live.get(id)?.job_state ?? (raw && typeof raw.job_state === 'string' ? raw.job_state : null)
   const ctx = settlementContext(root, stored)
   const needs = stored.needs.map((raw) => {
     const needId = typeof raw?.id === 'string' ? raw.id : String(raw?.id ?? '')
     const title = typeof raw?.title === 'string' ? raw.title : needId
-    if (live.has(needId)) return { id: needId, title, state: 'open' }
+    if (live.has(needId)) return { id: needId, title, state: 'open', job_state: jobStateOf(needId, raw) }
     const ev = settlementEvidence(ctx, { id: needId, title })
-    return { id: needId, title, state: 'settled', settled_by: ev.by, settled_when: ev.when }
+    return { id: needId, title, state: 'settled', settled_by: ev.by, settled_when: ev.when, job_state: jobStateOf(needId, raw) }
   })
   return {
     id: stored.id,

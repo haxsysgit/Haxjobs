@@ -10,6 +10,8 @@ import { join } from 'node:path'
 import { CODE_ROOT } from '../code.mjs'
 import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
+import { cvShape } from './cv-plan.mjs'
+import { loadProfiles } from '../profile.mjs'
 import { readExtra, requireExtra, writeRecord } from '../assess/records.mjs'
 
 const TECH = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'model', 'schema', 'technologies.json'), 'utf8')).names
@@ -37,6 +39,12 @@ function corpus(root, appId) {
   return parts.join('\n').toLowerCase()
 }
 
+/** The base CV of the job's profile, for a job with no CV plan yet. */
+function baseOf(root, appId) {
+  const id = readExtra(root, appId, 'draft-plan').record?.data?.profile
+  return loadProfiles(root).profiles.find((p) => p.id === id)?.cv?.[0] ?? null
+}
+
 /** The problems with a tailored CV; empty means it may be written. */
 export function checkTailor(root, appId, text) {
   const problems = []
@@ -49,6 +57,10 @@ export function checkTailor(root, appId, text) {
     if (!known.includes(t.toLowerCase())) problems.push('tailor: the CV adds the technology ' + t)
   }
   for (const w of new Set(proper(strip(body)))) if (!known.includes(w.toLowerCase())) problems.push('tailor: the CV adds the name ' + w)
+  // The shape is checked against the base this CV came from: a CV once went out with no contact details (GitLab, 11 December 2026).
+  const skeleton = readExtra(root, appId, 'pack-cv').record?.data?.skeleton ?? baseOf(root, appId)
+  const base = skeleton && join(paths(root).cvDir, skeleton)
+  if (base && existsSync(base)) for (const p of cvShape(body, { like: readFileSync(base, 'utf8') })) problems.push('tailor: ' + p)
   return problems
 }
 

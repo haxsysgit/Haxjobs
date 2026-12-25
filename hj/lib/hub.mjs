@@ -8,6 +8,7 @@ import { readTracks } from './tracks.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { trackForRole, careerSentJob } from './wayin.mjs'
 import { inboxDayList, readWatchInbox } from './watchinbox.mjs'
+import { nextPlanned } from './boarduse.mjs'
 import { showContacts } from './contact.mjs'
 
 export const HUB_DAYS = 14
@@ -47,7 +48,7 @@ export function itemOfEvent(e) {
     case 'interview/scheduled': return { kind: 'interview', words: words(e.stage) ?? 'interview' }
     case 'outcome/recorded': {
       const o = clean(e.outcome)
-      if (o === 'offer') return { kind: 'offer', words: o }
+      if (['offer', 'accepted', 'declined'].includes(o)) return { kind: 'offer', words: o }
       if (o === 'rejection') return { kind: 'rejection', words: o }
       return null
     }
@@ -177,6 +178,8 @@ export function readHub(root, { now = new Date(), days = HUB_DAYS, limit = HUB_L
     const stamp = clean(record.at) || `${day}T00:00:00Z`
     const ms = Date.parse(stamp)
     if (!Number.isFinite(ms) || ms < cutoff || ms > nowMs) continue
+    // A look that read no board, site or notice and found nothing did not look at anything, so it is not news.
+    if (!['boards', 'sites', 'notices'].some((k) => Number(record.read?.[k]) > 0) && !record.roles?.length) continue
     items.push({
       at: noMs(stamp), kind: 'watch', words: watchWords(record),
       app_id: null, contact_id: null, company: null, role: null, name: null, actor: 'Hax',
@@ -187,7 +190,7 @@ export function readHub(root, { now = new Date(), days = HUB_DAYS, limit = HUB_L
   }
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? '').localeCompare(String(b.company ?? '')) || String(a.role ?? '').localeCompare(String(b.role ?? '')))
   const cap = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.trunc(Number(limit)) : HUB_LIMIT
-  return { at: noMs(at), days: Math.max(0, Number(days) || HUB_DAYS), items: items.slice(0, cap) }
+  return { at: noMs(at), days: Math.max(0, Number(days) || HUB_DAYS), items: items.slice(0, cap), plan: (() => { try { return nextPlanned(root, { now: at }) } catch { return { agreed: [], next: [] } } })() }
 }
 
 export function asHubText(read) {

@@ -52,7 +52,7 @@ const LABELLED_SECRET = /\b(?:bearer|token|api[_-]?key|apikey|secret|password|pa
 const LONG_RUN = /\b[A-Za-z0-9_+=]{32,}\b/g
 // A phone-like number needs at least nine digits, so dates such as 2026-11-04 stay readable.
 const PHONE_LIKE = /\+?\d[\d ()-]{8,}\d/g
-const DENIED = /^\s*(?:Error:\s*)?(?:denied|blocked)\b/i
+const DENIED = /^\s*(?:Error:\s*)?(?:(?:denied|blocked)\b|refused \()/i
 
 // Fields a person reads first, in the order they are most informative.
 const FIELDS = ['command', 'url', 'file_path', 'path', 'pattern', 'query', 'description', 'prompt', 'plan', 'task', 'name']

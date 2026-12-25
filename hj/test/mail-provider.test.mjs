@@ -8,6 +8,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
+import { requestApproval, decideApproval, readApprovals } from '../lib/approvals.mjs'
+import { mailApprovalSpec } from '../lib/mail/tool-permissions.mjs'
+import { payloadHash } from '../lib/approvals.mjs'
 import { FakeImap, raw as imapRaw } from './fake-imap.mjs'
 import { loadAccounts, listRecords, readCursor, writeCursor, recordId } from '../lib/mail/store.mjs'
 import { recognise } from '../lib/mail/recognise.mjs'
@@ -1158,13 +1161,18 @@ test('exports: tools.mjs exports exactly the eight async mail_* functions; the p
   }
 })
 
-test('tool permissions: write tools wait for approval by default, run with ownerApproved or Always allow, and Never blocks', async () => {
+test('tool permissions: write tools wait for a host grant by default, run with a mail_action grant or Always allow, and Never blocks', async () => {
   const p = setup()
   try {
     const stub = makeStub()
     await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub }), /Needs approval|off/i)
     assert.equal(stub.mutations.length, 0)
-    const ok = await mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub, ownerApproved: true })
+    await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub, ownerApproved: true }), /Needs approval|off/i, 'no model-supplied approval flag runs the tool')
+    const spec = mailApprovalSpec('mail_file', { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'] })
+    const pending = readApprovals(p.root).pending.find((r) => r.type === 'mail_action' && r.payload_hash === payloadHash(spec.payload))
+    const req = pending ?? requestApproval(p.root, { ...spec, ...spec.bindings }).request
+    assert.equal(decideApproval(p.root, { id: req.id, decision: 'allow', by: 'owner' }).ok, true)
+    const ok = await mailFile(p.root, { message_id: 'msg-acme-1', add_labels: ['HaxJobs/Applied'], provider: stub })
     assert.ok(ok.added.includes('Label_1'))
     assert.equal(stub.mutations.length, 1)
     const { setMailToolPermission } = await import('../lib/mail/tool-permissions.mjs')
@@ -1173,7 +1181,7 @@ test('tool permissions: write tools wait for approval by default, run with owner
     assert.equal(draft.draft.id, 'draft-1')
     assert.equal(stub.mutations.length, 2)
     setMailToolPermission(p.root, { tool: 'mail_file', value: 'never' })
-    await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', remove_labels: ['Label_1'], provider: stub, ownerApproved: true }), /Never/)
+    await assert.rejects(() => mailFile(p.root, { message_id: 'msg-acme-1', remove_labels: ['Label_1'], provider: stub }), /Never/)
     assert.equal(stub.mutations.length, 2)
     setMailToolPermission(p.root, { tool: 'mail_search', value: 'never' })
     const callsBefore = stub.calls.length
@@ -1195,5 +1203,42 @@ test('tool permissions: mail_live waits for its own permission, and its internal
     assert.equal(out.stopped, null)
     assert.ok(Array.isArray(out.written))
     assert.throws(() => mailApply(p.root, 'some-file.json', {}), /Needs approval|off|no proposals file/)
+  } finally { p.done() }
+})
+
+// Owner, 23 Dec 2026 ("Fix the email tool"): a search returns a thread's id and its Gmail link. The link holds the same id
+// as a plain number, Hax sent that number and Gmail refused it. Either form must reach Gmail as the id it accepts.
+const HEX = '1a2311c0d86cb3f1', NUMBER = '1883368589133394929'
+
+test('gmailId: the number from a Gmail link becomes the id Gmail accepts, and every other id is left as it is', () => {
+  const { gmailId, gmailViewUrl } = providerModule
+  assert.equal(gmailId(NUMBER), HEX)
+  assert.equal(gmailId(`thread-f:${NUMBER}`), HEX)
+  assert.equal(gmailId(`msg-f:${NUMBER}`), HEX)
+  assert.equal(gmailId(gmailViewUrl(HEX).match(/thread-f:(\d+)/)[1]), HEX, 'the two are each other\'s reverse')
+  for (const id of [HEX, '1234567890123456', 'm1', 't-acme-ai-engineer', 'msg-a:r123', '99999999999999999999']) assert.equal(gmailId(id), id)
+})
+
+test('every mail tool that takes a Gmail id sends Gmail the form it accepts, whichever one it was given', async () => {
+  const p = setup({ switches: { filing: 'on', drafts: 'on' } })
+  try {
+    const seen = []
+    const mail = {
+      name: 'fake',
+      getThread: async (id) => { seen.push(id); return { id, messages: [] } },
+      getMessage: async (id) => { seen.push(id); return { id, from: {} } },
+      getAttachment: async ({ message_id }) => { seen.push(message_id); return { attachment_id: 'a', filename: 'a.txt', data_base64url: 'aGk' } },
+      listLabels: async () => [{ id: 'INBOX', name: 'INBOX', type: 'system' }],
+      file: async (t) => { seen.push(t.thread_id ?? t.message_id); return {} },
+      createDraft: async (d) => { seen.push(d.thread_id, d.reply_to_message_id); return { id: 'd' } },
+    }
+    await mailThread(p.root, { thread_id: NUMBER, provider: mail })
+    await mailMessage(p.root, { message_id: NUMBER, provider: mail })
+    const got = await mailAttachment(p.root, { message_id: NUMBER, filename: 'a.txt', provider: mail })
+    await mailFile(p.root, { thread_id: NUMBER, archive: true, provider: mail })
+    await mailFile(p.root, { message_id: NUMBER, archive: true, provider: mail })
+    await mailDraft(p.root, { thread_id: NUMBER, reply_to_message_id: NUMBER, body: 'Hello.', provider: mail })
+    assert.deepEqual(seen, Array(7).fill(HEX))
+    assert.ok(JSON.stringify(got).includes(HEX), 'the attachment is filed under the one id')
   } finally { p.done() }
 })

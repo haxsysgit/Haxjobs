@@ -14,11 +14,11 @@ Call `site_fill` with the role's `app_id` and answers: it handles registration (
 
 ## How this site is worked
 
-Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: Google. Click the Google sign-in/registration control in the owner's Chrome (rule 18); never type a password; if no Google control is shown, the owner signs in. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
+Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and scripts; no human pacing. Sign-in: Google. Click Google in the owner's Chrome (rule 18); never type a password; with no Google control, the owner signs in. Read every field back; a role the owner named may be submitted once; never send an unnamed role. Pay: optional free text takes `preference/pay.on_forms`; a required number without a band asks the owner; never invent a number.
 
 ## When the adapter stops
 
-- `no_page` (`unknown tool "mcp__browser__list_pages"`): bridge broken; browser tools, read back, stop at Submit, record fill, tell owner.
+- `no_page`: bridge broken; browser tools, read back, stop at Submit, record fill, tell owner.
 - `sign_in`: Google first (rule 18), otherwise the owner signs in; never type a password; call again after.
 - `question`: model, pack, bank; `bank_add`. Facts only the person holds or binding declarations go to them.
 - `unknown_page`: read it, use rules, keep going, tell owner.
@@ -35,5 +35,7 @@ Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and sc
 
 ## What a strange page means
 
-- Next is another page; pages vary: Anabas was Your Application, Equality, Diversity and Inclusion, Qualifications, Submit your Application. If it loops, stop and record.
+- Anabas pages: Your Application, Equality, Diversity and Inclusion, Qualifications, Submit your Application. An account that applied before opens mostly filled; `site_fill` keeps that.
+- `page_did_not_move`: fix what `page_says` and `questions` name, usually an unticked box; call again.
+- `review`: only Submit is left; `submit: true` brings the approval card.
 - Success is `application-complete.aspx` "Application Complete"; `site_fill` records it; a form still there: stop, tell owner.

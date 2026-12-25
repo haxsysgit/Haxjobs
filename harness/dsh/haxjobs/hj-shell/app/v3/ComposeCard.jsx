@@ -1,0 +1,256 @@
+// Plan 047 (owner, 23 December: "a email compose ui, make it nice"): an email or message Hax wrote, as a letter the person
+// reads, changes and sends. What is on this card when they press Send is exactly what goes. Nothing on it is sent, and no
+// approval exists, before that press.
+import React, { useEffect, useRef, useState } from 'react'
+import { Icon, Mark } from './icons.jsx'
+import { approvalOwner, sendReply } from '../live.js'
+import { homeSession } from '../store.js'
+import { getV3, reloadV3 } from './store.js'
+import { showUndo } from './undo.js'
+import { composeView, editOf, elsewhere, forgotten, isAddress, isCompose, notReady, opensInTab, sizeWords, startOf, tellHax } from './compose.js'
+import CSS from './compose.css'
+
+/** Changes not sent yet, kept while the person looks at something else or reloads. */
+const keyOf = (id) => `haxjobs.compose.${id}`
+const kept = (id) => { try { return JSON.parse(globalThis.sessionStorage?.getItem(keyOf(id))) } catch { return null } }
+const keep = (id, draft) => { try { draft ? globalThis.sessionStorage?.setItem(keyOf(id), JSON.stringify(draft)) : globalThis.sessionStorage?.removeItem(keyOf(id)) } catch { /* this window only */ } }
+export const openCard = (id) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-card', { detail: { id } })) } catch { /* no window */ } }
+const refresh = () => reloadV3(['approvals', 'foryou', 'today', 'hub'])
+
+function Addresses({ label, value, onChange, disabled, autoFocus = false }) {
+  const [typed, setTyped] = useState('')
+  const [wrong, setWrong] = useState(false)
+  const add = (text) => {
+    const parts = text.split(/[,;\s]+/).filter(Boolean)
+    if (!parts.length) return
+    if (!parts.every(isAddress)) { setWrong(true); return }
+    onChange([...new Set([...value, ...parts.map((a) => a.toLowerCase())])]); setTyped(''); setWrong(false)
+  }
+  return (
+    <div className="cmp-line">
+      <span className="cmp-label" aria-hidden="true">{label}</span>
+      <div className="cmp-people">
+        {value.map((a) => (
+          <span className="cmp-person" key={a}>{a}
+            <button type="button" aria-label={`Take ${a} off ${label}`} disabled={disabled} onClick={() => onChange(value.filter((x) => x !== a))}><Icon name="x" size={11} /></button>
+          </span>
+        ))}
+        <input type="text" inputMode="email" aria-label={`Add someone to ${label}`} aria-invalid={wrong || undefined} title={wrong ? 'That is not a full email address' : undefined}
+          placeholder={value.length ? '' : 'name@example.com'} value={typed} disabled={disabled} autoFocus={autoFocus} autoComplete="off" spellCheck={false}
+          onChange={(e) => { setTyped(e.target.value); setWrong(false) }}
+          onKeyDown={(e) => {
+            if (['Enter', ',', ';', ' '].includes(e.key) && typed.trim()) { e.preventDefault(); add(typed) }
+            else if (e.key === 'Backspace' && !typed && value.length) onChange(value.slice(0, -1))
+          }}
+          onBlur={() => add(typed)} />
+      </div>
+    </div>
+  )
+}
+
+const picked = (file) => new Promise((resolve, reject) => {
+  const r = new FileReader()
+  r.onload = () => resolve({ name: file.name, base64: String(r.result).split(',')[1] ?? '' })
+  r.onerror = () => reject(new Error(`${file.name} could not be read.`))
+  r.readAsDataURL(file)
+})
+
+/** The files on the email: open one to check it, take it off, or add another from the folder or the computer. */
+function Files({ request, value, onChange, disabled, dropped }) {
+  const [list, setList] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const input = useRef(null)
+  const now = useRef(value)
+  now.current = value
+  const say = (e) => setError(String(e?.message ?? e))
+  const ask = (body) => approvalOwner({ ...body, request_id: request.id })
+  const add = async (jobs) => {
+    setBusy(true); setError(null)
+    try { for (const job of jobs) { const f = await ask({ action: 'attach', ...(await job()) }); onChange([...now.current.filter((x) => x.path !== f.path), f]); now.current = [...now.current.filter((x) => x.path !== f.path), f] } setList(null) } catch (e) { say(e) }
+    setBusy(false)
+  }
+  const addPicked = (files) => add([...files].map((file) => async () => ({ picked: await picked(file) })))
+  useEffect(() => { if (dropped?.length) addPicked(dropped) }, [dropped])
+  const toggle = async () => {
+    if (list) { setList(null); return }
+    setError(null)
+    try { setList(await ask({ action: 'choices' })) } catch (e) { say(e) }
+  }
+  const show = async (file) => {
+    setError(null)
+    try {
+      const got = await ask({ action: 'file', file })
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(got.base64), (c) => c.charCodeAt(0))], { type: opensInTab(got.type) ? got.type : 'application/octet-stream' }))
+      const a = document.createElement('a')
+      a.href = url; a.rel = 'noopener'
+      if (opensInTab(got.type)) a.target = '_blank'; else a.download = got.name
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch (e) { say(e) }
+  }
+  return (
+    <div className="cmp-files">
+      <div className="cmp-line">
+        <span className="cmp-label" aria-hidden="true">Files</span>
+        <div className="cmp-people">
+          {value.map((f) => (
+            <span className="cmp-file" key={f.path}>
+              <button type="button" className="cmp-file-open" title={`${f.from}. Open it`} aria-label={`Open ${f.name}, ${f.from}`} onClick={() => show(f)}><Icon name="file" size={14} /><b>{f.name}</b><i>{sizeWords(f.bytes)}</i></button>
+              <button type="button" aria-label={`Take ${f.name} off`} disabled={disabled} onClick={() => { onChange(value.filter((x) => x.path !== f.path)); ask({ action: 'detach', path: f.path }).catch(() => {}) }}><Icon name="x" size={11} /></button>
+            </span>
+          ))}
+          <button type="button" className="cmp-attach" aria-expanded={Boolean(list)} disabled={disabled || busy} onClick={toggle}><Icon name="clip" size={14} />{busy ? 'Adding…' : value.length ? 'Add another' : 'Attach a file'}</button>
+        </div>
+      </div>
+      {error ? <p className="cmp-say bad flat" role="alert">{error}</p> : null}
+      {list ? (
+        <div className="cmp-pick">
+          {list.map((g) => (
+            <div key={g.label}><h4>{g.label}</h4>
+              {g.files.map((f) => {
+                const on = value.some((x) => x.path === f.path)
+                return <button type="button" key={f.path} disabled={on || busy} onClick={() => add([() => ({ path: f.path })])}><Icon name={on ? 'check' : 'file'} size={14} /><b>{f.name}</b><i>{[g.label, 'Your CV'].includes(f.from) || g.label === 'For this job' ? sizeWords(f.bytes) : f.from}</i></button>
+              })}
+            </div>
+          ))}
+          <button type="button" className="cmp-computer" disabled={busy} onClick={() => input.current?.click()}><Icon name="plus" size={14} /><b>Choose from this computer</b></button>
+        </div>
+      ) : null}
+      <input ref={input} type="file" multiple hidden onChange={(e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) addPicked(files) }} />
+    </div>
+  )
+}
+
+/** The email being answered. It is read from the mailbox only when opened, and shown as words, never as a page. */
+function TheirEmail({ request, wrote }) {
+  const [state, setState] = useState({ open: false, mail: null, error: null })
+  const toggle = async () => {
+    const open = !state.open
+    setState((s) => ({ ...s, open, error: null }))
+    if (!open || state.mail) return
+    try { const mail = await approvalOwner({ action: 'original', request_id: request.id }); setState((s) => ({ ...s, mail })) } catch (e) { setState((s) => ({ ...s, error: String(e?.message ?? e) })) }
+  }
+  return (
+    <div className="cmp-theirs">
+      <button type="button" className="cmp-theirs-head" aria-expanded={state.open} onClick={toggle}>
+        <Icon name="chevR" size={13} /><span>What {wrote.name} wrote</span>{wrote.when ? <em>{wrote.when}</em> : null}
+      </button>
+      {state.open ? <div className="cmp-theirs-text">{state.error ? `It could not be read. ${state.error}` : state.mail ? state.mail.text || 'There are no words in it.' : 'Reading it…'}</div> : null}
+    </div>
+  )
+}
+
+const QUICK = ['Shorter', 'Warmer', 'More formal', 'More direct']
+
+export function ComposeCard({ request, onLeave }) {
+  const view = composeView(request)
+  const [draft, setDraft] = useState(() => ({ ...startOf(request), ...(kept(request.id) ?? {}) }))
+  const [cc, setCc] = useState(() => Boolean(draft.cc?.length))
+  const [asking, setAsking] = useState(false)
+  const [words, setWords] = useState('')
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState(null)
+  const [over, setOver] = useState(false)
+  const [dropped, setDropped] = useState(null)
+  const card = useRef(null)
+  useEffect(() => { card.current?.focus?.({ preventScroll: true }) }, [])
+  const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere(request, draft), missing = view.email ? forgotten(draft) : null
+  const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(request.id, editOf(request, next)); return next })
+
+  const run = async (kind, act) => {
+    if (busy) return
+    setBusy(kind); setError(null)
+    try { await act(); keep(request.id, null) } catch (e) {
+      setError(String(e?.message ?? e)); setBusy(null)
+      // A send Gmail turned down comes back as a new card with the same words: show that one.
+      await refresh().catch(() => {})
+      const back = (getV3().data.approvals?.pending ?? []).find((r) => isCompose(r) && r.payload.problem && r.id !== request.id)
+      if (back && !(getV3().data.approvals?.pending ?? []).some((r) => r.id === request.id)) { keep(request.id, null); openCard(back.id) }
+    }
+  }
+  const tell = (text) => sendReply(text, homeSession.chosen())
+  const send = () => run('send', async () => {
+    const out = await approvalOwner({ action: 'send', request_id: request.id, ...(edit ? { edit } : {}) })
+    let said
+    if (out.channel === 'email') {
+      const link = /^https:\/\/mail\.google\.com\//.test(out.view_url ?? '') ? out.view_url : null
+      said = { text: `Sent to ${out.to.join(', ')}.${out.unrecorded ? ' HaxJobs could not write it into your records.' : ''}`, ...(link ? { undo: () => { globalThis.open?.(link, '_blank', 'noopener') }, undoLabel: 'See it in Gmail' } : {}) }
+    } else {
+      said = await tell(tellHax('send', out)).then(() => ({ text: `Hax is sending your message to ${out.to}.` }), () => ({ text: 'Approved, but Hax was not told. Say “send it” in the chat.' }))
+    }
+    showUndo(said)
+    await refresh()
+  })
+  const ask = (text) => run('ask', async () => {
+    const out = await approvalOwner({ action: 'change', request_id: request.id, words: text, ...(edit ? { edit } : {}) })
+    await tell(tellHax('change', { ...out, mine: edit?.body ?? edit?.text ?? null }))
+    showUndo({ text: 'Hax is changing it. A new one will open here.' })
+    await refresh()
+  })
+  const discard = () => run('discard', async () => {
+    await approvalOwner({ action: 'decide', request_id: request.id, decision: 'decline', reason: 'Discarded' })
+    showUndo({ text: 'Discarded. Nothing was sent.' })
+    await refresh()
+  })
+
+  return (
+    <section className={`cmp${over ? ' over' : ''}`} ref={card} tabIndex={-1} role="dialog" aria-labelledby={`cmp-${request.id}`}
+      onDragOver={(e) => { if (view.email && !busy && [...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); setOver(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
+      onDrop={(e) => { if (!view.email || busy || !e.dataTransfer?.files?.length) return; e.preventDefault(); setOver(false); setDropped([...e.dataTransfer.files]) }}>
+      <style>{CSS}</style>
+      <header className="cmp-head">
+        <Mark size={26} />
+        <div><h3 id={`cmp-${request.id}`}>{view.title}</h3><p>{view.why || (view.email ? 'Hax wrote it. Change anything you like.' : `Hax wrote it. It goes on ${view.site}.`)}</p></div>
+        {onLeave ? <button type="button" className="cmp-x" aria-label="Leave it for later" title="Leave it for later" onClick={onLeave}><Icon name="close" size={16} /></button> : null}
+      </header>
+      {view.problem && !error ? <p className="cmp-say bad" role="alert">{view.problem}</p> : null}
+      {view.email ? (
+        <div className="cmp-lines">
+          <div className="cmp-first"><Addresses label="To" value={draft.to} onChange={(to) => change({ to })} disabled={Boolean(busy)} />{cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}</div>
+          {cc ? <Addresses label="Cc" value={draft.cc} onChange={(v) => change({ cc: v })} disabled={Boolean(busy)} autoFocus={!draft.cc.length} /> : null}
+          <label className="cmp-line"><span className="cmp-label">Subject</span><input type="text" className="cmp-subject" value={draft.subject} maxLength={300} disabled={Boolean(busy)} onChange={(e) => change({ subject: e.target.value })} /></label>
+          <Files request={request} value={draft.files} onChange={(files) => change({ files })} disabled={Boolean(busy)} dropped={dropped} />
+        </div>
+      ) : (
+        <div className="cmp-lines"><div className="cmp-line"><span className="cmp-label">To</span><b className="cmp-who">{view.who}</b>{view.page ? <a className="cmp-link" href={view.page} target="_blank" rel="noopener noreferrer">Open the conversation<Icon name="external" size={12} /></a> : null}</div></div>
+      )}
+      {[aside, missing].filter(Boolean).map((t) => <p className="cmp-say" role="status" key={t}>{t}</p>)}
+      <div className="cmp-sheet">
+        <textarea className="cmp-text" aria-label={view.email ? 'The email' : 'The message'} rows={view.email ? 9 : 5} value={view.email ? draft.body : draft.text} disabled={Boolean(busy)}
+          onChange={(e) => change(view.email ? { body: e.target.value } : { text: e.target.value })} />
+        {view.wrote ? <TheirEmail request={request} wrote={view.wrote} /> : null}
+      </div>
+      {error ? <p className="cmp-say bad" role="alert">{error}</p> : null}
+      {asking ? (
+        <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); if (words.trim()) ask(words.trim()) }}>
+          <div className="cmp-quick">{QUICK.map((q) => <button key={q} type="button" disabled={Boolean(busy)} onClick={() => ask(q)}>{q}</button>)}</div>
+          <div className="cmp-ask-row">
+            <input type="text" autoFocus aria-label="What should Hax change?" placeholder="What should Hax change?" maxLength={400} value={words} disabled={Boolean(busy)} onChange={(e) => setWords(e.target.value)} />
+            <button type="button" className="hjs-btn" disabled={Boolean(busy)} onClick={() => setAsking(false)}>Back</button>
+            <button type="submit" className="hjs-btn pri" disabled={Boolean(busy) || !words.trim()}>{busy === 'ask' ? 'Asking…' : 'Ask Hax'}</button>
+          </div>
+        </form>
+      ) : (
+        <footer className="cmp-foot">
+          <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Ask Hax to change it</button>
+          <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={discard}>Discard</button>
+          <span className="cmp-state">{stop ?? (edit ? <>Changed by you. <button type="button" className="cmp-undo" disabled={Boolean(busy)} onClick={() => { keep(request.id, null); setDraft(startOf(request)) }}>Put it back</button></> : view.from ? `From ${view.from}` : '')}</span>
+          <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{busy === 'send' ? 'Sending…' : view.send}<Icon name="send" size={15} /></button>
+        </footer>
+      )}
+    </section>
+  )
+}
+
+/** The same card in Needs you: who, what and the first lines, opening the whole of it. */
+export function ComposeRow({ request }) {
+  const view = composeView(request)
+  return (
+    <button type="button" className="cmp-row" onClick={() => openCard(request.id)}>
+      <style>{CSS}</style>
+      <Icon name={view.email ? 'mail' : 'chat'} size={16} />
+      <span><b>{view.label}</b>{view.subject ? <i>{view.subject}</i> : null}<span className="cmp-row-text">{view.text}</span>{view.files ? <span className="cmp-row-files"><Icon name="clip" size={12} />{view.files === 1 ? request.payload.files[0].name : `${view.files} files`}</span> : null}{view.problem ? <em className="bad">{view.problem}</em> : <em>Read and send</em>}</span>
+    </button>
+  )
+}

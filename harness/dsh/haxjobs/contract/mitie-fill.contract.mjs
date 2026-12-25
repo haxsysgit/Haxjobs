@@ -16,7 +16,7 @@ const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const PAGE = JSON.parse(readFileSync(join(PAGES, 'mitie', 'cleaner-107831.json'), 'utf8'))
 const APP = '2026-11-27-mitie-cleaner-107831'
 
-test('024: Mitie filled by code, its declarations ticked and every field read back', { timeout: 300000 }, async (t) => {
+test('024: Mitie declarations stage for the host owner card before any tick or fill', { timeout: 300000 }, async (t) => {
   const base = mkdtempSync(join(tmpdir(), 'hj-mitie-contract-'))
   const made = makeOwner({ home: join(base, 'home') })
   const work = made.folder
@@ -55,18 +55,18 @@ test('024: Mitie filled by code, its declarations ticked and every field read ba
     const r = runHeadless({ patches: [OVERLAY, patch], brief, cwd: work, env: { HAXJOBS_HOME: made.home, HAXJOBS_WORKSPACE: work, HJ_WORKSPACE: work, HJ_CODE: REPO } })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     const rows = existsSync(trace) ? readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []
-    const plan = rows.find((row) => row.phase === 'plan')
-    assert.ok(plan, `site_fill planned: ${JSON.stringify(rows)}`)
-    assert.equal(plan.fields, 16)
-    assert.equal(plan.tick, 3)
-    const readback = rows.find((row) => row.phase === 'readback')
-    assert.ok(readback, `read-back ran: ${JSON.stringify(rows)}`)
-    assert.equal(readback.mismatches.length, 0, JSON.stringify(readback.mismatches))
-    assert.equal(readback.filled, plan.steps)
+    // Plan 041 S4: the declaration labels stage for the host owner card before any tick or fill; a model run cannot
+    // approve them. No submit, no approval token, and the review boxes stay unticked.
+    const review = rows.find((row) => row.phase === 'declaration_review')
+    assert.ok(review, `declarations staged for the owner: ${JSON.stringify(rows)}`)
+    assert.ok(review.labels.length > 0, JSON.stringify(review))
+    assert.match(String(review.request ?? ''), /^apr_/, 'a host approval request is staged')
+    assert.equal(review.token, undefined, 'no model-writable declaration token')
+    assert.ok(!rows.some((row) => row.phase === 'declaration_approved'), 'a flag cannot approve declarations')
     assert.ok(!rows.some((row) => row.phase === 'submit'))
-    assert.ok(existsSync(join(work, 'campaign', 'applications', APP, 'fill.json')))
+    const fill = existsSync(join(work, 'campaign', 'applications', APP, 'fill.json')) ? JSON.parse(readFileSync(join(work, 'campaign', 'applications', APP, 'fill.json'), 'utf8')) : {}
+    assert.notEqual(fill.declarations?.approved, true, 'review boxes stay unticked without a host grant')
     t.diagnostic(`tokens: ${JSON.stringify(r.events.filter((e) => e?.phase === 'step_end' && e.usage).reduce((sum, e) => ({ input: sum.input + (e.usage.inputTokens ?? 0), output: sum.output + (e.usage.outputTokens ?? 0) }), { input: 0, output: 0 }))}`)
-    t.diagnostic(`plan: ${JSON.stringify(plan)}`)
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

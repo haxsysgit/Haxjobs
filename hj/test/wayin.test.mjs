@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { writePerson } from './helpers.mjs'
+import { writePerson, writeAutomation, OWNER_AUTOMATION } from './helpers.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
 import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, advanceContact, careerSentJob, trackForRole, wayInBrief, rule29Role, wayInFile } from '../lib/wayin.mjs'
 import { addContact, researchContact, reachContact, stageContact } from '../lib/contact.mjs'
@@ -26,6 +26,7 @@ function rootWith(lines = [], tracks = []) {
   const root = mkdtempSync(join(tmpdir(), 'hj-wayin-'))
   made.push(root)
   const m = writePerson(root)
+  writeAutomation(root)
   writeFileSync(join(root, m.paths.timeline), lines.join('\n') + (lines.length ? '\n' : ''))
   mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'surfaces', 'policy.json'), JSON.stringify({ retired_emails: [], never_reintroduce: [] }))
@@ -61,8 +62,8 @@ test('034 S1: a sent career job opens a way in with its track agent and next ste
     line('hold/set', binned, { reason: 'not this one' }),
   ], [DATA_TRACK, AI_TRACK])
 
-  assert.equal(rule29Role({ role: 'AI Data Collector' }), true)
-  assert.equal(rule29Role({ role: 'Data Engineer' }), false)
+  assert.equal(rule29Role({ role: 'AI Data Collector', config: OWNER_AUTOMATION.rule29 }), true)
+  assert.equal(rule29Role({ role: 'Data Engineer', config: OWNER_AUTOMATION.rule29 }), false)
   const read = readWayIns(root, { now: NOW })
   assert.deepEqual(read.ways.map((w) => w.app_id), [career])
   const way = read.ways[0]
@@ -284,7 +285,7 @@ test('034 S4: a reply moves the company to Talking and says so in For you and th
   assert.equal(need.urgent, true)
   assert.equal(need.say, 'Send the email to Dee Example. The opener is ready on the job page.')
   assert.equal(need.more, 'Dee leads the team and is public to email.')
-  assert.deepEqual(need.answers, [])
+  assert.deepEqual(need.answers.map((a) => a.label), ["I've done it"], '047: a thing only the person can do always has a way to say so')
   assert.deepEqual(need.go, { place: 'job', app_id: emailWay })
   runOp(root2, 'need_put_away', { id: need.id }, { by: 'owner', model: 'haxjobs-app', now: NOW })
   assert.equal(foryou(root2, { now: NOW }).needs.find((n) => n.id.startsWith(`wayin:${emailWay}:`)).put_away, true)

@@ -101,7 +101,7 @@ test('022: with no DSH account the contract run says it is not signed in', { tim
   try {
     const brief = 'Say one word.'
     await assert.rejects(
-      () => Promise.resolve().then(() => runHeadless({ patches: [OVERLAY, c.patch], brief, cwd: c.work, env: { HOME: home, DSH_HOME: join(home, '.dsh') } })),
+      () => Promise.resolve().then(() => runHeadless({ patches: [OVERLAY, c.patch], brief, cwd: c.work, env: { HOME: home, HAXJOBS_DSH_HOME: join(home, '.dsh') } })),
       /not signed in to DeepSeek/i,
     )
   } finally {

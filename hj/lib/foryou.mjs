@@ -3,14 +3,19 @@
 // from the campaign's sources on each read; notes are written once through postForyouNote; All also shows the
 // person's recent activity (the timeline, the watch, finished checks) and needs finished on the board. Read state
 // (read, put away, done) lives in campaign/foryou.jsonl. Read-only; writes go through foryouTell or the ops in ops.mjs.
+import { readHeadline } from './foryou-headline.mjs'
+import { staleReasons } from './stale-check.mjs'
+import { applyNeedsRule } from './needs-rule.mjs'
 import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { today, whenLabel } from './today.mjs'
+import { readJobStates } from './jobstate.mjs'
 import { nextSteps } from './next.mjs'
 import { liveChecksDue } from './surface.mjs'
 import { mailAccounts } from './mail/index.mjs'
 import { mailNeeds } from './mail/places.mjs'
 import { withLock } from './lock.mjs'
+import { truthOfNeeds } from './needs-truth.mjs'
 import { overdueWayNeeds } from './wayin.mjs'
 import { pendingAsk, readChecks } from './checks.mjs'
 import { readTimeline, effective } from './timeline.mjs'
@@ -21,6 +26,8 @@ import {
   FORYOU_SOURCES, FORYOU_FILE as POST_FILE, FORYOU_KINDS, FORYOU_DONE,
   sourceOf, sourceOfId, validateForyouItem, validateForyouGo, postForyouNote, foryouGoOf,
 } from './foryou-post.mjs'
+import { lookBacksDue } from './strategyreview.mjs'
+import { acceptedOfferIds } from './needs-state.mjs'
 
 export const FORYOU_FILE = POST_FILE
 export { FORYOU_SOURCES, sourceOf, sourceOfId, validateForyouItem, validateForyouGo }
@@ -130,10 +137,23 @@ export function foryouState(root) {
   const unseen = new Set()
   const dismissed = new Set()
   const done = new Map()
+  const snoozed = new Map()
+  // Plan 047 stale pass: a need settled as out of date leaves Needs you, with why, until item/unretired brings it back.
+  const retired = new Map()
+  // Plan 047: Hax's own wording and answers for a waiting item (need-frame.mjs), the newest line for each.
+  const framed = new Map()
   // Plan 033 S2: every clear is stacked and can be undone, so a later clear does not hide an earlier undo target.
   const clears = []
   let baselineMs = null
-  for (const e of readForyouLines(root)) {
+  // One card can stand for two records of the same matter (needs-rule.mjs). What the person does to it names both in
+  // `with`, and its undo reaches the same ones.
+  const together = new Map()
+  const lines = readForyouLines(root).flatMap((e) => {
+    if (typeof e.id !== 'string') return [e]
+    if (Array.isArray(e.with)) together.set(e.id, e.with.filter((x) => typeof x === 'string'))
+    return [e, ...(together.get(e.id) ?? []).map((id) => ({ ...e, id, echo: true }))]
+  })
+  for (const e of lines) {
     const id = typeof e.id === 'string' ? e.id : null
     const ms = timeMs(String(e.ts ?? ''))
     if (Number.isFinite(ms) && (baselineMs === null || ms < baselineMs)) baselineMs = ms
@@ -143,21 +163,27 @@ export function foryouState(root) {
     else if (e.event === 'item/unseen' && id) { seen.delete(id); unseen.add(id) }
     else if (e.event === 'update/dismissed' && id) dismissed.add(id)
     else if (e.event === 'update/restored' && id) dismissed.delete(id)
+    else if (e.event === 'item/snoozed' && id) snoozed.set(id, typeof e.until === 'string' && Number.isFinite(timeMs(e.until)) ? e.until : null)
+    else if (e.event === 'item/unsnoozed' && id) snoozed.delete(id)
     else if (e.event === 'item/done' && id) done.set(id, {
       ts: typeof e.ts === 'string' ? e.ts : noMs(new Date()),
       title: typeof e.title === 'string' && e.title.trim() ? e.title.trim() : id,
       source: typeof e.source === 'string' ? e.source : null,
       go: e.go && typeof e.go === 'object' ? e.go : null,
       by: typeof e.by === 'string' ? e.by : null,
+      echo: e.echo === true,
     })
     else if (e.event === 'item/undone' && id) done.delete(id)
+    else if (e.event === 'item/retired' && id) retired.set(id, { ts: typeof e.ts === 'string' ? e.ts : noMs(new Date()), title: typeof e.title === 'string' && e.title.trim() ? e.title.trim() : id, why: typeof e.why === 'string' ? e.why : '' })
+    else if (e.event === 'item/unretired' && id) retired.delete(id)
+    else if (e.event === 'item/framed' && id && typeof e.ask === 'string' && Array.isArray(e.options)) framed.set(id, { ask: e.ask, why: typeof e.why === 'string' ? e.why : '', options: e.options.slice(0, 2), of: typeof e.of === 'string' ? e.of : null, at: typeof e.ts === 'string' ? e.ts : null })
     else if (e.event === 'updates/cleared' && e.ts) clears.push({ ts: String(e.ts), ms: timeMs(String(e.ts)) })
     else if (e.event === 'updates/uncleared') clears.pop()
   }
   const top = clears.length ? clears[clears.length - 1] : null
   const cleared = top ? top.ts : null
   const clearedMs = top ? top.ms : -Infinity
-  return { putAway, seen, unseen, dismissed, done, cleared, clearedMs, baselineMs }
+  return { putAway, seen, unseen, dismissed, done, snoozed, retired, framed, cleared, clearedMs, baselineMs }
 }
 
 const answerOf = (a) => ({
@@ -222,6 +248,9 @@ function finishNeed(raw, { now, state }) {
   const id = raw.id
   const source = raw.source
   const read = explicitRead(id, state, false)
+  const snoozeUntil = state.snoozed?.get(id) ?? null
+  const snoozeMs = snoozeUntil ? timeMs(snoozeUntil) : NaN
+  const snoozed = Boolean(snoozeUntil && Number.isFinite(snoozeMs) && snoozeMs > nowMs)
   const title = String(raw.title ?? id)
   const answerList = answersOf(raw.answers)
   const go = raw.go
@@ -251,6 +280,7 @@ function finishNeed(raw, { now, state }) {
     new: !read,
     read,
     put_away: state.putAway.get(id) === true,
+    ...(snoozed ? { snoozed: true, snoozed_until: snoozeUntil } : {}),
     ...(raw.mail ? { mail: raw.mail } : {}),
   }
   return validateForyouItem(item)
@@ -333,7 +363,7 @@ function gatherNeeds(root, { now, state }) {
     return id
   }
   const push = (item) => {
-    if (state.done.has(item.id)) return
+    if (state.done.has(item.id) || state.retired?.has(item.id)) return
     raw.push(item)
   }
   // Dated errands and waits: today's consultations and the rest under "more".
@@ -442,6 +472,28 @@ function gatherNeeds(root, { now, state }) {
       done: 'answered',
     })
   }
+  // Plan 048 slice 9: a strategy due a look back is the person's decision. The card shows it in the chat.
+  let looks = []
+  try { looks = lookBacksDue(root, { now }) } catch { looks = [] }
+  for (const look of looks) {
+    push({
+      id: uniqueId(`strategy:${look.id}:${look.trigger}`, look.title),
+      source: 'strategy',
+      kind: 'question',
+      title: `Keep, change or stop "${look.title}"?`,
+      work: look.title,
+      app_id: null,
+      say: `${look.verdict_words}. Hax suggests: ${look.proposal_words.toLowerCase()}.`,
+      more: look.because.join(' '),
+      meanwhile: null,
+      due: null,
+      when: null,
+      answers: [{ label: 'Show me', reply: `Show me how "${look.title}" is going, so I can decide.`, primary: true }],
+      reply_hint: null,
+      go: { place: 'search' }, // the Hax chat, where strategies are
+      done: 'answered',
+    })
+  }
   // A proposed track is a yes/no need: Agree adds it to the model and starts its track agent; Not now leaves it out.
   let trackDoc = []
   try { trackDoc = (awaitTrackProposals(root)).proposals } catch { trackDoc = [] }
@@ -483,7 +535,7 @@ function gatherNeeds(root, { now, state }) {
       title: 'Reconnect your email',
       work: `Your email (${a.label})`,
       app_id: null,
-      say: a.reconnect_reason ?? 'You need to sign in again.',
+      say: 'Hax is signed out of your email, so it cannot read replies.',
       more: null,
       meanwhile: null,
       due: null,
@@ -592,6 +644,7 @@ function gatherActivity(root, { now, state }) {
     const role = (typeof e?.role === 'string' && e.role.trim()) || r.role
     return { company, role, label: [company, role].filter(Boolean).join(', ') || appId || 'a role' }
   }
+  const batches = new Set()
   const add = (raw) => {
     try {
       // UI-1, 16 December: the Notifications feed clears and dismisses timeline activity like updates. A dismissed
@@ -639,12 +692,21 @@ function gatherActivity(root, { now, state }) {
         say: `${role ? `${role}: ` : ''}${String(e.stage ?? 'interview').replace(/_/g, ' ')} on ${e.date ?? 'a date to confirm'}.`,
         app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('reply'),
       })
+    } else if (e.event === 'outcome/recorded' && e.batch) {
+      // One clear-out is one thing that happened, however many jobs were in it.
+      if (batches.has(e.batch)) continue
+      batches.add(e.batch)
+      const n = events.filter((x) => x?.batch === e.batch).length
+      add({
+        id: `application:${e.ts}:${e.batch}:cleared`, source: 'application', at: e.ts,
+        title: `Closed ${n} ${n === 1 ? 'job' : 'jobs'} in one go`, say: e.reason ? clean(e.reason, 240) : '', app_id: null, go: defaultGoForSource('application'),
+      })
     } else if (e.event === 'outcome/recorded') {
       const { label, company } = nameOfRole(appId, e)
       const outcome = String(e.outcome ?? 'updated')
       add({
         id: `application:${e.ts}:${appId ?? 'role'}:outcome`, source: 'application', at: e.ts,
-        title: `Outcome for ${company ?? label}: ${outcome}`,
+        title: { accepted: `You took the job at ${company ?? label}`, declined: `You turned down ${company ?? label}`, ghosted: `No reply from ${company ?? label}`, withdrawn: `You moved on from ${company ?? label}`, rejection: `${company ?? label} said no` }[outcome] ?? `Outcome for ${company ?? label}: ${outcome}`,
         say: e.reason ? clean(e.reason, 240) : `Recorded on ${e.ts.slice(0, 10)}.`,
         app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('application'),
       })
@@ -689,7 +751,7 @@ function gatherActivity(root, { now, state }) {
       add({
         id: `watch:${look.id}`, source: 'watch', at: lookAt,
         title: `The watch found ${n} new job${n === 1 ? '' : 's'}`,
-        say: `Looked ${look.day ?? lookAt.slice(0, 10)}${look.run ? ` (${look.run})` : ''} and found ${n} new job${n === 1 ? '' : 's'} to look at.`,
+        say: `Looked ${look.day ?? lookAt.slice(0, 10)} and found ${n} new job${n === 1 ? '' : 's'} to look at.`,
         go: { place: 'jobs', tab: 'new' },
       })
     }
@@ -708,7 +770,7 @@ function gatherActivity(root, { now, state }) {
       finished.set(item.app_id, {
         id: `checks:${item.app_id}`, source: 'checks', at,
         title: `Checked ${label}: ${word}`,
-        say: item.reason ? clean(item.reason, 240) : 'Hax checked it against your record and rules.',
+        say: item.reason ? clean(item.reason, 240) : '',
         app_id: item.app_id, go: item.app_id ? goJob(item.app_id) : { place: 'jobs', tab: 'new' },
       })
     }
@@ -716,6 +778,7 @@ function gatherActivity(root, { now, state }) {
   for (const raw of finished.values()) add(raw)
   // Needs the person finished on the board, kept in campaign/foryou.jsonl as item/done lines.
   for (const [id, d] of state.done) {
+    if (d.echo) continue
     const source = (d.source && sourceOf(d.source)) ? d.source : (sourceOfId(id)?.id ?? null)
     if (!source) continue
     const go = safeGo(d.go, defaultGoForSource(source))
@@ -728,13 +791,49 @@ function gatherActivity(root, { now, state }) {
   return out
 }
 
+/** The other records one card stands for, for the events that settle or hide it. */
+export function withMatter(root, id, now = new Date()) {
+  try { const also = foryou(root, { now }).needs.find((n) => n.id === id)?.also; return also?.length ? { with: also } : null } catch { return null }
+}
+
+/** What an item is asking, in one string: a framing holds only while this stays the same. */
+export const needPrint = (n) => [n?.title, n?.due ?? '', n?.app_id ?? ''].join('|')
+
 /** Needs you, in one read: `{ at, needs, updates, items, sources, counts }`. Read-only. */
-export function foryou(root, { now = new Date() } = {}) {
+export function foryou(root, { now = new Date(), truth: wantTruth = false } = {}) {
   const state = foryouState(root)
-  const needs = gatherNeeds(root, { now, state })
+  // Plan 042 S1: each need that names a role also carries the one derived job state, so Needs you matches Jobs and A job.
+  let jobStates = new Map()
+  try { jobStates = new Map(readJobStates(root, { now }).states.map((st) => [st.app_id, st])) } catch { jobStates = new Map() }
+  const gathered = gatherNeeds(root, { now, state }).map((n) => ({ ...n, job_state: n.app_id ? (jobStates.get(n.app_id)?.state ?? null) : null, job_next: n.app_id ? (jobStates.get(n.app_id)?.next ?? null) : null }))
+    // Plan 047 (owner, 21 December): a card asking the person to start preparing a role the agent is already preparing
+    // is not their decision; the job page shows the work.
+    .filter((n) => !(n.job_state === 'preparing' && (n.answers ?? []).some((a) => a?.op?.name === 'prepare_role')))
+    .map((n) => { const f = state.framed.get(n.id); return f && f.of === needPrint(n) ? { ...n, framed: { ask: f.ask, why: f.why, options: f.options, at: f.at } } : n })
+  // Plan 047: the one rule for what is a card, and its shape. It also says why an item no longer holds.
+  const needs = applyNeedsRule(gathered, { reasons: (n) => (n.needs_you && !String(n.id).startsWith('question:') ? staleReasons(n, now) : []) })
   const time = (n) => { const ms = timeMs(n.due); return Number.isFinite(ms) ? ms : Infinity }
   needs.sort((a, b) => (Number(b.urgent) - Number(a.urgent)) || (time(a) - time(b)) || String(a.id).localeCompare(String(b.id)))
-  const updates = gatherUpdates(root, { now, state })
+  // Plan 042 S5: a Hax note written before the application was submitted and saying it still waits for Submit is stale
+  // once application/submitted is recorded for that role; keep it out of updates and unread counts.
+  const submittedAt = new Map()
+  try {
+    for (const e of effective(readTimeline(paths(root).timeline).events)) {
+      if (e?.event !== 'application/submitted' || !e.app_id) continue
+      const t = Date.parse(String(e.ts ?? ''))
+      if (!Number.isFinite(t)) continue
+      if (!submittedAt.has(String(e.app_id)) || t > submittedAt.get(String(e.app_id))) submittedAt.set(String(e.app_id), t)
+    }
+  } catch { /* no timeline: leave updates as they are */ }
+  const STALE_SUBMIT_NOTE = /(not submitted|filled to the last page|still to submit|press submit|left it blank|choose on the page|waiting to submit)/i
+  const updates = gatherUpdates(root, { now, state }).filter((u) => {
+    if (!u || u.source !== 'hax' || !u.app_id) return true
+    const sub = submittedAt.get(String(u.app_id))
+    if (sub === undefined) return true
+    const at = Date.parse(String(u.at ?? ''))
+    if (Number.isFinite(at) && at >= sub) return true
+    return !STALE_SUBMIT_NOTE.test(String(u.text ?? ''))
+  })
   const activity = gatherActivity(root, { now, state })
   const byId = new Map()
   for (const item of [...needs, ...updates, ...activity]) byId.set(item.id, item)
@@ -744,18 +843,25 @@ export function foryou(root, { now = new Date() } = {}) {
     if (byTime) return byTime
     return String(b.id).localeCompare(String(a.id))
   })
-  const active = needs.filter((n) => !n.put_away)
+  const active = needs.filter((n) => !n.put_away && !n.snoozed && !n.aside)
   const counts = {
     needs: active.length,
     urgent: active.filter((n) => n.urgent).length,
     put_away: needs.filter((n) => n.put_away).length,
+    ...(needs.some((n) => n.snoozed) ? { snoozed: needs.filter((n) => n.snoozed).length } : {}),
     updates: updates.length,
     updates_unread: updates.filter((u) => !u.read).length,
     unread: items.filter((i) => i.read !== true && i.finished !== true).length,
     all: items.length,
     done: items.filter((i) => i.finished === true).length,
   }
-  return { at: noMs(now), needs, updates, items, sources: FORYOU_SOURCES, counts }
+  // Plan 042 S5: when asked, add the truth view: which needs are real owner decisions, Hax working state or settled.
+  let truth = null
+  if (wantTruth) { try { truth = truthOfNeeds(needs, { now, acceptedOffers: [...acceptedOfferIds(root)] }) } catch { truth = null } }
+  // Plan 047 S1: Hax's own headline for the For you hero, only while it still holds.
+  let headline = null
+  try { headline = readHeadline(root, { needs, settled: [...acceptedOfferIds(root)].flatMap((id) => needs.filter((n) => n.app_id === id).map((n) => n.id)), now }) } catch { headline = null }
+  return { at: noMs(now), needs, updates, items, sources: FORYOU_SOURCES, counts, headline, ...(wantTruth ? { truth } : {}) }
 }
 
 /** Hax tells the person something: one note on the board through the one post function, with Hax's source. */
@@ -781,10 +887,16 @@ export function foryouTell(root, { text, title = null, app_id = null, place = nu
 export function asForyouText(r) {
   const c = r.counts
   const lines = [`Needs you, ${r.at}: ${c.needs} need${c.needs === 1 ? '' : 's'} you${c.urgent ? `, ${c.urgent} urgent` : ''}${c.put_away ? `, ${c.put_away} put away` : ''}; ${c.updates} update${c.updates === 1 ? '' : 's'} (${c.updates_unread} unread), ${c.unread ?? 0} unread in all.`]
-  if (!r.needs.length) lines.push('Nothing needs you.')
-  for (const n of r.needs) {
+  const shown = r.needs.filter((n) => !n.aside)
+  const over = r.needs.filter((n) => n.aside)
+  if (!shown.length) lines.push('Nothing needs you.')
+  for (const n of shown) {
     const bits = [n.put_away ? '[put away]' : null, n.urgent ? '[urgent]' : null, `${n.kind_label}`, n.title, n.work && n.work !== n.title ? `- ${n.work}` : null, n.when ? `(${n.when})` : null].filter(Boolean).join(' ')
-    lines.push(`  ${bits}${n.urgent_why ? `: ${n.urgent_why}` : ''}`)
+    lines.push(`  ${bits}${n.urgent_why ? `: ${n.urgent_why}` : ''} [${n.id}${n.framed ? '' : ', not worded by Hax yet'}]`)
+  }
+  if (over.length) {
+    lines.push('Set aside, not waiting on the person:')
+    for (const n of over) lines.push(`  ${n.title}: ${n.aside} [${n.id}]`)
   }
   if (r.updates.length) {
     lines.push(`Updates (${r.updates.length}):`)

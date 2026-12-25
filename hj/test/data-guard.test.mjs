@@ -23,14 +23,14 @@ function archivedPack() {
   const line = (o) => JSON.stringify(o) + '\n'
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), line({ ts: '2026-12-01T09:00:00Z', event: 'role/scored', app_id: app, campaign_id: 'c1', model_revision: 7, by: 'agent', model: 'deepseek-flash', company: 'Acme', role: 'AI Engineer', url: 'https://acme.example/1', first_seen_at: '2026-12-01', verdict: 'MAYBE', score: 55, profile: 'default', found_via: 'owner' }))
   mkdirSync(join(root, 'campaign'), { recursive: true })
-  writeFileSync(join(root, 'campaign', 'ARCHIVED.json'), JSON.stringify({ schema: 'hax.archive/1', archived_on: '2026-12-17', canonical: '/home/user/.haxjobs/people/sam' }) + '\n')
+  writeFileSync(join(root, 'campaign', 'ARCHIVED.json'), JSON.stringify({ schema: 'hax.archive/1', archived_on: '2026-12-17', canonical: '/home/example/.haxjobs/people/sam' }) + '\n')
   return root
 }
 
 test('assertWritableRoot and archiveInfo: an archived root refuses writes and names the canonical campaign', () => {
   const root = archivedPack()
-  assert.equal(archiveInfo(root).canonical, '/home/user/.haxjobs/people/sam')
-  assert.throws(() => assertWritableRoot(root, 'test write'), /archived read-only.*test write.*canonical campaign is at \/home\/user\/.haxjobs\/people\/sam/)
+  assert.equal(archiveInfo(root).canonical, '/home/example/.haxjobs/people/sam')
+  assert.throws(() => assertWritableRoot(root, 'test write'), /archived read-only.*test write.*canonical campaign is at \/home\/example\/.haxjobs\/people\/sam/)
   const free = mkdtempSync(join(tmpdir(), 'hj-free-')); made.push(free)
   assert.doesNotThrow(() => assertWritableRoot(free, 'test write'))
   assert.equal(archiveInfo(free), null)

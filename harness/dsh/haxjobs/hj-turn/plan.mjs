@@ -10,8 +10,11 @@ export const CLOSE_RECAP_MAX = 600
 export const CLOSE_LABEL_MAX = 80
 export const CLOSE_REPLY_MAX = 400
 
-const PLAN_KEYS = new Set(['items', 'scope', 'advance', 'done', 'start'])
-const CLOSE_KEYS = new Set(['recap', 'question', 'options'])
+const PLAN_KEYS = new Set(['items', 'scope', 'intro', 'advance', 'done', 'start'])
+const CLOSE_KEYS = new Set(['recap', 'question', 'options', 'done'])
+export const INTRO_MAX = 160
+/** How many earlier turns keep their list, so an older turn still opens to its own steps. */
+export const PAST_MAX = 12
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 const text = (v) => typeof v === 'string' ? v.trim() : ''
@@ -40,11 +43,16 @@ export function initPlan() {
     v: 1,
     turn: 0,
     running: false,
+    startedAt: null,
     steps: [],
     scope: null,
+    intro: null,
     planTurn: null,
     planAt: null,
     close: null,
+    past: [],
+    // What Hax is doing this moment, in its own words: the description it gives each step's code. Null before the first.
+    now: null,
   }
 }
 
@@ -97,7 +105,8 @@ function indexOfStep(value, total, field) {
 
 /**
  * Apply one `update_plan` call to the current plan state. Supports:
- * - `{ items, scope }`: the whole list (scope required, first_task | continuation | new_task)
+ * - `{ items, scope, intro? }`: the whole list (scope required, first_task | continuation | new_task) and one sentence
+ *   saying what Hax is about to do, shown above it
  * - `{ advance: true }`: complete the current step and start the next pending one
  * - `{ done: [n...], start?: m }`: complete steps by number and optionally start a step
  * Throws with a person-readable message for a malformed call; the tool reports it to Hax.
@@ -115,11 +124,16 @@ export function applyPlanCall(state, rawArgs, { at = null } = {}) {
   if (hasItems && (hasAdvance || hasDone || hasStart)) throw new Error('send either the whole list (items with scope) or advance, or done/start, not both')
   if (hasAdvance && (hasDone || hasStart)) throw new Error('send either advance or done/start, not both')
 
+  if (args.intro !== undefined && !hasItems) throw new Error('intro goes with the whole list (items and scope)')
   if (hasItems) {
     const scope = text(args.scope)
     if (!SCOPE_VALUES.includes(scope)) throw new Error('scope is required with the whole list: first_task, continuation or new_task')
     const steps = normalizeSteps(args.items)
-    return setPlan(base, steps, { scope, at })
+    if (args.intro !== undefined && typeof args.intro !== 'string') throw new Error('intro must be one short sentence')
+    const intro = text(args.intro)
+    if (intro.length > INTRO_MAX) throw new Error(`intro must be ${INTRO_MAX} characters or fewer`)
+    // A list sent again without an intro keeps the one it had.
+    return setPlan(base, steps, { scope, at, intro: intro || (base.steps?.length ? base.intro ?? null : null) })
   }
 
   if (!base.steps?.length) throw new Error('send the whole plan with update_plan (items and scope) before advancing or marking steps done')
@@ -204,13 +218,23 @@ export function normalizeClose(rawArgs) {
   return { recap, question: question || null, options }
 }
 
-/** Apply one `wrap_up` call: tick the list off and record the close under the reply. */
+/** The steps a close leaves unticked. */
+export const openSteps = (steps = []) => steps.filter((s) => s.status !== 'completed')
+
+/**
+ * Apply one `wrap_up` call. Only the step in progress and the steps named in `done` are ticked (Plan 047; owner, 22
+ * December: "make it more accurate"): a step nobody ticked stays open, so the list never claims work that was not done.
+ */
 export function applyWrapCall(state, rawArgs, { at = null } = {}) {
   const base = state ?? initPlan()
   const parsed = normalizeClose(rawArgs)
+  const list = base.steps ?? []
+  const named = parseArgs(rawArgs).done ?? []
+  if (!Array.isArray(named)) throw new Error('done must be an array of step numbers')
+  const ticked = new Set(named.map((n) => indexOfStep(n, list.length, 'done')))
   return {
     ...base,
-    steps: (base.steps ?? []).map((s) => ({ ...s, status: 'completed' })),
+    steps: list.map((s, i) => (s.status === 'in_progress' || ticked.has(i) ? { ...s, status: 'completed' } : s)),
     close: { ...parsed, at: at ?? base.close?.at ?? null, turn: base.turn || 0 },
   }
 }
@@ -238,25 +262,38 @@ export function foldPlan(rawState, event) {
         ...state,
         turn: Number.isFinite(turn) ? turn : state.turn,
         running: true,
+        startedAt: event.time ?? null,
         steps: [],
         scope: null,
+        intro: null,
         planTurn: null,
         planAt: null,
         close: null,
+        now: null,
+        past: state.steps?.length && state.turn
+          ? [...(state.past ?? []).filter((p) => p.turn !== state.turn), { turn: state.turn, intro: state.intro ?? null, steps: state.steps }].slice(-PAST_MAX)
+          : state.past ?? [],
       }
     }
     case 'turn/end': {
       if (!state.running) return state
-      return { ...state, running: false }
+      return { ...state, running: false, now: null }
     }
     case 'todo/write': {
       const next = foldTodoWrite(state, d.todos, event.time ?? null)
       return next === state ? state : next
     }
+    case 'tool/result':
+      // The step is over but Hax is still working out what it found, so its words stay, marked with when it ended.
+      return state.now && !state.now.ended ? { ...state, now: { ...state.now, ended: event.time ?? null } } : state
     case 'tool/call':
     case 'tool/ptc-dispatch-start': {
       const name = bareName(d.name)
       const args = parseArgs(d.arguments)
+      if (name === 'run_code' && event.type === 'tool/call') {
+        const said = clamp(text(args.description).replace(/\s+/g, ' '), 160)
+        return said ? { ...state, now: { text: said, at: event.time ?? null } } : state
+      }
       if (name === 'update_plan') {
         try { return applyPlanCall(state, args, { at: event.time ?? null }) } catch { return state }
       }
@@ -271,6 +308,69 @@ export function foldPlan(rawState, event) {
   }
 }
 
+/**
+ * How often Hax speaks while it works (Settings, Chat). Owner, 24 December: an update now and then, not every step and not
+ * silence behind the list. `steps` and `ms` are how long it may go without a word before it is reminded; `ask` is what the
+ * plan tool tells it each time the list moves, so a chat already open follows a change at once.
+ */
+export const UPDATES = Object.freeze({
+  few: Object.freeze({ steps: 12, ms: 240000, ask: 'The person has asked to hear from you on the way only when it matters: a deadline, a role that has closed, a change of course.' }),
+  normal: Object.freeze({ steps: 4, ms: 45000, ask: 'With your next call, tell the person in one short sentence what that means for their search, or what you are weighing now. About the jobs, the people or their record, never about how you read them (a page, a form, a file, a tool).' }),
+  many: Object.freeze({ steps: 1, ms: 15000, ask: 'The person has asked to follow you step by step: with every call, say in one short sentence what the last one showed about their search and what you are checking next. Never how you read it (a page, a form, a file, a tool).' }),
+})
+export const updatesOf = (value) => UPDATES[Object.hasOwn(UPDATES, value) ? value : 'normal']
+export const NUDGE_KIND = 'hj-context'
+const NUDGE_START = '<system-reminder>\nThe person has heard nothing from you for a while'
+export const NUDGE = `${NUDGE_START}, only the list. With your next call, say one short sentence: what you have just found about their search, or what you are doing now and why. Say it about the jobs, the people or their record, never about a page, a form, a lookup, an id, a file or a tool. If you are ready to answer, answer instead. Do not mention this reminder.\n</system-reminder>`
+
+/**
+ * How long Hax has gone without a word in this turn: calls made, and when it last spoke (or was reminded, or opened the
+ * list with a sentence). Null when nobody is waiting: no person in the turn, or it is already closing.
+ */
+export function quietFor(events = []) {
+  let steps = 0
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i], at = Number(e?.time) || null
+    const name = e?.type === 'tool/call' || e?.type === 'tool/ptc-dispatch-start' ? bareName(e.data?.name) : ''
+    if (name === 'wrap_up') return null
+    // A question on their screen is a word from Hax, and the wait after it is theirs, not Hax's silence.
+    if (name === 'ask_user_question') return { steps, at: null }
+    if (name === 'update_plan' && text(parseArgs(e.data?.arguments).intro)) return { steps, at }
+    if (e?.type === 'tool/call') steps += 1
+    else if (e?.type === 'assistant/message' && (e.data?.message?.content ?? []).some((b) => b?.type === 'text' && b.text?.trim())) return { steps, at }
+    else if (e?.type === 'user/message') {
+      if (e.data?.source?.kind === 'user') return { steps, at }
+      if ((e.data?.content ?? []).some((b) => String(b?.text ?? '').startsWith(NUDGE_START))) return { steps, at }
+    }
+  }
+  return null
+}
+
+/** Whether it is time to remind Hax, at the pace the person chose. */
+export function tooQuiet(events, updates, now = Date.now()) {
+  const quiet = quietFor(events), pace = updatesOf(updates)
+  if (!quiet || quiet.steps < 1) return false
+  return quiet.steps >= pace.steps || Boolean(quiet.at && now - quiet.at >= pace.ms)
+}
+
+export const STALE_STEPS = 4
+const STALE_START = '<system-reminder>\nThe list the person is watching still says you are on'
+export const staleWords = (step) => `${STALE_START} "${step}". If that is finished, move the list in the same message as your next call: \`update_plan\` with \`{ "advance": true }\`, or \`{ "done": [numbers], "start": number }\` when more than one is finished. If you are still on it, carry on. Do not mention this reminder.\n</system-reminder>`
+
+/** How many steps Hax has taken in this turn since it last moved its list (or was reminded to). Null with no list. */
+export function staleSteps(events = []) {
+  let steps = 0
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]
+    const name = e?.type === 'tool/call' || e?.type === 'tool/ptc-dispatch-start' ? bareName(e.data?.name) : ''
+    if (name === 'update_plan') return steps
+    if (name === 'wrap_up' || e?.type === 'turn/start') return null
+    if (e?.type === 'tool/call') steps += 1
+    else if (e?.type === 'user/message' && (e.data?.content ?? []).some((b) => String(b?.text ?? '').startsWith(STALE_START))) return steps
+  }
+  return null
+}
+
 /** The projection's schema: the registry only calls `parse`, so a plain check is enough. */
 export const schema = {
   parse(value) {
@@ -282,3 +382,13 @@ export const schema = {
 }
 
 export const view = (state) => state
+
+/** The most a person is asked at once. Seven on one card read as a form, not a conversation. */
+export const ASK_MAX = 3
+/** Why a card of questions goes back to Hax, or null when it may be shown. */
+export function tooManyQuestions(name, rawArgs) {
+  if (bareName(name) !== 'ask_user_question') return null
+  const n = parseArgs(rawArgs)?.questions?.length ?? 0
+  if (!(n > ASK_MAX)) return null
+  return `The person was not asked: ${n} questions at once is too many. Ask the one that matters most now, three at the very most, and drop any you can answer yourself. Ask the rest later, once these answers show you still need them.`
+}

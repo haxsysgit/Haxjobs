@@ -38,7 +38,7 @@ function legitimacyHint(facts, assess) {
   if (gigTerms(facts).length >= 2) return { class_hint: 'gig', why: 'gig terms: ' + gigTerms(facts).join(', ') }
   const msg = messagingRecruit(facts.contact_quote)
   if (msg) return { class_hint: 'scam', why: 'messaging recruit: ' + msg }
-  if (facts.pay?.unit === 'hour' && facts.pay.min > assess.pay.too_good_hourly && facts.entry_bar?.value === 'none') return { class_hint: 'scam', why: '£' + facts.pay.min + ' an hour with no entry bar' }
+  if (assess?.pay && facts.pay?.unit === 'hour' && facts.pay.min > assess.pay.too_good_hourly && facts.entry_bar?.value === 'none') return { class_hint: 'scam', why: '£' + facts.pay.min + ' an hour with no entry bar' }
   return { class_hint: null, why: null }
 }
 
@@ -118,7 +118,7 @@ export async function replay(root, { now = new Date('2026-12-11T12:00:00Z') } = 
   const events = effective(readTimeline(paths(root).timeline).events)
   const profiles = loadProfiles(root)
   const assess = profiles.assess
-  if (!assess) throw new Error('replay: the person has no assess key')
+  if (!assess) throw new Error('replay: the person has no assess key; run assess_setup first (or hj assess config)')
   const prefs = get(root, 'preference/shifts').value ?? {}
   const apps = [...new Set(events.map((e) => e.app_id))].filter((id) => existsSync(join(paths(root).applications, id, 'posting.md'))).sort()
   const fixtureIds = readdirSync(FIX).filter((d) => existsSync(join(FIX, d, 'facts.input.json'))).sort()

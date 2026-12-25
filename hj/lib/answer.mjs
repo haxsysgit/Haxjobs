@@ -23,7 +23,8 @@ const STOP = new Set(('a an the and or of to in on at for by with from as is are
   'what which who whom when where why how please if e g eg etc not no yes').split(' '))
 const stem = (w) => w.replace(/(?:ing|ed|es|s)$/, '').replace(/isation$/, 'ise').replace(/ization$/, 'ize')
 export const words = (s) => new Set(String(s).toLowerCase().replace(/<[^>]*>/g, ' ').split(/[^a-z0-9:]+/)
-  .filter((w) => w && !STOP.has(w)).map(stem).filter(Boolean))
+  // A colon belongs to the form's punctuation at a word's edge ("Address 1:"), and to the word inside it ("2:1").
+  .map((w) => w.replace(/^:+|:+$/g, '')).filter((w) => w && !STOP.has(w)).map(stem).filter(Boolean))
 
 const dice = (a, b) => {
   if (!a.size || !b.size) return 0

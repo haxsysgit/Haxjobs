@@ -5,8 +5,12 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { isHaxConversation } from './hax-header.js'
 import { homeSession } from './store.js'
 import { leadLineIds } from './history.js'
-import { HistoryReadOnlyContext } from './history-context.js'
-import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers } from './day-dividers.js'
+import { isSideSession } from './sessions.js'
+import { agentLineIds, agentOfSession } from './agent-chats.js'
+import { HistoryPlanContext, HistoryReadOnlyContext } from './history-context.js'
+import { foldPlan, initPlan } from '../../hj-turn/plan.mjs'
+import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers, setLastEarlierDay } from './day-dividers.js'
+import { londonDayKey } from './history.js'
 
 export function EarlierDays({
   sessionId, useSessions, useWorkspaces, workspace = null, retain = null,
@@ -15,11 +19,23 @@ export function EarlierDays({
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const homeId = homeSession.chosen()
-  const hax = isHaxConversation(sessionId, homeId)
+  // A side chat is about one thing on one day; the thread it was asked beside is not drawn above it.
+  const hax = isHaxConversation(sessionId, homeId) && !isSideSession(sessionId)
   const allIds = useMemo(() => (hax
-    ? leadLineIds({ list, workspaces, workspace, currentId: sessionId, homeId })
+    ? (agentOfSession(sessionId) ? agentLineIds({ list, workspaces, workspace, currentId: sessionId }) : leadLineIds({ list, workspaces, workspace, currentId: sessionId, homeId }))
     : []), [hax, list, workspaces, workspace, sessionId, homeId])
   const idsKey = allIds.join('\u0000')
+  // Plan 047: the since card under today's line needs the last earlier day even before an earlier session is loaded.
+  useEffect(() => {
+    // An earlier session can be touched today (the day's rollover), so take the latest day before today it was made or
+    // used, not simply its last update.
+    const byId = list?.byId ?? {}
+    const today = londonDayKey(Date.now())
+    const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt])
+      .map(Number).filter(Number.isFinite).map((t) => londonDayKey(t)).filter((d) => d && d < today).sort()
+    setLastEarlierDay(days.at(-1) ?? null)
+    if (typeof document !== 'undefined') { try { decorateDayDividers(document) } catch { /* the next change decorates */ } }
+  }, [idsKey, list])
   // A blank new day with earlier days above it is the same thread, not a new chat: tell the conversation fork, which
   // then docks the composer instead of drawing the empty-chat greeting in the middle of the thread.
   useEffect(() => {
@@ -66,7 +82,7 @@ export function EarlierDays({
       const days = nodeDaysFromEvents(events)
       setEarlierDays(id, days)
       refs.current.set(id, ref)
-      setLoaded((prev) => ({ ...prev, [id]: { ref } }))
+      setLoaded((prev) => ({ ...prev, [id]: { ref, plan: events.reduce(foldPlan, initPlan()) } }))
     } catch (error) {
       if (ref) { try { ref.release?.() } catch { /* ignore */ } }
       if (gen === genRef.current) {
@@ -120,6 +136,18 @@ export function EarlierDays({
     if (typeof document !== 'undefined') decorateDayDividers(document)
   }, [loaded])
 
+  // Plan 047: after a fresh session the thread must not look empty. While it is shorter than the window, bring in
+  // the session before (a few at most); older ones still come by scrolling up.
+  useEffect(() => {
+    const count = Object.keys(loaded).length
+    if (!canRender || !count || count >= 6 || typeof setTimeout !== 'function') return undefined
+    const timer = setTimeout(() => {
+      const scroller = rootRef.current?.closest?.('[data-conversation-scroll]') ?? null
+      if (scroller && scroller.scrollHeight <= scroller.clientHeight + 40) void loadOneRef.current?.(true)
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [loaded, canRender])
+
   useEffect(() => {
     if (!canRender) return undefined
     const scroller = rootRef.current?.closest?.('[data-conversation-scroll]') ?? null
@@ -163,6 +191,9 @@ export function EarlierDays({
     if (!root || typeof root.querySelectorAll !== 'function') return undefined
     const mark = () => {
       for (const el of root.querySelectorAll('[data-hj-earlier-day] button, [data-hj-earlier-day] a, [data-hj-earlier-day] [role="button"], [data-hj-earlier-day] input, [data-hj-earlier-day] textarea, [data-hj-earlier-day] select')) {
+        // Plan 047: quoting earlier text and opening a turn's working steps only read; they stay usable.
+        // Plan 048: a strategy or record card acts on what is true now, so an evening's plan can be agreed next morning.
+        if (el.closest?.('.hj-qbar, .hj-who-fold, [data-hj-live]')) continue
         if (el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1')
         if (el.getAttribute('aria-disabled') !== 'true') el.setAttribute('aria-disabled', 'true')
       }
@@ -175,17 +206,19 @@ export function EarlierDays({
   }, [canRender, loaded])
 
   if (!canRender) return null
-  const ordered = allIds.map((id) => (loaded[id] ? { id, ref: loaded[id].ref } : null)).filter(Boolean)
+  const ordered = allIds.map((id) => (loaded[id] ? { id, ref: loaded[id].ref, plan: loaded[id].plan } : null)).filter(Boolean)
   const remaining = ordered.length < allIds.length
   return (
-    <div className="hj-history" ref={rootRef} data-hj-history="" aria-label="Earlier days with Hax" aria-busy={loading ? 'true' : undefined}>
+    <div className="hj-history" ref={rootRef} data-hj-history="" aria-label="Earlier days" aria-busy={loading ? 'true' : undefined}>
       {remaining ? <div className="hj-history-sentinel" aria-hidden="true" data-hj-history-sentinel="" /> : null}
-      {ordered.map(({ id, ref }) => (
-        <section className="hj-earlier-day" data-hj-earlier-day={id} key={id} aria-label="Earlier days with Hax">
+      {ordered.map(({ id, ref, plan }) => (
+        <section className="hj-earlier-day" data-hj-earlier-day={id} key={id} aria-label="Earlier days">
           <HistoryReadOnlyContext.Provider value={true}>
-            <ScopeProvider session={ref}>
-              {renderSessionView()}
-            </ScopeProvider>
+            <HistoryPlanContext.Provider value={plan ?? null}>
+              <ScopeProvider session={ref}>
+                {renderSessionView()}
+              </ScopeProvider>
+            </HistoryPlanContext.Provider>
           </HistoryReadOnlyContext.Provider>
         </section>
       ))}

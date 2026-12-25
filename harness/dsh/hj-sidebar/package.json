@@ -36,6 +36,7 @@
     "check": "node build.mjs --check"
   },
   "devDependencies": {
+    "clsx": "2.1.1",
     "esbuild": "0.28.2"
   }
 }

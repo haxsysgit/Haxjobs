@@ -38,15 +38,14 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.hj3.hj3-ask-layer .hj3-ask-trigger:hover { background: rgba(255, 255, 255, .13); }
-.hj3[data-theme='dark'] .hj3-ask-layer .hj3-ask-trigger:hover { background: rgba(0, 0, 0, .1); }
+.hj3.hj3-ask-layer .hj3-ask-trigger:hover { background: color-mix(in srgb, var(--on-ink) 13%, transparent); }
 .hj3.hj3-ask-layer .hj3-ask-trigger:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 .hj3.hj3-ask-layer .hj3-ask-scrim {
   position: fixed;
   inset: 0;
   z-index: 141;
-  background: rgba(6, 13, 17, .5);
+  background: var(--scrim);
   pointer-events: auto;
   animation: hjAskFade .16s ease-out;
 }
@@ -126,15 +125,15 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.hj3.hj3-ask-layer .hj3-ask-refs code {
+.hj3.hj3-ask-layer .hj3-ask-refs span {
   max-width: 100%;
   padding: 2px 6px;
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: var(--paper);
   color: var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-family: var(--font-ui);
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -198,3 +197,18 @@
   .hj3.hj3-ask-layer .hj3-ask-scrim,
   .hj3.hj3-ask-layer .hj3-ask-sheet { animation: none; }
 }
+
+/* The side chat's column (side.css). The page makes room for it, and holds its own sheets inside what is left. */
+:root[data-hj-side] .hj3 { --hj-side-w: 420px; }
+:root[data-hj-side] .hj3.v3-root { width: calc(100% - var(--hj-side-w)); contain: layout; }
+/* There is no room for a third column: a page's own lies over the page instead. */
+:root[data-hj-side] .hj3.v3-root.has-needs :is(.top, .scroll, .dock) { margin-right: 0; }
+/* The top bar keeps its buttons by dropping the words two of them can do without; their names stay for a screen reader. */
+@media (max-width: 1360px) {
+  :root[data-hj-side] .hj3 { --hj-side-w: 380px; }
+  :root[data-hj-side] .hj3.v3-root .top { padding: 0 24px; }
+  :root[data-hj-side] .hj3 .jd { grid-template-columns: minmax(0, 1fr); }
+  :root[data-hj-side] .hj3 .top-actions .foryou > span:not(.n) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 1100px) { :root[data-hj-side] .hj3.v3-root { width: 100%; contain: none; } }
+@media (max-width: 760px) { :root[data-hj-side] .hj3 { --hj-side-w: 100%; } }

@@ -176,3 +176,28 @@ test('033 owner day: a full-time post with no hours number is read as 30 hours a
   assert.equal(fullTimeWords('Full time or part time hours available'), false)
   assert.equal(fullTimeWords('Evening shifts'), false)
 })
+
+test('048: hands-on work is scored on experience for someone whose career it is, and on pay for someone passing through', () => {
+  const met = { requirements: [{ text: 'Has cooked', state: 'met' }, { text: 'Food hygiene', state: 'met' }] }
+  const job = { cls: 'hands-on', facts: { title: 'Cleaner', pay: { quote: null, min: 13, max: 13, unit: 'hour' }, hours: { quote: null, per_week: 40 } }, evidence: met }
+  const root = campaign()
+  assert.equal(score(root, job).kind, 'stopgap', 'with office work kept beside it, as before')
+  const file = join(root, 'campaign', 'profiles.json')
+  const doc = JSON.parse(readFileSync(file, 'utf8'))
+  const as = (change) => { const next = structuredClone(doc); change(next); writeFileSync(file, JSON.stringify(next)); return score(root, job) }
+  const only = as((d) => { d.profiles = d.profiles.filter((p) => p.id === 'hands') })
+  assert.deepEqual([only.kind, only.parts.E.points, only.parts.S.points], ['career', 35, 15])
+  assert.equal(as((d) => { d.profiles.find((p) => p.id === 'hands').aim = 'career' }).kind, 'career')
+  assert.equal(as((d) => { d.profiles = d.profiles.filter((p) => p.id === 'hands'); d.profiles[0].aim = 'income' }).kind, 'stopgap')
+  assert.throws(() => as((d) => { d.profiles[0].aim = 'fun' }), /aim must be career or income/)
+})
+
+test('048: a job is scored when the person has not said what pay they want, and asks them', () => {
+  const root = campaign(), file = join(root, 'campaign', 'profiles.json'), was = JSON.parse(readFileSync(file, 'utf8'))
+  writeFileSync(file, JSON.stringify({ ...was, assess: { ...was.assess, pay: null } }))
+  const out = score(root, { facts: { pay: { quote: '£30,000', min: 30000, max: 30000, unit: 'year' } } })
+  assert.equal(out.parts.P.points, 0)
+  assert.match(out.parts.P.why, /not said what pay/)
+  assert.ok(out.open_questions.includes('what pay would the person accept?'))
+  assert.ok(['APPLY', 'MAYBE', 'SKIP'].includes(out.verdict))
+})

@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { writePerson } from './helpers.mjs'
 import { writeRecord, readChain, postingSha, ledger, toolVersion, requireStep, STEPS } from '../lib/assess/records.mjs'
+import { modelRevision } from '../lib/root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
@@ -49,7 +50,9 @@ test('slice 2: a record carries every envelope field, and its own hash is of its
   const r = writeRecord(root, APP, 'facts', { hello: 'world' }, at('2026-12-11T18:00:00Z'))
   assert.equal(r.sha, sha(readFileSync(r.file)))
   const rec = JSON.parse(readFileSync(r.file, 'utf8'))
-  assert.deepEqual(Object.keys(rec).sort(), ['after', 'app_id', 'by', 'data', 'model', 'posting_sha', 'schema', 'step', 'tool', 'tool_version', 'ts'].sort())
+  assert.deepEqual(Object.keys(rec).sort(), ['after', 'app_id', 'by', 'data', 'evidence_sha', 'model', 'model_revision', 'posting_sha', 'schema', 'step', 'tool', 'tool_version', 'ts'].sort())
+  assert.equal(rec.model_revision, modelRevision(root))
+  assert.match(rec.evidence_sha, /^[0-9a-f]{64}$/)
   assert.equal(rec.schema, 'hax.assess/1')
   assert.equal(rec.app_id, APP)
   assert.equal(rec.step, 'facts')

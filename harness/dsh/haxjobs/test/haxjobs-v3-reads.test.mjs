@@ -135,7 +135,7 @@ test('033 S1: readModel returns the full typed record, evidence, skills, gaps, v
   assert.equal(field('Nationality').value, 'Nigerian')
   assert.match(field('Equality monitoring').value, /Black \/ African/)
   for (const f of m.person.fields) assert.equal(f.summarised, false, f.label)
-  assert.equal(m.wants.fields.find((f) => f.label === 'Pay').note.includes('no floor'), true)
+  assert.equal(m.wants.fields.find((f) => f.label === 'Pay').note.includes('required number field'), true, 'the pay note is generic and model-driven')
   assert.equal(m.experience.roles.length, 1)
   assert.equal(m.experience.roles[0].employer, 'Acme Ltd')
   assert.equal(m.experience.roles[0].span, 'Jan 2025 to present')

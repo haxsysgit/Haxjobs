@@ -2,25 +2,25 @@
 // read from the posting's own sentences by code, so every model applies the assess rule the same way (the assess gates,
 // targeting §1). The person's right to work is time-limited (person/right-to-work.valid_until) and short of the
 // residence that clearance looks for (person/right-to-work.uk_residence).
-//   fail: a sentence that requires what the person does not have (SKIP, naming it)
+//   fail: a sentence that requires what the person's record does not meet (SKIP, naming it)
 //   flag: the same words with no requirement (a list of form options, a mention), or a question about sponsorship in
 //         the future (the answer bank says Yes, true from October 2028, and a form may knock it out): assess reads it
-//   pass: nothing found. "Sponsorship is not available" passes: he needs none now.
+//   pass: nothing found. "Sponsorship is not available" passes when the person does not need it.
 const REQUIRE = /\b(must|required|requires|requirement|need to|needs to|essential|only (consider|accept)|eligib\w*|mandatory|necessary|have to)\b/i
 const OPTION = /(\s[\/|]\s|\[ValueSelect\]|^\s*-\s*I (hold|am|currently)\b|\byes\s*\/\s*no\b)/i
 const RULES = [
   { gate: 'clearance', re: /\b(security\s+clearance|(sc|dv)\s+clear\w*|developed\s+vetting|\bsc\b\s*\(|eligible\s+for\s+(uk\s+)?sc\b|uk\s+sc\b)/i,
     rule: 'security clearance (SC or DV) normally looks for about 5 years of UK residence (person/right-to-work.uk_residence)' },
   { gate: 'graduate_route', re: /graduate\s+(visa|route)/i, fail: /\b(not|cannot|can't|unable|no longer|don't|do not|isn't|won't|will not)\b/i,
-    rule: 'the Graduate route not accepted, or a scheme that runs past the visa (person/right-to-work.valid_until)' },
+    rule: 'the Graduate route not accepted, or a scheme that runs past the person\'s right to work (person/right-to-work.valid_until)' },
   { gate: 'right_to_work', re: /\b(unrestricted|permanent|indefinite|settled|long[- ]term)\s+(right\s+to\s+work|leave\s+to\s+remain|status|residen\w*)|\bILR\b|indefinite\s+leave|right\s+to\s+work[^.]{0,40}\bwithout\s+(any\s+)?restrictions?|restriction[- ]free\s+right\s+to\s+work/i,
-    rule: 'long-term, permanent, indefinite, settled or unrestricted right to work: the person\'s is time-limited (person/right-to-work.valid_until)' },
+    rule: 'long-term, permanent, indefinite, settled or unrestricted right to work against the person\'s own right-to-work record (person/right-to-work.valid_until)' },
   { gate: 'future_sponsorship', re: /sponsor\w*[^.?]{0,80}\b(now or in the future|in the future|future)\b|\b(now or in the future|in the future)\b[^.?]{0,80}sponsor/i, flagOnly: true,
-    rule: 'a question about sponsorship in the future: the answer bank says Yes (true from October 2028), and a form may knock that out; assess decides' },
+    rule: 'a question about sponsorship in the future: assess reads it against person/right-to-work.sponsorship_now and sponsorship_later; the answer bank may say Yes where that is true, and a form may knock it out' },
 ]
 
 // A stated minimum of time left on the right to work ("at least two years remaining on your current visa"), compared
-// with person/right-to-work.valid_until (2026-12-03, Serco HMP Thameside passed the gates without it).
+// with person/right-to-work.valid_until; without an end date the gate flags rather than fails.
 const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, nine: 9, twelve: 12, eighteen: 18, 'twenty-four': 24 }
 const REMAIN = /\b(\d+|one|two|three|four|five|six|nine|twelve|eighteen|twenty-four)\s+(years?|months?)\b[^.]{0,40}\b(remaining|left|validity|valid)\b[^.]{0,40}\b(visa|right to work|leave|permission|immigration)/i
 const REMAIN2 = /\b(visa|right to work|leave|permission)\b[^.]{0,40}\b(\d+|one|two|three|four|five|six|nine|twelve|eighteen|twenty-four)\s+(years?|months?)\b[^.]{0,30}\b(remaining|left|validity)\b/i
@@ -115,7 +115,7 @@ function durationGate(s, ctx) {
 function forDurationGate(s, ctx) {
   const m = FOR_DURATION.exec(s)
   if (!m) return null
-  if (/\b(employment|role)\b/i.test(m[7])) return { result: 'flag', rule: 'asks for the right to work for the whole of a permanent role; the person\'s is time-limited (person/right-to-work.valid_until): assess reads it' }
+  if (/\b(employment|role)\b/i.test(m[7])) return { result: 'flag', rule: 'asks for the right to work for the whole of a permanent role: assess compares it with person/right-to-work.valid_until' }
   if (!ctx.length || ctx.pastEnd === null) return { result: 'flag', rule: `asks for the right to work for the whole ${m[7]}; its length or the end date is not known: assess compares it with person/right-to-work.valid_until` }
   if (ctx.pastEnd) return { result: 'fail', rule: `asks for the right to work for the whole ${m[7]}, which ends about ${ctx.end.slice(0, 7)}, after person/right-to-work.valid_until` }
   return null
@@ -137,6 +137,7 @@ export function postingGates(text, rtw = {}) {
     return [s.replace(/^\(([^)]*)\)\s*options:\s*/i, '').trim()]
   })
   const ctx = { ...postingContext(list, rtw), today: rtw.today }
+  const timeLimited = Boolean(rtw.validUntil)
   const push = (gate, result, s, rule) => {
     const key = `${gate}|${s}`
     if (!seen.has(key)) { seen.add(key); out.push({ gate, result, sentence: s.length > 240 ? `${s.slice(0, 240)}…` : s, rule }) }
@@ -150,7 +151,7 @@ export function postingGates(text, rtw = {}) {
     if (dur) push('duration', dur.result, s, dur.rule)
     const fd = forDurationGate(s, ctx)
     if (fd) push('duration', REQUIRE.test(s) || fd.result === 'flag' ? fd.result : 'flag', s, fd.rule)
-    if (NATIONALITY.test(s)) push('nationality', OPTION.test(s) ? 'flag' : 'fail', s, 'a British national or citizen only: the person holds a time-limited right to work (person/right-to-work.route)')
+    if (NATIONALITY.test(s)) push('nationality', OPTION.test(s) || !timeLimited ? 'flag' : 'fail', s, timeLimited ? 'a British national or citizen only: the person holds a time-limited right to work (person/right-to-work.route)' : 'a British national or citizen only: person/right-to-work.route does not show that the person meets it; assess reads it')
     // Plan 016: someone who needs sponsorship cannot take a posting that says it offers none. A form option that lists
     // sponsorship is a flag, not a refusal, exactly as the other rules read it.
     if (rtw.sponsorshipNow === true && (NO_SPONSOR.test(s) || WITHOUT_SPONSOR.test(s))) {

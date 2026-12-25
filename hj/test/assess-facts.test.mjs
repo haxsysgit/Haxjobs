@@ -130,3 +130,26 @@ test('slice 4: hj assess facts writes the record in a temp campaign', () => {
   assert.equal(rec.data.pay.min, 26000)
   assert.deepEqual(rec.after, { posting: rec.posting_sha, form: rec.after.form })
 })
+
+// 24 December 2026: a made-up administrator's job was sent nine times with the workplace under a name the tool does not
+// read. It was dropped without a word, and the place check failed a Reading job for not being in Reading.
+test('a fact in a shape the tool cannot read is refused with the right shape, never dropped', async () => {
+  const wrong = [
+    [(i) => { i.workplace = { type: 'on-site' } }, /workplace.*"value": "on-site"/],
+    [(i) => { i.workplace = 'office' }, /workplace.*"value": "on-site"/],
+    [(i) => { i.workplace = [{ type: 'on-site' }] }, /workplace.*"value": "on-site"/],
+    [(i) => { i.place = { name: 'Reading' } }, /place.*"city": "Leeds"/],
+    [(i) => { i.place = 'Reading' }, /place.*"city": "Leeds"/],
+    [(i) => { i.contract = { type: 'permanent' } }, /contract.*"value": "permanent"/],
+    [(i) => { i.entry_bar = { text: 'Two years in an office' } }, /entry_bar.*"value": "years"/],
+    [(i) => { i.hours = '37.5 a week' }, /hours.*"quote"/],
+    [(i) => { i.pay = { min: 27000, max: 28000, unit: 'year' } }, /pay.*"quote"/],
+  ]
+  for (const [change, says] of wrong) {
+    const r = await humanoid(change)
+    assert.equal(r.data, null, String(says)); assert.match(r.problems.join('\n'), says)
+  }
+  for (const change of [(i) => { i.workplace = { value: null, quote: null } }, (i) => { i.place = { city: null } }, (i) => { delete i.contract }, (i) => { i.hours = null }]) {
+    assert.deepEqual((await humanoid(change)).problems, [], 'what the advert does not say is null or left out')
+  }
+})

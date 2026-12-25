@@ -39,9 +39,8 @@ host is there, load the skills it names and stop.
    warning). An agency, or an employer known only through someone else, is checked first:
    `source check "<name>" --website <url> --write` reads the company number, Companies House then the sponsor register;
    fail when dissolved or in liquidation, warn when not found, an agency under a year old, not SIC 78, or no company on
-   its site. For a watch-tower platform (Ashby, Greenhouse, Lever, Workable, Pinpoint, Recruitee, SmartRecruiters,
-   BambooHR, Teamtailor, Workday; formats in `site-ats-watch`) with UK roles that fit targeting §4, add it to
-   `campaign/watch/sources.json` with the confirmed platform, not `--probe`, then `--seed`.
+   its site. For a hiring system saved boards can read (`boards_list`; formats in `site-ats-watch`) with roles that fit
+   the person, try it with `boards_try`, then `boards_save`.
 
 ## Pitfalls
 
@@ -59,8 +58,7 @@ never the owner's email; a dozen requests at a time at most, each with a timeout
 
 ## Verification
 
-The feed returns jobs for the recorded board id, and `node campaign/bin/watch.mjs` shows no "unreachable" for the new
-sources.
+`boards_try` returns jobs for the recorded board, with nothing under `could_not_read`.
 
 ## Site skill metadata (Plan 038)
 

@@ -5,8 +5,9 @@
 // backfill (INBOX since CAMPAIGN_START / `since`) and users.history.list with startHistoryId + messagesAdded
 // afterwards, falling back to the backfill when Google says the history id is too old (the store's writeRecord
 // dedupes). Nothing in the read path changes mailbox state: no message is marked read, moved or modified, and the
-// only mutations are the explicit write methods (createLabel, file, createDraft, sendFixed), each gated by switches
-// in tools.mjs. sendFixed only ever sends to the account's own signed-in address.
+// only mutations are the explicit write methods (createLabel, file, createDraft, send, sendFixed), each gated by switches
+// in tools.mjs; send is reached only from the person's own Send button (hj/lib/outbox.mjs). sendFixed only ever sends to the account's own signed-in address.
+import { randomBytes } from 'node:crypto'
 import { paths } from '../../root.mjs'
 import { listRecords, readCursor, writeCursor, writeRecord } from '../store.mjs'
 import { CAMPAIGN_START } from '../fetch.mjs'
@@ -23,6 +24,8 @@ import {
 } from '../provider.mjs'
 
 export const GMAIL_API_BASE = 'https://gmail.googleapis.com/gmail/v1/users/me'
+/** Where an email with files goes: Google takes a whole email of up to 35 MB here (Gmail API discovery document, v1). */
+export const GMAIL_UPLOAD_BASE = 'https://gmail.googleapis.com/upload/gmail/v1/users/me'
 
 /** A calm Gmail API failure; never holds a token or a response body. `detail` stays internal for error classification. */
 export class GmailApiError extends Error {
@@ -135,8 +138,27 @@ function encodeHeader(value, field) {
   return `=?UTF-8?B?${Buffer.from(s, 'utf8').toString('base64')}?=`
 }
 
-function buildRaw({ from, to, cc = '', subject, text, inReplyTo = null, references = null }) {
-  const body = Buffer.from(String(text ?? ''), 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n')
+const wrapped = (buf) => buf.toString('base64').replace(/(.{76})/g, '$1\r\n')
+
+/** One file as a part of the email. The plain name is for old mail programs; the encoded one keeps accents. */
+function filePart({ name, type, content }) {
+  const whole = String(name), plain = whole.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\\r\n]/g, '').trim() || 'file'
+  const encoded = encodeURIComponent(whole).replace(/['()*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+  if (!/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(type)) throw new Error('gmail: a file needs a type')
+  return [
+    `Content-Type: ${type}; name="${plain}"`,
+    'Content-Transfer-Encoding: base64',
+    `Content-Disposition: attachment; filename="${plain}"${plain === whole ? '' : `; filename*=UTF-8''${encoded}`}`,
+    '',
+    wrapped(content),
+  ]
+}
+
+function buildRaw(input) { return buildMime(input).toString('base64url') }
+
+function buildMime({ from, to, cc = '', subject, text, inReplyTo = null, references = null, attachments = [] }) {
+  const words = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrapped(Buffer.from(String(text ?? ''), 'utf8'))]
+  const edge = `haxjobs-${randomBytes(18).toString('hex')}`
   const lines = [
     `From: ${from}`,
     `To: ${to}`,
@@ -145,12 +167,17 @@ function buildRaw({ from, to, cc = '', subject, text, inReplyTo = null, referenc
     ...(inReplyTo ? [`In-Reply-To: ${encodeHeader(inReplyTo, 'In-Reply-To')}`] : []),
     ...(references ? [`References: ${encodeHeader(references, 'References')}`] : []),
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=UTF-8',
-    'Content-Transfer-Encoding: base64',
-    '',
-    body,
+    ...(attachments.length
+      ? [`Content-Type: multipart/mixed; boundary="${edge}"`, '', `--${edge}`, ...words, ...attachments.flatMap((f) => [`--${edge}`, ...filePart(f)]), `--${edge}--`, '']
+      : words),
   ]
-  return Buffer.from(lines.join('\r\n'), 'utf8').toString('base64url')
+  return Buffer.from(lines.join('\r\n'), 'utf8')
+}
+
+/** `Ada Example <ada@example.test>`, so the email shows the person's name as it would from Gmail itself. */
+function fromHeader(name, address) {
+  const text = String(name ?? '').replace(/[\u0000-\u001f\u007f"\\<>]/g, ' ').replace(/\s+/g, ' ').trim()
+  return !text ? address : /^[\x20-\x7E]*$/.test(text) ? `"${text}" <${address}>` : `${encodeHeader(text, 'name')} <${address}>`
 }
 
 function parseRecipients(value) {
@@ -223,8 +250,8 @@ export function createGmailProvider(first, second = {}, third = {}) {
     })
   }
 
-  async function request(token, method, path, { query = null, body = undefined } = {}) {
-    const url = new URL(`${GMAIL_API_BASE}${path}`)
+  async function request(token, method, path, { query = null, body = undefined, upload = null } = {}) {
+    const url = new URL(`${upload ? GMAIL_UPLOAD_BASE : GMAIL_API_BASE}${path}`)
     if (query) {
       for (const [key, value] of Object.entries(query)) {
         if (value === undefined || value === null || value === '') continue
@@ -238,6 +265,7 @@ export function createGmailProvider(first, second = {}, third = {}) {
       headers['Content-Type'] = 'application/json'
       init.body = JSON.stringify(body)
     }
+    if (upload) { headers['Content-Type'] = upload.type; init.body = upload.body }
     let attempt = 0
     for (;;) {
       let res
@@ -562,12 +590,8 @@ export function createGmailProvider(first, second = {}, third = {}) {
     }
   }
 
-  /**
-   * A draft for the person to read and send from Gmail; never sent here. With `reply_to_message_id`, as Claude's
-   * create_draft, it is a reply: the original is read (headers only) for its thread, Message-ID, References and
-   * subject, and the reply goes to its Reply-To, else its sender, unless `to` is given.
-   */
-  async function createDraft({ thread_id: threadId = null, reply_to_message_id: replyTo = null, to = null, cc = null, subject = '', body = '' } = {}) {
+  /** Writes one message out: the headers that keep a reply on its thread, and the words. Drafts and sends share it. */
+  async function written({ thread_id: threadId = null, reply_to_message_id: replyTo = null, to = null, cc = null, subject = '', body = '', from_name: fromName = '', attachments = [] } = {}) {
     if (!isEmailAddress(ownAddress)) throw new Error('gmail: the account has no valid signed-in address')
     if (subject !== undefined && subject !== null && typeof subject !== 'string') throw new Error('gmail: the draft subject must be text')
     if (body !== undefined && body !== null && typeof body !== 'string') throw new Error('gmail: the draft body must be text')
@@ -599,8 +623,18 @@ export function createGmailProvider(first, second = {}, third = {}) {
         recipients = parseRecipients(back ?? '')
       }
     }
-    const raw = buildRaw({ from: ownAddress, to: recipients.join(', '), cc: ccList.join(', '), subject: subjectText, text: body ?? '', inReplyTo, references })
-    const data = await request(token, 'POST', '/drafts', { body: { message: { raw, ...(tid ? { threadId: tid } : {}) } } })
+    const mime = buildMime({ from: fromHeader(fromName, ownAddress), to: recipients.join(', '), cc: ccList.join(', '), subject: subjectText, text: body ?? '', inReplyTo, references, attachments })
+    return { token, mime, message: { ...(attachments.length ? {} : { raw: mime.toString('base64url') }), ...(tid ? { threadId: tid } : {}) }, tid, recipients, ccList, subjectText }
+  }
+
+  /**
+   * A draft for the person to read and send from Gmail; never sent here. With `reply_to_message_id`, as Claude's
+   * create_draft, it is a reply: the original is read (headers only) for its thread, Message-ID, References and
+   * subject, and the reply goes to its Reply-To, else its sender, unless `to` is given.
+   */
+  async function createDraft(input = {}) {
+    const { token, message: draft, tid, recipients, ccList, subjectText } = await written(input)
+    const data = await request(token, 'POST', '/drafts', { body: { message: draft } })
     const message = data?.message && typeof data.message === 'object' ? data.message : {}
     return {
       id: typeof data?.id === 'string' ? data.id : null,
@@ -610,6 +644,22 @@ export function createGmailProvider(first, second = {}, third = {}) {
       ...(ccList.length ? { cc: ccList.join(', ') } : {}),
       subject: subjectText,
     }
+  }
+
+  /** Sends one email the person has just pressed Send on (hj/lib/outbox.mjs is the only caller). Never retried here. */
+  async function send(input = {}) {
+    const { token, mime, message, recipients, ccList, subjectText } = await written(input)
+    let data
+    if (input.attachments?.length) {
+      const edge = `haxjobs-${randomBytes(18).toString('hex')}`
+      const body = Buffer.concat([
+        Buffer.from(`--${edge}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(message)}\r\n--${edge}\r\nContent-Type: message/rfc822\r\n\r\n`),
+        mime, Buffer.from(`\r\n--${edge}--\r\n`),
+      ])
+      data = await request(token, 'POST', '/messages/send', { query: { uploadType: 'multipart' }, upload: { type: `multipart/related; boundary=${edge}`, body } })
+    } else data = await request(token, 'POST', '/messages/send', { body: message })
+    if (!data || typeof data.id !== 'string' || !data.id) throw new GmailApiError('gmail: Gmail returned no message id for the email', { status: 0 })
+    return { id: data.id, thread_id: data.threadId ?? null, to: recipients.join(', '), ...(ccList.length ? { cc: ccList.join(', ') } : {}), subject: subjectText, view_url: gmailViewUrl(data.threadId ?? null, { user: ownAddress, messageId: data.id }) }
   }
 
   /** Sends one fixed plain-text notification to the account's own signed-in address and nowhere else. */
@@ -645,6 +695,7 @@ export function createGmailProvider(first, second = {}, third = {}) {
     createLabel,
     file,
     createDraft,
+    send,
     sendFixed,
   }
 }

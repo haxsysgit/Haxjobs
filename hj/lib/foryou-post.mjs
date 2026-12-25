@@ -48,6 +48,8 @@ export const FORYOU_SOURCES = Object.freeze({
   // The watch and its checks.
   watch: Object.freeze({ id: 'watch', word: 'The watch', icon: 'search', group: 'jobs' }),
   checks: Object.freeze({ id: 'checks', word: 'Checks', icon: 'shield', group: 'jobs' }),
+  // A strategy that is due a look back (Plan 048).
+  strategy: Object.freeze({ id: 'strategy', word: 'Plan', icon: 'today', group: 'Hax' }),
   // Tracks Hax proposes.
   track: Object.freeze({ id: 'track', word: 'Tracks', icon: 'team', group: 'Hax' }),
   // Mail, answers and the job search's own events.

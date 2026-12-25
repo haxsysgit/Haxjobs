@@ -2,6 +2,9 @@
 // watch runs and other things worth knowing, with history, read/unread, source filters, Clear and Mark all read.
 // Needs you is separate (NeedsYou.jsx): a waiting need never appears here. Rows follow the Slack Activity / Linear
 // Inbox anatomy: source icon, one bold line, one muted reason, time and unread dot on the right.
+import { Who, whoRow } from '../Bot.jsx'
+import { whoHas } from '../agent-chats.js'
+import { plainWords, foldFailures } from './plain.js'
 import React, { useEffect, useMemo, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { useV3, runV3Op, goPlace, openJob, setJobTab, setYouTab, openPerson } from './store.js'
@@ -131,19 +134,34 @@ export function NotificationsSheet({ onClose }) {
     } finally { setBusy(null) }
   }
 
+  // Plan 047 (walkthrough): checks that could not run sit together as one line with what happens next, instead of a row each.
+  const failGroupView = (g) => (
+    <div key={g.id} className="nt-row nt-group">
+      <span className="nt-dotbtn" aria-hidden="true"><span className={`nt-dot${g.rows.some(isUnread) ? ' on' : ''}`} /></span>
+      <div className="nt-row-main">
+        <span className="nt-ic" aria-hidden="true"><Icon name="clock" size={15} /></span>
+        <span className="nt-main">
+          <span className="nt-title">Hax could not check {g.rows.length} roles</span>
+          <span className="nt-say">{g.names.join('; ')}. They stay on the jobs list for you to look at.</span>
+        </span>
+        <time className="nt-time">{g.rows[0].time}</time>
+      </div>
+    </div>
+  )
   const rowView = (row) => {
     const unread = isUnread(row)
-    const reason = [row.say, row.source_word && row.say ? row.source_word : null].filter(Boolean).join(' · ')
+    const reason = plainWords(row.say || '')
+    const has = whoHas(state.data, row.go?.app_id ?? row.app_id)
     return (
-      <div key={row.id} className={`nt-row${unread ? ' is-unread' : ''}${row.finished ? ' is-finished' : ''}`}>
+      <div key={row.id} className={`nt-row${unread ? ' is-unread' : ''}${row.finished ? ' is-finished' : ''}`} {...whoRow(has)}>
         <button type="button" className="nt-dotbtn" onClick={() => toggleRead(row)} disabled={Boolean(busy)}
           aria-label={unread ? 'Mark read' : 'Mark unread'} title={unread ? 'Mark read' : 'Mark unread'}>
           <span className={`nt-dot${unread ? ' on' : ''}`} aria-hidden="true" />
         </button>
         <button type="button" className="nt-row-main" onClick={() => openRow(row)} {...refAttrs(updateRef(row.id), `Notification: ${cleanLabel(row.title || row.id, 90)}`)}>
-          <span className="nt-ic" aria-hidden="true"><Icon name={row.source_icon} size={15} /></span>
+          <span className="nt-ic">{has ? <Who agent={has} /> : <Icon name={row.source_icon} size={15} />}</span>
           <span className="nt-main">
-            <span className="nt-title">{row.title || row.id}</span>
+            <span className="nt-title">{plainWords(row.title || row.id)}</span>
             {reason ? <span className="nt-say">{reason}</span> : null}
           </span>
           <time className="nt-time">{row.time}</time>
@@ -190,7 +208,7 @@ export function NotificationsSheet({ onClose }) {
           {days.map((day) => (
             <section key={day.key} className="ny-day nt-day" aria-label={day.label}>
               <h3 className="ny-day-head">{day.label}</h3>
-              <div className="nt-rows">{day.rows.map(rowView)}</div>
+              <div className="nt-rows">{foldFailures(day.rows).map((row) => (row.failGroup ? failGroupView(row) : rowView(row)))}</div>
             </section>
           ))}
           {shown > 0 && view === 'unread' && counts.total > shown ? <p className="nt-foot">Showing {shown} unread of {counts.total}. Switch to All for the history.</p> : null}

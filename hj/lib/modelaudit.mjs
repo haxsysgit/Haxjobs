@@ -17,6 +17,7 @@ import { loadProfiles } from './profile.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 import { paths } from './root.mjs'
 import { citationFiles } from './modelset.mjs'
+import { freshness } from './freshness.mjs'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -288,7 +289,10 @@ export function modelAudit(root, { now = new Date() } = {}) {
   if (b.problems?.length) return { ok: false, problems: b.problems, blocks: [], duplicates: [], unused: [], stale: [], conflicts: [], coverage: null, summary: null }
   const list = loadObjects(paths(root).modelSources)
   const names = buildNames(list)
-  const blocks = blockStates(b.model, list, root)
+  // Filled in is not the same as true: each part also says how many of its facts are due to be confirmed.
+  const due = freshness(root, { model: b.model, now }).filter((f) => f.check)
+  const part = (path) => (/^person\/(identity|contact)/.test(path) ? 'identity' : path.startsWith('person/') ? 'eligibility' : path.startsWith('preference/') ? 'preferences' : path.startsWith('track/') ? 'direction' : 'evidence')
+  const blocks = blockStates(b.model, list, root).map((x) => ({ ...x, to_check: due.filter((f) => part(f.path) === x.block).map((f) => f.path) }))
   const duplicates = duplicatesOf(names)
   const unused = unusedOf(b.model, root)
   const stale = staleOf(b.model, list, now)
@@ -306,6 +310,7 @@ export function modelAudit(root, { now = new Date() } = {}) {
     empty: blocks.filter((x) => x.state === 'empty').length,
     gaps: Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('gap/')).length,
     sources: Object.keys(b.model.objects ?? {}).filter((id) => id.startsWith('source/')).length,
+    to_check: due.length,
     objects: Object.keys(b.model.objects ?? {}).length,
     profiles,
     views,
@@ -326,7 +331,7 @@ export function modelAudit(root, { now = new Date() } = {}) {
 export function asAuditText(a) {
   if (!a.ok) return `The model audit cannot run: ${a.problems.join('\n- ')}`
   const L = [`Model audit, revision ${a.revision}: ${a.summary.objects} objects, ${a.summary.rich} rich blocks, ${a.summary.thin} thin, ${a.summary.empty} empty.`]
-  for (const b of a.blocks) L.push(`${b.block.padEnd(12)} ${b.state.padEnd(6)} ${b.missing.length ? `missing: ${b.missing.join(', ')}` : 'complete'}${b.action !== 'none' ? `; action: ${b.action}` : ''}`)
+  for (const b of a.blocks) L.push(`${b.block.padEnd(12)} ${b.state.padEnd(6)} ${b.missing.length ? `missing: ${b.missing.join(', ')}` : 'filled in'}${b.to_check?.length ? `; to confirm: ${b.to_check.join(', ')}` : ''}${b.action !== 'none' ? `; action: ${b.action}` : ''}`)
   if (a.duplicates.length) { L.push(`Duplicate candidates (${a.duplicates.length}):`); for (const d of a.duplicates) L.push(`- ${d.ids.join(' and ')}: ${d.names.join(' / ')}`) }
   if (a.unused.length) { L.push(`Unused (${a.unused.length}):`); for (const u of a.unused) L.push(`- ${u.id}: ${u.why}`) }
   if (a.stale.length) { L.push(`Stale (${a.stale.length}):`); for (const s of a.stale) L.push(`- ${s.id}: ${s.why}`) }

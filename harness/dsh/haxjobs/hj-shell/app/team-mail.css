@@ -1,0 +1,14 @@
+/* Plan 047: a teammate's message, and the line for anything else that started a turn. */
+.hj-tmail {
+  max-width: 620px; margin: 10px 0 12px; padding: 11px 14px 12px; border: 1px solid var(--rule);
+  border-radius: 10px; background: var(--wash); color: var(--ink, inherit); font: 400 14px/1.5 var(--font-ui, inherit);
+}
+.hj-tmail p { margin: 0; }
+.hj-tmail-head { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: 12.5px; }
+.hj-tmail-head b { font-weight: 600; }
+.hj-tmail-head span { color: var(--ink-2); }
+.hj-tmail p.hj-tmail-said { margin-top: 5px; white-space: pre-line; overflow-wrap: anywhere; }
+.hj-tmail-line { margin: 8px 0; font: 400 12.5px/1.5 var(--font-ui, inherit); color: var(--ink-2); }
+.hj-tmail-line button { appearance: none; border: 0; background: none; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; }
+.hj-tmail-line button:focus-visible { outline: 2px solid var(--action, currentColor); outline-offset: 2px; border-radius: 4px; }
+.hj-tmail-detail { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -37,9 +37,13 @@ export function planForTurn(plan, turn) {
   const n = Number(turn?.turn ?? turn ?? 0)
   const steps = planSteps(plan)
   const close = plan?.close && typeof plan.close === 'object' ? plan.close : null
-  if (!n || planTurnOf(plan) !== n) return { steps: [], close: null }
-  return { steps, close }
+  if (n && planTurnOf(plan) === n) return { steps, close, intro: introOf(plan) }
+  // Plan 047: an earlier turn of this session opens to its own steps; only the latest keeps its close.
+  const before = n && Array.isArray(plan?.past) ? plan.past.find((p) => Number(p?.turn) === n) : null
+  return { steps: before ? planSteps(before) : [], close: null, intro: introOf(before) }
 }
+
+const introOf = (plan) => (typeof plan?.intro === 'string' && plan.intro.trim() ? plan.intro.trim() : null)
 
 /** A stable key for one close, so a sent button stays sent when the same close comes back from a projection read. */
 export function closeKeyOf(close) {

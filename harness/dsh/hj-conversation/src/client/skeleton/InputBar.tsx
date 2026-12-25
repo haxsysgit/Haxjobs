@@ -514,6 +514,11 @@ export const InputBar = memo(function InputBar({
               hidden
               onChange={onPickFiles}
             />
+            {/* Plan 041 S2: DSH's native permission picker sits beside the composer, so the current chat's runtime
+                access can be switched (and Full access acknowledged) without going through Settings. */}
+            <div className={css.modes}>
+              {sessionId === undefined ? null : renderSlot('conversation.input.permission', { locked })}
+            </div>
           </div>
           <div className={clsx(css.trailing, activity && css.trailingActive)}>
             <div className={css.standardControls} hidden={activity}>

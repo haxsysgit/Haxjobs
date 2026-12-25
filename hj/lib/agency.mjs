@@ -8,6 +8,7 @@
 //   recordCall(root, id, call)             one call appended; earlier calls are never rewritten
 //   setRegistration(root, id, fields)      the registration: status, account, step, documents asked
 //   dueCalls(data, { now })                the branches due a call this week, with the reason and the script
+import { freshness } from './freshness.mjs'
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { paths, display } from './root.mjs'
@@ -19,8 +20,16 @@ export const DESKS = ['catering', 'cleaning', 'industrial', 'office', 'education
 export const STATUSES = ['none', 'started', 'registered']
 const BRANCH_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
+// Plan 047 (owner, 21 December: "looks hard coded, i dont need to call anything"): call reminders are the person's own
+// choice. They come only when their agencies file turns them on with `reminders`, and the gaps are theirs to set; these
+// are the gaps used when they turn reminders on without saying.
 const CALL_AFTER_WORKING_DAYS = 10
 const REPLY_AFTER_WORKING_DAYS = 5
+const reminderGaps = (data) => {
+  const r = data?.reminders
+  if (!r || r.on !== true) return null
+  return { call: Number.isInteger(r.call_after_working_days) ? r.call_after_working_days : CALL_AFTER_WORKING_DAYS, reply: Number.isInteger(r.reply_after_working_days) ? r.reply_after_working_days : REPLY_AFTER_WORKING_DAYS }
+}
 const QUESTIONS = 'Which contracts are you recruiting for now? Is there work that is not advertised? What do you need from me to put me forward this week?'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
@@ -91,6 +100,11 @@ export function checkAgencies(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return ['is not a JSON object']
   if (data.schema !== SCHEMA) out.push(`schema must be "${SCHEMA}", got ${JSON.stringify(data.schema)}`)
   if (!Array.isArray(data.branches)) return [...out, 'branches must be a list']
+  if (data.reminders !== undefined) {
+    const r = data.reminders
+    if (!r || typeof r !== 'object' || Array.isArray(r) || typeof r.on !== 'boolean') out.push('reminders must be { on: true or false, call_after_working_days?, reply_after_working_days? }')
+    else for (const k of ['call_after_working_days', 'reply_after_working_days']) if (r[k] !== undefined && !(Number.isInteger(r[k]) && r[k] >= 1 && r[k] <= 60)) out.push(`reminders.${k} must be a whole number of working days from 1 to 60`)
+  }
   const seen = new Set()
   for (const [i, b] of data.branches.entries()) {
     const at = isText(b?.id) ? `branch ${b.id}` : `branch ${i + 1}`
@@ -131,17 +145,22 @@ export function checkAgencies(data) {
   return out
 }
 
+/** When they can start, in their own words, unless it is due to be asked again. */
+function startsOf(root) {
+  try { return freshness(root).find((f) => f.path === 'person/availability.earliest_start' && !f.check)?.value ?? null } catch { return null }
+}
+
 /** The agencies file, checked; throws with every problem named. A missing file is an empty list. */
 export function loadAgencies(root) {
   const file = agenciesPath(root)
   const shown = display(root, file)
-  const person = paths(root).person ?? {}
+  const person = { ...paths(root).person, starts: startsOf(root) }
   if (!existsSync(file)) return { file: shown, path: file, schema: SCHEMA, branches: [], person, root }
   let data
   try { data = readJson(file) } catch (err) { throw new Error(`hj agency: ${shown} is not valid JSON: ${err.message}`) }
   const problems = checkAgencies(data)
   if (problems.length) throw new Error(`hj agency: ${shown} has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`)
-  return { file: shown, path: file, schema: data.schema, branches: data.branches, person, root }
+  return { file: shown, path: file, schema: data.schema, reminders: data.reminders ?? null, branches: data.branches, person, root }
 }
 
 /** The raw file for a write, and its problems before the change. */
@@ -231,6 +250,28 @@ export function setRegistration(root, id, { status, account, step, documentsAske
   return locked(root, agenciesPath(root), run, dryRun)
 }
 
+/**
+ * Plan 047: turn call reminders on or off, with the person's own gaps. Off is the default for everyone; only the
+ * person's word turns them on.
+ */
+export function setReminders(root, { on, callAfter = undefined, replyAfter = undefined, dryRun = false } = {}) {
+  if (typeof on !== 'boolean') throw new Error('hj agency reminders: say --on or --off')
+  const run = () => {
+    const { file, data } = forWrite(root)
+    const from = data.reminders && typeof data.reminders === 'object' ? data.reminders : {}
+    const next = { on }
+    const call = callAfter !== undefined ? Number(callAfter) : from.call_after_working_days
+    const reply = replyAfter !== undefined ? Number(replyAfter) : from.reply_after_working_days
+    if (call !== undefined) next.call_after_working_days = call
+    if (reply !== undefined) next.reply_after_working_days = reply
+    data.reminders = next
+    const problems = checkAgencies(data)
+    if (problems.length) throw new Error(`hj agency reminders: ${problems.join('; ')}`)
+    return { ...finish(root, file, data, dryRun), reminders: next }
+  }
+  return locked(root, agenciesPath(root), run, dryRun)
+}
+
 /** The two-line script from the record: who he is and how he is registered, then the three questions. */
 export function branchScript(b, person = {}) {
   const name = isText(person.full_name) ? person.full_name : isText(person.name) ? person.name : null
@@ -242,15 +283,19 @@ export function branchScript(b, person = {}) {
   else if (r.status === 'started') how = `I've started registering with ${where}${r.account ? ` under ${r.account}` : ''}${r.step ? `, ${r.step}` : ''}.`
   else how = `I'm not registered with ${where} yet.`
   const work = b.desks?.length ? `I'm looking for ${b.desks.join(', ')} work` : 'I\'m looking for work'
-  return `${hi} ${how} ${work}, full time or part time, and I can start at short notice.\n${QUESTIONS}`
+  // Only what they have said themselves: a start day they never gave is not put in their mouth.
+  const starts = isText(person.starts) ? `\nWhen I can start: ${person.starts[0].toLowerCase()}${person.starts.slice(1).replace(/\.$/, '')}.` : ''
+  return `${hi} ${how} ${work}.${starts}\n${QUESTIONS}`
 }
 
 /**
- * The branches due a call now, most useful first by id: one registered (or started) with no call in the last ten working
+ * The branches due a call now, only when the person turned call reminders on (`reminders.on`), most useful first by id: one registered (or started) with no call in the last ten working
  * days, or a role in put_forward with no reply other than an acknowledgement five working days after its application/submitted. Returns
  * [{ id, agency, branch, phone, reason, script }]; `data` is loadAgencies(root) or the same shape.
  */
 export function dueCalls(data, { now = new Date(), events = null } = {}) {
+  const gaps = reminderGaps(data)
+  if (!gaps) return []
   const at = asDate(now)
   let evs = events
   if (!evs && data?.root) evs = readTimeline(paths(data.root).timeline).events
@@ -265,7 +310,7 @@ export function dueCalls(data, { now = new Date(), events = null } = {}) {
       if (!last) reasons.push(`${how} and no call recorded: ring this week`)
       else {
         const days = workingDaysBetween(last.date, at)
-        if (days >= CALL_AFTER_WORKING_DAYS) reasons.push(`${how}, last call ${last.date}: ${days} working days ago, ${CALL_AFTER_WORKING_DAYS} is the limit`)
+        if (days >= gaps.call) reasons.push(`${how}, last call ${last.date}: ${days} working days ago, you asked for a call every ${gaps.call}`)
       }
     }
     for (const app of b.put_forward ?? []) {
@@ -274,8 +319,8 @@ export function dueCalls(data, { now = new Date(), events = null } = {}) {
       // an automatic acknowledgement is not word from the consultant; any other reply is
       if (evs.some((e) => e.app_id === app && e.event === 'response/received' && !['acknowledged', 'no_response'].includes(e.kind) && String(e.ts) >= String(submitted.ts))) continue
       const sent = isDate(submitted.submitted_at) ? submitted.submitted_at : String(submitted.ts).slice(0, 10)
-      const due = addWorkingDays(sent, REPLY_AFTER_WORKING_DAYS)
-      if (atMidnight(at) >= due) reasons.push(`put forward for ${app}, sent ${sent}: no reply ${REPLY_AFTER_WORKING_DAYS} working days later`)
+      const due = addWorkingDays(sent, gaps.reply)
+      if (atMidnight(at) >= due) reasons.push(`put forward for ${app}, sent ${sent}: no reply ${gaps.reply} working days later`)
     }
     if (!reasons.length) continue
     out.push({ id: b.id, agency: b.agency, branch: b.branch, phone: b.phone, reason: reasons.join('; '), script: branchScript(b, data.person ?? {}) })

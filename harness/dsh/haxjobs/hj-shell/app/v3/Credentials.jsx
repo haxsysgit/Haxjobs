@@ -49,7 +49,7 @@ function FormSheet({ form, onClose, onChange, onGenerate, onToggleShow, onSave }
           {!editing ? (
             <label className="cred-field" htmlFor="cred-name">
               <span className="cred-label">Name for Hax <em>The mask is <code className="cred-mask-inline">{`{{cred:${form.name || 'name'}}}`}</code></em></span>
-              <input id="cred-name" type="text" value={form.name} onChange={(e) => onChange({ name: e.target.value })} placeholder="mitie" maxLength={64} autoComplete="off" spellCheck="false" disabled={Boolean(form.busy)} />
+              <input id="cred-name" type="text" value={form.name} onChange={(e) => onChange({ name: e.target.value })} placeholder="work-main" maxLength={64} autoComplete="off" spellCheck="false" disabled={Boolean(form.busy)} />
               <span className="cred-hint">Lower-case letters, digits and hyphens. Hax types this mask, never the password.</span>
             </label>
           ) : (
@@ -57,7 +57,7 @@ function FormSheet({ form, onClose, onChange, onGenerate, onToggleShow, onSave }
           )}
           <label className="cred-field" htmlFor="cred-hosts">
             <span className="cred-label">Sites</span>
-            <textarea id="cred-hosts" rows={2} value={form.hosts} onChange={(e) => onChange({ hosts: e.target.value })} placeholder="careers.mitie.com" spellCheck="false" disabled={Boolean(form.busy)} />
+            <textarea id="cred-hosts" rows={2} value={form.hosts} onChange={(e) => onChange({ hosts: e.target.value })} placeholder="careers.example.com" spellCheck="false" disabled={Boolean(form.busy)} />
             <span className="cred-hint">One or more sites, separated by a comma or a new line. The helper fills only on these hosts and their subdomains.</span>
           </label>
           <label className="cred-field" htmlFor="cred-login">
@@ -107,6 +107,7 @@ export function CredentialsTab() {
   const [confirmDelete, setConfirmDelete] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [importing, setImporting] = useState(false)
   const revealTimer = useRef(null)
   const copyTimer = useRef(null)
   const nameTouched = useRef(false)
@@ -157,6 +158,15 @@ export function CredentialsTab() {
   const current = shown.find((e) => e.name === selected) || null
   const isRevealed = Boolean(current && reveal.name === current.name && reveal.value !== null)
 
+  const importChrome = async () => {
+    if (busy || importing) return
+    setImporting(true); setNotice(null)
+    try {
+      const out = await credentialOwner({ action: 'import_chrome' })
+      await load()
+      setNotice(out.found ? `Chrome: ${out.found} saved login${out.found === 1 ? '' : 's'} read, ${out.updated} updated, ${out.added} added.` : 'Chrome: no saved logins were found.')
+    } catch (err) { showNote(`Could not import from Chrome: ${errorText(err)}`) } finally { setImporting(false) }
+  }
   const doReveal = async () => {
     if (!current) return
     if (isRevealed) { hideReveal(); return }
@@ -212,8 +222,8 @@ export function CredentialsTab() {
     if (!form || form.busy) return
     const hosts = splitHosts(form.hosts)
     const name = form.mode === 'add' ? form.name.trim() : form.name
-    if (!name) { setForm((f) => ({ ...f, error: 'Give the password a name for Hax, such as mitie.' })); return }
-    if (!hosts.length) { setForm((f) => ({ ...f, error: 'Add at least one site, such as careers.mitie.com.' })); return }
+    if (!name) { setForm((f) => ({ ...f, error: 'Give the password a name for Hax, such as work-main.' })); return }
+    if (!hosts.length) { setForm((f) => ({ ...f, error: 'Add at least one site, such as careers.example.com.' })); return }
     if (form.mode === 'add' && !form.value) { setForm((f) => ({ ...f, error: 'Type a password or press “Make one for me”.' })); return }
     setForm((f) => ({ ...f, busy: true, error: null }))
     try {
@@ -278,7 +288,7 @@ export function CredentialsTab() {
     <section className="cred" aria-label="Credentials">
       <style>{CSS_CREDENTIALS}</style>
       <PaneHeader title="Credentials" sub="Your logins, kept outside the campaign. Hax types a mask; only the browser helper resolves it, for the sites you save here."
-        action={!empty ? <button type="button" className="btn small primary cred-add-btn" onClick={openAdd}><Icon name="plus" size={13} /> Add password</button> : null} />
+        action={<span className="cred-head-actions"><button type="button" className="btn small ghost" onClick={importChrome} disabled={importing || busy}>{importing ? 'Importing…' : 'Import from Chrome'}</button>{!empty ? <button type="button" className="btn small primary cred-add-btn" onClick={openAdd}><Icon name="plus" size={13} /> Add password</button> : null}</span>} />
       {notice ? <p className="cred-notice" role="status" aria-live="polite">{notice}</p> : null}
       {copyNote ? <p className="cred-copy-note" role="status" aria-live="polite">{copyNote}</p> : null}
 
@@ -286,7 +296,7 @@ export function CredentialsTab() {
         <div className="cred-empty">
           <span className="cred-empty-ic" aria-hidden="true"><Icon name="key" size={26} /></span>
           <h3>No passwords saved yet</h3>
-          <p>Hax never sees a password. It types a mask such as <code>{'{{cred:mitie}}'}</code> into a password field, and the browser helper resolves it only for the sites saved here. Add a login now, or let Hax ask in a prompt when a sign-up needs one.</p>
+          <p>Hax never sees a password. It types a mask such as <code>{'{{cred:work-main}}'}</code> into a password field, and the browser helper resolves it only for the sites saved here. Add a login now, or let Hax ask in a prompt when a sign-up needs one.</p>
           <button type="button" className="btn primary cred-empty-btn" onClick={openAdd}><Icon name="plus" size={14} /> Add a password</button>
           <ol className="cred-steps">
             <li><b>1</b><span>Save the site, login and password here.</span></li>

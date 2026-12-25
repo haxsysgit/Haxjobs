@@ -9,14 +9,17 @@ sign_in: account
 
 # LinkedIn connect: prepare and send within the caps
 
-Find the person, write the note and send it in human mode within the caps in `campaign/network/network.json`
+Find the person and write the note. Send it in human mode within the caps in `campaign/network/network.json` only where the person's rules and the `Send connection notes` permission row allow; otherwise prepare it and wait for the owner's yes
 (person rules 20; Plan 034). The first line carries the reason this person would answer, never how they were found.
+With the row on Always, press Connect, open the note box, then `compose` the note naming `Send invitation`; the app counts
+each one and stops at the limit. If it says the page is not clear, call `list_pages`, find the button again and press it.
+On Ask first, type the note, leave it open and tell the owner. Never press `Send without a note`.
 Record who was reached with `hj contact stage` after the request is sent. Posts and comments still wait for the
 owner's yes.
 
 ## How this site is worked
 
-Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The owner is already signed in in their Chrome; a sign-in wall stops the run.
+Mode **human** (bot sensitivity high): human mode turns on automatically; no scripts, batch, fast typing or automated uploads; work at the site's pace within its caps and stop on any check. Sign-in: account. The person is already signed in in their Chrome; a sign-in wall stops the run.
 
 ## When the run stops
 

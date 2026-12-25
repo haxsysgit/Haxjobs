@@ -4,7 +4,7 @@
 // The app puts these on the content a person can select; the AskHax sheet sends the quote, the labels and the
 // `[ref: ...]` lines to Hax, who reads the record through the matching tool before answering or acting.
 
-export const REF_KINDS = Object.freeze(['job', 'need', 'update', 'model', 'rule', 'bank', 'track', 'run', 'permission'])
+export const REF_KINDS = Object.freeze(['job', 'need', 'update', 'model', 'rule', 'bank', 'track', 'run', 'permission', 'place'])
 
 /** DOM attributes written by `refAttrs` and read by the selection capture. */
 export const REF_ATTR = 'data-hj-ref'
@@ -119,6 +119,7 @@ export const ruleRef = (id) => buildRef('rule', id)
 export const bankRef = (id) => buildRef('bank', id)
 export const trackRef = (id) => buildRef('track', id)
 export const permissionRef = (id) => buildRef('permission', id)
+export const placeRef = (id) => buildRef('place', id)
 export const runRef = (sessionId, step = null) => (step == null || step === ''
   ? buildRef('run', sessionId)
   : buildRef('run', sessionId, 'step', String(step)))
@@ -148,13 +149,30 @@ export function describeRef(value) {
   if (kind === 'model') return `You · Model ${id}`
   if (kind === 'rule') return `You · Person rule ${id}`
   if (kind === 'bank') return `You · Answer bank ${id}`
-  if (kind === 'track') return `Track team · Track ${id}`
+  if (kind === 'track') return `Team · Track ${id}`
   if (kind === 'permission') return `You · Permission ${id}`
+  if (kind === 'place') return `The page ${id}`
   if (kind === 'run') {
     const tail = facet === 'step' ? ` · Step ${part || ''}`.trimEnd() : (facet ? ` · ${[facet, part].filter(Boolean).join(' ')}` : '')
     return `Under the desk · Run ${id}${tail}`
   }
   return ''
+}
+
+const RECORD = new Set(['model', 'rule', 'bank', 'permission'])
+/**
+ * What a side chat is about, from the first thing picked: a job, one thing waiting, or the page. Everything on You is one
+ * subject, the person's record, so facts, rules and answers are talked over in one place.
+ */
+export function subjectOf(refs = []) {
+  const found = (Array.isArray(refs) ? refs : []).map((item) => ({ item, parsed: parseRef(typeof item === 'string' ? item : item?.ref) })).filter((r) => r.parsed)
+  const { item, parsed } = found.find((r) => r.parsed.kind !== 'place') ?? found[0] ?? {}
+  if (!parsed) return null
+  const { kind, id } = parsed
+  if (RECORD.has(kind) || (kind === 'place' && id === 'you')) return { key: 'record', label: 'Your record' }
+  const parts = (cleanLabel(typeof item === 'object' ? item?.label : '') || describeRef(parsed.raw)).split(' · ')
+  const label = kind === 'job' ? parts[1] ?? parts[0] : parts.at(-1).replace(/^(?:Need|Update|Inbox): /, '')
+  return { key: buildRef(kind, id), label: cleanLabel(label.replace(/[<>]/g, ''), 120) }
 }
 
 /** The attributes a selectable content element carries. Invalid refs add nothing. */

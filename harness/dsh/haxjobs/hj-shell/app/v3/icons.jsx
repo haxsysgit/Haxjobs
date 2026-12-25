@@ -40,6 +40,8 @@ export const ICON_PATHS = Object.freeze({
   "quote": "<path d=\"M3 5.5h3v3H4.2c0 1.2.6 2 1.8 2.4M9.2 5.5h3v3H10.4c0 1.2.6 2 1.8 2.4\"/>",
   "close": "<path d=\"M4 4l8 8M12 4l-8 8\"/>",
   "mail": "<rect x=\"1.8\" y=\"3.4\" width=\"12.4\" height=\"9.2\" rx=\"1.6\"/><path d=\"M2.4 4.4 8 8.6l5.6-4.2\"/>",
+  "clip": "<path d=\"M12.8 7.4 7.9 12.3a3 3 0 0 1-4.3-4.3l5.3-5.2a2 2 0 0 1 2.9 2.9L6.6 10.8a1 1 0 0 1-1.4-1.4l4.6-4.6\"/>",
+  "chat": "<path d=\"M3.4 2.8h9.2a1.4 1.4 0 0 1 1.4 1.4v5.4a1.4 1.4 0 0 1-1.4 1.4H7.2L4.2 13.6V11h-.8A1.4 1.4 0 0 1 2 9.6V4.2a1.4 1.4 0 0 1 1.4-1.4z\"/>",
   "browser": "<rect x=\"1.8\" y=\"2.6\" width=\"12.4\" height=\"10.8\" rx=\"1.6\"/><path d=\"M1.8 5.8h12.4M4 4.2h.01M5.8 4.2h.01\"/>",
   "model": "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1.4\"/><path d=\"M6.4 1.8V4M9.6 1.8V4M6.4 12v2.2M9.6 12v2.2M1.8 6.4H4M1.8 9.6H4M12 6.4h2.2M12 9.6h2.2\"/>",
   "key": "<circle cx=\"5.4\" cy=\"10.6\" r=\"2.8\"/><path d=\"M7.4 8.6 13.4 2.6M11.2 4.8l1.6 1.6M9.6 6.4l1.2 1.2\"/>",
@@ -61,18 +63,64 @@ export function Icon({ name, size = 16, className = '', style }) {
   )
 }
 
-export function Mark({ size = 22, state = 'idle' }) {
+// Hax's logo mark, drawn from the Blender mascot: one rounded black cube seen from the front-right, with the lit
+// blue visor, the white eye and three status dots on its face. Flat enough to stay crisp at 16px, dimensional
+// enough to sit beside the live WebGL Hax. Ids are unique per instance so marks can share a page safely.
+export function Mark({ size = 22 }) {
+  const uid = String(React.useId?.() ?? '').replace(/[^A-Za-z0-9_-]/g, '')
+  const id = `hx-mark-${uid}`
+  const ref = (name) => `url(#${id}-${name})`
+  const clip = `${id}-clip`
   return (
-    <svg className={`mark is-${state}`} width={size} height={size} viewBox="0 0 242 242" aria-hidden="true">
-      <g transform="translate(10,10)">
-        <rect x="12" y="12" width="210" height="210" rx="34" fill="var(--mark-blue)" />
-        <rect x="3" y="3" width="204" height="204" rx="31" fill="var(--mark-ink)" stroke="var(--mark-edge)" strokeWidth="6" />
-        <rect x="42" y="90" width="134" height="34" rx="17" fill="var(--mark-blue)" />
-        <circle className="eye" cx="59" cy="107" r="14" fill="var(--mark-paper)" />
-        <circle cx="71" cy="159" r="9" fill="var(--mark-dots)" />
-        <circle cx="111" cy="159" r="9" fill="var(--mark-dots)" />
-        <circle cx="151" cy="159" r="9" fill="var(--mark-dots)" />
+    <svg className="mark" width={size} height={size} viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id={clip}>
+          <path d="M 22.0 76.0 Q 22.0 54.0 37.6 38.4 L 38.4 37.6 Q 54.0 22.0 76.0 22.0 L 202.0 22.0 Q 224.0 22.0 224.0 44.0 L 224.0 166.0 Q 224.0 188.0 208.4 203.6 L 207.6 204.4 Q 192.0 220.0 170.0 220.0 L 44.0 220.0 Q 22.0 220.0 22.0 198.0 Z" />
+        </clipPath>
+        <linearGradient id={`${id}-top`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4A5158" />
+          <stop offset="1" stopColor="#20242A" />
+        </linearGradient>
+        <linearGradient id={`${id}-side`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#111418" />
+          <stop offset="1" stopColor="#050709" />
+        </linearGradient>
+        <linearGradient id={`${id}-face`} x1=".15" y1="0" x2=".85" y2="1">
+          <stop offset="0" stopColor="#2A2E34" />
+          <stop offset=".55" stopColor="#15181C" />
+          <stop offset="1" stopColor="#0B0D10" />
+        </linearGradient>
+        <linearGradient id={`${id}-visor`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6FD5FF" />
+          <stop offset=".45" stopColor="#24A8F0" />
+          <stop offset="1" stopColor="#0E82CC" />
+        </linearGradient>
+        <radialGradient id={`${id}-eye`} cx=".36" cy=".30" r=".8">
+          <stop offset="0" stopColor="var(--mark-paper, #FFFFFF)" />
+          <stop offset=".7" stopColor="#F1FAFF" />
+          <stop offset="1" stopColor="#B8E2FA" />
+        </radialGradient>
+        <linearGradient id={`${id}-dot`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#555B62" />
+          <stop offset="1" stopColor="#282C31" />
+        </linearGradient>
+      </defs>
+      <g clipPath={ref('clip')}>
+        <rect x="14" y="14" width="224" height="224" fill="#050709" />
+        <path d="M 22 54 L 54 22 L 224 22 L 192 54 Z" fill={ref('top')} />
+        <path d="M 192 54 L 224 22 L 224 188 L 192 220 Z" fill={ref('side')} />
+        <rect x="22" y="54" width="170" height="166" rx="30" fill={ref('face')} />
+        <path d="M 50 57 H 160" stroke="#E8F2FF" strokeWidth="2.4" strokeLinecap="round" opacity=".35" />
+        <path d="M 195 68 V 190" stroke="#9BD9FF" strokeWidth="2" strokeLinecap="round" opacity=".22" />
       </g>
+      <rect x="61" y="106" width="100" height="40" rx="20" fill="var(--mark-blue, #1C9CE5)" opacity=".18" />
+      <rect x="64" y="111" width="94" height="30" rx="15" fill="#0D84C8" opacity=".55" />
+      <rect x="67" y="113" width="88" height="26" rx="13" fill={ref('visor')} />
+      <rect x="72" y="115.5" width="78" height="6" rx="3" fill="#D6F2FF" opacity=".35" />
+      <circle cx="79" cy="126" r="11" fill={ref('eye')} stroke="#FFFFFF" strokeWidth=".7" />
+      <circle cx="96" cy="157" r="6" fill={ref('dot')} />
+      <circle cx="111" cy="157" r="6" fill={ref('dot')} />
+      <circle cx="126" cy="157" r="6" fill={ref('dot')} />
     </svg>
   )
 }

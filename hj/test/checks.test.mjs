@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { writePerson } from './helpers.mjs'
+import { writePerson, writeAutomation } from './helpers.mjs'
 import {
   CHECK_PER_LOOK, CHECKS_FILE, cheapOutOf, inboxKeys, planChecksForLook, pendingAsk,
   readChecks, readChecksSummary, startPendingChecks, activeCheckItems, markCheckRunning, finishCheck,
@@ -32,6 +32,7 @@ function fixture({ find = null, profiles = null, tracks = [] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hj-checks-'))
   made.push(root)
   const manifest = writePerson(root)
+  writeAutomation(root)
   mkdirSync(join(root, 'campaign', 'watch', 'inbox'), { recursive: true })
   mkdirSync(join(root, 'campaign', 'applications'), { recursive: true })
   if (find) {

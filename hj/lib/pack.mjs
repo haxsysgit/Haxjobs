@@ -10,11 +10,14 @@ import { tmpdir } from 'node:os'
 import { dirname, join, delimiter } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { display, paths } from './root.mjs'
-import { readTimeline } from './timeline.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 import { traceGate } from './trace.mjs'
 
 // Plan 021: the linter is code, at the checkout's fixed place; the person folder is passed as --root.
 const LINTER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'campaign', 'bin', 'lint.mjs')
+
+// The layout everyone starts with, for a person folder made before setup gave each one its own copy.
+const CV_STYLE = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'cv-style.html')
 
 export const SOURCES = ['cv', 'cover', 'answers', 'outreach'] // the files that go out
 const QUESTIONS = /^## Questions for owner/
@@ -130,7 +133,7 @@ async function build(app, opts) {
   if (!sources.includes('cv')) return { ...res, error: `no cv.md in ${display(root, dir)}` }
 
   // Plan 014 S5: the same gate as application/staged. A plausible role with no open trace is not packed.
-  const gate = traceGate(readTimeline(person.timeline).events, app)
+  const gate = traceGate(effective(readTimeline(person.timeline).events), app)
   if (!gate.ok) return { ...res, error: gate.error }
 
   const lint = (opts.lint ?? ((s) => lintOutgoing(root, dir, s)))(sources)
@@ -189,7 +192,7 @@ async function render(root, dir, sources, out, names, opts, res) {
     run(['-f', FROM, `${f}.md`, '-o', `${names[f]}.docx`])
     res.files.push(`${names[f]}.docx`)
   }
-  run(['-f', FROM, 'cv.md', '-s', '-H', person.cvStyle, '--metadata', `pagetitle=${person.person.full_name} CV`, '-o', 'cv.html'])
+  run(['-f', FROM, 'cv.md', '-s', '-H', existsSync(person.cvStyle) ? person.cvStyle : CV_STYLE, '--metadata', `pagetitle=${person.person.full_name} CV`, '-o', 'cv.html'])
   res.files.push('cv.html')
 
   if (opts.pdf === false) return { ...res, ok: true, pdf: null }

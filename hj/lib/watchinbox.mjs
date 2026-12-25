@@ -132,11 +132,32 @@ export function writeWatchInbox(root, day, record) {
   return data
 }
 
-const urlKey = (url) => {
-  const t = text(url)
-  return t ? t.trim().replace(/\/+$/, '') : null
+/**
+ * Plan 042 watch fix: one shared posting-address key for every comparison. Empty input gives null. An http(s) address
+ * loses its scheme, hash, tracking parameters (utm_*, fbclid, gclid, ref), trailing path slashes and letter case in
+ * host and path; remaining query parameters are sorted by key. A non-http(s) address is trimmed, lower-cased and loses
+ * trailing slashes. Two addresses that differ only by case, scheme or those details give the same key.
+ */
+export function urlKey(url) {
+  if (typeof url !== 'string') return null
+  const t = url.trim()
+  if (!t) return null
+  let u
+  try { u = new URL(t) } catch { return t.toLowerCase().replace(/\/+$/, '') }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return t.toLowerCase().replace(/\/+$/, '')
+  u.hash = ''
+  const drop = new Set(['fbclid', 'gclid', 'ref'])
+  const keep = [...u.searchParams.entries()].filter(([key]) => !/^utm_/i.test(key) && !drop.has(key.toLowerCase()))
+  keep.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  const search = new URLSearchParams(keep).toString()
+  let path = u.pathname.toLowerCase()
+  if (path.length > 1) path = path.replace(/\/+$/, '') || '/'
+  return `${u.host.toLowerCase()}${path}${search ? `?${search}` : ''}`
 }
-const roleKey = (r) => (r.url ? `url:${urlKey(r.url)}` : `name:${r.company ?? ''}|${r.role ?? ''}`)
+const roleKey = (r) => {
+  const key = r.url ? urlKey(r.url) : null
+  return key ? `url:${key}` : `name:${r.company ?? ''}|${r.role ?? ''}`
+}
 
 /**
  * Merge one run into its day: read counts summed, roles appended once (by URL, or company and role when there is no

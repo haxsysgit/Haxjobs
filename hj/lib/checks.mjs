@@ -3,6 +3,7 @@
 // look in code: finds clearly out by the posting gates, rule 29 platforms or the hands-on gates are put aside without
 // a model run; the rest queue for the check runner, up to a small per-look limit. The state lives in
 // campaign/watch/checks.json so the Jobs read, For you, Hax's report and the host runner all see the same facts.
+import { failWords } from './check-words.mjs'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { paths, modelRevision } from './root.mjs'
@@ -10,12 +11,13 @@ import { withLock } from './lock.mjs'
 import { append } from './timeline.mjs'
 import { postingGates, rightToWorkDates } from './gates.mjs'
 import { get } from './model.mjs'
-import { readWatchInbox, inboxDayList } from './watchinbox.mjs'
+import { readWatchInbox, inboxDayList, urlKey } from './watchinbox.mjs'
 import { readJobs, inboxAppId } from './jobs.mjs'
 import { readPermissions } from './permissions.mjs'
 import { loadProfiles, route, gate } from './profile.mjs'
-import { readTracks } from './tracks.mjs'
+import { teamTracks } from './jobteam.mjs'
 import { trackForRole, rule29Platform } from './wayin.mjs'
+import { readAutomation } from './automation.mjs'
 
 export const CHECKS_FILE = 'campaign/watch/checks.json'
 export const CHECKS_SCHEMA = 'hax.watch-checks/1'
@@ -108,8 +110,8 @@ function writeChecks(root, state, { dryRun = false } = {}) {
 
 /** The key a watch inbox role is recognised by: its URL, else its company and role. */
 export function inboxKey(role) {
-  const url = text(role?.url)
-  if (url) return `url:${url.replace(/\/+$/, '')}`
+  const key = urlKey(role?.url)
+  if (key) return `url:${key}`
   return `cr:${normalize(role?.company)}|${normalize(role?.role)}`
 }
 
@@ -149,13 +151,13 @@ function hoursOf(hours) {
 }
 
 const GATE_REASON = Object.freeze({
-  clearance: 'Not for you: it asks for security clearance, which your right to work record does not meet.',
-  right_to_work: 'Not for you: it asks for permanent or unrestricted right to work; yours is time-limited.',
-  nationality: 'Not for you: it asks for a British national or citizen; yours is time-limited right to work.',
+  clearance: 'Not for you: it asks for security clearance, which your right-to-work record does not meet.',
+  right_to_work: 'Not for you: it asks for permanent or unrestricted right to work that your record does not meet.',
+  nationality: 'Not for you: it asks for a British national or citizen, which your right-to-work record does not show.',
   graduate_route: 'Not for you: it will not accept the Graduate route, or it runs past your right to work.',
-  duration: 'Not for you: its term does not fit how long your right to work lasts.',
-  time_remaining: 'Not for you: it asks for more time left on your right to work than you have.',
-  sponsorship: 'Not for you: it offers no sponsorship, which you would need.',
+  duration: 'Not for you: its term does not fit your right-to-work record.',
+  time_remaining: 'Not for you: it asks for more time left on your right to work than your record shows.',
+  sponsorship: 'Not for you: it offers no sponsorship, and your record says you need it.',
 })
 
 /**
@@ -167,7 +169,7 @@ export function cheapOutOf(root, candidate, { now = new Date() } = {}) {
   const company = clean(candidate?.company)
   const role = clean(candidate?.role)
   const url = text(candidate?.url)
-  if (rule29Platform({ company, url })) {
+  if (rule29Platform({ company, url, config: readAutomation(root).rule29 })) {
     return {
       kind: 'rule29',
       reason: `Not for you: ${company || 'this employer'} is an AI-training gig platform, which your rules leave out.`,
@@ -249,7 +251,11 @@ function addToCounts(counts, item) {
     if (item.verdict === 'APPLY') counts.worth_applying += 1
     else if (item.verdict === 'MAYBE') counts.worth_a_look += 1
     else if (item.verdict === 'SKIP' || item.outcome === 'not for you') counts.not_for_you += 1
-  } else if (item.state === 'failed') counts.failed += 1
+  } else if (item.state === 'failed') {
+    counts.failed += 1
+    // The plain reason the most recent failure gave, for the report line.
+    counts.failed_why = failWords(item.reason)
+  }
   else if (item.state === 'aside' && item.cheap) counts.put_aside_cheap += 1
   else if (item.state === 'queued') counts.queued += 1
   else if (item.state === 'running') counts.running += 1
@@ -333,7 +339,7 @@ export function planChecksForLook(root, {
   const state = readChecks(root)
   const before = beforeKeys === null || beforeKeys === undefined ? null : beforeKeys instanceof Set ? beforeKeys : new Set(beforeKeys)
   let activeTracks = tracks
-  if (!activeTracks) { try { activeTracks = readTracks(root, { now: at }).tracks.filter((t) => t.state !== 'removed') } catch { activeTracks = [] } }
+  if (!activeTracks) { activeTracks = teamTracks(root, { now: at }) }
   let loadedProfiles = profiles
   if (loadedProfiles === undefined) { try { loadedProfiles = loadProfiles(root) } catch { loadedProfiles = null } }
 
@@ -375,7 +381,7 @@ export function planChecksForLook(root, {
       try { appId = inboxAppId(lookDay, role.company ?? '', role.role ?? '') } catch { appId = null }
     }
     if (!appId || seenFresh.has(appId)) continue
-    const row = rowsById.get(appId) ?? (role.url ? rows.find((r) => r.url && text(r.url)?.replace(/\/+$/, '') === text(role.url)?.replace(/\/+$/, '')) : null)
+    const row = rowsById.get(appId) ?? (role.url ? rows.find((r) => r.url && urlKey(r.url) === urlKey(role.url)) : null)
     if (!row) continue
     seenFresh.add(appId)
     const track = trackOf(activeTracks, row, loadedProfiles)

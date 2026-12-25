@@ -20,6 +20,10 @@ const SKILL_CLAIM = /^skill\//
 const claimsOf = (line) => [...line.matchAll(/<!--\s*claims:\s*([^>]*?)-->/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean))
 const strip = (s) => String(s).replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim()
 
+/** The sections whose lines sit under a heading: a project or a job. */
+const BLOCK_SECTIONS = new Set(['selected projects', 'experience'])
+const headingName = (raw) => (/\*\*(.+?)\*\*/.exec(raw)?.[1] ?? strip(raw)).trim().toLowerCase()
+
 /** One CV's lines as units: header, contact, profile lines, bullets, headings, skills and education. */
 export function parseCv(text, base) {
   const units = []
@@ -27,7 +31,7 @@ export function parseCv(text, base) {
   const add = (kind, raw) => {
     const clean = strip(raw)
     if (!clean) return null
-    const g = { id: 'u' + (++n), base, kind, text: clean, raw: raw.trim(), section, parent, claims: claimsOf(raw) }
+    const g = { id: base + ':u' + (++n), base, kind, text: clean, raw: raw.trim(), section, parent, claims: claimsOf(raw) }
     units.push(g)
     return g
   }
@@ -36,13 +40,16 @@ export function parseCv(text, base) {
     if (!line.trim()) { flush(); continue }
     if (section === 'profile' && !/^#/.test(line) && !/^[-*]\s+/.test(line) && !/^\*\*/.test(line.trim())) { para = para ? para + '\n' + line : line; continue }
     flush()
+    // A line that is only a note to the app says nothing and ends nothing: the contact line may come after one.
+    if (!strip(line)) continue
     if (/^#\s+/.test(line)) { add('header', line); afterHeader = true; continue }
     if (afterHeader && line.trim() && !/^#/.test(line) && (line.includes('·') || claimsOf(line).length)) { add('contact', line); afterHeader = false; continue }
     if (line.trim()) afterHeader = false
     const h = /^##\s+(.+)$/.exec(line.trim())
     if (h) { section = h[1].trim().toLowerCase(); parent = null; continue }
     if (!line.trim()) continue
-    if (/^\*\*/.test(line.trim())) { const g = add(section === 'experience' || section === 'selected projects' ? 'heading' : 'text', line); parent = g?.id ?? null; continue }
+    // "**Also:** ..." is a line of its own, not the heading of a project.
+    if (/^\*\*/.test(line.trim()) && BLOCK_SECTIONS.has(section)) { const also = /^\*\*[^*]+:\*\*/.test(line.trim()); parent = null; const g = add(also ? 'text' : 'heading', line); parent = also ? null : g?.id ?? null; continue }
     if (/^[-*]\s+/.test(line.trim())) { add('bullet', line); continue }
     if (section === 'education') { add('education', line); continue }
     if (section === 'skills') { add('skills', line); continue }
@@ -52,20 +59,39 @@ export function parseCv(text, base) {
   return units
 }
 
-function detailFlags(claims, model) {
-  const out = { in_production: false, used_by: false, measured: false }
-  for (const c of claims) {
-    const r = resolve(model, c)
-    if (!r.ok) continue
-    const v = r.value ?? {}
-    if (v.in_production === true) out.in_production = true
-    if (v.used_by && !['nobody_yet', 'none'].includes(v.used_by)) out.used_by = true
-    if (v.measured === true || (Array.isArray(v.numbers) && v.numbers.length)) out.measured = true
-  }
-  return out
+const sectionRank = { header: 0, contact: 1, profile: 2, 'selected projects': 3, experience: 4, education: 9, skills: 10 }
+
+/** A section's lines, each under its own heading: projects by how much they answer, jobs in the order they were held. */
+function blocks(units, section, order, best) {
+  const total = (h) => units.filter((u) => u.parent === h.id).reduce((a, u) => a + u.score, h.score)
+  const heads = units.filter((u) => u.kind === 'heading').sort((a, b) => (section === 'experience' ? 0 : total(b) - total(a)) || order(a) - order(b))
+  return [...heads.flatMap((h) => [h, ...units.filter((u) => u.parent === h.id).sort(best)]), ...units.filter((u) => u.kind !== 'heading' && !u.parent).sort(best)]
 }
 
-const sectionRank = { header: 0, contact: 1, profile: 2, 'selected projects': 3, experience: 4, education: 9, skills: 10 }
+/** What is wrong with the shape of a finished CV, next to the base it came from. Empty means nothing. */
+export function cvShape(text, { like = '' } = {}) {
+  const units = parseCv(text, 'cv'), base = parseCv(like, 'base'), problems = []
+  const has = (list, kind) => list.some((u) => u.kind === kind)
+  if (has(base, 'contact') && !has(units, 'contact')) problems.push('the CV has no contact line under the name')
+  if (has(base, 'education') && !has(units, 'education')) problems.push('the CV has no education')
+  for (const section of BLOCK_SECTIONS) {
+    const mine = units.filter((u) => u.section === section)
+    if (!mine.some((u) => u.kind === 'heading')) { if (mine.some((u) => u.kind === 'bullet') && base.some((u) => u.section === section && u.kind === 'heading')) problems.push('the lines in ' + section + ' are under no heading'); continue }
+    for (const u of mine) {
+      const name = u.text.replace(/\*\*/g, '').replace(/^[-*]\s+/, '').slice(0, 80)
+      if (u.kind === 'bullet' && !u.parent) problems.push(JSON.stringify(name) + ' is under no heading')
+      if (u.kind === 'heading' && !mine.some((x) => x.parent === u.id)) problems.push(JSON.stringify(name) + ' has nothing under it')
+    }
+  }
+  return problems
+}
+
+/** The CV without the project and job headings that have lost every line under them. */
+export function withoutEmptyHeadings(text) {
+  const units = parseCv(text, 'cv')
+  const empty = new Set(units.filter((u) => u.kind === 'heading' && !units.some((x) => x.parent === u.id)).map((u) => u.raw))
+  return String(text).split('\n').filter((line) => !empty.has(line.trim())).join('\n')
+}
 
 /** Builds the CV plan and its text. Returns { data, text }. */
 export function buildCvPlan(root, appId, { plan: override = null } = {}) {
@@ -80,27 +106,39 @@ export function buildCvPlan(root, appId, { plan: override = null } = {}) {
   if (!files.length) throw new Error('pack cv: the CV folder has no base CV')
   const pool = files.flatMap((f) => parseCv(readFileSync(join(paths(root).cvDir, f), 'utf8'), f))
   const factual = plan.requirements ?? []
+  // Plan 053a: a line scores only for what it answers in the advert, whatever kind of work it comes from.
   for (const u of pool) {
-    u.flags = detailFlags(u.claims, model)
-    u.score = factual.reduce((a, r) => a + ((r.cites ?? []).some((c) => u.claims.includes(c)) ? r.weight : 0), 0) + (u.flags.in_production ? 0.6 : 0) + (u.flags.used_by ? 0.4 : 0) + (u.flags.measured ? 0.4 : 0)
+    u.score = factual.reduce((a, r) => a + ((r.cites ?? []).some((c) => u.claims.includes(c)) ? r.weight : 0), 0)
   }
   const own = pool.filter((u) => u.base === skeleton)
   const others = pool.filter((u) => u.base !== skeleton)
   const skeletonBySection = new Map()
   for (const u of own) { if (!skeletonBySection.has(u.section)) skeletonBySection.set(u.section, []); skeletonBySection.get(u.section).push(u) }
   const kept = new Map()
-  for (const u of own) if (['header', 'contact', 'education', 'profile', 'skills'].includes(u.kind) || u.score > 0) kept.set(u.id, u)
-  // A heading stays when a kept unit sits under it.
-  for (const u of own.filter((x) => x.kind === 'heading')) if ([...kept.values()].some((x) => x.parent === u.id)) kept.set(u.id, u)
+  // The person's own CV is the start. A line that rests on work in their record stays, whatever kind of work it is, and
+  // what does not fit the page is cut by score later.
+  const onRecord = (u) => u.claims.some((c) => /^achievement\//.test(c) && resolve(model, c).ok)
+  for (const u of own) if (['header', 'contact', 'education', 'profile', 'skills'].includes(u.kind) || u.score > 0 || onRecord(u)) kept.set(u.id, u)
   const imported = []
   for (const u of others) {
     if (!(u.kind === 'bullet' || u.kind === 'heading' || u.kind === 'text')) continue
     if (u.score <= 0) continue
     const neighbours = skeletonBySection.get(u.section) ?? []
     if (neighbours.length && !neighbours.every((x) => u.score > x.score)) continue
-    kept.set(u.id, { ...u, imported: true })
+    if (u.kind === 'heading' || [...kept.values()].some((x) => x.text === u.text)) continue
+    // The same project or job in two base CVs is one block, under the heading already there.
+    const from = pool.find((x) => x.id === u.parent)
+    const home = from && (own.find((x) => x.kind === 'heading' && x.section === u.section && headingName(x.raw) === headingName(from.raw))
+      ?? [...kept.values()].find((x) => x.kind === 'heading' && x.section === u.section && headingName(x.raw) === headingName(from.raw)) ?? from)
+    if (home && !kept.has(home.id)) kept.set(home.id, home.base === skeleton ? home : { ...home, imported: true })
+    kept.set(u.id, { ...u, parent: home?.id ?? null, imported: true })
     imported.push(u)
-    if (u.parent) { const h = pool.find((x) => x.id === u.parent); if (h && h.base !== skeleton) kept.set(h.id, { ...h, imported: true }) }
+  }
+  // A heading stays only when a kept line sits under it, and a kept line always brings its heading.
+  for (const h of pool.filter((x) => x.kind === 'heading')) {
+    const used = [...kept.values()].some((x) => x.parent === h.id)
+    if (used && !kept.has(h.id)) kept.set(h.id, h)
+    if (!used) kept.delete(h.id)
   }
   const groups = new Map()
   for (const u of kept.values()) { const k = u.section ?? 'header'; groups.set(k, [...(groups.get(k) ?? []), u]) }
@@ -117,8 +155,8 @@ export function buildCvPlan(root, appId, { plan: override = null } = {}) {
   for (const u of kept.values()) for (const c of u.claims) if (SKILL_CLAIM.test(c)) skillClaims.add(c)
   const postingText = readFileSync(join(paths(root).applications, appId, 'posting.md'), 'utf8').toLowerCase()
   // Only skills the kept units actually claim; the posting decides their order, never adds one.
-  const order = (s) => { const i = postingText.indexOf(s.toLowerCase()); return i < 0 ? 9999 : i }
-  const skillText = [...new Set([...skillClaims].map((c) => c.split('/')[1].replace(/-/g, ' ')))].sort((a, b) => order(a) - order(b) || a.localeCompare(b)).slice(0, 12)
+  const place = (s) => { const i = postingText.indexOf(s.toLowerCase()); return i < 0 ? 9999 : i }
+  const skillText = [...new Set([...skillClaims].map((c) => c.split('/')[1].replace(/-/g, ' ')))].sort((a, b) => place(a) - place(b) || a.localeCompare(b)).slice(0, 12)
   const skeletonHeadline = own.find((u) => u.kind === 'headline')?.text ?? null
   const title = /^Title:\s*(.+)$/m.exec(readFileSync(join(paths(root).applications, appId, 'posting.md'), 'utf8'))?.[1]?.trim() ?? null
   const targets = (loadProfiles(root).assess?.target_titles ?? []).map((x) => x.toLowerCase())
@@ -126,7 +164,9 @@ export function buildCvPlan(root, appId, { plan: override = null } = {}) {
   const headline = title && (targets.includes(title.toLowerCase()) || covers.includes(title.toLowerCase())) && !/\b(junior|graduate)\b/i.test(title) ? title : skeletonHeadline
   const lines = []
   for (const section of sectionOrder) {
-    const us = groups.get(section).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    const order = (u) => pool.findIndex((x) => x.id === u.id)
+    const best = (a, b) => b.score - a.score || order(a) - order(b)
+    const us = BLOCK_SECTIONS.has(section) ? blocks(groups.get(section), section, order, best) : groups.get(section).sort((a, b) => order(a) - order(b))
     if (section === 'header') {
       for (const u of us) lines.push(u.raw)
       if (headline) lines.push('', headline)

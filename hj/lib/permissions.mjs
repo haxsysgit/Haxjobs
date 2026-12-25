@@ -11,8 +11,10 @@ import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'n
 import { dirname, join } from 'node:path'
 import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
+import { recordOwner, noLooserThanOwner } from './owner-register.mjs'
 
 export const PERMISSIONS_FILE = 'campaign/permissions.json'
+export const STANDING_FILE = 'campaign/network/network.json'
 export const PERMISSIONS_SCHEMA = 'hax.permissions/1'
 export const LEGACY_PERMISSIONS_SCHEMA = 'haxjobs.permissions/1'
 export const LEVERS = Object.freeze({ always: 'Always', ask: 'Ask first', never: 'Never', named: 'Only when I name it' })
@@ -23,8 +25,10 @@ export const PERMISSION_ROWS = Object.freeze([
   Object.freeze({ id: 'find', label: 'Find and check jobs', say: 'Search boards and agencies, check jobs against you and put aside what does not fit.', value: 'always', policy: ['network.web_tools', 'files.read_tools', 'browser.account_pages'] }),
   Object.freeze({ id: 'prepare', label: 'Prepare CVs and forms', say: 'Write CVs and statements, and fill forms from what you have learned.', value: 'always', policy: ['browser.click_tools', 'browser.keys', 'files.read_tools'] }),
   Object.freeze({ id: 'submit', label: 'Send an application', say: 'Only applications you name, one at a time. This rule never moves.', value: 'named', locked: true, policy: ['browser.supervised_submit', 'browser.never_send_when'] }),
+  Object.freeze({ id: 'declarations', label: 'Sign declarations', say: 'Always ask for the exact wording. Declarations are never a standing permission.', value: 'ask', locked: true, lockedLabel: 'Always ask', policy: ['browser.declarations'] }),
+  Object.freeze({ id: 'signin', label: 'Sign in to sites', say: 'Always ask before using a saved sign-in. Hax never sees the password.', value: 'ask', locked: true, lockedLabel: 'Always ask', policy: ['browser.signin'] }),
   Object.freeze({ id: 'messages', label: 'Message employers and agencies', say: 'Email or reply to recruiters, and follow up after applying.', value: 'ask', policy: ['browser.send_labels', 'browser.never_send_when'] }),
-  Object.freeze({ id: 'notes', label: 'Send connection notes on LinkedIn', say: 'Short notes to people who could help you in, as you agreed on 22 November.', value: 'always', policy: ['browser.send_labels', 'browser.account_pages'] }),
+  Object.freeze({ id: 'notes', label: 'Send connection notes', say: 'Short notes to people who could help you in, inside your network caps.', value: 'ask', policy: ['browser.send_labels', 'browser.account_pages'] }),
   Object.freeze({ id: 'browser', label: 'Use my browser and sign in', say: 'Fill and read pages through your own Chrome, with you watching.', value: 'ask', policy: ['browser.owner_browser', 'browser.account_pages'] }),
   Object.freeze({ id: 'away', label: 'Keep working while I am away', say: 'Finding, checking and preparing carry on; anything that leaves still asks.', value: 'always', policy: ['browser.scripts', 'network.web_tools', 'files.read_tools'] }),
   Object.freeze({ id: 'docs', label: 'Edit my documents', say: 'Make tailored copies and edit papers in your folder.', value: 'always', policy: ['files.read_tools', 'files.secret_paths'] }),
@@ -46,10 +50,37 @@ const fileOf = (root) => join(paths(root).root, PERMISSIONS_FILE)
 const atOf = (now) => (now instanceof Date ? now : new Date(now)).toISOString().replace(/\.\d{3}Z$/, 'Z')
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
+const lockedLabelOf = (r) => r.lockedLabel || (r.value === 'named' ? LEVERS.named : r.value === 'ask' ? 'Always ask' : LEVERS[r.value] || r.value)
+const lockedMessageOf = (r) => `"${r.label}" is locked to ${r.value === 'named' ? '"named"' : `"${lockedLabelOf(r)}"`} and never moves`
+const RANK = Object.freeze({ never: 0, ask: 1, always: 2 })
+// The file may only tighten what the owner chose in the app (or the documented default), never loosen it.
+const heldToOwner = (root, values) => Object.fromEntries(Object.entries(values).map(([id, value]) => [id, PERMISSION_ROWS.some((r) => r.id === id && !r.locked)
+  ? noLooserThanOwner(root, 'permission', id, value, PERMISSION_DEFAULTS[id], (v) => RANK[v] ?? NaN)
+  : value]))
 const buildRows = (values) => PERMISSION_ROWS.map((r) => {
-  const value = r.locked ? 'named' : (PERMISSION_VALUES.includes(values[r.id]) ? values[r.id] : 'never')
-  return { ...r, policy: [...r.policy], value, locked: r.locked === true, options: r.locked ? [{ key: 'named', label: LEVERS.named }] : PERMISSION_VALUES.map((key) => ({ key, label: LEVERS[key] })) }
+  const value = r.locked ? r.value : (PERMISSION_VALUES.includes(values[r.id]) ? values[r.id] : 'never')
+  return { ...r, policy: [...r.policy], value, locked: r.locked === true, options: r.locked ? [{ key: r.value, label: lockedLabelOf(r) }] : PERMISSION_VALUES.map((key) => ({ key, label: LEVERS[key] })) }
 })
+
+
+/**
+ * The live network caps for connection notes. Reads campaign/network/network.json without writing;
+ * a missing or invalid file closes the standing allowance instead of inventing limits.
+ */
+export function readStandingRules(root) {
+  const file = join(paths(root).root, STANDING_FILE)
+  try {
+    const doc = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    if (!isPlainObject(doc) || doc.schema !== 'hax.network/1') throw new Error('network caps must be a hax.network/1 document')
+    const caps = doc.caps
+    if (!isPlainObject(caps) || !isPlainObject(caps.invitations) || !isPlainObject(caps.messages)) throw new Error('network caps need invitations and messages limits')
+    const day = caps.invitations.day, week = caps.invitations.week, messages = caps.messages.day
+    if (![day, week, messages].every((n) => Number.isFinite(n) && n >= 0)) throw new Error('network caps must be non-negative numbers')
+    return { available: true, closed: false, source: STANDING_FILE, caps: { invitations: { day, week }, messages: { day: messages } } }
+  } catch (error) {
+    return { available: false, closed: true, source: STANDING_FILE, error: error?.code === 'ENOENT' ? `${STANDING_FILE} was not found` : String(error?.message ?? error) }
+  }
+}
 
 /** Reads campaign/permissions.json without trusting it: missing, invalid, legacy or a unified document. */
 function loadDoc(root) {
@@ -79,8 +110,8 @@ function validateUnified(doc) {
     const row = PERMISSION_ROWS.find((r) => r.id === id)
     if (!row) return { error: `${PERMISSIONS_FILE} values.${id} is not one of the permissions` }
     if (row.locked) {
-      if (value !== 'named') return { error: `${PERMISSIONS_FILE} values.${id} is locked to "named"` }
-      values[id] = 'named'
+      if (value !== row.value) return { error: `${PERMISSIONS_FILE} values.${id} is locked to ${JSON.stringify(lockedLabelOf(row))}; it never moves` }
+      values[id] = row.value
     } else {
       if (!PERMISSION_VALUES.includes(value)) return { error: `${PERMISSIONS_FILE} values.${id} must be always, ask or never` }
       values[id] = value
@@ -201,13 +232,14 @@ export function readPermissions(root, { now = new Date() } = {}) {
       meta = { state: 'invalid', source: 'invalid', valid: false, closed: true, invalid: true, error: doc.schema === undefined ? `${PERMISSIONS_FILE} has no schema; expected "${PERMISSIONS_SCHEMA}"` : `${PERMISSIONS_FILE} has schema ${JSON.stringify(doc.schema)}; expected "${PERMISSIONS_SCHEMA}"` }
     }
   }
-  const rows = buildRows(values)
+  const rows = buildRows(heldToOwner(root, values))
   return {
     at: atOf(now),
     schema: PERMISSIONS_SCHEMA,
     ...meta,
     rows,
     values: Object.fromEntries(rows.map((r) => [r.id, r.value])),
+    standing: readStandingRules(root),
   }
 }
 
@@ -219,8 +251,8 @@ function validateWriteValues(values) {
     const row = PERMISSION_ROWS.find((r) => r.id === id)
     if (!row) throw new Error(`permissions_write: "${id}" is not one of the permissions`)
     if (row.locked) {
-      if (value !== 'named') throw new Error('permissions_write: the "Send an application" row is locked to "named" and never moves')
-      resolved[id] = 'named'
+      if (value !== row.value) throw new Error(`permissions_write: ${lockedMessageOf(row)}`)
+      resolved[id] = row.value
     } else {
       if (!PERMISSION_VALUES.includes(value)) throw new Error('permissions_write: value must be always, ask or never')
       resolved[id] = value
@@ -236,7 +268,7 @@ function writeDoc(root, values, now) {
   const out = {
     schema: PERMISSIONS_SCHEMA,
     updated_on: (now instanceof Date ? now : new Date(now)).toISOString().slice(0, 10),
-    values: Object.fromEntries(PERMISSION_ROWS.map((r) => [r.id, r.locked ? 'named' : values[r.id]])),
+    values: Object.fromEntries(PERMISSION_ROWS.map((r) => [r.id, r.locked ? r.value : values[r.id]])),
   }
   withLock(file, () => {
     const temp = `${file}.${process.pid}.tmp`
@@ -262,12 +294,12 @@ export function writePermissions(root, { now = new Date(), dryRun = false, value
     resolved = { ...current.values }
     migrated = current.migrated ?? null
   }
-  resolved.submit = 'named'
+  for (const row of PERMISSION_ROWS) if (row.locked) resolved[row.id] = row.value
   if (!dryRun) writeDoc(root, resolved, now)
   return {
     file: PERMISSIONS_FILE,
     schema: PERMISSIONS_SCHEMA,
-    values: Object.fromEntries(PERMISSION_ROWS.map((r) => [r.id, r.locked ? 'named' : resolved[r.id]])),
+    values: Object.fromEntries(PERMISSION_ROWS.map((r) => [r.id, r.locked ? r.value : resolved[r.id]])),
     ...(migrated ? { migrated } : {}),
     ...(dryRun ? { dry_run: true } : {}),
   }
@@ -289,16 +321,28 @@ export function migratePermissions(root, { now = new Date(), dryRun = false } = 
   }
 }
 
-/** Set one row: always, ask or never. The locked send row, unknown rows and bad values are refused. */
-export function setPermission(root, { id, value, now = new Date(), dryRun = false } = {}) {
+/** How loose a value is: Never, then Ask first, then Always. */
+export const permissionRank = (value) => RANK[value] ?? NaN
+
+/**
+ * Set one row: always, ask or never. The locked send row, unknown rows and bad values are refused. `by: 'hax'` never
+ * counts as the owner's choice, so it can only tighten a row.
+ */
+export function setPermission(root, { id, value, now = new Date(), by = 'owner', dryRun = false } = {}) {
   const row = PERMISSION_ROWS.find((r) => r.id === id)
   if (!row) throw new Error(`permission_set: "${id ?? ''}" is not one of the permissions`)
-  if (row.locked) throw new Error('permission_set: "Send an application" is locked to Only when I name it; it never moves')
+  if (row.locked) throw new Error(`permission_set: ${row.id === 'submit' ? '"Send an application" is locked to Only when I name it; it never moves' : lockedMessageOf(row)}`)
   if (!PERMISSION_VALUES.includes(value)) throw new Error('permission_set: value must be always, ask or never')
   const current = readPermissions(root, { now })
   if (current.closed) throw new Error(`permission_set: ${PERMISSIONS_FILE} cannot be trusted (${current.error}); fix or remove it before changing a permission`)
-  const values = { ...current.values, [id]: value, submit: 'named' }
-  if (!dryRun) writeDoc(root, values, now)
+  if (by !== 'owner' && !(permissionRank(value) <= permissionRank(current.values[id]))) throw new Error(`permission_set: only the person can loosen "${row.label}"`)
+  const values = { ...current.values, [id]: value }
+  for (const locked of PERMISSION_ROWS) if (locked.locked) values[locked.id] = locked.value
+  if (!dryRun) {
+    // The owner's choice is recorded first: where it cannot be, nothing is written.
+    if (by === 'owner') recordOwner(root, 'permission', id, value, { now })
+    writeDoc(root, values, now)
+  }
   const said = value === 'always' ? `Saved: Hax can do this on its own (${row.label}).` : value === 'ask' ? `Saved: Hax will ask you first (${row.label}).` : `Saved: Hax will not do this (${row.label}).`
   return { said, id, label: row.label, value, file: PERMISSIONS_FILE, policy: [...row.policy], ...(current.state === 'migrated' ? { migrated: true } : {}), ...(dryRun ? { dry_run: true } : {}) }
 }

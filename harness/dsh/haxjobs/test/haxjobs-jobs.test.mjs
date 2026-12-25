@@ -49,7 +49,7 @@ test('032 S4: shapeJobs keeps the seven stage tabs in order with counts and a li
     at: '2026-12-14T09:20:00Z',
     watch: { last_run_when: '08:00', next_run_when: '20:00', read: { boards: 194, sites: 15, notices: 3 }, found: 12 },
     tabs: [
-      { id: 'new', label: 'New', count: 12, about: 'Found by the watch since you last looked, not yet checked.' },
+      { id: 'new', label: 'New', count: 12, about: 'New since you last looked, not yet checked.' },
       { id: 'worth', label: 'Worth it', count: 15 },
       { id: 'ready', label: 'Getting ready', count: 3 },
     ],
@@ -196,7 +196,7 @@ test('032 S4: papers are listed in the order CV, cover, answers, SEND, and only 
   }
   assert.equal(paperOf(role, 'cv.md').text, 'cv')
   assert.equal(paperOf(role, 'SEND.md'), null)
-  assert.deepEqual(plain(outPapers(role).map((p) => [p.name, p.title, p.text])), [['cv.md', 'CV', 'cv'], ['cover.md', 'Cover note', 'cover']])
+  assert.deepEqual(plain(outPapers(role).map((p) => [p.name, p.title, p.text])), [['cv.md', 'CV', 'cv'], ['cover.md', 'Cover letter', 'cover']])
   const send = outPapers({ papers: [{ name: 'SEND.md', text: 'send', cut: true }] })
   assert.equal(send[0].file, 'SEND.md')
   assert.equal(send[0].cut, true)
@@ -285,7 +285,7 @@ test('032 S4: the SEND.md table names each field, its answer, and who answers it
     '',
     '| Field | What goes in | Autonomy |',
     '| --- | --- | --- |',
-    '| Name | Sam | agent fills |',
+    '| Name | Arinze | agent fills |',
     '| References | two referees | owner only |',
     '| Convictions | No | owner confirms |',
     '',
@@ -295,7 +295,7 @@ test('032 S4: the SEND.md table names each field, its answer, and who answers it
   ].join('\n')
   const rows = parseSendFields(send)
   assert.deepEqual(plain(rows.map((r) => [r.field, r.answer, r.who])), [
-    ['Name', 'Sam', 'Hax'],
+    ['Name', 'Arinze', 'Hax'],
     ['References', 'two referees', 'only you'],
     ['Convictions', 'No', 'you confirm'],
   ])
@@ -343,7 +343,7 @@ test('032 S4: the applying block says where, the account, how Hax fills it, and 
   }
   assert.deepEqual(plain(applyingCards(applying)), [
     { label: 'Where', value: "The Trust's own system (TAL)" },
-    { label: 'Platform', value: 'tal' },
+    { label: 'Form runs on', value: 'tal' },
     { label: 'Account', value: 'No account yet' },
     { label: 'How Hax fills it', value: 'Walked through with you' },
   ])
@@ -421,8 +421,8 @@ test('032 S4: After lists events with their fields, people by name, story by dat
   assert.equal(fieldLabel('other_key'), 'Other key')
 
   assert.deepEqual(plain(storyLines({ story: [{ on: '2026-12-08', when: '8 Dec', text: 'Found by you' }, { on: '2026-12-08', text: 'Packed' }, { text: '' }] })), [
-    { when: '8 Dec', text: 'Found by you' },
-    { when: '8 Dec', text: 'Packed' },
+    { on: '2026-12-08', when: '8 Dec', text: 'Found by you' },
+    { on: '2026-12-08', when: '8 Dec', text: 'Packed' },
   ])
   assert.deepEqual(plain(personRows(['p1', 'p2', ''], [{ id: 'p1', name: 'Victoria Glypti', role: 'Supervisor', company: 'Humanoid' }])), [
     { id: 'p1', name: 'Victoria Glypti', sub: 'Supervisor, Humanoid' },

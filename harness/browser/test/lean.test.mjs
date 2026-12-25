@@ -109,7 +109,7 @@ test('S1: an interactive snapshot keeps the controls and headings and drops the 
   assert.match(r.text, /searchbox "What"/)
   assert.match(r.text, /heading "Machine Learning Engineer"/)
   assert.doesNotMatch(r.text, /StaticText|Python, FastAPI|region|listitem/)
-  assert.equal((await t.call('fill', { uid: uidOf(r.text, 'Name*'), value: 'Sam' })).isError, false)
+  assert.equal((await t.call('fill', { uid: uidOf(r.text, 'Name*'), value: 'Arinze' })).isError, false)
 })
 
 test('S1: root_uid reads one region of the page, by a uid from the snapshot before', async () => {
@@ -185,7 +185,7 @@ test('S2: a batch runs its steps in order and reports each one', async () => {
   const t = setup()
   const s = (await t.call('take_snapshot')).text
   const r = await t.call('batch', { actions: [
-    { tool: 'fill', uid: uidOf(s, 'Name*'), value: 'Sam' },
+    { tool: 'fill', uid: uidOf(s, 'Name*'), value: 'Arinze' },
     { tool: 'fill', uid: uidOf(s, 'Email*'), value: 'a@example.com' },
     { tool: 'upload_file', uid: uidOf(s, 'Resume*'), filePaths: [cv] },
     { tool: 'press_key', key: 'Tab' },
@@ -217,7 +217,7 @@ test('S2: a batch stops at the first step that fails and says what ran', async (
   const t = setup()
   const s = (await t.call('take_snapshot')).text
   const r = await t.call('batch', { actions: [
-    { tool: 'fill', uid: uidOf(s, 'Name*'), value: 'Sam' },
+    { tool: 'fill', uid: uidOf(s, 'Name*'), value: 'Arinze' },
     { tool: 'upload_file', uid: uidOf(s, 'Resume*'), filePaths: [join(work, 'missing.pdf')] },
     { tool: 'click', uid: uidOf(s, 'Apply now') },
   ] })

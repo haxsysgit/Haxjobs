@@ -1,12 +1,14 @@
 ---
 name: onboard
-description: Run a new person's first session with Hax. Read the material they gave, draft their model from it, ask about six questions drawn from it, and finish with a direction and one real posting scored. Use while onboarding.json is not done, or when the owner asks to start again with a new person.
+description: Run a new person's first session with Hax. Read the material they gave, draft their model from it, ask about six questions drawn from it, show them a better version of themselves, and finish with a first strategy to talk through. Use while onboarding.json is not done, or when the owner asks to start again with a new person.
 ---
 
 # Onboarding a new person
 
-The person has just arrived. This session is about ten minutes, about six questions, and one real posting scored at
-the end. Read this whole skill before the first tool call. Do not use it once `onboarding.json` says `done`.
+The person has just arrived. This session is about ten minutes and about six questions. It ends with a record they read
+and think "yes, that is me, and better than I would have put it", and a first strategy to talk through. It does not end
+with a job advert: do not look for or score one unless a strategy they agreed calls for it. Read this whole skill before
+the first tool call. Do not use it once `onboarding.json` says `done`.
 
 ## 1. Read before you speak
 
@@ -42,6 +44,8 @@ A question is asked only when all three hold:
 
 One question covers several fields where it can. "Who used the system you built at Vigilis, and is it still running?"
 settles `used_by`, `in_production`, and often sole or team, in one answer.
+
+Ask them one at a time, each following from the last answer; the app sends back a card with more than three.
 
 About six questions in all. Seven is the most: `onboard_ask` refuses the eighth, and what else matters goes to a note
 for a role that needs it.
@@ -79,19 +83,38 @@ A note you do not turn into a question stays in the notes list. It becomes a gap
 `assess` skill asks one or two then. Never delete a note to tidy up. At the end of the session, say how many notes are
 waiting and what they are about, in one line.
 
-## 5. The end of the first session
+## 5. Show them a better version
+
+Once their answers are in, and before anything else, stop and look at the record with `model_diagnose`. People undersell
+themselves, so this is where you earn their trust:
+
+- Pick the two or three lines that matter most for what they want. Save a better version of each with `model_improve`,
+  built only from what they told you.
+- Show each one in the chat as **now** and **better**, say what it changes for them, and ask whether it is true. Ask for
+  what is missing in the same breath. Then stop and wait for their answer.
+- Record what they say with `model_improve_answer`, and look again. This goes on long after setup.
+
+## 6. The end of the first session
 
 - Propose the kinds of work the evidence supports, each with the details behind it, and let the person keep or cut
-  each. That writes their profiles and the positioning line.
-- Score one real posting they choose, with the new model, in front of them.
-- Only then finish: `onboard_finish` checks the conditions (the model builds, the gates are set, one piece of work is
-  appraised, one profile is kept, one posting is scored) and moves the state to `done`.
+  each. That writes their profiles and the positioning line. Record the work they want as a `track`.
+- `onboard_finish` checks the conditions and moves the state to `done`.
+- Then work out their first strategy with the `strategy` skill and talk it through. What Hax does next comes from what
+  they agree, not from a fixed search.
+
+## Papers and scoring
+
+When a paper is made, such as a first CV, a short profile or interview examples, save it with `paper_save` (use `kind: "cv"`
+for a CV) so the person can find it. Do not leave it in the chat or write it into the work log, and never name the app's
+own logs as proof. Before a role is scored, set up scoring with `assess_setup` from the target titles the person wants
+and why; give `pay` only if they have said it, or it stays null and nothing pretends pay was checked.
 
 ## What a good session looks like
 
 - Every question quotes a line they gave you, and the person can tell why it is being asked.
 - The model on the right grows as they talk; nothing appears that they did not give or confirm.
-- They leave knowing what Hax will look for next week and what it will ask later.
+- They saw at least one line about themselves made better and truer, and said so.
+- They leave knowing what Hax will do next and what it will ask later.
 - No more than seven questions, and no question the material already answered.
 
 ## The reading step on its own

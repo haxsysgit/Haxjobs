@@ -4,28 +4,45 @@ import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
-import { PlanTail, WorkingStep } from './TurnPlan.jsx'
+import { WorkingStep } from './TurnPlan.jsx'
+import { AskBox } from './AskBox.jsx'
+import { LiveLineDock } from './LiveLine.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
 import { EarlierDays } from './EarlierDays.jsx'
+import { QuoteCardNode, CarryNode } from './QuoteCard.jsx'
+import { TriggerNode } from './TeamMail.jsx'
+import { triggerView } from './team-mail.js'
+import { HjQuoteAction, QuoteReplyDock } from './QuoteReply.jsx'
+import { WorkAreaNode } from './WorkArea.jsx'
+import { hjQuoteRule, hjCarryRule } from './quote-card.js'
 import { V3Rail, V3BrandMark, V3BrandName, V3Foot } from './v3/Rail.jsx'
 import { YouPage } from './v3/You.jsx'
-import { TeamPage } from './v3/Team.jsx'
+import { approvalView } from './v3/ApprovalCard.jsx'
+import { HaxApprovalPanel, runtimeApprovalView } from './v3/HaxApproval.jsx'
+import { PermissionPicker } from './v3/PermissionPicker.jsx'
+import { TeamDeskPage } from './v3/TeamDesk.jsx'
 import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
 import { NetworkPage } from './v3/Network.jsx'
 import { HubPage } from './v3/Hub.jsx'
-import { bindScheme, bindNav, setYouTab, rememberedPlace, rememberPlace, openJob as openV3Job } from './v3/store.js'
+import { SideChat, SideChatView } from './v3/SideChat.jsx'
+import { followForms } from './chat-view.js'
+import { chatSettings, subscribeV3, bindScheme, bindNav, setYouTab, rememberedPlace, rememberPlace, openJob as openV3Job } from './v3/store.js'
 import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel } from './v3/hub.js'
 import { connectorStatus, overviewTools, permissionGroups, lastReadLabel } from './v3/connectors.js'
 import { mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView } from './v3/mailPlaces.js'
-import { greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, londonMoment, shortDay } from './v3/dashboard.js'
+import { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, londonMoment, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './v3/dashboard.js'
 import { generatePassword, suggestCredentialName, siteMark, primaryHost, credDay } from './v3/cred.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
 import { go } from './store.js'
 import { createHomeKeeper } from './home.js'
+import { setSentOwner } from './carry.js'
+import { showUndo } from './v3/undo.js'
+import { AgentPlaceholder } from './TalkPicker.jsx'
+import { AGENT_PLACE, agentOfPlace, agentOfSession, agentPlace } from './agent-chats.js'
 import { shapeReport } from './report.js'
 import { planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf } from './turn-plan.js'
 import { threadItems, sendWords } from './thread.js'
@@ -47,6 +64,8 @@ import {
 
 export const inject = ['slots', 'layout', 'locale', 'theme', 'uiConversation']
 const NS = 'haxjobs'
+/** The mark on an empty chat: Hax's, or the agent's tile in an agent's chat (chat.css, `data-hj-talk`). */
+const HeroMark = (props) => <span className="hj-hero-mark"><V3BrandMark {...props} /></span>
 const SEARCH = placeById('search')
 /** Our occupants outrank DSH's own in the single seats and the chat panel (a lower priority renders). */
 const OURS = -10
@@ -122,6 +141,7 @@ function ensureWorkspace(ctx, path, onChange = null) {
 
 export function apply(ctx, config = {}) {
   const workspace = workspacePath(config)
+  setSentOwner(workspace)
   const HAX_KEY = SEARCH.key
   // Plan 033: Hax is DSH's conversation panel, not a main panel of our own. The layout selects it with null; the
   // keeper opens the lead/home session and follows New session becoming the lead talk across reloads and panels.
@@ -131,6 +151,16 @@ export function apply(ctx, config = {}) {
       try { rememberPlace(HAX_KEY) } catch { /* storage off */ }
       return homeKeeper?.openHax?.()
     }
+    const agent = agentOfPlace(id)
+    if (agent) {
+      try { rememberPlace(AGENT_PLACE, agent) } catch { /* storage off */ }
+      return Promise.resolve(homeKeeper?.openAgent?.(agent)).catch((error) => {
+        console.warn('haxjobs: could not open the agent\'s chat', error)
+        homeKeeper?.leave?.()
+        showUndo({ text: `That chat did not open: ${String(error?.message ?? error)}`, undo: null })
+      })
+    }
+    homeKeeper?.leave?.()
     return ctx.layout.selectPanel(id)
   }
   homeKeeper = createHomeKeeper({
@@ -141,6 +171,7 @@ export function apply(ctx, config = {}) {
     selectConversation: () => ctx.layout.selectPanel(null),
     loadRollover,
     rollOverLead,
+    agentPlaceOpen: () => rememberedPlace()?.key === AGENT_PLACE,
     isConversationActive: () => {
       try {
         const info = ctx.layout?.panelInfo?.getSnapshot?.()
@@ -149,6 +180,9 @@ export function apply(ctx, config = {}) {
     },
   })
   if (typeof ctx.effect === 'function') ctx.effect(() => () => { homeKeeper?.stop?.() })
+  // Plan 047: the Hax header's refresh button starts a new session of the same conversation through the home keeper.
+  globalThis.__HAXJOBS_REFRESH__ = (agent = null) => (agent ? homeKeeper.openAgent(agent, { fresh: true }) : homeKeeper?.refresh ? homeKeeper.refresh() : Promise.resolve({ rolled: false }))
+  if (typeof ctx.effect === 'function') ctx.effect(() => () => { if (globalThis.__HAXJOBS_REFRESH__) delete globalThis.__HAXJOBS_REFRESH__ })
   if (typeof ctx.effect === 'function') ctx.effect(() => keepTitle())
   // Plan 033: Hax's fence views and the v3 transcript styles for DSH's conversation.
   registerFences(ctx)
@@ -195,6 +229,13 @@ export function apply(ctx, config = {}) {
   }
 
   const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
+  // Plan 047: the chat's settings live with the person's own; DSH's half of the chat is told the same.
+  if (typeof ctx.inject === 'function') ctx.inject(['configForms'], (c) => { c.effect(() => followForms(c.configForms, chatSettings, subscribeV3)) })
+  ctx.effect(() => {
+    const show = () => { const chat = chatSettings(), at = globalThis.document?.documentElement?.dataset; if (at) { at.hjWork = chat.work; at.hjUsage = chat.usage } }
+    show()
+    return subscribeV3(show)
+  })
   // Plan 033: dark is the default (15 December); the choice is stored per person and keeps DSH's chrome in step.
   ctx.effect(() => {
     bindScheme(setScheme); bindNav(select)
@@ -203,7 +244,7 @@ export function apply(ctx, config = {}) {
     const back = rememberedPlace()
     if (back) {
       const t = setTimeout(() => {
-        try { if (back.key === 'hj-job' && back.appId) openV3Job(back.appId); else select(back.key) } catch (e) { console.warn('haxjobs: could not reopen the place', e) }
+        try { if (back.key === 'hj-job' && back.appId) openV3Job(back.appId); else select(back.key === AGENT_PLACE && back.appId ? agentPlace(back.appId) : back.key) } catch (e) { console.warn('haxjobs: could not reopen the place', e) }
       }, 400)
       return () => clearTimeout(t)
     }
@@ -265,11 +306,19 @@ export function apply(ctx, config = {}) {
     name: 'hj-hax.app', locale: NS,
   }, HaxApp)))
 
+  // Plan 047 S4: Hax beside the page. It sits over every place, so it stays open while the person moves about.
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'hj-side', order: 10, locale: NS,
+    children: { 'hj-side.chat': { kind: 'single', scope: 'session' } },
+    inject: () => ({ retain }),
+  }, SideChat)))
+  ctx.effect(() => ctx.slots.inject('hj-side.chat', () => ctx.slots.register({ name: 'hj-side.chat', locale: NS }, SideChatView)))
+
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
     // Plan 033: You, Track team, Under the desk, Jobs, A job and Network are the v3 pages; the legacy PlacePanel stays
     // only as a fallback for a place with no v3 page yet.
-    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'team' ? TeamPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
+    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),
@@ -315,18 +364,48 @@ export function apply(ctx, config = {}) {
   // Plan 033: the turn plan and close under the latest reply (folded plan, close box or quiet recap line) and the live
   // working step above the composer while Hax runs. The morning report moved to the hub's opening line (stream B).
   ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
-    name: 'conversation.chat.turnTail', id: 'hj-plan', order: 40, locale: NS,
-  }, PlanTail)))
-  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail', id: 'hj-receipt', order: 50, locale: NS,
   }, Receipt)))
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-working', order: 20, locale: NS,
   }, WorkingStep)))
+  // Plan 047: Hax's question sits on the message box, not under the reply.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-ask', order: 30, locale: NS,
+  }, AskBox)))
+  // Plan 047 (owner, 22 December): the moving line under the turn that says what Hax is doing this moment.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-live', order: 21, locale: NS,
+  }, LiveLineDock)))
+  // Plan 047: a quote in the person's own message shows as a card; the text Hax receives is unchanged.
+  if (typeof ctx.uiConversation?.userText?.register === 'function') ctx.effect(() => ctx.uiConversation.userText.register(hjQuoteRule))
+  if (typeof ctx.uiConversation?.userText?.register === 'function') ctx.effect(() => ctx.uiConversation.userText.register(hjCarryRule))
+  ctx.effect(() => ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({
+    name: 'conversation.user.text.node', key: 'hj-carry', priority: OURS,
+  }, CarryNode)))
+  ctx.effect(() => ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({
+    name: 'conversation.user.text.node', key: 'hj-quote', priority: OURS,
+  }, QuoteCardNode)))
+  // Plan 047 (owner, 22 December): the Quote bar on a selection opens a reply box, and the quote always reaches the
+  // current session's message box, even from an earlier day's session.
+  ctx.effect(() => ctx.slots.inject('conversation.chat.text-interaction', () => ctx.slots.register({
+    name: 'conversation.chat.text-interaction', key: 'quote', priority: OURS,
+  }, HjQuoteAction)))
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-quote-reply', order: 5, locale: NS,
+  }, QuoteReplyDock)))
+  // Plan 047: one working area per turn, in DSH's turn-process seat under the person's message.
+  ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node', key: 'turn-process', priority: OURS,
+  }, WorkAreaNode)))
+  // Plan 047: what started a turn when it was not the person: a teammate's message as a card, anything else as a line.
+  ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+    name: 'conversation.chat.node', key: 'turn-trigger', priority: OURS,
+  }, TriggerNode)))
   // Hax's own mark in DSH's new-session hero (the forked EmptyHero draws this seat, not the DSH whale).
   ctx.effect(() => ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
     name: 'conversation.hero.brand.mark', priority: OURS,
-  }, V3BrandMark)))
+  }, HeroMark)))
   // Plan 032 S3: the morning is one log-only event (`haxjobs/morning { id }`) and one keyed chat row that draws it from
   // GET /haxjobs/read?q=morning, never from event state. The definition and row are registered but dormant while the
   // host append is gated off (DSH 0.3.0-rc.1 cannot reopen a session with the event; see haxjobs-on-dsh.md).
@@ -336,6 +415,33 @@ export function apply(ctx, config = {}) {
   }, MorningNode)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, V3BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, V3BrandName)))
+  // Plan 041 S2: HaxJobs' own access picker in the composer. Switching still runs DSH's /permission command and the
+  // session projection, so the host remains the single writer; our priority replaces DSH's picker and its generic
+  // Full access dialog with the calm HaxJobs copy used in Settings.
+  ctx.effect(() => ctx.slots.inject('conversation.input.permission', () => ctx.slots.register({
+    name: 'conversation.input.permission', priority: OURS,
+    inject: (sessionId) => ({
+      select: async (preset) => {
+        const live = sessionsService?.binding?.(sessionId)?.session
+        if (!live || typeof live.command !== 'function') throw new Error('this chat is not ready')
+        const result = await live.command(`/permission ${preset}`)
+        if (!result?.ok) throw new Error(result?.error?.message || 'the access switch failed')
+        if (!result.value?.matched) throw new Error('the host offers no /permission command')
+        return true
+      },
+    }),
+  }, PermissionPicker)))
+  // Plan 041 S2: present DSH's native runtime approval request in HaxJobs' calm card; DSH still owns the pending
+  // interaction, the answer and the audit. The earlier priority replaces DSH's developer approval panel for Hax chats.
+  ctx.effect(() => ctx.slots.inject('conversation.composer', () => ctx.slots.register({
+    name: 'conversation.composer', priority: OURS,
+    select: ({ pendingInteraction }) => pendingInteraction?.kind === 'approval' ? pendingInteraction : null,
+  }, HaxApprovalPanel)))
+  // Plan 047: an agent's empty message box names the agent.
+  ctx.effect(() => ctx.slots.inject('conversation.input.placeholder', () => ctx.slots.register({
+    name: 'conversation.input.placeholder', priority: OURS,
+    select: ({ sessionId }) => agentOfSession(sessionId),
+  }, AgentPlaceholder)))
   ctx.effect(() => ctx.slots.inject('sidebar.settings', () => ctx.slots.register({
     name: 'sidebar.settings', priority: OURS,
     inject: () => ({ setScheme, openYou: () => { setYouTab('model'); select('hj-you') } }),
@@ -344,13 +450,14 @@ export function apply(ctx, config = {}) {
 }
 
 export const shape = {
+  triggerView,
   threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
   consumesNewSession,
-  PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav,
+  PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav, approvalView, runtimeApprovalView,
   openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
   mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
-  greetingLine, pipeline, mailCard, watchCard, signalTiles, radarTokens, trailVisual, londonMoment, shortDay,
+  greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, londonMoment, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement,
   generatePassword, suggestCredentialName, siteMark, primaryHost, credDay,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,

@@ -1,7 +1,7 @@
 // Plan 015 slice 9: the score, computed from the records and the person's own weights.
 //
-// Career (and uncertain scored as career): E evidence, S step, P pay, Q employer, K cost. Stopgap (operator and hands-on):
-// R rate, T site, H shift, W hours, Q employer, K cost. Every part keeps its points, the facts it came from and its why.
+// Career (and uncertain scored as career): E evidence, S step, P pay, Q employer, K cost. Stopgap (operator and hands-on
+// work this person does for the money, see isCareer): R rate, T site, H shift, W hours, Q employer, K cost. Every part keeps its points, the facts it came from and its why.
 // The verdict is SKIP on any gate or legitimacy fail or a gig or scam class, at most MAYBE for uncertain, else the
 // person's thresholds; a role below them that passes every gate but has open questions is a MAYBE, not a SKIP.
 // Plan 037 S0: a clear route-kind mismatch on the evidence profile is reported as profile_mismatch; commit refuses it.
@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { paths } from '../root.mjs'
-import { loadProfiles } from '../profile.mjs'
+import { isCareer, loadProfiles } from '../profile.mjs'
 import { get } from '../model.mjs'
 
 const OPEN_MARGIN = 10
@@ -37,24 +37,27 @@ function titleWords(title, ignored) {
 export function stepPoints(facts, assess, profiles) {
   const t = normalise(facts.title)
   const targets = (assess.target_titles ?? []).map(normalise)
-  const covers = profiles.profiles.filter((p) => p.kind === 'office').flatMap((p) => p.covers ?? []).map(normalise)
+  const careers = profiles.profiles.filter((p) => isCareer(profiles, p.id))
+  const covers = careers.flatMap((p) => p.covers ?? []).map(normalise)
   if (targets.includes(t)) return { points: 25, why: 'the title is one of the person\'s target titles' }
-  if (covers.includes(t)) return { points: 15, why: 'the title is a cover of an office profile' }
+  if (covers.includes(t)) return { points: 15, why: 'the title is one this person is going for' }
   const mine = new Set(titleWords(facts.title, assess.title_words_ignored ?? []))
-  const theirs = new Set([...(assess.target_titles ?? []), ...(profiles.profiles.filter((p) => p.kind === 'office').flatMap((p) => p.covers ?? []))].flatMap((x) => titleWords(x, assess.title_words_ignored ?? [])))
+  const theirs = new Set([...(assess.target_titles ?? []), ...careers.flatMap((p) => p.covers ?? [])].flatMap((x) => titleWords(x, assess.title_words_ignored ?? [])))
   if ([...mine].some((w) => theirs.has(w))) return { points: 8, why: 'the title shares a word with a target title or a cover' }
   return { points: 0, why: 'the title shares nothing with the target titles or the covers' }
 }
 export function payPoints(facts, assess) {
   const pay = facts.pay ?? {}
   if (pay.min === null || pay.min === undefined) return { points: 0, why: 'the pay is unknown', unknown: true }
+  const band = assess?.pay
+  if (!band) return { points: 0, why: 'the person has not said what pay they want, so pay was not checked', unknown: true, band_unknown: true }
   let yearly = null
   if (pay.unit === 'year') yearly = pay.min
   else if (pay.unit === 'hour') yearly = pay.min * (perWeek(facts.hours?.per_week) ?? 37.5) * 52
   if (yearly === null) return { points: 0, why: 'the pay has no unit the score can read', unknown: true }
-  if (yearly >= assess.pay.target_min) return { points: 15, why: '£' + Math.round(yearly) + ' a year is at or over £' + assess.pay.target_min }
-  if (yearly >= assess.pay.acceptable_min) return { points: 10, why: '£' + Math.round(yearly) + ' a year is over the acceptable £' + assess.pay.acceptable_min }
-  return { points: 5, why: '£' + Math.round(yearly) + ' a year is under the acceptable £' + assess.pay.acceptable_min }
+  if (yearly >= band.target_min) return { points: 15, why: '£' + Math.round(yearly) + ' a year is at or over £' + band.target_min }
+  if (yearly >= band.acceptable_min) return { points: 10, why: '£' + Math.round(yearly) + ' a year is over the acceptable £' + band.acceptable_min }
+  return { points: 5, why: '£' + Math.round(yearly) + ' a year is under the acceptable £' + band.acceptable_min }
 }
 function employerPoints(facts, legitimacy) {
   const confirmed = (legitimacy.rules ?? []).find((r) => r.id === 'employer_unconfirmed')?.result === 'pass'
@@ -115,12 +118,13 @@ export function scoreOf(root, appId) {
   const second = facts.needs_second?.length ? (requireStep(chain, 'second'), read('second.json')) : null
   const profiles = loadProfiles(root)
   const assess = profiles.assess
-  if (!assess) throw new Error('score: the person has no assess key; run hj assess config first')
+  if (!assess) throw new Error('score: the person has no assess key; run assess_setup first (or hj assess config)')
   const prefs = get(root, 'preference/shifts').value ?? {}
   // Plan 037 S0: a stale or hand-written evidence profile of the wrong kind cannot slip past the score silently.
   const routed = routeKind(profiles, { title: facts.title, text: readFileSync(join(role, 'posting.md'), 'utf8') })
   const profile_mismatch = kindMismatch(routed, { profile: evidence.profile, kind: evidence.kind }, profiles)
-  const stopgap = cls.class === 'operator' || cls.class === 'hands-on'
+  // Plan 048: hands-on work is a stopgap only for someone going for something else. For a chef it is the career.
+  const stopgap = (cls.class === 'operator' || cls.class === 'hands-on') && !isCareer(profiles, evidence.profile)
   const kind = stopgap ? 'stopgap' : 'career'
   const parts = {}
   if (stopgap) {
@@ -154,7 +158,7 @@ export function scoreOf(root, appId) {
   if (gateFail || legFail) verdict = 'SKIP'
   else if (cls.class === 'uncertain') verdict = total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
   else verdict = total >= assess.thresholds.apply ? 'APPLY' : total >= assess.thresholds.maybe ? 'MAYBE' : 'SKIP'
-  const open = [...new Set([...(gates.open_questions ?? []), ...(parts.P?.unknown ? ['what is the pay?'] : []), ...(parts.W?.unknown ? ['how many paid hours a week?'] : []), ...(parts.E?.points === 10 && !(evidence.requirements ?? []).length ? ['the posting gives no requirements to match'] : [])])]
+  const open = [...new Set([...(gates.open_questions ?? []), ...(parts.P?.unknown ? [parts.P.band_unknown ? 'what pay would the person accept?' : 'what is the pay?'] : []), ...(parts.W?.unknown ? ['how many paid hours a week?'] : []), ...(parts.E?.points === 10 && !(evidence.requirements ?? []).length ? ['the posting gives no requirements to match'] : [])])]
   // 033 owner day (person rules 7 and 16: SKIP is for the hard gates, fit is generous, missing information is a question):
   // a role that passes every gate and falls short only while it has open questions is a MAYBE, so the owner sees it with
   // the questions instead of finding it in the bin.

@@ -1,0 +1,17 @@
+{
+  "schema": "hax.abilities/1",
+  "about": "What HaxJobs can do today. A strategy's step uses one of these, is done by the person, or lists what is missing. An ability that sends can only be started by the person.",
+  "abilities": [
+    { "id": "watch-boards", "label": "Watchtower", "does": "Reads job boards and careers pages for new roles.", "sends": false, "tools": [] },
+    { "id": "find-employers", "label": "Find employers", "does": "Works out who hires for this work and where, from searches at a person's pace, and checks each one before it is kept.", "sends": false, "tools": [], "skill": "discover-recon" },
+    { "id": "sweep-boards", "label": "Wide search", "does": "Reads thousands of employers' public job boards once in a while for roles nobody pointed at.", "sends": false, "tools": [], "skill": "discover-sweep" },
+    { "id": "events", "label": "Events", "does": "Finds events where this person could meet people who hire, and keeps them with their dates.", "sends": false, "tools": ["event_add"] },
+    { "id": "research", "label": "Research", "does": "Looks things up and keeps what it read, with dates.", "sends": false, "tools": ["research_add", "source_check"] },
+    { "id": "check-fit", "label": "Check a role", "does": "Reads an advert and checks it against the person's record.", "sends": false, "tools": ["posting_gates", "posting_facts", "profile_gate"] },
+    { "id": "documents", "label": "Documents", "does": "Writes and packs CVs, letters and notes.", "sends": false, "tools": ["pack_", "draft"] },
+    { "id": "people", "label": "People", "does": "Finds and keeps the people worth knowing.", "sends": false, "tools": ["contact_add", "contact_research"] },
+    { "id": "mail-read", "label": "Read mail", "does": "Reads replies in the person's mail.", "sends": false, "tools": [] },
+    { "id": "apply", "label": "Apply", "does": "Fills and sends applications.", "sends": true, "tools": ["site_fill"] },
+    { "id": "message", "label": "Send messages", "does": "Sends messages and follow-ups.", "sends": true, "tools": ["contact_reach", "agency call", "register"] }
+  ]
+}

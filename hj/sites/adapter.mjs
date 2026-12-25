@@ -3,9 +3,9 @@
 // tools, and nothing here touches a browser, a file or the campaign.
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
-const norm = (s) => clean(s).replace(/\s*\*+$/, '').trim()
+const norm = (s) => clean(s).replace(/^[*\s]+/, '').replace(/[\s*:]+$/, '')
 
-/** The label as a form shows it, with a required star and runs of spaces removed. */
+/** The label as a form shows it, without its required star (before or after), closing colon and runs of spaces. */
 export const labelOf = (s) => norm(s)
 
 const truthy = (v) => v === true || /^(yes|y|true|1)$/i.test(String(v ?? '').trim())
@@ -107,6 +107,21 @@ export function readForm(input) {
   return { page, fields }
 }
 
+/** What a field already holds when the page opens, or null. A dropdown's own prompt ("Please Select") is not an answer. */
+export function heldValue(field) {
+  if (field?.kind === 'yes_no') return field.options?.find((o) => o.checked)?.label ?? null
+  if (field?.kind === 'checkbox') return null
+  const value = clean(field?.value)
+  if (!value || (field.kind === 'choice' && (PLACEHOLDER.test(value) || /^(-+|(please )?(select|choose)( an? option| one)?\.*)$/i.test(value)))) return null
+  return value
+}
+
+/** The button that sends the form: a button named Submit first, never a progress link that only mentions it. */
+export function submitControl(nodes = []) {
+  const named = nodes.filter(isSubmitLike)
+  return named.find((n) => n.role === 'button' && /^(submit|submit (my |your )?application|send application)$/i.test(clean(n.name))) ?? named.find((n) => n.role === 'button') ?? named[0] ?? null
+}
+
 const STOP = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'for', 'and', 'or', 'i', 'am', 'is', 'be'])
 const plain = (s) => clean(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
@@ -167,7 +182,7 @@ export function planFill(fields, answers = {}) {
       // An explicitly empty answer means leave it blank; a missing one is a question. A checkbox is left to boxes().
       if (answer !== undefined) continue
       // A required field with no answer is a question; an optional one stays blank and is listed, never guessed.
-      if (field.kind !== 'checkbox' && !field.value) (field.required ? questions : blank).push(field.label)
+      if (field.kind !== 'checkbox' && heldValue(field) === null) (field.required ? questions : blank).push(field.label)
       continue
     }
     if (field.kind === 'number') {
@@ -289,8 +304,8 @@ export function boxes(fields) {
     if (field.kind !== 'checkbox') continue
     const label = clean(field.label)
     if (/credit|fraud|licen[cs]e|scheme|contract|fee|guarantee/i.test(label)) person.push(field.label)
-    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner|future opportunit|contact me about|talent pool/i.test(label)) {
-      if (/privacy|terms|conditions|consent|true and accurate|declaration/i.test(label)) review.push(field.ref)
+    else if (/privacy|terms|conditions|consent|true and accurate|minimum age|declaration|i declare|right to work|eligible to work/i.test(label) && !/marketing|third.party|newsletter|job alerts|partner|future opportunit|contact me about|talent pool/i.test(label)) {
+      if (/privacy|terms|conditions|consent|true and accurate|declaration|i declare/i.test(label)) review.push(field.ref)
       else auto.push(field.ref)
     }
   }

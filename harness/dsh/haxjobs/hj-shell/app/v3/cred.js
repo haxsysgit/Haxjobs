@@ -34,7 +34,7 @@ export function primaryHost(entry) {
   return raw.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split('/')[0].replace(/^www\./, '').replace(/:\d+$/, '')
 }
 
-/** A short site mark for a list row, from the credential name or host: "mitie" gives MI, "ocs-group" gives OG. */
+/** A short site mark for a list row, from the credential name or host: "acme" gives AC, "work-main" gives WM. */
 export function siteMark(entry) {
   const name = String(entry?.name ?? primaryHost(entry) ?? '').replace(/[^a-zA-Z0-9]+/g, ' ').trim()
   const words = name.split(/\s+/).filter(Boolean)
@@ -43,7 +43,7 @@ export function siteMark(entry) {
   return words[0].slice(0, 2).toUpperCase()
 }
 
-/** A mask name suggested from the host: careers.mitie.com suggests mitie, jobs.acme.co.uk suggests acme. */
+/** A mask name suggested from the host: careers.example.com suggests example, jobs.acme.co.uk suggests acme. */
 export function suggestCredentialName(host, existing = []) {
   const clean = String(host ?? '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').split('/')[0].replace(/:\d+$/, '').replace(/\.$/, '')
   const labels = clean.split('.').filter(Boolean)

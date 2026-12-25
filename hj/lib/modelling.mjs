@@ -482,7 +482,7 @@ export function modellingDue(root, { now = new Date(), asked = false } = {}) {
     const positive = new Set()
     for (const e of events) {
       if (!(Date.parse(e.ts) > since)) continue
-      if ((e.event === 'response/received' && POSITIVE.has(e.kind)) || e.event === 'interview/scheduled' || (e.event === 'outcome/recorded' && e.outcome === 'offer')) positive.add(e.app_id)
+      if ((e.event === 'response/received' && POSITIVE.has(e.kind)) || e.event === 'interview/scheduled' || (e.event === 'outcome/recorded' && ['offer', 'accepted', 'declined'].includes(e.outcome))) positive.add(e.app_id)
     }
     const today = new Date(now).toISOString().slice(0, 10)
     for (const step of plan.route ?? []) {

@@ -13,12 +13,11 @@ import { pipeBackend, tokenPathFor } from '../lib/pipe-backend.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { extensionId, plan, REG_KEY } from '../host/register.mjs'
-import { writePerson } from '../../../hj/test/helpers.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HOST = join(HERE, '..', 'host', 'host.mjs')
+const DEMO = join(HERE, '..', '..', '..', 'lab', 'fixtures', 'demo')
 const work = mkdtempSync(join(tmpdir(), 'hax-browser-host-'))
-writePerson(work)
 const apps = join(work, 'campaign', 'applications')
 mkdirSync(join(apps, 'role'), { recursive: true })
 const cv = join(apps, 'role', 'cv.pdf'); writeFileSync(cv, 'pdf')
@@ -248,7 +247,7 @@ test('registration: the files name the extension by its fixed id, the upload fol
   const id = extensionId()
   assert.match(id, /^[a-p]{32}$/)
   const out = join(work, 'local')
-  const p = plan({ root: work, out })
+  const p = plan({ root: DEMO, out })
   const manifest = JSON.parse(p.files[join(out, 'com.haxjobs.browser.json')])
   assert.equal(manifest.name, 'com.haxjobs.browser')
   assert.equal(manifest.type, 'stdio')
@@ -263,7 +262,7 @@ test('registration: the files name the extension by its fixed id, the upload fol
   assert.equal(REG_KEY, 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.haxjobs.browser')
   // The dry run writes nothing and touches no registry.
   const outDry = join(work, 'dry')
-  const said = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--dry-run', '--out', outDry], { encoding: 'utf8', env: { ...process.env, HJ_ROOT: work } })
+  const said = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--dry-run', '--out', outDry], { encoding: 'utf8', env: { ...process.env, HJ_ROOT: DEMO } })
   assert.match(said, /Would write/)
   assert.match(said, /Would run: reg add/)
   assert.equal(existsSync(outDry), false)
@@ -272,9 +271,10 @@ test('registration: the files name the extension by its fixed id, the upload fol
 test('the extension asks for the plan\'s permissions and nothing more', () => {
   const m = JSON.parse(readFileSync(join(HERE, '..', 'extension', 'manifest.json'), 'utf8'))
   assert.equal(m.manifest_version, 3)
-  assert.deepEqual([...m.permissions].sort(), ['alarms', 'debugger', 'nativeMessaging', 'scripting', 'storage', 'tabGroups', 'tabs'])
+  assert.deepEqual([...m.permissions].sort(), ['alarms', 'debugger', 'nativeMessaging', 'storage', 'tabGroups', 'tabs'])
   assert.deepEqual(m.host_permissions, ['<all_urls>'])
-  for (const no of ['cookies', 'history', 'downloads', 'identity', 'webRequest', 'offscreen']) assert.ok(!m.permissions.includes(no), no)
+  for (const no of ['scripting', 'cookies', 'history', 'downloads', 'identity', 'webRequest', 'offscreen']) assert.ok(!m.permissions.includes(no), no)
+  assert.match(readFileSync(join(HERE, '..', 'extension', 'PERMISSIONS.md'), 'utf8'), /debugger/)
   assert.equal(m.background.type, 'module')
 })
 

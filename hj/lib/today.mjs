@@ -10,6 +10,7 @@ import { paths } from './root.mjs'
 import { effective, readTimeline, roleStates } from './timeline.mjs'
 import { nextSteps } from './next.mjs'
 import { readHandoff } from './state.mjs'
+import { snoozedNeedIds, acceptedOfferIds } from './needs-state.mjs'
 
 export const KINDS = Object.freeze({
   get_ready: 'Get ready',
@@ -97,7 +98,8 @@ export function whenLabel(due, now = new Date()) {
   if (midnight && days === 1) return 'By midnight'
   if (days === 0) return `Today ${hhmm}`
   if (days === 1) return `Tomorrow ${hhmm}`
-  const name = d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })
+  // Plan 047 (owner, 21 December: "cant just put the name of a day there"): a day name always carries its date.
+  const name = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '')
   return days < 7 ? `${name}${midnight ? '' : ` ${hhmm}`}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
@@ -108,6 +110,37 @@ const op = (name, app_id) => ({ op: { name, app_id } })
 const PREP = 'interview.md'
 const hasPaper = (root, appId, file) => existsSync(join(paths(root).applications, appId, file))
 /** Send it stays a message to Hax (sending needs a browser); Later and Not this one are operations. */
+/** A role card's glance line: when it closes and what the person is asked to do, in one sentence each. */
+function roleAsk(due, ask, now) {
+  const when = due ? whenLabel(due, now) : null
+  if (!when) return ask
+  const closes = /^Overdue/.test(when) ? 'The closing date has passed.' : when === 'By midnight' ? 'Closes at midnight tonight.' : `Closes ${when.replace(/ 00:00$/, '')}.`
+  return `${closes} ${ask}`
+}
+
+/**
+ * Plan 047 (hardcoded pass, item 17): Hax's own line for a role, the newest note it left on Needs you about that role
+ * (foryou_tell with the app id) in the last week. The code's sentence is only a stand-in until Hax has written one.
+ */
+const HAX_LINE_DAYS = 7
+export function haxLines(root, now = new Date()) {
+  const out = new Map()
+  let raw = ''
+  try { raw = readFileSync(join(root, 'campaign', 'foryou.jsonl'), 'utf8') } catch { return out }
+  const cut = now.getTime() - HAX_LINE_DAYS * 86400000
+  for (const text of raw.split('\n')) {
+    if (!text.trim()) continue
+    let l
+    try { l = JSON.parse(text) } catch { continue }
+    if (l?.event !== 'update/added' || l.by !== 'hax' || !l.app_id || typeof l.text !== 'string') continue
+    const ms = Date.parse(l.ts)
+    if (!Number.isFinite(ms) || ms < cut) continue
+    const was = out.get(l.app_id)
+    if (!was || was.ms <= ms) out.set(l.app_id, { ms, text: l.text.trim() })
+  }
+  return new Map([...out].map(([k, v]) => [k, v.text]))
+}
+
 const goAhead = (appId) => [answer('Send it', `I name ${appId} for sending.`, true), answer('Later', null, false, op('later', appId)), answer('Not this one', null, false, op('not_for_me', appId))]
 
 /** The consultations, most pressing first: meetings, then roles to name, then the client's own actions, then questions. */
@@ -116,6 +149,7 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
   const byId = roles ?? new Map()
   const out = []
   const seen = new Set()
+  const said = haxLines(root, now)
   for (const s of queue) {
     const r = byId.get(s.app_id)
     const name = roleName(r) ?? s.app_id
@@ -134,11 +168,11 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
       } else continue
       seen.add(s.app_id)
     } else if (s.state === 'to_send' && existsSync(join(paths(root).applications, s.app_id, 'assess', 'score.json')) && !hasPaper(root, s.app_id, 'SEND.md')) {
-      out.push({ id: s.app_id, app_id: s.app_id, kind: 'prepare_role', title: name, why: fitWhy(root, s.app_id), due: s.due,
+      out.push({ id: s.app_id, app_id: s.app_id, kind: 'prepare_role', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? 'Hax can prepare the application for you to read first.', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
         answers: [answer('Prepare this role', null, true, op('prepare_role', s.app_id)), answer('Later', null, false, op('later', s.app_id))] })
       seen.add(s.app_id)
     } else if (s.state === 'to_send' && /waiting for the owner to name it/.test(s.step)) {
-      out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: fitWhy(root, s.app_id), due: s.due,
+      out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? 'Your application is ready for you to read and send.', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
         answers: goAhead(s.app_id) })
       seen.add(s.app_id)
     }
@@ -224,7 +258,14 @@ export function today(root, { now = new Date() } = {}) {
   const states = roleStates(events, now)
   const roles = new Map((Array.isArray(states) ? states : Object.values(states)).map((r) => [r.app_id, r]))
   const next = nextSteps(root, { now })
-  const all = order(consultations(root, { now, steps: next.steps, roles }), now)
+  const snoozed = snoozedNeedIds(root, now)
+  const accepted = acceptedOfferIds(root)
+  const kept = consultations(root, { now, steps: next.steps, roles }).filter((c) => {
+    if (c.app_id && accepted.has(c.app_id) && c.kind === 'your_turn' && /\boffer\b/i.test(String(c.title ?? ''))) return false
+    const needIds = [c.id, `today:${c.id}`, c.app_id, c.app_id ? `today:${c.app_id}` : null].filter(Boolean)
+    return !needIds.some((id) => snoozed.has(String(id)))
+  })
+  const all = order(kept, now)
     .map((c) => ({ ...c, kind_label: KINDS[c.kind], when: whenLabel(c.due, now) }))
   const drafts = new Map()
   for (const s of next.steps.filter((x) => x.state === 'to_send' && /draft and pack/.test(x.step))) {

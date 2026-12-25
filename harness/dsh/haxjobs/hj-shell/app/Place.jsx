@@ -5,10 +5,7 @@ import { Icon } from './proto/Icon.jsx'
 import { ListPage } from './proto/ListPage.jsx'
 import { LinePage } from './proto/LinePage.jsx'
 import { PeoplePage } from './proto/PeoplePage.jsx'
-import { YouPage } from './proto/YouPage.jsx'
 import { PersonPage } from './proto/Shell.jsx'
-import { JobsPage } from './Jobs.jsx'
-import { JobPage } from './Job.jsx'
 import { lines } from './data.js'
 import { appStore, useApp, go, placePaths, homeSession } from './store.js'
 import { answerQuestion, op, sendReply, loadRole } from './live.js'
@@ -19,25 +16,24 @@ import { goPath, isPrefixReply, loadFolds, loadPopped, markPopped, parseQuestion
 import CSS_FONTS from './fonts.css'
 import CSS_APP from './styles.css'
 import CSS_HAX from './hax.css'
-import CSS_THEMES from './themes.css'
 import CSS_OWN from './app.css'
 import CSS_PLACES from './places.css'
 import CSS_JOBS from './jobs.css'
 import CSS_RUN from './run.css'
-const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_THEMES, CSS_OWN, CSS_PLACES, CSS_JOBS].join('\n')
+const CSS = [CSS_FONTS, CSS_APP, CSS_HAX, CSS_OWN, CSS_PLACES, CSS_JOBS].join('\n')
 export function Style() { return <style>{CSS}</style> }
 
 /**
- * Plan 032 S1: the frame every place draws inside its `main` panel: the app's look (DSH's light or dark, the app's
- * skin), the header with the place's name and For you, and the page.
+ * Plan 032 S1: the frame every place draws inside its `main` panel: the app's look (DSH's light or dark), the header
+ * with the place's name and For you, and the page.
  */
 export function PlaceFrame({ place, useTheme, select, extra = null, crumb = null, useDocumentPortal, useDocumentViewport, children }) {
   const theme = schemeOf(useTheme)
-  const { skin, motion } = useLook()
+  const { motion } = useLook()
   useApp()
   return (
     <MotionConfig reducedMotion={motion === 'Off' ? 'always' : 'user'}>
-      <div className="hx-app hx-place" data-theme={theme} data-skin={skin} data-place={place.id}>
+      <div className="hx-app hx-place" data-theme={theme} data-place={place.id}>
         <Style />
         <header className="hx-top hx-place-head">
           {crumb ? (
@@ -50,7 +46,7 @@ export function PlaceFrame({ place, useTheme, select, extra = null, crumb = null
           <ProfileLabel />
           {extra}
           <span className="grow" />
-          <ForYou select={select} theme={theme} skin={skin} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport} />
+          <ForYou select={select} theme={theme} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport} />
         </header>
         <div className="hx-page">{children}</div>
       </div>
@@ -65,7 +61,7 @@ const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task' }
  * drawn through DSH's own document portal and opened from any place; it starts closed, remembers its folds, marks new
  * items seen when opened, and only an urgent new need pops up, once.
  */
-export function ForYou({ select, theme, skin, useDocumentPortal, useDocumentViewport }) {
+export function ForYou({ select, theme, useDocumentPortal, useDocumentViewport }) {
   const usePortal = typeof useDocumentPortal === 'function' ? useDocumentPortal : () => null
   const useViewport = typeof useDocumentViewport === 'function' ? useDocumentViewport : () => null
   const Portal = usePortal()
@@ -329,7 +325,7 @@ export function ForYou({ select, theme, skin, useDocumentPortal, useDocumentView
   )
 
   const layer = open || popup ? (
-    <div className="hx-fy-layer" data-theme={theme} data-skin={skin} data-compact={compact ? 'true' : undefined}>
+    <div className="hx-fy-layer" data-theme={theme} data-compact={compact ? 'true' : undefined}>
       {popup && !open ? (
         <div className="hx-fy-pop" role="status" aria-live="polite">
           <div className="hx-fy-pop-head">
@@ -479,23 +475,13 @@ function ConvoProfileLabel() {
   return <span data-hax-profile-label={label} style={CONVO_LABEL_STYLE}>{label}</span>
 }
 
-// Only our own prefixed rules and the few colour names they read: DSH's conversation keeps its own typography and
-// controls (styles.css's body/button rules are not loaded here). Hax blue is the one brand colour, as in :root. The
-// run sheet rides the same tag so the run header, tool rows and receipt share one load in DSH's conversation.
+// Only our own prefixed rules: DSH's conversation keeps its own typography and controls (styles.css's body and button
+// rules are not loaded here). The colours are the theme's. The run
+// sheet rides the same tag so the run header, tool rows and receipt share one load in DSH's conversation.
 const CONVO_CSS = `
 .hx-convo-head, .hx-fy-layer {
-  --blue: #1c9ce5;
-  --blue-text: #0b6ea8;
-  --line: var(--dsw-alias-border-l1);
-  --paper: var(--dsw-alias-bg-layer-1);
-  --ink: var(--dsw-alias-label-primary);
-  --ink-2: var(--dsw-alias-label-secondary);
-  --ink-3: var(--dsw-alias-label-tertiary);
-  --sunk: var(--dsw-alias-interactive-bg-hover);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .18), 0 8px 24px rgba(0, 0, 0, .28);
   --font: var(--dsw-font-family, "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
 }
-.hx-convo-head[data-theme='dark'], .hx-fy-layer[data-theme='dark'] { --blue-text: #6cc0f0; }
 `
 
 /**
@@ -505,12 +491,11 @@ const CONVO_CSS = `
  */
 export function ConversationForYou({ select, useTheme, useDocumentPortal, useDocumentViewport }) {
   const theme = schemeOf(useTheme)
-  const { skin } = useLook()
   return (
-    <span className="hx-convo-head" data-theme={theme} data-skin={skin}>
+    <span className="hx-convo-head" data-theme={theme}>
       <style>{CSS_PLACES + CONVO_CSS + CSS_RUN}</style>
       <ConvoProfileLabel />
-      <ForYou select={select} theme={theme} skin={skin} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport} />
+      <ForYou select={select} theme={theme} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport} />
     </span>
   )
 }
@@ -561,8 +546,7 @@ export function PlacePanel({ place, useTheme, select, setScheme, useDocumentPort
   const key = usePlacePath(place.id)
   const path = key.slice(key.indexOf('|') + 1)
   const theme = schemeOf(useTheme)
-  const { skin, motion } = useLook()
-  const youLook = { theme, setTheme: (t) => setScheme?.(t), skin, setSkin: lookStore.setSkin, motionPref: motion, setMotionPref: lookStore.setMotion, onRefresh: () => appStore.reload(), onClose: () => select?.(null) }
+  const { motion } = useLook()
   return (
     <PlaceFrame place={place} useTheme={useTheme} select={select} extra={<PlaceSubnav place={place} select={select} />} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}>
       {!data && error ? <p className="hx-place-note" role="alert">{error}</p> : null}
@@ -571,16 +555,11 @@ export function PlacePanel({ place, useTheme, select, setScheme, useDocumentPort
         <MemoryRouter key={key} initialEntries={[path]}>
           <Follow place={place} select={select} />
           <Routes>
-            <Route path="/roles" element={<JobsPage select={select} />} />
-            <Route path="/roles/:tab" element={<JobsPage select={select} />} />
-            <Route path="/t/:id" element={<JobPage select={select} />} />
             <Route path="/list/:id" element={<ListPage />} />
             <Route path="/paths" element={<PathsPage />} />
             <Route path="/line/:id" element={<LinePage />} />
             <Route path="/people" element={<PeoplePage />} />
             <Route path="/p/:id" element={<PersonPage />} />
-            <Route path="/you" element={<YouPage {...youLook} />} />
-            <Route path="/you/:section" element={<YouPage {...youLook} />} />
             <Route path="/looks" element={<NotYet place="looks" />} />
             <Route path="/work" element={<NotYet place="work" />} />
             <Route path="/brief" element={<BriefPage brief={data.brief} />} />

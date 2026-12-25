@@ -1,7 +1,7 @@
 // Plan 032 H1: At work lists DSH's sessions in the app's folder, newest first, grouped Now (running or waiting),
 // Today and Earlier. Each row has a plain label (the session title, or the haxjobs.task projection when present) and
 // one of four states: running, waiting on you, done, stopped. The shapes are pure and tested in the VM loader.
-import { appWorkspace } from './sessions.js'
+import { appWorkspace, isSideSession } from './sessions.js'
 
 export const AT_WORK_LIMIT = 8
 export const AT_WORK_GROUPS = Object.freeze([
@@ -57,7 +57,7 @@ export function atWorkRows({ list, workspaces, statuses, workspace, now = Date.n
   for (const id of ids) {
     const summary = byId[id]
     if (!summary || summary.blank === true || archived.has(id)) continue
-    if (summary.origin === 'subagent' || summary.origin === 'side') continue
+    if (summary.origin === 'subagent' || summary.origin === 'side' || isSideSession(id)) continue
     const task = workTaskOf(summary, list, id)
     const status = workStatus(summary, statusOf(id), task)
     const updatedAt = Number.isFinite(summary.updatedAt) ? summary.updatedAt : 0

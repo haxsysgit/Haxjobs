@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Markdown } from '../markdown.jsx'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch, clearDeskWork, openConnector } from './store.js'
+import { useV3, goPlace, setDeskTarget, setRawTrail, markRunStopped, openJob, setYouTab, openWatch, clearDeskWork, openConnector, openSettings } from './store.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { sessionRows, leadSessionId, teamRoster, runsByDay, eventsOf, detailOf, iconForTrack, waysFrom, wayWorkRows, watchClock } from './team.js'
@@ -14,6 +14,7 @@ import { tracksFrom } from './tracks.js'
 import { mailActivityView } from './mailPlaces.js'
 import CSS_MAIL from './mail-places.css'
 import { cleanLabel, refAttrs, runRef } from './ask.js'
+import { calledName } from '../agent-chats.js'
 
 const STATE_DOT = { running: 'is-running', waiting: 'is-waiting', done: 'is-done', stopped: 'is-stopped' }
 
@@ -46,9 +47,12 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const rows = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   // 16 Dec (Claude): a task run (haxjobs-*) is never the lead talk when no person conversation is live yet.
-  const leadId = useMemo(() => leadSessionId(rows.filter((r) => !String(r.id).startsWith('haxjobs-')), homeSession.chosen()), [rows])
+  const leadId = useMemo(() => leadSessionId(rows.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [rows])
   const ways = useMemo(() => waysFrom(state.data.wayin), [state.data.wayin])
-  const wayRows = useMemo(() => wayWorkRows(ways), [ways])
+  // Plan 042 S2: once saved agents exist, old track way-ins are kept out of Under the desk; live tracks remain only
+  // until the owner migrates them.
+  const hasSavedTeam = useMemo(() => (Array.isArray(state.data.team?.agents) ? state.data.team.agents : []).some((a) => a && a.state === 'active'), [state.data.team])
+  const wayRows = useMemo(() => (hasSavedTeam ? [] : wayWorkRows(ways)), [hasSavedTeam, ways])
   const roster = useMemo(() => teamRoster({ rows, tracks: tr.forRoster, leadId, ways }), [rows, tr.forRoster, leadId, ways])
   const days = useMemo(() => runsByDay({ rows, leadId }), [rows, leadId])
   const target = state.deskTarget
@@ -58,10 +62,17 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const haxWorkKeys = useMemo(() => new Set((roster.hax?.work ?? []).map((w) => w.key)), [roster])
   const shownWays = workTrack === 'hax' ? wayRows.filter((w) => haxWorkKeys.has(w.key))
     : workTrack ? wayRows.filter((w) => w.trackId === workTrack) : wayRows
-  // Plan 037: the team's jobs come from the job ledger (owned track agent, state, next step), not the retired way-ins.
+  // Plan 042 S1/S2: a job's owner comes from the one job state (owner_agent), shown as the saved agent's name when it is
+  // one of the team; old track owners still name their track until the live four tracks migrate.
+  const teamAgents = useMemo(() => new Map((Array.isArray(state.data.team?.agents) ? state.data.team.agents : []).filter((a) => a && a.id).map((a) => [a.id, calledName(a)])), [state.data.team])
   const jobRows = useMemo(() => (Array.isArray(state.data.jobteam?.jobs) ? state.data.jobteam.jobs : [])
     .filter((j) => j && j.app_id && j.state !== 'closed')
-    .map((j) => ({ key: `job:${j.app_id}`, app_id: j.app_id, trackId: j.track?.id ?? null, company: j.company ?? '', role: j.role ?? '', state: j.state ?? 'routed', next: j.next ?? '', agentName: j.agent === 'hax' || !j.track ? 'Hax' : `${j.track.name} agent` })), [state.data.jobteam])
+    .map((j) => {
+      const ownerId = j.owner_agent && j.owner_agent !== 'hax' ? String(j.owner_agent) : null
+      const saved = ownerId && teamAgents.has(ownerId) ? ownerId : null
+      const agentName = saved ? teamAgents.get(saved) : ownerId ? (j.track?.name ? `${j.track.name} agent` : ownerId) : 'Hax'
+      return { key: `job:${j.app_id}`, app_id: j.app_id, trackId: saved ?? (ownerId ? (j.track?.id ?? null) : null), company: j.company ?? '', role: j.role ?? '', state: j.state ?? 'routed', next: j.next ?? '', agentName }
+    }), [state.data.jobteam, teamAgents])
   const shownJobs = workTrack === 'hax' ? jobRows.filter((j) => !j.trackId)
     : workTrack ? jobRows.filter((j) => j.trackId === workTrack) : jobRows
   const workAgent = workTrack === 'hax' ? 'Hax' : workTrack ? (shownWays[0]?.agentName ?? null) : null
@@ -73,6 +84,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const selected = target ? rows.find((r) => r.id === target) ?? null : null
   const [events, setEvents] = useState({ id: null, list: [], loading: false, error: null })
   const [tab, setTab] = useState('words')
+  const [showOutcome, setShowOutcome] = useState(false)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -176,8 +188,15 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           <button type="button" className="btn ghost small" disabled={busy} onClick={resume}><Icon name="play" size={12} /> Resume</button>
         </div>
       ) : null}
-      <div className="ins-block">
-        <h4>What it did</h4>
+      {detail.outcome ? (
+        <div className="ins-block ins-outcome">
+          <h4>What came of it</h4>
+          <p className="ins-outcome-text">{showOutcome && detail.outcome.full ? detail.outcome.full : detail.outcome.short}</p>
+          {detail.outcome.full ? <button type="button" className="link" onClick={() => setShowOutcome((v) => !v)}>{showOutcome ? 'Show less' : 'Show all'}</button> : null}
+        </div>
+      ) : null}
+      <details className="ins-block ins-steps" open={detail.outcome ? undefined : true}>
+        <summary><h4>What it did{detail.steps.length ? ` (${detail.steps.length} ${detail.steps.length === 1 ? 'step' : 'steps'})` : ''}</h4><Icon name="chev" size={13} /></summary>
         {detail.steps.length ? (
           <ol className="steps">
             {detail.steps.map((s, i) => (
@@ -192,7 +211,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
             ))}
           </ol>
         ) : <p className="ins-subnote">{events.loading ? 'Reading what this session did…' : 'No steps recorded in this session’s log yet.'}</p>}
-      </div>
+      </details>
       {detail.messages.length ? (
         <div className="ins-block">
           <h4>Messages between them</h4>
@@ -238,7 +257,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
           {state.rawTrail ? (
             <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is on. <button type="button" className="link" onClick={() => setRawTrail(false)}>Turn it off</button> in Settings.</p>
           ) : (
-            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => { setYouTab('settings'); goPlace('hj-you') }}>You → Settings</button> or open the Raw trail tab.</p>
+            <p className="ins-subnote"><Icon name="eye" size={13} /> Raw event trail is off. Turn it on in <button type="button" className="link" onClick={() => openSettings('appearance')}>You → Settings</button> or open the Raw trail tab.</p>
           )}
         </div>
       </details>
@@ -278,7 +297,7 @@ export function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspa
   const overview = () => {
     const leadRow = roster.hax
     const w = state.data.watch
-    const watch = w ? { last: watchClock(w), next: w.next_run_when || '', found: Number(w.last_found) || 0 } : null
+    const watch = w && w.in_use !== false ? { last: watchClock(w), next: w.next_run_when || '', found: Number(w.last_found) || 0 } : null
     const mail = mailActivityView(state.data.mailActivity)
     const running = rows.filter((r) => r.id !== leadId && r.state === 'running').length
     const waiting = rows.filter((r) => r.id !== leadId && r.state === 'waiting').length

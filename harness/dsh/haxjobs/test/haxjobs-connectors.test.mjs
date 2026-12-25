@@ -80,14 +80,16 @@ test('Gmail connector tools: overview lists raw names by group; permissions keep
   assert.equal(groups[2].value, 'always')
 })
 
-test('the connector page: Overview and Permissions, account actions, no em dashes, and the You tab', () => {
-  const you = source('v3/You.jsx')
+test('the connector page: Overview and Permissions, account actions, no em dashes, and the Settings section', () => {
+  const settings = source('v3/Settings.jsx')
   const conn = source('v3/Connectors.jsx')
   const css = source('v3/connectors.css')
   const store = source('v3/store.js')
   const hub = source('v3/Hub.jsx')
   const style = source('v3/hub.js')
-  for (const word of ['Connectors', 'YouConnectors']) assert.ok(you.includes(word), word)
+  for (const word of ['Connectors', 'YouConnectors']) assert.ok(settings.includes(word), word)
+  assert.match(settings, /<YouConnectors \/>/)
+  assert.match(source('v3/store.js'), /openSettings\('connectors'\)/)
   for (const word of ['Overview', 'Permissions', 'Always allow', 'Needs approval', 'Never', 'Connect with Google', 'Reconnect', 'Disconnect', 'mail_connect', 'mail_disconnect', 'mail_tool_permission_set']) assert.ok(conn.includes(word), word)
   assert.ok(!conn.includes('\u2014'), 'no em dashes in the connector copy')
   assert.ok(!css.includes('\u2014'), 'no em dashes in the connector styles')

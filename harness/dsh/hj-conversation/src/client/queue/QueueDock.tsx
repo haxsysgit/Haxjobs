@@ -1,4 +1,5 @@
 import { extractTextContent } from '@deepseek-ai/dsh-llm/message'
+import { personQueue } from './person-queue.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import type { FileAttachmentRef, ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
@@ -114,7 +115,7 @@ export function QueueDock({
   const inbox = useProjection('inbox') as unknown as InboxState | undefined
   const pendingSubmissions = useSession(s => s.pendingSubmissions)
   const queue = useMemo(() => {
-    const rows = inbox?.['next-turn'] ?? EMPTY_QUEUE
+    const rows = personQueue(inbox?.['next-turn'] ?? EMPTY_QUEUE)
     const inChat = new Set(pendingSubmissions.filter(item => item.placement === 'transcript').map(item => item.requestId))
     return inChat.size === 0 ? rows : rows.filter(({ source }) => (
       source.kind !== 'user' || !('rpcId' in source) || !inChat.has(source.rpcId)

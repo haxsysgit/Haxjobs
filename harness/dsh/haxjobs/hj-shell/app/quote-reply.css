@@ -1,0 +1,36 @@
+/* Plan 047: the Quote bar on a selection and the reply box, after the Claude app's quote. */
+.hj-qbar {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  border-radius: 999px; background: var(--card);
+  border: 1px solid var(--rule-2);
+  box-shadow: var(--shadow);
+}
+.hj-qbar button {
+  appearance: none; border: 0; background: transparent; color: var(--ink);
+  font: 500 13px/1 var(--font-ui, inherit); padding: 7px 12px; border-radius: 999px; cursor: pointer;
+}
+.hj-qbar button:hover, .hj-qbar button:focus-visible { background: var(--wash); outline: none; }
+.hj-qreply {
+  position: fixed; z-index: 2147483000; width: 380px; box-sizing: border-box; padding: 10px;
+  border-radius: 14px; background: var(--card);
+  border: 1px solid var(--rule-2);
+  box-shadow: var(--shadow); color: var(--ink);
+  font: 400 13px/1.45 var(--font-ui, inherit);
+}
+.hj-qreply-quote {
+  margin: 0 0 8px; padding: 2px 0 2px 10px; border-left: 3px solid var(--rule-2);
+  color: var(--ink-2);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap;
+}
+.hj-qreply-row { display: flex; align-items: flex-end; gap: 4px; }
+.hj-qreply textarea {
+  flex: 1; min-width: 0; field-sizing: content; min-height: 24px; max-height: 140px; resize: none; border: 0; outline: none;
+  background: transparent; color: inherit; font: inherit; padding: 4px 2px;
+}
+.hj-qreply textarea::placeholder { color: var(--ink-3); }
+.hj-qreply-icon {
+  appearance: none; border: 0; width: 28px; height: 28px; border-radius: 8px; padding: 0; cursor: pointer; flex: none;
+  display: inline-grid; place-items: center; background: transparent; color: var(--ink-2);
+}
+.hj-qreply-icon:hover, .hj-qreply-icon:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
+.hj-qreply-icon:disabled { opacity: .35; cursor: default; background: transparent; }

@@ -1,6 +1,6 @@
 // hj-shell, Host half (Plan 017a S5): publishes the row's config to the page before it boots, the way hax-label
 // publishes its label. Two values:
-// - held: the roles the owner put on hold, by app_id prefix, each with his words. Only a role still to send is held;
+// - held: optional config of roles to treat as put aside, by app_id prefix. The app normally reads holds from the timeline;
 //   an interview or a reply from the same employer stays in view (client.js isHeld). A stand-in until holds become
 //   timeline events (Plan 014.5).
 // - callKey: the key that calls Hax. Unset (root decision 15); read and unused.
@@ -32,6 +32,16 @@ export function readBrand(dir = BRAND_DIR) {
   return out
 }
 export const GLOBAL_NAME = '__HAXJOBS_CONFIG__'
+
+/** The Hax box for the browser tab: cut close so it fills the small square, with a pale edge so it shows on a dark tab. */
+export function tabIcon(mark) {
+  if (typeof mark !== 'string') return null
+  const outline = /<clipPath id="cubeClip"><path d="([^"]+)"/.exec(mark)?.[1]
+  const cut = mark.replace(/viewBox="[^"]*"/, 'viewBox="12 10 222 222"')
+  return outline ? cut.replace(/<\/svg>\s*$/, `<path d="${outline}" fill="none" stroke="#9AA3AD" stroke-width="8"/></svg>`) : cut
+}
+/** The addresses DSH's page asks for its tab icon at. A named route is answered before DSH's own file. */
+export const TAB_ICON_PATHS = Object.freeze(['/favicon.svg', '/favicon-dark.svg'])
 export function apply(ctx, config = {}) {
   // Plan 029: the prototype's own fonts, served from this row so its CSS keeps the same faces without a CDN. Only the
   // bundled woff2 files answer, by name; no path from the request is joined to the folder.
@@ -55,6 +65,20 @@ export function apply(ctx, config = {}) {
   const appName = typeof config.appName === 'string' && config.appName !== '' ? config.appName : null
   const workspace = typeof config.workspace === 'string' && config.workspace !== '' ? config.workspace : null
   const brand = readBrand()
+  const icon = tabIcon(brand.mark)
+  if (icon) {
+    for (const path of TAB_ICON_PATHS) {
+      ctx.effect(() => ctx.webServer.register({
+        kind: 'exact', path, auth: 'anonymous',
+        handler: (req, res) => {
+          res.statusCode = 200
+          res.setHeader('content-type', 'image/svg+xml')
+          res.setHeader('cache-control', 'no-cache')
+          res.end(icon)
+        },
+      }))
+    }
+  }
   ctx.on('webserver/index-inject', (table) => {
     table.push({ kind: 'global', name: GLOBAL_NAME, value: { held, callKey, appName, workspace, brand } })
   })

@@ -32,22 +32,9 @@ export const SANDBOX_DIR = join(homedir(), '.dsh', 'haxjobs-sandbox')
 export const WS = join(SANDBOX_DIR, 'ws')
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
-// Left out by name anywhere in the tree: tooling and secret env files (Plan 041 P0-9).
-export const NEVER_NAMED = new Set(['.git', 'node_modules', '.env', '.secrets.env', 'secrets.env'])
-/** Whether one path segment is a never-copied name: an env file or a secret file. */
-export function neverNamed(part) {
-  return NEVER_NAMED.has(part) || String(part).startsWith('.env.')
-}
-// Left out by path from the repo root (a folder takes everything under it).
-export const NEVER_AT = [
-  'logs',
-  'campaign/mail',
-  'campaign/secrets',
-  'secrets',
-  '.claude/settings.local.json',
-  '.claude/hooks/redact.local.txt',
-  'AGENTS.local.md',
-]
+// Plan 045: the never-copy list moved to hj/lib/snapshot-rules.mjs so core lib does not import the host sandbox.
+export { NEVER_NAMED, neverNamed, NEVER_AT } from '../../../hj/lib/snapshot-rules.mjs'
+import { NEVER_AT, neverNamed } from '../../../hj/lib/snapshot-rules.mjs'
 
 /** The code laid over the data copy, from the code checkout (Plan 020). Everything else is the live campaign. */
 export const CODE = ['hj', 'harness', 'campaign/bin', '.agents', 'AGENTS.md']

@@ -11,7 +11,7 @@
   --hx-hover: var(--dsw-alias-interactive-bg-hover);
   --hx-accent: var(--dsw-alias-state-business-primary);
   --hx-done: var(--dsw-alias-state-success-primary);
-  --hx-urgent: #d92d3a;
+  --hx-urgent: var(--red);
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -24,7 +24,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.hx-morning[data-theme='dark'] { --hx-urgent: #f2555f; }
 .hx-morning * { box-sizing: border-box; }
 .hx-morning-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .hx-morning-head h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--hx-ink); }

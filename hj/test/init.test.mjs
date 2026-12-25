@@ -33,11 +33,11 @@ const run = (cwd, args, env) => {
 }
 
 test('personId and fileStem: the first name makes the folder, the full name the file stem', () => {
-  assert.equal(personId('Sam Okafor'), 'sam')
+  assert.equal(personId('Arinze Elenasulu'), 'arinze')
   assert.equal(personId('Chloé Dupont'), 'chloe')
   assert.equal(personId("O'Brien Smith"), 'o-brien')
   assert.equal(personId('   '), 'person')
-  assert.equal(fileStem('Sam Okafor'), 'Sam_Okafor')
+  assert.equal(fileStem('Arinze Elenasulu'), 'Arinze_Elenasulu')
   assert.equal(fileStem('Chloé Dupont'), 'Chloe_Dupont')
   assert.equal(fileStem("O'Brien Smith"), 'O_Brien_Smith')
 })
@@ -57,7 +57,7 @@ test('initPerson: a whole person folder, its manifest and its model at revision 
     assert.deepEqual(Object.keys(model.objects), [])
     for (const rel of ['hax.person.json', 'PERSON.md', 'AGENTS.md', 'onboarding.json', 'bank.json', 'rules.md', 'WORKLOG.md', '.gitignore',
       'model/model.json', 'model/build.json', 'model/CHANGES.jsonl', 'campaign/timeline.jsonl', 'campaign/targeting.md',
-      'campaign/decisions.md', 'campaign/owner-actions.md', 'campaign/surfaces/policy.json', 'documents/README.md']) {
+      'campaign/decisions.md', 'campaign/owner-actions.md', 'campaign/surfaces/policy.json', 'documents/README.md', 'campaign/cv/cv-style.html']) {
       assert.ok(existsSync(join(r.dir, rel)), `${rel} should exist`)
     }
     for (const type of ['person', 'experience', 'education', 'project', 'skill', 'achievement', 'preference', 'gap', 'source']) {

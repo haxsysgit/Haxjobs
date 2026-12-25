@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # haxjobs-open: opens HaxJobs in its own window (Chrome's app window: no address bar or tabs, HaxJobs' name and icon).
-#   haxjobs-open        your Haxjobs (port 3181), the live app
+#   haxjobs-open        your Haxjobs (port 3184), the live app
 #   haxjobs-open live   the same live app
 #   haxjobs-open dev    HaxjobsDev (port 3182), the build on the sandbox copy
 # The server must be running (its launch entry); serve.mjs keeps its current sign-in link in ~/.dsh/haxjobs-open.

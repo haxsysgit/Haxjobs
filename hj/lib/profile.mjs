@@ -14,11 +14,16 @@ import { join } from 'node:path'
 import { paths, display } from './root.mjs'
 import { loadModel } from './model.mjs'
 import { resolve, mayGoOut } from '../model/lib/objects.mjs'
+import { filled } from './gaps.mjs'
 import { withLock } from './lock.mjs'
 
 export const SCHEMA = 'hax.profiles/1'
 
-/** What each kind of profile sets in motion (owner, 2026-11-26: hands-on roles get no outreach or follow-ups). */
+/**
+ * What each kind of profile sets in motion when no agreed strategy covers the job. The rule that hands-on work gets no
+ * outreach was one person's choice (2026-11-26); an agreed strategy now decides (peoplework.mjs), and a person who never
+ * wants people contacted for a kind of work says so on that profile with "people": false.
+ */
 export const KINDS = Object.freeze({
   office: Object.freeze({ hiring_manager: true, outreach: true, follow_ups: true, gates: false }),
   hands_on: Object.freeze({ hiring_manager: false, outreach: false, follow_ups: false, gates: true }),
@@ -44,7 +49,9 @@ export function checkAssess(a) {
     if (isWhole(t.apply, 0, 100) && isWhole(t.maybe, 0, 100) && t.maybe > t.apply) out.push('assess.thresholds.maybe must not be above assess.thresholds.apply')
   }
   const p = a.pay
-  if (!p || typeof p !== 'object' || Array.isArray(p)) out.push('assess.pay must be an object with target_min, acceptable_min, target_max and too_good_hourly')
+  if (p === null) {
+    // Pay the person has not told us is unknown: null says so, and nothing pretends it was checked.
+  } else if (!p || typeof p !== 'object' || Array.isArray(p)) out.push('assess.pay must be null or an object with target_min, acceptable_min, target_max and too_good_hourly')
   else {
     for (const k of ['target_min', 'acceptable_min', 'target_max', 'too_good_hourly']) if (!isNum(p[k]) || p[k] < 0) out.push(`assess.pay.${k} must be a number of pounds`)
     if (isNum(p.acceptable_min) && isNum(p.target_min) && p.acceptable_min > p.target_min) out.push('assess.pay.acceptable_min must not be above assess.pay.target_min')
@@ -77,6 +84,8 @@ export function checkProfiles(root, data, { allowEmpty = false } = {}) {
     if (!isText(x?.name)) out.push(`${at}: needs a name`)
     if (!(x?.kind in KINDS)) out.push(`${at}: kind "${x?.kind}" is not one of ${Object.keys(KINDS).join(', ')}`)
     if (!textList(x?.covers) || x.covers.length === 0) out.push(`${at}: covers must list the job titles it takes`)
+    if (x?.aim !== undefined && !['career', 'income'].includes(x.aim)) out.push(`${at}: aim must be career or income`)
+    if (x?.people !== undefined && typeof x.people !== 'boolean') out.push(`${at}: people must be true or false`)
     if (x?.themes !== undefined && !textList(x.themes)) out.push(`${at}: themes must be a list of words`)
     // Plan 016: setup turns a line of work on before any CV is read, so its profile may name no evidence yet; it says
     // setup: true and fit asks for the evidence instead of the profile refusing to exist.
@@ -134,6 +143,17 @@ export function loadProfiles(root) {
   const problems = checkProfiles(root, data, { allowEmpty: true })
   if (problems.length) throw new Error(`hj: ${shown} has ${problems.length} problem(s):\n- ${problems.join('\n- ')}`)
   return { file, schema: data.schema, gates: data.gates ?? {}, out_of_scope: data.out_of_scope ?? [], profiles: data.profiles, assess: data.assess ?? null }
+}
+
+/**
+ * Whether a kind of work is this person's career or work for the money, which is how a job in it is scored. The profile's
+ * own `aim` says so. Without one, office work is a career, and hands-on work is one for someone who keeps no office work.
+ */
+export function isCareer(loaded, id) {
+  const profile = loaded.profiles.find((x) => x.id === id)
+  if (!profile) return false
+  if (profile.aim) return profile.aim === 'career'
+  return profile.kind === 'office' || !loaded.profiles.some((x) => x.kind === 'office')
 }
 
 /** The profiles an old track reads as (one for an office track; the hands-on track splits by role). */
@@ -227,7 +247,7 @@ const money = (n) => `£${Number(n).toFixed(2)}`
 export const asListText = (list) => list.map((x) => `${x.id.padEnd(12)} ${KIND_WORD[x.kind].padEnd(9)} ${x.name}\n  ${x.covers.join(', ')}`).join('\n')
 
 export function asShowText(s) {
-  const steps = s.steps.outreach ? 'hiring manager, outreach and follow-ups' : 'no outreach, no follow-ups: the gates, then the application'
+  const steps = s.people === false ? 'the person wants nobody contacted for this work' : s.steps.outreach ? 'hiring manager, outreach and follow-ups, unless the agreed strategy does without' : 'the gates, then the application; people are contacted only when the agreed strategy uses them'
   const lines = [`${s.name} (${s.id}), ${KIND_WORD[s.kind]}: ${steps}`, `covers: ${s.covers.join(', ')}`]
   if (s.gates) {
     const g = s.gates
@@ -271,6 +291,7 @@ function licenceGate(root, licence) {
   const model = loadModel(root)
   for (const [id, o] of Object.entries(model.objects ?? {})) {
     if (!id.startsWith('gap/')) continue
+    if (filled(model, o)) continue
     const what = norm(o.values?.what ?? '')
     if (want.some((w) => count(what, w) > 0)) {
       return { gate: 'licence', result: 'missing', from: id, detail: `the posting asks for "${licence}"; the model records it as missing (${id}: ${o.values.what})` }
@@ -431,6 +452,32 @@ export function cutProfile(root, { id, why, dryRun = false } = {}) {
   data.profiles.splice(at, 1)
   const dry_run = writeProfilesFile(root, data, { dryRun })
   return { file: display(root, paths(root).profiles), id, why, count: data.profiles.length, dry_run }
+}
+
+/**
+ * Set up scoring for a new person from what they want (Plan 048 slice 10): the default lines and their target titles,
+ * with pay null until they say what pay they want. It never writes over a setup already there: the one thing it adds to
+ * one is the pay, when that was unknown and they have now said it.
+ */
+export function setupAssess(root, { target_titles, why, pay = null, thresholds = null, title_words_ignored = [], review_from = 70, dryRun = false } = {}) {
+  const shown = display(root, paths(root).profiles)
+  const data = readProfilesFile(root)
+  const had = data.assess ?? null
+  const fillsPay = had !== null && had.pay === null && pay !== null
+  if (had && !fillsPay) throw new Error(`assess setup: ${shown} already has a scoring setup; nothing was written${had.pay === null ? '. Give pay to add what they want to be paid' : ''}`)
+  const next = fillsPay ? { ...had, pay } : {
+    version: 1, thresholds: thresholds ?? { apply: 60, maybe: 45 }, pay, target_titles, title_words_ignored, review_from,
+    why: typeof why === 'string' ? why.trim() : why,
+  }
+  const problems = checkAssess(next)
+  if (problems.length) throw new Error(`assess setup: nothing written:\n- ${problems.join('\n- ')}`)
+  data.assess = next
+  writeProfilesFile(root, data, { dryRun, allowEmpty: true })
+  const lines = `apply from ${next.thresholds.apply}, maybe from ${next.thresholds.maybe}, review from ${next.review_from}`
+  return {
+    ok: true, file: shown, assess: next, dry_run: !!dryRun,
+    said: `Scoring is set up: ${lines}. ${next.pay ? 'The pay lines are what the person said.' : 'Pay is not known yet, so it is not checked. When they say what pay they want, call this again with pay.'}`,
+  }
 }
 
 /** The person's assess key (Plan 015): thresholds, pay bands, target titles and review line, on their word. */

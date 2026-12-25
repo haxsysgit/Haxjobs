@@ -2,7 +2,7 @@
 // hax.model/3, objects keyed by id).
 //   usable(root)                 the values outgoing text may use, one line per field or detail
 //   get(root, path)              one object, field or detail, with the meta that governs it
-//   findDetails(root, opts)      details by theme and/or skill, the strongest evidence first
+//   findDetails(root, opts)      details by theme and/or skill, each piece of work in turn
 //   cited(root, path)            files that cite a path, marking roles already sent
 import { readFileSync } from 'node:fs'
 import { paths } from './root.mjs'

@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { mask, shortInput, MAX_INPUT } from '../index.js'
 
 test('mask: email addresses never reach the log', () => {
-  assert.equal(mask('write to sam.okafor@example.test today'), 'write to <email> today')
+  assert.equal(mask('write to writer@example.test today'), 'write to <email> today')
   assert.equal(mask('a@b.io and c.d@e-f.org'), '<email> and <email>')
 })
 

@@ -15,15 +15,17 @@ import { join } from 'node:path'
 import { modelRevision, paths } from './root.mjs'
 import { append, effective, readTimeline, roleStates } from './timeline.mjs'
 import { setHold, liftHold } from './hold.mjs'
+import { recordOfferAnswer } from './offers.mjs'
 import { saveRoles, unsaveRoles } from './save.mjs'
 import { get as modelGet, loadModel } from './model.mjs'
 import { modelSet } from './modelset.mjs'
 import { factOf } from './modelview.mjs'
-import { leaseAcquire, leaseCheck, leaseRelease } from './modellease.mjs'
+import { withModelWrite } from './modellease.mjs'
 import { modellingShow, modellingAgree } from './modelling.mjs'
 import { answer as answerOnboarding, answerNeed, finish as finishOnboarding, neverKind as recordNeverKind, setPath as setOnboardingPath } from './onboard.mjs'
 import { verifyPack } from './pack/commit.mjs'
-import { appendForyouEvent, appendForyouEvents, validateForyouId, validateForyouGo, sourceOf as foryouSourceOf, FORYOU_FILE } from './foryou.mjs'
+import { calledPaper, discardedLine, discardPrep, restorePrep } from './prep-discard.mjs'
+import { withMatter, appendForyouEvent, appendForyouEvents, validateForyouId, validateForyouGo, sourceOf as foryouSourceOf, FORYOU_FILE } from './foryou.mjs'
 import { contestCheck, contestGate, checkContestNeeds, disputeCheck, checkDisputeNeeds } from './assess/contest.mjs'
 import { syntheticRole } from './jobs.mjs'
 import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readTrackProposals, readModelTrack, TRACK_ID } from './tracks.mjs'
@@ -33,7 +35,7 @@ import { buildMorning } from './morning.mjs'
 import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
 import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
-import { peekRoute, trackJobBrief, readJob } from './jobteam.mjs'
+import { peekRoute, trackJobBrief, readJob, jobDependencies } from './jobteam.mjs'
 import { readPath, readWayMigration } from './strategies.mjs'
 import { showContacts } from './contact.mjs'
 import { assertAgentBin, caseReady, leadReadyBrief } from './case.mjs'
@@ -62,7 +64,7 @@ function wayResult(root, appId, w) {
 function legacyWayGuard(root, appId, op) {
   try {
     const path = readPath(root, appId)
-    if (path) throw new Error(`${op}: ${appId} follows a strategy path (${path.strategy_id ?? 'no strategy'}); the track agent works that playbook, not the old people way-in`)
+    if (path) throw new Error(`${op}: ${appId} follows a strategy path (${path.strategy_id ?? 'no strategy'}); the track agent works that strategy, not the old people way-in`)
   } catch (e) { if (String(e.message).startsWith(op + ':')) throw e }
   try {
     const m = readWayMigration(root)
@@ -346,15 +348,14 @@ function interviewBrief(root, r, person) {
     function onboardFirstBrief(root) {
       const p = paths(root)
       const first = String(p.person?.full_name ?? 'the person').split(' ')[0] || 'the person'
-      const person = p.root
       return [
         'Find and check ' + first + '\'s first three roles, the ones setup shows them as a deck.',
         '',
         'First list your steps with todo_write, and keep the list current as you work.',
         'What they want and where: model_get person/identity.full_name, preference/location.home and .commute_ok, and person/availability.work_schedule. profile list names the lines they chose.',
         'Find real roles open now, in those lines, around their place:',
-        '- the pack\'s watch sources are campaign/watch/sources.json. If it lists companies, run: node campaign/bin/watch.mjs --person ' + person + ' (a sweep writes today\'s inbox under campaign/watch/inbox).',
-        '- if it lists none, add the employers who hire in their lines: node campaign/bin/watch.mjs --person ' + person + ' --probe <slug> (Ashby, Greenhouse and Lever boards), then sweep; or find public postings with the web tools and take their URLs.',
+        '- employers who hire in their lines: boards_try reads an employer\'s own hiring system now and saves nothing (boards_list says which systems it can read);',
+        '- or public postings found with the web tools; take their URLs.',
         'For each candidate, at most twelve, the best first:',
         '1. posting_save <app_id> --url <posting> (app_id is YYYY-MM-DD-company-role, the day it was first seen);',
         '2. assess form and assess facts; quote every fact and give pay and hours their units;',
@@ -456,27 +457,20 @@ export const OPS = Object.freeze({
     run: (root, _r, a, w) => {
       if (!a.path) return { ok: false, error: 'edit_fact: path is required' }
       if (!a.words) return { ok: false, error: 'edit_fact: the person\'s words are required' }
-      const lease = leaseCheck(root, { holder: 'haxjobs-app', model: 'haxjobs-app' })
-      if (!lease.ok) return { ok: false, busy: true, error: lease.error, lease: lease.lease }
-      let claimed = false
       try {
-        leaseAcquire(root, { holder: 'haxjobs-app', model: 'haxjobs-app', ttlMinutes: 5 })
-        claimed = true
+        return withModelWrite(root, { holder: `haxjobs-app ${process.pid}`, model: 'haxjobs-app' }, () => {
+          const out = modelSet(root, {
+            path: a.path, value: a.value, expect: a.expect, source: a.words, why: 'edited in the app',
+            dryRun: w.dryRun, date: w.now?.toISOString?.().slice(0, 10),
+          })
+          if (!out.ok) {
+            const now = modelGet(root, a.path)
+            return { ok: false, error: out.error, changed: true, ...(now.ok ? { current: now.value } : {}) }
+          }
+          return { ok: true, said: `Changed ${a.path}`, path: a.path, was: out.was, now: out.now, revision: out.revision, source: out.source }
+        })
       } catch (error) {
         return { ok: false, busy: true, error: String(error?.message ?? error) }
-      }
-      try {
-        const out = modelSet(root, {
-          path: a.path, value: a.value, expect: a.expect, source: a.words, why: 'edited in the app',
-          dryRun: w.dryRun, date: w.now?.toISOString?.().slice(0, 10),
-        })
-        if (!out.ok) {
-          const now = modelGet(root, a.path)
-          return { ok: false, error: out.error, changed: true, ...(now.ok ? { current: now.value } : {}) }
-        }
-        return { ok: true, said: `Changed ${a.path}`, path: a.path, was: out.was, now: out.now, revision: out.revision, source: out.source }
-      } finally {
-        if (claimed) { try { leaseRelease(root, { holder: 'haxjobs-app' }) } catch { /* a crashed release leaves an expired lease */ } }
       }
     },
   },
@@ -608,7 +602,7 @@ export const OPS = Object.freeze({
     plan: (root, r) => ({ says: 'Mark ' + nameOf(r) + ' as sent' }),
     run: (root, r, _a, w) => {
       const p = paths(root)
-      const events = readTimeline(p.timeline).events
+      const events = effective(readTimeline(p.timeline).events)
       if (events.some((e) => e.app_id === r.app_id && e.event === 'application/submitted')) throw new Error('hj op: ' + r.app_id + ' is already marked sent')
       const staged = events.filter((e) => e.app_id === r.app_id && e.event === 'application/staged').at(-1)
       if (!staged?.pack_sha) throw new Error('hj op: ' + r.app_id + ' has no staged pack; run the pack before marking it sent')
@@ -681,7 +675,7 @@ export const OPS = Object.freeze({
     plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Put ${id} away`, id } },
     run: (root, _r, a, w) => {
       const id = validateForyouId(a.id, 'id')
-      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: withMatter(root, id, w.now) })
       return { said: `Put ${id} away`, id, file: FORYOU_FILE }
     },
   },
@@ -732,8 +726,61 @@ export const OPS = Object.freeze({
     plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Put ${id} away`, id } },
     run: (root, _r, a, w) => {
       const id = validateForyouId(a.id, 'id')
-      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      appendForyouEvent(root, { event: 'item/put_away', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: withMatter(root, id, w.now) })
       return { said: `Put ${id} away`, id, file: FORYOU_FILE }
+    },
+  },
+  offer_answer: {
+    label: 'Answer an offer', kind: 'instant', needs: ['app_id', 'answer'],
+    does: 'Records what the person said to a job offer: accepted (they took the job) or declined (they turned it down). The job closes with that as its ending and stops asking. Only the person answers an offer: from Hax it needs their own words in reason. Nothing is sent to the employer.',
+    plan: (_root, _r, a) => {
+      const appId = String(a.app_id ?? '').trim(); const answer = String(a.answer ?? '').trim()
+      if (!appId) throw new Error('offer_answer: app_id is required')
+      if (!['accepted', 'declined'].includes(answer)) throw new Error('offer_answer: answer must be accepted or declined')
+      return { says: `${answer === 'accepted' ? 'Accept' : 'Decline'} the offer for ${appId}`, app_id: appId, answer }
+    },
+    run: (root, _r, a, w) => {
+      const words = String(a.reason ?? '').trim()
+      if (w.by !== 'owner' && !words) throw new Error('offer_answer: only the owner can answer an offer: put their own words in reason')
+      const out = recordOfferAnswer(root, { app_id: a.app_id, answer: a.answer, by: 'owner', now: w.now })
+      // The job ends with what the person said, never as the employer's no.
+      let timeline = null
+      try {
+        const p = paths(root)
+        const now = w.now instanceof Date ? w.now : new Date(w.now ?? Date.now())
+        const line = {
+          ts: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), event: 'outcome/recorded', app_id: out.app_id,
+          campaign_id: p.campaign.id, model_revision: modelRevision(root), by: w.by === 'owner' ? 'owner' : 'agent', model: w.by === 'owner' ? 'owner' : w.model,
+          outcome: out.answer,
+          reason: words || (out.answer === 'accepted' ? 'Offer accepted by the owner.' : 'Offer declined by the owner.'),
+        }
+        const written = append(p.timeline, line, { dryRun: w.dryRun, campaignId: p.campaign.id })
+        timeline = { recorded: true, line: written }
+      } catch (error) { timeline = { recorded: false, error: String(error?.message ?? error).slice(0, 200) } }
+      return { said: out.answer === 'accepted' ? `Accepted the offer for ${out.app_id}` : `Declined the offer for ${out.app_id}`, ...out, ...(timeline ? { timeline } : {}) }
+    },
+  },
+  need_snooze: {
+    label: 'Snooze this need', kind: 'instant', needs: ['id'], undo: 'need_unsnooze',
+    does: 'Snoozes one For you need for a number of hours: an item/snoozed line in campaign/foryou.jsonl. It hides until the time passes; need_unsnooze brings it back sooner.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); const hours = Number(a.hours ?? 24); if (!Number.isInteger(hours) || hours < 1 || hours > 336) throw new Error('need_snooze: hours must be a whole number from 1 to 336'); return { says: `Snooze ${id} for ${hours} hour${hours === 1 ? '' : 's'}`, id, hours } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      const hours = Number(a.hours ?? 24)
+      if (!Number.isInteger(hours) || hours < 1 || hours > 336) throw new Error('need_snooze: hours must be a whole number from 1 to 336')
+      const until = new Date(new Date(w.now).getTime() + hours * 3600_000).toISOString()
+      appendForyouEvent(root, { event: 'item/snoozed', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: { until, ...withMatter(root, id, w.now) } })
+      return { said: `Snoozed ${id} until ${until}`, id, until, file: FORYOU_FILE }
+    },
+  },
+  need_unsnooze: {
+    label: 'Bring a snoozed need back', kind: 'instant', needs: ['id'],
+    does: 'Ends a snooze early: an item/unsnoozed line in campaign/foryou.jsonl. The need shows again at once.',
+    plan: (root, r, a) => { const id = validateForyouId(a.id, 'id'); return { says: `Bring ${id} back from snooze`, id } },
+    run: (root, _r, a, w) => {
+      const id = validateForyouId(a.id, 'id')
+      appendForyouEvent(root, { event: 'item/unsnoozed', id, by: w.by, now: w.now, dryRun: w.dryRun })
+      return { said: `Brought ${id} back from snooze`, id, file: FORYOU_FILE }
     },
   },
   need_bring_back: {
@@ -845,6 +892,27 @@ export const OPS = Object.freeze({
       return { said: `Brought ${nameOf(r)} back`, lifted: out.lifted }
     },
   },
+  // Owner, 25 December 2026: dropping what Hax prepared, without dropping the job.
+  prep_discard: {
+    label: 'Discard', kind: 'instant', needs: ['app_id'], undo: 'prep_restore',
+    does: 'Discards what Hax prepared for a job and keeps the job: paper "cover.md" for the cover letter, "outreach.md" for the note to a person, or no paper for all of it. Use it when the person says to scrap, cancel or drop a letter or an application that has not been sent; put their words in reason. The papers are kept and prep_restore brings them back. Refused once sent, and while Hax is still working on the job (stop that first). A letter only shown in the chat was never saved, so there is nothing to discard: just leave it.',
+    plan: (root, r, a) => ({ says: `Discard ${calledPaper(a.paper) ?? a.paper} for ${nameOf(r)}` }),
+    run: (root, r, a, w) => {
+      if (w.by === 'agent' && !String(a.reason ?? '').trim()) throw new Error('prep_discard: put the person\'s own words in reason; papers are discarded only when they ask')
+      const out = discardPrep(root, r.app_id, { paper: a.paper ?? null, reason: a.reason ?? null, by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      const left = !out.paper ? '' : out.ready ? ' The rest is still ready to send.' : ' The rest needs getting ready again.'
+      return { said: `Discarded ${calledPaper(out.paper)} for ${nameOf(r)}.${left}`, paper: out.paper, ready: out.ready, files: out.files }
+    },
+  },
+  prep_restore: {
+    label: 'Bring the papers back', kind: 'instant', needs: ['app_id'], undo: 'prep_discard',
+    does: 'Brings back what was last discarded for a job with prep_discard, word for word.',
+    plan: (root, r) => ({ says: `Bring back what was discarded for ${nameOf(r)}` }),
+    run: (root, r, _a, w) => {
+      const out = restorePrep(root, r.app_id, { by: w.by, model: w.model, dryRun: w.dryRun, now: w.now })
+      return { said: `Brought back ${calledPaper(out.paper)} for ${nameOf(r)}.${out.again ? ' Something in the record changed since, so get it ready again before it can be sent.' : ''}`, paper: out.paper, ready: out.ready, files: out.files }
+    },
+  },
   lead_ready: {
     label: 'Get the lead ready', kind: 'task', needs: ['app_id'], result: 'hiring-case.md',
     does: 'Hax gets a recruiter lead ready for the owner: verify and research the company and role, read the applicant model, build the hiring case, ask the owner only what only the owner can answer, draft the reply, run a fresh evidence auditor and blind recruiter critic, and report. Nothing is sent or binned.',
@@ -860,8 +928,10 @@ export const OPS = Object.freeze({
   },
   job_get_ready: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
-    does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the track playbook, drafts and packs the tailored CV, answers and SEND.md, and sets up the job search path. Nothing is submitted or sent in this phase.',
+    does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the track strategy, drafts and packs the tailored CV, answers and SEND.md, and sets up the job search path. Nothing is submitted or sent in this phase.',
     plan: (root, r) => {
+      const deps = jobDependencies(root, r.app_id)
+      if (!deps.ok) throw new Error(`job_get_ready: ${r.app_id} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`)
       // Plan 039: a lead or a role with a hiring case cannot be called ready while the case is incomplete, stale or
       // missing an auditor pass and a blind critic advance. Roles without a case keep the legacy prepare path.
       if (r.lead || existsSync(join(folder(root, r.app_id), 'hiring-case.json'))) {
@@ -872,7 +942,8 @@ export const OPS = Object.freeze({
       let route = null
       try { route = peekRoute(root, r.app_id, hint) } catch { route = null }
       const track = route?.track ?? null
-      const prompt = track ? trackJobBrief(root, r.app_id, { phase: 'prepare', route }) : onboardPackBrief(root, r)
+      const dropped = discardedLine(root, r.app_id)
+      const prompt = (track ? trackJobBrief(root, r.app_id, { phase: 'prepare', route }) : onboardPackBrief(root, r)) + (dropped ? `\n\n${dropped}` : '')
       return {
         says: `Get ${nameOf(r)} ready`, title: track ? `${track.name} agent: getting ${nameOf(r)} ready` : `Getting it ready: ${nameOf(r)}`, prompt, route_hint: hint,
         ...(track ? { track } : {}), ...(route?.strategy ? { strategy: { id: route.strategy.id, version: route.strategy.version, title: route.strategy.title } } : {}),
@@ -883,6 +954,8 @@ export const OPS = Object.freeze({
     label: 'Apply for me', kind: 'task', needs: ['app_id'], result: 'application/submitted',
     does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job path. It never submits another role.',
     plan: (root, r) => {
+      const deps = jobDependencies(root, r.app_id)
+      if (!deps.ok) throw new Error(`job_apply: ${r.app_id} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`)
       const frozen = submitFrozen(root)
       if (frozen) throw new Error(`job_apply: ${frozen.error}`)
       if (r.lead || existsSync(join(folder(root, r.app_id), 'hiring-case.json'))) {
@@ -1146,7 +1219,7 @@ export const OPS = Object.freeze({
     run: (root, _r, a, w) => proposeTrack(root, a, { now: w.now, dryRun: w.dryRun }),
   },
   track_agree: {
-    label: 'Agree to the track', kind: 'instant', needs: ['id'], undo: 'track_remove',
+    label: 'Agree to the track', kind: 'instant', needs: ['id'], caller: 'person', undo: 'track_remove',
     does: 'Adds a proposed track to the applicant model through modelAdd, with its aim and branches, and starts its track agent (hax-track-<id>). The proposal leaves the waiting list.',
     plan: (root, _r, a) => {
       if (!TRACK_ID.test(String(a.id ?? ''))) throw new Error('track_agree: id is a track id')
@@ -1160,7 +1233,7 @@ export const OPS = Object.freeze({
     },
   },
   track_decline: {
-    label: 'Not now', kind: 'instant', needs: ['id'], undo: 'track_reopen',
+    label: 'Not now', kind: 'instant', needs: ['id'], caller: 'person', undo: 'track_reopen',
     does: 'Declines a proposed track for now: nothing joins the model and no agent starts; the proposal stays in campaign/tracks.json as declined so it can be reopened.',
     plan: (root, _r, a) => {
       const p = readTrackProposals(root).proposals.find((x) => x.id === a.id && x.state === 'proposed')
@@ -1199,11 +1272,11 @@ export const OPS = Object.freeze({
   // Plan 033 S5: the You Permissions rows. Send an application is locked to Only when I name it.
   permission_set: {
     label: 'Change a permission', kind: 'instant', needs: ['id', 'value'],
-    does: 'Sets one permission row to always, ask or never in campaign/permissions.json. The Send an application row is locked to Only when I name it and never moves.',
+    does: 'Sets one permission row to always, ask or never in campaign/permissions.json. Send an application is locked to Only when I name it; Sign declarations and Sign in to sites are locked to Always ask; locked rows never move.',
     plan: (_root, _r, a) => {
       const row = PERMISSION_ROWS.find((r) => r.id === a.id)
       if (!row) throw new Error(`permission_set: "${a.id ?? ''}" is not one of the permissions`)
-      if (row.locked) throw new Error('permission_set: "Send an application" is locked to Only when I name it; it never moves')
+      if (row.locked) throw new Error(row.id === 'submit' ? 'permission_set: "Send an application" is locked to Only when I name it; it never moves' : `permission_set: "${row.label}" is locked to Always ask; it never moves`)
       if (!PERMISSION_VALUES.includes(a.value)) throw new Error('permission_set: value must be always, ask or never')
       return { says: `Set ${row.label} to ${a.value}`, id: a.id, label: row.label, value: a.value }
     },
@@ -1227,7 +1300,7 @@ export const OPS = Object.freeze({
       const title = rawTitle || id
       const source = doneSourceOf(id, a.source)
       const go = a.go === undefined || a.go === null ? null : validateForyouGo(a.go)
-      appendForyouEvent(root, { event: 'item/done', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: { title, source, ...(go ? { go } : {}) } })
+      appendForyouEvent(root, { event: 'item/done', id, by: w.by, now: w.now, dryRun: w.dryRun, extra: { title, source, ...(go ? { go } : {}), ...withMatter(root, id, w.now) } })
       return { said: `Marked ${title} done`, id, title, source, file: FORYOU_FILE }
     },
   },
@@ -1308,7 +1381,11 @@ function opOf(name) {
 }
 
 /** What an operation would do, writing nothing. A task gives its brief and its result file, and whether that exists. */
+export const OP_ALIASES = Object.freeze({ prepare_role: 'job_get_ready', walk_application: 'job_get_ready', mark_sent: 'job_sent' })
+/** Plan 045 P1-4: the old prepare/walk/mark names are aliases of the routed job loop; one prepare/apply path. */
+export const canonicalOp = (name) => OP_ALIASES[name] ?? name
 export function planOp(root, name, args = {}, { now = new Date() } = {}) {
+  name = canonicalOp(name)
   const o = opOf(name)
   const needsApp = (o.needs ?? []).includes('app_id')
   const r = needsApp ? roleOf(root, args.app_id, now) : null
@@ -1328,6 +1405,7 @@ export function planOp(root, name, args = {}, { now = new Date() } = {}) {
  * chat, or the app by starting Hax on it.
  */
 export function runOp(root, name, args = {}, { by, model, dryRun = false, now = new Date() } = {}) {
+  name = canonicalOp(name)
   const o = opOf(name)
   if (o.kind === 'task') return { ...planOp(root, name, args, { now }), wrote: false, next: 'Carry out the brief in prompt; the result goes in the file named by result.' }
   if (by !== 'owner' && by !== 'agent') throw new Error('hj op: by must be owner or agent')

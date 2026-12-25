@@ -1,10 +1,6 @@
 import React, { useEffect, useState, useSyncExternalStore } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { TodayPage, RolePage } from './proto/Shell.jsx'
 import { Welcome } from './Welcome.jsx'
-import { ThreadRender } from './proto/thread-context.js'
-import { LiveThread } from './LiveThread.jsx'
-import { people, needs, roles } from './data.js'
 import { loadOnboarding, loadMail, op } from './live.js'
 import { appStore, useApp, placePaths } from './store.js'
 import { PlaceFrame, Follow } from './Place.jsx'
@@ -25,15 +21,9 @@ export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot
   const [skipped, setSkipped] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const [walk, setWalk] = useState(null)
-  const [answer, setAnswer] = useState('')
-  const [sent, setSent] = useState(null)
   const [browser, setBrowser] = useState(null)
   const routeKey = useSyncExternalStore(placePaths.subscribe, () => `${placePaths.version('search')}|${placePaths.get('search')}`)
   const path = routeKey.slice(routeKey.indexOf('|') + 1)
-  const at = useSyncExternalStore(placePaths.subscribe, () => placePaths.here('search'))
-  const role = at.startsWith('/t/') ? roles.find((r) => r.app_id === decodeURIComponent(at.slice(3))) : null
-  const crumb = role ? [role.company, role.role].filter(Boolean).join(', ') : null
 
   const scheme = schemeOf(useTheme)
   const reload = () => appStore.reload()
@@ -95,19 +85,6 @@ export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot
     try { await refreshMail() } catch (e) { console.warn('haxjobs: could not refresh after connecting mail', e) }
     return out
   }
-  const walkThrough = (role, out) => {
-    setWalk({ ...role, sessionId: out?.sessionId ?? null })
-    if (role?.url) { try { globalThis.open?.(role.url, '_blank', 'noopener') } catch {} }
-  }
-  const answerNeed = async () => {
-    const card = needs?.card
-    if (!card || !answer.trim()) return
-    try { await op({ op: 'onboard_needs_answer', id: card.id, value: answer.trim() }); setAnswer(''); await reload() } catch (e) { setError(String(e?.message ?? e)) }
-  }
-  const markSent = async () => {
-    if (!walk?.app_id) return
-    try { await op({ op: 'mark_sent', app_id: walk.app_id }); setSent({ company: walk.company, role: walk.role }); setWalk(null); await reload() } catch (e) { setError(String(e?.message ?? e)) }
-  }
   const finish = async () => {
     setBusy(true); setError(null)
     try {
@@ -130,7 +107,7 @@ export function HaxApp({ useTheme, useChat, useSession, inputActions, renderSlot
     } catch (e) { setError(String(e?.message ?? e)) } finally { setBusy(false) }
   }
 
-  const frame = (children) => <PlaceFrame place={SEARCH} useTheme={useTheme} select={selectPanel} crumb={crumb} extra={<BrowserChip browser={browser} />} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}>{children}</PlaceFrame>
+  const frame = (children) => <PlaceFrame place={SEARCH} useTheme={useTheme} select={selectPanel} extra={<BrowserChip browser={browser} />} useDocumentPortal={useDocumentPortal} useDocumentViewport={useDocumentViewport}>{children}</PlaceFrame>
   if (!data && (readError || error)) return frame(<p className="hx-place-note" role="alert">{readError || error}</p>)
   if (setup === undefined || !data) return frame(<Loading />)
   if (setup && setup.state !== 'done' && !skipped) return frame(<Welcome theme={scheme} view={setup} onAnswer={saveAnswer} onFinish={finish} onSkip={() => setSkipped(true)} busy={busy} error={error} onUpload={uploadDoc} onStartRead={startRead} mail={data?.mail ?? null} onMailConnect={connectMail} />)

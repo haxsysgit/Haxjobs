@@ -56,7 +56,7 @@ let n = 0
 function setup(opts = {}) {
   const fake = messaging(opts)
   const clock = { t: Date.parse('2026-11-30T12:00:00Z') }
-  const human = opts.human === false ? null : createHuman({ registry: REGISTRY, dir: join(work, `d${++n}`), now: () => new Date(clock.t), sleep: async (ms) => { clock.t += ms }, random: () => 0.5 })
+  const human = opts.human === false ? null : createHuman({ registry: REGISTRY, dir: join(work, `d${++n}`), now: () => new Date(clock.t), sleep: async (ms) => { clock.t += ms }, random: () => 0.5, policy: { browser: { sites: { linkedin: { owner_presses: ['^submit( application)?$'] } } } } })
   const server = createBrowserServer({ backend: fake.backend, human })
   const call = async (name, args = {}) => {
     const r = await server.call(name, { pageId: 7, ...args })

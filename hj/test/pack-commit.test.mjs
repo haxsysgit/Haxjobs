@@ -74,6 +74,18 @@ test('slice 16: the CV loses its lowest units until one page, never the educatio
   assert.match(readFileSync(join(root, 'campaign', 'applications', APP, 'cv.md'), 'utf8'), /Built the pharmacy system/)
 })
 
+test('053a: when lines tie for points, the one lowest on the page goes first', async () => {
+  const { root, dir } = campaign()
+  const at = { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:02:00Z' }
+  const line = (n) => ({ id: 'office:u' + n, kind: 'bullet', text: 'Line ' + n + ' here.', claims: [], score: 0, section: 'experience' })
+  const nine = line(9), ten = line(10), eleven = line(11)
+  writeRecord(root, APP, 'pack-cv', { app_id: APP, profile: 'analysis', skeleton: 'office.md', units: [...units.slice(0, 4), nine, ten, eleven], dropped: [], cv_note: 'experience first', imported: 0 }, at)
+  writeFileSync(join(dir, 'cv.md'), cv + [nine, ten, eleven].map((u) => u.text).join('\n') + '\n')
+  let calls = 0
+  const r = await fitOnePage(root, APP, { packImpl: async () => { calls++; return { ok: true, pdf: { pages: calls < 3 ? 2 : 1 }, files: [] } } })
+  assert.deepEqual(r.dropped, ['office:u11', 'office:u10'])
+})
+
 test('slice 16: a line typed into cv.md that is not in the plan is refused; an approved reword is allowed', async () => {
   const { root, dir } = campaign()
   assert.deepEqual(cvProblems(root, APP), [])
@@ -125,4 +137,23 @@ test('slice 16: commitPack fits the CV, writes SEND.md and the staged line with 
   assert.equal(shown.score.verdict, 'APPLY')
   assert.equal(shown.pieces.length, 2)
   assert.match(shown.send, /## Form fields/)
+})
+
+test('Plan 045: the staged pack is bound to the model revision and its cited values/statuses', async () => {
+  const { root, dir } = campaign()
+  const fake = async () => { mkdirSync(join(dir, 'send'), { recursive: true }); writeFileSync(join(dir, 'send', 'cv.md'), 'cv'); return { ok: true, pdf: { pages: 1 }, files: [] } }
+  const r = await commitPack(root, APP, { model: 'deepseek-flash', treatment: 'T1', packImpl: fake })
+  assert.equal(r.line.model_revision, 18)
+  assert.match(r.line.evidence_sha, /^[0-9a-f]{64}$/)
+  const modelFile = join(root, TEST_MODEL)
+  const model = JSON.parse(readFileSync(modelFile, 'utf8'))
+  // A cited value changes without a revision bump: the bound evidence hash must no longer match.
+  model.objects['achievement/acme'].values.details[0].text = 'Changed claim text'
+  writeFileSync(modelFile, JSON.stringify(model))
+  assert.throws(() => verifyPack(root, r.line), /cited value or status changed/)
+  // A model edit that bumps the revision invalidates the staged pack too.
+  model.objects['achievement/acme'].values.details[0].text = 'Built it'
+  model.revision = 19
+  writeFileSync(modelFile, JSON.stringify(model))
+  assert.throws(() => verifyPack(root, r.line), /model changed since packing/)
 })

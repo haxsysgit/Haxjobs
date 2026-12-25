@@ -69,6 +69,18 @@ export function PersonNext({ person, today }) {
   )
 }
 
+/** Where the two of you stand, in one sentence. A reply is kept as a day only, so it says so and gives the way to read it. */
+export function PersonStands({ person, today }) {
+  if (person.binned || person.stageKey === 'closed') return null
+  const linkedin = person.reach?.socials?.linkedin
+  return (
+    <p className="pp-stands">
+      {statusOf(person, today).head}
+      {person.stageKey === 'talking' ? <> What they wrote is not saved here{linkedin ? <>. <a className="link" href={linkedin} target="_blank" rel="noreferrer noopener">Open their LinkedIn</a></> : '.'}</> : null}
+    </p>
+  )
+}
+
 /** Why they matter, what they posted or built and how they were found, folded: read when wanted, not on arrival. */
 export function PersonMore({ person }) {
   const story = personStory(person)
@@ -168,6 +180,7 @@ export function PersonActions({ person, appId = null }) {
   // Waiting on them (asked to connect, or messaged): their reply is the likely news, so it leads; otherwise it waits under More.
   const waiting = !talking && !closed && (person.stageKey === 'asked' || person.stageKey === 'messaged')
   const canMore = !person.binned
+  const stepDue = !person.binned && !closed && !waiting && Boolean(person.next?.action) && Boolean(person.due)
   return (
     <>
       <div className="pp-acts">
@@ -178,7 +191,11 @@ export function PersonActions({ person, appId = null }) {
             {waiting ? <button type="button" className="btn small primary" disabled={Boolean(busy)} onClick={() => act(body('replied'))}>They replied</button> : null}
           </>
         )}
-        <button type="button" className="btn small quiet" disabled={Boolean(busy)} onClick={() => act({ op: 'person_ask', contact_id: id })}>{busy === 'person_ask' ? 'Starting…' : 'Ask Hax'}</button>
+        {/* Plan 047 (walkthrough): a due next step gets its own button first; Hax does the work and asks before anything is sent. */}
+        <button type="button" className={`btn small ${stepDue ? 'primary' : 'quiet'}`} disabled={Boolean(busy)} onClick={() => act({ op: 'person_ask', contact_id: id })}
+          title={stepDue ? `Hax starts on: ${person.next.action}. Nothing is sent without your yes.` : undefined}>
+          {busy === 'person_ask' ? 'Starting…' : stepDue ? 'Do it with Hax' : 'Ask Hax'}
+        </button>
         {canMore ? <button type="button" className="btn small quiet" aria-expanded={more} disabled={Boolean(busy)} onClick={() => setMore((v) => !v)}>{more ? 'Less' : 'More'}</button> : null}
       </div>
       {more && canMore ? (

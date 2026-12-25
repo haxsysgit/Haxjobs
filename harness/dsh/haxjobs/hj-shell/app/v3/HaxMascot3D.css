@@ -1,0 +1,10 @@
+/* The live Hax mascot takes the hero's centre. The button is a stage, not a control with a visible box. */
+.hj3 .hax3d { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 24px;
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.hj3 .hax3d:focus-visible { outline: 2px solid var(--blue); outline-offset: 5px; }
+.hj3 .hax3d-canvas { display: block; width: 100%; height: 100%; }
+.hj3 .hax3d-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+.hj3 .hax3d.is-fallback .hax3d-canvas { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hj3 .hax3d { cursor: default; }
+}

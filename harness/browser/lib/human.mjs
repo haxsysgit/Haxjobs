@@ -1,7 +1,7 @@
 // Plan 012.5 (human mode), the server's half. On a site marked bot_sensitivity high in
 // the shared site registry (hj/data/sites/registry.json, Plan 021), the browser tools act at a person's pace:
 //   - S2 the pace profile: gaps between actions, reading time, the hours, a break after a run of actions, and caps
-//     per hour and per day, counted on disk (logs/browser/human-YYYY-MM-DD.json) so they hold across sessions,
+//     per hour and per day, counted on disk (<app home>/browser/human-YYYY-MM-DD.json) so they hold across sessions,
 //     agents and restarts;
 //   - S3 the refusals: no page scripts, console or styles, no URL the site's pace block does not list, no upload,
 //     no Send-like button (the owner presses Send), and `fill` types key by key instead of pasting;
@@ -14,7 +14,11 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const DEFAULT_REGISTRY = join(HERE, '..', '..', '..', 'hj', 'data', 'sites', 'registry.json')
-export const DEFAULT_DIR = join(HERE, '..', '..', '..', 'logs', 'browser')
+import { checkPace } from '../../../hj/lib/pace-check.mjs'
+import { homeDir } from '../../../hj/lib/home.mjs'
+/** One count for this computer, in the app's own folder: a numbered version cannot be written to, and two copies of the code must not each allow a full day. */
+export const paceDir = () => join(homeDir(), 'browser')
+export { checkPace }
 
 export class HumanRefusal extends Error {}
 const refuse = (m) => { throw new HumanRefusal(m) }
@@ -34,11 +38,7 @@ export const NO_HUMAN_EQUIVALENT = {
   batch: 'a person does one thing at a time; use one call per action',
 }
 
-// On a high site a script may read the page, quietly, and nothing more: no events, no input, no changes, no requests.
-// Plan 041 S0 P0-8: also refuse requestSubmit and the computed/bracket forms of the same writes.
-export const SCRIPT_WRITES = /dispatchEvent|requestSubmit|\.click\s*\(|\.focus\s*\(|\.blur\s*\(|\.submit\s*\(|\.(value|checked|innerHTML|outerHTML|textContent|innerText|src|href)\s*=(?!=)|\.(append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*)\s*\(|\[\s*['"`](?:click|focus|blur|submit|requestSubmit|dispatchEvent|append|prepend|remove|replaceWith|insertAdjacent\w*|setAttribute|removeAttribute|scroll\w*|value|checked|innerHTML|outerHTML|textContent|innerText|src|href)['"`]\s*\]|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bwindow\.open\s*\(|location\s*(\.href)?\s*=(?!=)|\bpostMessage\s*\(|\bconsole\./
-// Dynamic code would get round the source checks; human mode reads with a plain function only.
-export const SCRIPT_DYNAMIC = /\beval\s*\(|\b(?:new\s+)?Function\s*\(/
+// Plan 045: human mode refuses evaluate_script entirely (see server.mjs); no source-regex allowlist remains.
 
 // A check, warning or sign-in page, from its URL or its words (title, and the start of a short page).
 export const CHECK_URL = /\/checkpoint\/|\/authwall|\/uas\/login|\/login(\b|\/|\?)|\/signin|\/sign-in|captcha|\/challenge|\/sorry\/|secure\.indeed\.com\/(auth|account\/login)|\/cdn-cgi\/challenge/i
@@ -50,32 +50,17 @@ export function checkOf({ url = '', title = '', text = '' } = {}) {
   return m ? `check page: "${m[0]}" on ${url}` : null
 }
 
-/** The high sites of the registry with their pace blocks: [{ platform, domains, pace }]. */
-export function highSites(registry) {
-  return (registry.sites ?? []).filter((s) => s.bot_sensitivity === 'high').map((s) => ({ platform: s.platform, domains: s.pace?.domains ?? [], pace: s.pace ?? null }))
-}
+/** Plan 045: safe product default for every high site: the owner presses Send and Submit unless their pack says otherwise. */
+export const DEFAULT_OWNER_PRESSES = Object.freeze(['^send( now| invitation| without a note| message)?$', '^submit( application)?$'])
 
-/** Problems with the pace blocks, for the registry check (S2). */
-export function checkPace(registry) {
-  const problems = []
-  for (const s of highSites(registry)) {
-    const p = s.pace, at = `${s.platform}.pace`
-    if (!p) { problems.push(`${s.platform}: a high site needs a pace block`); continue }
-    const range = (v, k) => { if (!Array.isArray(v) || v.length !== 2 || !(v[0] >= 0) || !(v[1] >= v[0])) problems.push(`${at}.${k} must be [low, high]`) }
-    if (!Array.isArray(p.domains) || !p.domains.length) problems.push(`${at}.domains is empty`)
-    range(p.hours, 'hours'); range(p.gap_ms, 'gap_ms')
-    range(p.typing?.gap_ms, 'typing.gap_ms'); range(p.typing?.pause_ms, 'typing.pause_ms'); range(p.typing?.hold_ms, 'typing.hold_ms')
-    if (!(p.read_ms_per_100_words >= 0) || !(p.read_cap_ms >= 0)) problems.push(`${at} needs read_ms_per_100_words and read_cap_ms`)
-    if (!(p.break?.after_min > 0) || !(p.break?.for_min > 0)) problems.push(`${at}.break needs after_min and for_min`)
-    for (const span of ['hour', 'day']) for (const k of ['actions', 'page_views', 'profiles', 'searches']) {
-      const v = p.caps?.[span]?.[k]
-      if (v === undefined) problems.push(`${at}.caps.${span}.${k} is missing`)
-      else if (!(v >= 0) && !(Array.isArray(v) && v.length === 2 && Number.isInteger(v[0]) && Number.isInteger(v[1]) && v[0] >= 0 && v[1] >= v[0])) problems.push(`${at}.caps.${span}.${k} must be a number or [low, high]`)
-    }
-    for (const r of [...(p.navigate_allow ?? []), ...(p.owner_presses ?? [])]) { try { new RegExp(r, 'i') } catch { problems.push(`${at}: bad pattern ${r}`) } }
-    if (!(p.navigate_allow ?? []).length) problems.push(`${at}.navigate_allow is empty`)
-  }
-  return problems
+/** The high sites of the registry with their pace blocks, with the person's own overrides merged in: [{ platform, domains, pace }]. */
+export function highSites(registry, policy = null) {
+  return (registry.sites ?? []).filter((s) => s.bot_sensitivity === 'high').map((s) => {
+    if (!s.pace) return { platform: s.platform, domains: [], pace: null }
+    const override = policy?.browser?.sites?.[s.platform] ?? null
+    const pace = { ...(s.pace ?? {}), ...(override?.pace ?? {}), owner_presses: override?.owner_presses ?? s.pace?.owner_presses ?? [...DEFAULT_OWNER_PRESSES] }
+    return { platform: s.platform, domains: pace.domains ?? [], pace }
+  })
 }
 
 const londonParts = (d) => {
@@ -91,27 +76,23 @@ export const searchOf = (url) => {
   if (q === null && !/\/search\b/i.test(u.pathname)) return null
   return [u.hostname, u.pathname, q ?? '', u.searchParams.get('l') ?? u.searchParams.get('location') ?? ''].join('|').toLowerCase()
 }
-const ownLinkedInProfile = () => String(process.env.HAXJOBS_LINKEDIN_PROFILE ?? '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const kindsOf = (url, lastSearch = null) => {
   const k = ['page_views']
-  const self = ownLinkedInProfile()
-  // A person's own LinkedIn profile is not a "profile view"; others are. Set HAXJOBS_LINKEDIN_PROFILE if you want
-  // your own profile page exempt; the product carries no username.
-  if (new RegExp(`linkedin\\.com/in/${self ? `(?!${self})` : ''}`, 'i').test(url)) k.push('profiles')
+  if (/linkedin\.com\/in\//i.test(url)) k.push('profiles')
   const search = searchOf(url)
   if (search && search !== lastSearch) k.push('searches')
   return k
 }
 
-export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = DEFAULT_DIR, now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random } = {}) {
+export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = paceDir(), now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, policy = null, mayPress = null } = {}) {
   // The registry is read again whenever its file changes, so a change to a pace block (a cap, owner_presses) applies
   // to a running server (2026-11-22). An injected registry (tests) stays as given.
   let sites = [], seen = null
   const fresh = () => {
-    if (registry) { if (!seen) { sites = highSites(registry); seen = 'given' } return sites }
+    if (registry) { if (!seen) { sites = highSites(registry, policy); seen = 'given' } return sites }
     let stamp = 'none'
     try { const st = statSync(registryPath); stamp = `${st.mtimeMs}:${st.size}` } catch { /* no file: no high sites */ }
-    if (stamp !== seen) { seen = stamp; sites = stamp === 'none' ? [] : highSites(JSON.parse(readFileSync(registryPath, 'utf8'))) }
+    if (stamp !== seen) { seen = stamp; sites = stamp === 'none' ? [] : highSites(JSON.parse(readFileSync(registryPath, 'utf8')), policy) }
     return sites
   }
   fresh()
@@ -222,11 +203,14 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = D
     refuse(`${url} is not one of the addresses ${site.platform} may be opened at directly (a search page or the owner's own pages); get there by clicking, as a person would`)
   }
 
-  function ownerPresses(site, name) {
+  /** `mayPress` is the person's own choice in Settings: a connection note they let go without asking
+   *  (hj/lib/connection-notes.mjs), or the one message they pressed Send on a moment ago (hj/lib/outbox.mjs). */
+  function ownerPresses(site, name, at = {}) {
     const n = String(name ?? '').trim()
     if (!(site.pace.owner_presses ?? []).some((r) => new RegExp(r, 'i').test(n))) return
+    if (mayPress?.({ label: n, ...at }) === true) return
     const s = load(); note(s, site, 'refused', { reason: `owner presses "${n}"` }); save(s)
-    refuse(`"${n}" is the owner's to press on ${site.platform} (owner, 2026-11-16: the owner presses Send in the first week); leave the dialog open and tell the owner`)
+    refuse(`"${n}" is the owner's to press on ${site.platform} (this site's owner-press rule); leave the dialog open and tell the owner`)
   }
 
   /** Refuses Enter and any combo that includes it: a keyboard submit is still a submit, and the owner presses Submit. */

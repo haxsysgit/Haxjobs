@@ -1,5 +1,5 @@
 // Plan 037: the researched job-search strategy library and job search paths ("way ins").
-// Strategies are versioned, evidence-backed playbooks (how people actually get hired in a role family/sector/route).
+// Strategies are versioned, evidence-backed records (how people actually get hired in a role family/sector/route).
 // Research notes are append-only evidence. A path is a strategy applied to one job: steps, actors, channels, optional
 // contacts, blockers, outcome. Nothing here submits or contacts anyone; track agents execute paths elsewhere.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'

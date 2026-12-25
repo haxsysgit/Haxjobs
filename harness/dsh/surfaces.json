@@ -1,185 +1,345 @@
 {
   "note": "The surfaces HaxJobs ships on, one registry for the upgrade loop. `port-verdict.mjs` checks every row, service and slot below against the installed DSH; `fork-sync.mjs` diffs every fork against the installed package. A surface that goes MISSING is a port, not a patch: it is where an upgrade broke us. Written 13 December 2026 against desktop 2.0.25-next, kernel 0.2.3-alpha.4. Keep this file true; it is the one list the loop and the drift check share.",
+  "kinds": {
+    "core": "HaxJobs is not itself without it. If one fails in a version that was just chosen, HaxJobs goes back to the version before.",
+    "safety": "Holds Hax back. If one fails, HaxJobs opens and Hax is limited until it works again.",
+    "machinery": "Lets Hax do one kind of work. If one fails, that work stops and the rest goes on.",
+    "window": "Something you see. If one fails, that piece is missing or plain.",
+    "background": "Works out of sight. If one fails, nothing stops, and the parts page says so."
+  },
   "rows": [
     {
       "surface": "app",
       "id": "hj-shell",
-      "name": "@local/dsh-haxjobs/hj-shell",
-      "why": "the window: places, pages, thread, views"
+      "name": "harness/dsh/haxjobs/hj-shell/index.js",
+      "why": "the window: places, pages, thread, views",
+      "kind": "core",
+      "label": "The HaxJobs window",
+      "without": "you see DSH's own window"
     },
     {
       "surface": "app",
       "id": "hj-data",
-      "name": "@local/dsh-haxjobs/hj-data",
-      "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation"
+      "name": "harness/dsh/haxjobs/hj-data/index.js",
+      "why": "reads (including the morning), ops, answer route, home-session note and gated morning event append, agent creation",
+      "kind": "core",
+      "label": "Your record on screen",
+      "without": "the pages have nothing to show"
     },
     {
       "surface": "app",
       "id": "hj-tasks",
-      "name": "@local/dsh-haxjobs/hj-tasks",
-      "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)"
+      "name": "harness/dsh/haxjobs/hj-tasks/index.js",
+      "why": "the task and receipt projections (the receipt also covers For you updates and staged applications, Plan 032 H2)",
+      "kind": "machinery",
+      "label": "Progress on a job",
+      "without": "a job does not show how far Hax has got"
     },
     {
       "surface": "app",
       "id": "hj-sites",
-      "name": "@local/dsh-haxjobs/hj-sites",
-      "why": "site_fill"
+      "name": "harness/dsh/haxjobs/hj-sites/index.js",
+      "why": "site_fill",
+      "kind": "machinery",
+      "label": "Filling in application forms",
+      "without": "Hax cannot fill in forms"
     },
     {
       "surface": "app",
       "id": "hj-context",
-      "name": "@local/dsh-haxjobs/hj-context",
-      "why": "site guidance by action"
+      "name": "harness/dsh/haxjobs/hj-context/index.js",
+      "why": "site guidance by action",
+      "kind": "background",
+      "label": "Site guidance",
+      "without": "Hax works on a site without its notes on it"
+    },
+    {
+      "surface": "app",
+      "id": "hj-roles",
+      "name": "harness/dsh/haxjobs/hj-roles/index.js",
+      "why": "each agent's role: refusals, the agent's name on shell commands, its saved instructions",
+      "kind": "safety",
+      "label": "What each agent may do",
+      "without": "Hax is limited to reading and talking"
+    },
+    {
+      "surface": "app",
+      "id": "hj-guard",
+      "name": "harness/dsh/haxjobs/hj-guard/index.js",
+      "why": "the smallest safety part: limits Hax while another safety part is down, and says how every part is doing",
+      "kind": "safety",
+      "label": "The guard",
+      "without": "HaxJobs does not open, because nothing would hold Hax back"
+    },
+    {
+      "surface": "app",
+      "id": "hj-policy",
+      "name": "harness/dsh/hj-policy/index.js",
+      "why": "the rules on every command, file, site and press, and the permission rows",
+      "kind": "safety",
+      "label": "Safety rules and permissions",
+      "without": "Hax is limited to reading and talking"
+    },
+    {
+      "surface": "app",
+      "id": "hj-turn",
+      "name": "harness/dsh/haxjobs/hj-turn/index.js",
+      "why": "the plan and the close of a turn",
+      "kind": "machinery",
+      "label": "Hax's plan for a turn",
+      "without": "you do not see what Hax plans to do"
     },
     {
       "surface": "hax",
       "id": "hax-activity",
       "name": "harness/dsh/hax/hax-activity/index.js",
-      "why": "the work log of every tool call"
+      "why": "the work log of every tool call",
+      "kind": "background",
+      "label": "The work log",
+      "without": "what Hax does is not written down"
     },
     {
       "surface": "hax",
       "id": "hax-label",
       "name": "harness/dsh/hax/hax-label/index.js",
-      "why": "the profile label"
+      "why": "the profile label",
+      "kind": "window",
+      "label": "The label on a chat",
+      "without": "a chat does not say where it runs"
     },
     {
       "surface": "hax",
       "id": "preset-hax",
       "name": "@deepseek-ai/dsh-agent-preset",
-      "why": "Hax: persona, tools, skills"
+      "why": "Hax: persona, tools, skills",
+      "kind": "core",
+      "label": "Hax",
+      "without": "there is no Hax to talk to"
     },
     {
       "surface": "hax",
       "id": "mcp-hj",
       "name": "@deepseek-ai/dsh-mcp-client",
-      "why": "the hj tools Hax calls"
+      "why": "the hj tools Hax calls",
+      "kind": "core",
+      "label": "Hax's job search tools",
+      "without": "Hax cannot read or change your search"
     },
     {
       "surface": "hax",
       "id": "tool-ask-user",
       "name": "@deepseek-ai/dsh-tool-ask-user",
-      "why": "ask_user_question in timed mode: Hax asks, says what it does meanwhile and carries on (Plan 032 S2)"
+      "why": "ask_user_question in timed mode: Hax asks, says what it does meanwhile and carries on (Plan 032 S2)",
+      "kind": "machinery",
+      "label": "Hax's questions",
+      "without": "Hax cannot ask you to choose"
+    },
+    {
+      "surface": "hax",
+      "id": "agent-team",
+      "name": "@deepseek-ai/dsh-agent-team",
+      "why": "agents that write to each other",
+      "kind": "machinery",
+      "label": "Agents writing to each other",
+      "without": "agents cannot hand work over"
     },
     {
       "surface": "foundation",
       "id": "session",
       "name": "@deepseek-ai/dsh-session-store",
-      "why": "the session store under every chat"
+      "why": "the session store under every chat",
+      "kind": "core",
+      "label": "Chats",
+      "without": "no chat can open"
     },
     {
       "surface": "foundation",
       "id": "session-data-persisted",
       "name": "@deepseek-ai/dsh-session-data-persisted",
-      "why": "the conversation assembly folds through it"
+      "why": "the conversation assembly folds through it",
+      "kind": "core",
+      "label": "Saved chats",
+      "without": "earlier chats cannot be read back"
     },
     {
       "surface": "foundation",
       "id": "agent-loop",
       "name": "@deepseek-ai/dsh-agent-loop",
-      "why": "Hax's turns"
+      "why": "Hax's turns",
+      "kind": "core",
+      "label": "Hax's turns",
+      "without": "Hax cannot think or answer"
     },
     {
       "surface": "foundation",
       "id": "tools",
       "name": "@deepseek-ai/dsh-tools",
-      "why": "the tool registry the app and Hax share"
+      "why": "the tool registry the app and Hax share",
+      "kind": "core",
+      "label": "The tool list",
+      "without": "Hax has no tools"
     },
     {
       "surface": "foundation",
       "id": "tool-registry-native",
       "name": "@deepseek-ai/dsh-tool-registry-native",
-      "why": "the native root Hax's tools mount on"
+      "why": "the native root Hax's tools mount on",
+      "kind": "core",
+      "label": "How Hax's tools are offered",
+      "without": "Hax has no tools"
     },
     {
       "surface": "foundation",
       "id": "deepseek-auth",
       "name": "@deepseek-ai/dsh-deepseek-auth",
-      "why": "the model credential the turns need"
+      "why": "the model credential the turns need",
+      "kind": "core",
+      "label": "The model sign-in",
+      "without": "Hax cannot answer"
     },
     {
       "surface": "foundation",
       "id": "hj-conversation",
       "name": "harness/dsh/hj-conversation/lib/index.js",
-      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses"
+      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses",
+      "kind": "core",
+      "label": "The chat",
+      "without": "there is nowhere to write to Hax"
     },
     {
       "surface": "foundation",
       "id": "ui-chat",
       "name": "@deepseek-ai/dsh-client-ui-chat",
-      "why": "the chat renderer, useChat and the turn-tail list the run receipt uses (Plan 032 H2)"
+      "why": "the chat renderer, useChat and the turn-tail list the run receipt uses (Plan 032 H2)",
+      "kind": "core",
+      "label": "Messages in the chat",
+      "without": "messages are not drawn"
     },
     {
       "surface": "foundation",
       "id": "ui-tool",
       "name": "@deepseek-ai/dsh-client-ui-tool",
-      "why": "the tool call tree and the keyed tool.call.toolview seat our hj and browser tool rows use (Plan 032 H2)"
+      "why": "the tool call tree and the keyed tool.call.toolview seat our hj and browser tool rows use (Plan 032 H2)",
+      "kind": "window",
+      "label": "Hax's steps in the chat",
+      "without": "steps show as plain text"
     },
     {
       "surface": "foundation",
       "id": "ui-layout",
       "name": "@deepseek-ai/dsh-client-ui-layout",
-      "why": "the frame, main panel and sidebar seat"
+      "why": "the frame, main panel and sidebar seat",
+      "kind": "core",
+      "label": "The frame of the window",
+      "without": "the window stays empty"
     },
     {
       "surface": "foundation",
       "id": "ui-slots",
       "name": "@deepseek-ai/dsh-client-ui-slots",
-      "why": "the slot system our client plugins register through"
+      "why": "the slot system our client plugins register through",
+      "kind": "core",
+      "label": "Places in the window",
+      "without": "the window stays empty"
     },
     {
       "surface": "foundation",
       "id": "ui-primitives",
       "name": "@deepseek-ai/dsh-client-ui-primitives",
-      "why": "the components the chat and our views draw with"
+      "why": "the components the chat and our views draw with",
+      "kind": "window",
+      "label": "Buttons and small pieces",
+      "without": "parts of the window are missing"
     },
     {
       "surface": "foundation",
       "id": "ui-dockkit",
       "name": "@deepseek-ai/dsh-client-ui-dockkit",
-      "why": "the composer dock"
+      "why": "the composer dock",
+      "kind": "window",
+      "label": "Side panels",
+      "without": "side panels do not open"
     },
     {
       "surface": "foundation",
       "id": "ui-react",
       "name": "@deepseek-ai/dsh-client-ui-react",
-      "why": "React and React DOM in the page"
+      "why": "React and React DOM in the page",
+      "kind": "core",
+      "label": "Drawing the window",
+      "without": "the window stays empty"
     },
     {
       "surface": "foundation",
       "id": "ui-responsive",
       "name": "@deepseek-ai/dsh-client-ui-responsive",
-      "why": "the standard hooks every slot component receives, including useDocumentPortal and useDocumentViewport for For you's sheet (Plan 032 S2)"
+      "why": "the standard hooks every slot component receives, including useDocumentPortal and useDocumentViewport for For you's sheet (Plan 032 S2)",
+      "kind": "window",
+      "label": "Fitting the window's size",
+      "without": "the window may not fit"
     },
     {
       "surface": "foundation",
       "id": "connection",
       "name": "@deepseek-ai/dsh-client-connection",
-      "why": "the API transport every read and op crosses"
+      "why": "the API transport every read and op crosses",
+      "kind": "core",
+      "label": "The link between the window and the app",
+      "without": "the window stays empty"
     },
     {
       "surface": "foundation",
       "id": "session-controller",
       "name": "@deepseek-ai/dsh-api-session-controller",
-      "why": "sessions, retain, the facet our thread retains"
+      "why": "sessions, retain, the facet our thread retains",
+      "kind": "core",
+      "label": "Opening and closing chats",
+      "without": "no chat can open"
     },
     {
       "surface": "foundation",
       "id": "hj-sidebar",
       "name": "harness/dsh/hj-sidebar/lib/index.js",
-      "why": "the left column shell, HaxJobs' fork of ui-sidebar without New session; the rail fills sidebar.workspaces with Hax, Track team, Jobs and Network (Plan 033)"
+      "why": "the left column shell, HaxJobs' fork of ui-sidebar without New session; the rail fills sidebar.workspaces with Hax, Track team, Jobs and Network (Plan 033)",
+      "kind": "window",
+      "label": "The left column",
+      "without": "the places on the left are missing"
     },
     {
       "surface": "foundation",
       "id": "ui-workspace",
       "name": "@deepseek-ai/dsh-client-ui-workspace",
-      "why": "opens sessions through openSession in the rail and the Hax home keeper (Plan 032 H1)"
+      "why": "opens sessions through openSession in the rail and the Hax home keeper (Plan 032 H1)",
+      "kind": "window",
+      "label": "The open folder",
+      "without": "the window may not know which search is open"
     },
     {
       "surface": "foundation",
       "id": "ui-theme",
       "name": "@deepseek-ai/dsh-client-ui-theme",
-      "why": "light and dark for the column and the places, set from the foot (Plan 032 S1)"
+      "why": "light and dark for the column and the places, set from the foot (Plan 032 S1)",
+      "kind": "window",
+      "label": "Colours",
+      "without": "the colours are DSH's own"
+    },
+    {
+      "surface": "foundation",
+      "id": "sandbox-policy",
+      "name": "@deepseek-ai/dsh-sandbox-policy",
+      "why": "how far Hax may write; the guard makes it read-only",
+      "kind": "core",
+      "label": "How far Hax may write",
+      "without": "Hax cannot run anything"
+    },
+    {
+      "surface": "foundation",
+      "id": "ptc-runtime",
+      "name": "@deepseek-ai/dsh-ptc-runtime-node",
+      "why": "runs the small programs Hax calls its tools from",
+      "kind": "core",
+      "label": "How Hax runs its tools",
+      "without": "Hax can talk but do nothing"
     }
   ],
   "services": [
@@ -345,8 +505,8 @@
       "path": "harness/dsh/hj-conversation",
       "package": "@deepseek-ai/dsh-client-ui-conversation",
       "installedVersion": "0.3.0-rc.1",
-      "budgetLines": 250,
-      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15)"
+      "budgetLines": 340,
+      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15). Plan 047 raised it from 250 for lists that carry on in the message box (owner, 2026-12-22: HaxJobs should own every behaviour)"
     },
     {
       "path": "harness/dsh/hj-sidebar",

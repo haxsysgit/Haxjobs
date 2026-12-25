@@ -10,7 +10,7 @@ import { CODE_ROOT } from '../code.mjs'
 import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
 import { writeRecord, readExtra, requireExtra } from '../assess/records.mjs'
-import { evidenceWords } from '../../../campaign/bin/lib/text.ts'
+import { evidenceWords } from '../campaign-text.ts'
 
 const TECH = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'model', 'schema', 'technologies.json'), 'utf8')).names
 const claimsOf = (s) => [...String(s).matchAll(/<!--\s*claims:\s*([^>]*?)-->/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean))

@@ -76,7 +76,7 @@ export async function legitimacyOf(root, appId, { fetchImpl = fetch, sourceCheck
   const p = paths(root)
   const facts = JSON.parse(readFileSync(join(p.applications, appId, 'assess', 'facts.json'), 'utf8')).data
   const assess = loadProfiles(root).assess
-  if (!assess) throw new Error('legitimacy: the person has no assess key in their profiles; run hj assess config first')
+  if (!assess) throw new Error('legitimacy: the person has no assess key in their profiles; run assess_setup first (or hj assess config)')
   const rules = []
   let posting = null
   try { posting = checkSavedPosting({ applications: p.applications, timeline: p.timeline, sites: p.sites }, appId, { today }) } catch (err) { posting = { verdict: 'plausible', rules: [], evidence: [err.message] } }
@@ -89,7 +89,12 @@ export async function legitimacyOf(root, appId, { fetchImpl = fetch, sourceCheck
   const msg = messagingRecruit(facts.contact_quote) ?? messagingRecruit(postingBody(readFileSync(join(p.applications, appId, 'posting.md'), 'utf8')))
   rules.push({ id: 'messaging_recruit', result: msg ? 'fail' : 'pass', evidence: msg ? 'a messaging app is named beside apply, contact or message: ' + msg : 'nothing asks for WhatsApp, Telegram or Signal' })
   const pay = payRule(facts, assess)
-  rules.push({ id: 'pay_too_good', result: pay?.result ?? 'pass', evidence: pay?.evidence ?? 'the pay is not too good for its entry bar' })
+  const payNotChecked = !assess?.pay
+    ? 'pay was not checked: the person has not said what pay they would accept'
+    : facts?.pay?.min === null || facts?.pay?.min === undefined
+      ? 'the pay is not stated, so it was not checked against the too-good line'
+      : 'the pay is not too good for its entry bar'
+  rules.push({ id: 'pay_too_good', result: pay?.result ?? 'pass', evidence: pay?.evidence ?? payNotChecked })
   const unpaid = Number(facts.process?.unpaid_task_hours ?? 0)
   rules.push({ id: 'unpaid_work', result: unpaid > 2 ? 'flag' : 'pass', evidence: unpaid > 2 ? unpaid + ' unpaid task hours' : 'no unpaid task over two hours' })
   const employer = await employerRule(facts.employer, { where: { sites: p.sites, secrets: p.secrets }, fetchImpl, today, sourceCheck })

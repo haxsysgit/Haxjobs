@@ -1,0 +1,14 @@
+/* Plan 047 S4: Hax beside the page. The page gives up the column's width, and becomes the box its own sheets sit in, so
+   Needs you and a teammate's details open beside the chat and never under it. */
+.hj3.hj-side { position: absolute; top: 0; right: 0; bottom: 0; width: var(--hj-side-w); display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); animation: hj-side-in .2s cubic-bezier(.22, 1, .36, 1); }
+.hj3 .hj-side-head { flex: none; display: flex; align-items: center; gap: 10px; height: 68px; padding: 0 12px 0 18px; border-bottom: 1px solid var(--rule); }
+.hj3 .hj-side-title { flex: 1; min-width: 0; }
+.hj3 .hj-side-title h2 { font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.hj3 .hj-side-title p, .hj3 .hj-side-title select { display: block; max-width: 100%; font-family: var(--font-ui); font-size: 12px; line-height: 1.4; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hj3 .hj-side-title select { margin-left: -4px; padding: 0 2px; border: 0; border-radius: 5px; background: transparent; cursor: pointer; }
+.hj3 .hj-side-title select option { background: var(--card); color: var(--ink); }
+.hj3 .hj-side-title select:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.hj3 .hj-side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.hj3 .hj-side-wait { padding: 24px 18px; font-size: 13px; color: var(--ink-3); }
+@keyframes hj-side-in { from { transform: translateX(20px); opacity: .5; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hj3.hj-side { animation: none; } }

@@ -67,3 +67,14 @@ test('024: a form with a Next control says where Next is, and Next is not a subm
   assert.equal(plan.steps.length, 1)
   assert.deepEqual(plan.questions, [])
 })
+
+test('the last Eploy page is the review page, and only its Submit button is the one to press', async () => {
+  const { readForm: read } = await import('../eploy.mjs')
+  const { submitControl, boxes: boxesOf, labelOf: label } = await import('../adapter.mjs')
+  const nodes = [{ ref: '1', role: 'link', name: 'Submit your Application  Incomplete' }, { ref: '2', role: 'button', name: 'Previous' }, { ref: '3', role: 'button', name: 'Submit' }]
+  assert.equal(read({ root: { role: 'RootWebArea', name: 'Submit your Application', children: nodes } }).page, 'review')
+  assert.equal(submitControl(nodes).ref, '3')
+  assert.equal(label('*Address 1:'), 'Address 1')
+  const [field] = [{ ref: 'd', kind: 'checkbox', label: '*I declare that the information given in this application is true and that I personally completed this form.' }]
+  assert.deepEqual(boxesOf([field]).review, ['d'])
+})

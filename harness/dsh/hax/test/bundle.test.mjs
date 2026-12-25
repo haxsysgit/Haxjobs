@@ -3,20 +3,14 @@
 // preset out (reviews R1, R5, R6). Written before the bundle was installed.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readdirSync, existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 
 const HERE = import.meta.dirname
-// The patch names absolute folders: this checkout and the lasting tools folder in the home folder. They
-// are replaced by <ROOT> and <TOOLS> before the checks, so the tests say "this checkout" on any OS
-// instead of C:/Users/example/... (2026-11-18, the move to Linux; making the bundle path-free is queued).
-const fwd = (p) => p.replace(/\\/g, '/')
-const ROOT = fwd(resolve(HERE, '..', '..', '..', '..'))
-const TOOLS = fwd(join(homedir(), 'hax-tools'))
+// The patch names no folder of its own (Plan 054): serve.mjs says where the code and the person's folder are.
+const TOOLS = join(homedir(), 'hax-tools')
 const PATCH = readFileSync(join(HERE, '..', 'cordis.patch.yml'), 'utf8')
-  .replaceAll(pathToFileURL(ROOT).href, 'file://<ROOT>').replaceAll(ROOT, '<ROOT>').replaceAll(TOOLS, '<TOOLS>')
 const PERSONA = readFileSync(join(HERE, '..', 'persona.md'), 'utf8')
 
 test('the restated standard preset is gone', () => {
@@ -40,9 +34,20 @@ test('Plan 032 clean sweep: the Hax preset carries job-search power, not DSH-bui
   assert.doesNotMatch(PATCH, /- id: tool-cordis\n/, 'Cordis plugin authoring is not part of HaxJobs')
   assert.doesNotMatch(PATCH, /- id: tool-plugin-manager\n/, 'the person does not manage DSH plugins from inside HaxJobs')
   assert.doesNotMatch(PATCH, /- id: tool-plugin-market\n/, 'no plugin market tools in Hax')
-  // The power Hax keeps: shell, files, web, plan, goals, teammates, PTC and the job-search skills.
-  for (const plugin of ['tool-bash', 'tool-fs', 'tool-fs-search', 'tool-web', 'plan-mode', 'tool-goal', 'tool-todo', 'tool-subagent', 'tool-workflow', 'workflow-ptc', 'tool-registry-ptc']) {
+  // The power Hax keeps: shell, files, web, plan, teammates, PTC and the job-search skills.
+  for (const plugin of ['tool-bash', 'tool-fs', 'tool-fs-search', 'tool-web', 'plan-mode', 'tool-todo', 'tool-subagent', 'tool-registry-ptc', 'agent-team', 'tool-agent-team']) {
     assert.match(PATCH, new RegExp(`- id: ${plugin}\\n`), plugin)
+  }
+})
+
+test('047: Hax carries no goal or workflow tools, only its own skills, and condenses at 500,000 tokens (the owner, 23 December)', () => {
+  for (const row of ['command-goal', 'tool-goal', 'workflow-ptc', 'tool-workflow']) assert.doesNotMatch(PATCH, new RegExp(`- id: ${row}\\n`), row)
+  assert.match(PATCH, /includeDefaultRoots: false/)
+  const policies = [...PATCH.matchAll(/model: deepseek-flash, thresholdRatio: ([\d.]+), retainTokens: (\d+)/g)]
+  assert.equal(policies.length, 2, 'the account and the API key routes')
+  for (const [, ratio, keep] of policies) {
+    assert.equal(Math.round(1048576 * Number(ratio) / 1000), 500)
+    assert.equal(keep, '30000')
   }
 })
 
@@ -52,8 +57,10 @@ test('the campaign skills folder is on the skill loader, so Hax sees assess, dra
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')
   const block = PATCH.slice(from, to)
   assert.match(block, /customSkillDirs:/)
-  assert.match(block, /process\.env\.HJ_CODE \|\| process\.env\.HAXJOBS_ROOT \|\| process\.cwd\(\)\) \+ '\/\.agents\/skills'/, 'the checkout skills folder is listed')
-  assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 1, 'one entry, no duplicates')
+  const app = block.indexOf(`- !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/.agents/skills'"`)
+  assert.ok(app >= 0, 'the app\'s own skills are listed')
+  assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 2, 'the app\'s copies, then the open person\'s')
+  assert.ok(app < block.indexOf('HAXJOBS_WORKSPACE'), 'the app\'s copy of a shared skill wins')
 })
 
 test('AGENTS.md and PERSON.md (the person\'s pack, Plan 020) are the instruction files, and no CLAUDE.md is read', () => {
@@ -100,7 +107,7 @@ test('the activity and campaign rows are kept, hax-activity first', () => {
     assert.ok(at > last, `${id} is present and after the previous row`)
     last = at
   }
-  // Plan 021: the rows follow the open person's folder, with this checkout as the fallback.
+  // Plan 021: the rows follow the open person's folder, with the folder DSH was started in as the fallback.
   assert.match(PATCH, /logDir: !!js "\(process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)\) \+ '\/logs\/hax'"/)
   assert.match(PATCH, /cwd: !!js "process\.env\.HAXJOBS_WORKSPACE \|\| process\.env\.HJ_WORKSPACE \|\| process\.cwd\(\)"/)
 })
@@ -217,4 +224,28 @@ test('the owner-browser row passes the browser to drive, Chrome unless HJ_BROWSE
   const value = (env) => new Function('process', `return ${line[1]}`)({ env })
   assert.equal(value({}), '--browser=chrome')
   assert.equal(value({ HJ_BROWSER_APP: 'edge' }), '--browser=edge')
+})
+
+
+test('Plan 042 S4: DSH Agent Teams is mounted inside runs, off by default', () => {
+  assert.match(PATCH, /- id: agent-team\n\s+name: '@deepseek-ai\/dsh-agent-team'\n\s+config:\n\s+defaultEnabled: false/)
+  assert.match(PATCH, /- id: tool-agent-team\n\s+name: '@deepseek-ai\/dsh-tool-agent-team'/)
+})
+
+test('047: every skill header can be read, so no skill is dropped from Hax\'s list without a word', () => {
+  // An unquoted value holding ": " is not valid YAML, and DSH skips such a skill silently (assess, lead, modelling, pack
+  // and discover-sweep were missing this way).
+  const dir = new URL('../../../../.agents/skills/', import.meta.url)
+  for (const name of readdirSync(dir)) {
+    const text = readFileSync(new URL(`${name}/SKILL.md`, dir), 'utf8')
+    const header = text.slice(4, text.indexOf('\n---', 4))
+    for (const line of header.split('\n')) {
+      const m = /^(?:description|argument-hint): (.*)$/.exec(line)
+      if (m && !/^["'>|]/.test(m[1])) assert.doesNotMatch(m[1], /: | #/, `${name}: put quotes round "${line.slice(0, 60)}"`)
+    }
+  }
+})
+
+test('a chat\'s saved log stays on this computer (Plan 053b slice 2)', () => {
+  assert.match(PATCH, /^- id: session-log-deepseek\n  name: '@deepseek-ai\/dsh-session-log-deepseek'\n  config:\n    enabled: false\n/m)
 })

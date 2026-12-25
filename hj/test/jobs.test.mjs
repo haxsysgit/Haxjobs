@@ -2,12 +2,13 @@
 // chain, story, applying, after, people, and the CLI.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
-import { readJobs, jobDetail, inboxAppId, nextRun } from '../lib/jobs.mjs'
+import { readJobs, jobDetail, inboxAppId, nextRun, tabIds } from '../lib/jobs.mjs'
+const TAB_IDS_ALL = tabIds()
 import { writeWatchInbox } from '../lib/watchinbox.mjs'
 import { readTimeline, roleStatus } from '../lib/timeline.mjs'
 
@@ -183,7 +184,7 @@ function fixture() {
   return root
 }
 
-const ROW_KEYS = ['answer', 'app_id', 'closes', 'closes_when', 'company', 'ended', 'flags', 'found', 'path', 'path_name', 'pay', 'place', 'role', 'score', 'stage', 'stage_label', 'stage_n', 'tab', 'verdict'].sort()
+const ROW_KEYS = ['answer', 'app_id', 'closes', 'closes_when', 'company', 'ended', 'flags', 'found', 'job_next', 'job_owner_agent', 'job_state', 'offer_answer', 'path', 'path_name', 'pay', 'place', 'role', 'score', 'stage', 'stage_label', 'stage_n', 'tab', 'verdict'].sort()
 const TAB_IDS = ['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside']
 
 test('032 S4: hj jobs without a tab returns only at, watch and tabs, with the watch strip from the inbox JSON', () => {
@@ -191,7 +192,9 @@ test('032 S4: hj jobs without a tab returns only at, watch and tabs, with the wa
   const r = readJobs(root, { now: NOW })
   assert.deepEqual(Object.keys(r).sort(), ['at', 'tabs', 'watch'])
   assert.equal(r.at, '2026-12-14T09:20:00Z')
+  // This fixture has an inbox but no boards and no strategy, so there is no Watchtower to show.
   assert.deepEqual(r.watch, {
+    in_use: false,
     last_run: '2026-12-14T08:00:00Z', last_run_when: '08:00',
     next_run: '2026-12-14T20:00:00Z', next_run_when: '20:00',
     read: { boards: 194, sites: 15, notices: 3 }, found: 3,
@@ -262,7 +265,7 @@ test('032 S4: stages and tabs follow the timeline, and the counts line up with t
   assert.equal(row('aside', '2026-12-01-rejected-analyst').ended.kind, 'rejected')
   assert.equal(row('aside', '2026-12-01-rejected-analyst').stage, 'sent')
   assert.equal(row('aside', '2026-11-30-closed-analyst').ended.kind, 'closed')
-  assert.equal(row('aside', '2026-11-30-closed-analyst').ended.label, 'Withdrawn')
+  assert.equal(row('aside', '2026-11-30-closed-analyst').ended.label, 'You moved on')
   assert.equal(row('aside', '2026-12-13-stopped-engineer').ended.kind, 'not_for_me')
 })
 
@@ -304,7 +307,7 @@ test('032 S4: flags: past_72h, closes_soon, stopped_at_gate, asks_rtw; only the 
   assert.equal(worth.closes, '2026-12-15T12:00:00Z')
   assert.match(worth.closes_when, /^Closes 15 Dec/)
   const stopped = readJobs(root, { tab: 'aside', now: NOW }).rows.find((r) => r.app_id === '2026-12-13-stopped-engineer')
-  assert.ok(stopped.flags.some((f) => f.kind === 'stopped_at_gate' && f.urgent === true && f.label === 'Stopped at a gate'))
+  assert.ok(stopped.flags.some((f) => f.kind === 'stopped_at_gate' && f.urgent === true && f.label === 'Against your rules'))
   const funding = readJobs(root, { tab: 'new', now: NOW }).rows.find((r) => r.company === 'Funding Circle')
   assert.ok(funding.flags.some((f) => f.kind === 'asks_rtw' && f.urgent === false))
   for (const tab of TAB_IDS) {
@@ -596,4 +599,47 @@ test('033 owner day: the watch note reads in plain words', async () => {
   assert.equal(watchNoteWords('KNOCKOUT? What is your eligibility to work in the UK?* I am a Citizen of the United Kingdom &...'), 'Its form asks about your right to work; Hax reads the question when it checks it.')
   assert.equal(watchNoteWords('already in the timeline: 2026-12-01-acme-x'), 'It is already in your search.')
   assert.equal(watchNoteWords(''), '')
+})
+
+test('Owner 23 Dec: a job that carries on an earlier application shows the link from both ends, in the story and as a link', () => {
+  const root = fixture()
+  const line = ev('role/linked', '2026-12-14-new-analyst', '2026-12-14T09:00:00Z', { links_to: '2026-12-06-offer-analyst', relation: 'continues', reason: 'The employer moved the hiring to a new posting' })
+  appendFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify(line) + '\n')
+  const fresh = jobDetail(root, '2026-12-14-new-analyst', { now: NOW })
+  assert.deepEqual(fresh.linked, [{ app_id: '2026-12-06-offer-analyst', company: 'Acme', role: 'Data Analyst', relation: 'continues', direction: 'from', words: 'Carries on your earlier application: Acme, Data Analyst', reason: 'The employer moved the hiring to a new posting' }])
+  assert.ok(fresh.story.some((s) => s.text === 'Carries on your earlier application: Acme, Data Analyst'))
+  const old = jobDetail(root, '2026-12-06-offer-analyst', { now: NOW })
+  assert.deepEqual(old.linked.map((l) => [l.app_id, l.direction, l.words]), [['2026-12-14-new-analyst', 'to', 'Carried on in a newer application: NewCo, Data Analyst']])
+  assert.ok(old.story.some((s) => s.text === 'Carried on in a newer application: NewCo, Data Analyst'))
+  const plain = jobDetail(root, '2026-12-09-sent-analyst', { now: NOW })
+  assert.deepEqual(plain.linked, [])
+})
+
+test('Owner 23 Dec: a job carried on in a newer posting is one job: the older row leaves the lists but still opens, and the 72 hours start at the link', () => {
+  const root = fixture()
+  // The worth role (first seen 11 Dec, so past its 72 hours on 14 Dec) carries on the offer role from 14 Dec.
+  const line = ev('role/linked', '2026-12-12-worth-analyst', '2026-12-14T08:00:00Z', { links_to: '2026-12-06-offer-analyst', relation: 'continues', reason: 'The employer asked for a resubmit on the new posting' })
+  appendFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify(line) + '\n')
+  const all = TAB_IDS_ALL.flatMap((tab) => readJobs(root, { tab, now: NOW }).rows.map((r) => r.app_id))
+  assert.ok(!all.includes('2026-12-06-offer-analyst'), 'the carried-on job is not a second row')
+  assert.ok(all.includes('2026-12-12-worth-analyst'))
+  const worth = readJobs(root, { tab: "worth", now: NOW }).rows.find((r) => r.app_id === '2026-12-12-worth-analyst')
+  assert.ok(!(worth.flags ?? []).some((f) => f.kind === 'past_72h'), 'the clock starts when the employer moved the hiring')
+  assert.equal(jobDetail(root, '2026-12-06-offer-analyst', { now: NOW }).linked[0].app_id, '2026-12-12-worth-analyst')
+  const reposted = fixture()
+  appendFileSync(join(reposted, 'campaign', 'timeline.jsonl'), JSON.stringify({ ...line, relation: 'reposted' }) + '\n')
+  const both = TAB_IDS_ALL.flatMap((tab) => readJobs(reposted, { tab, now: NOW }).rows.map((r) => r.app_id))
+  assert.ok(both.includes('2026-12-06-offer-analyst'), 'a repost applied to afresh keeps both jobs')
+})
+
+test('Owner 23 Dec: the Jobs universe leaves a carried-on job out of rows and timeline roles alike, and names it as carried', async () => {
+  const { readRoleUniverse } = await import('../lib/jobs.mjs')
+  const root = fixture()
+  const before = readRoleUniverse(root, { now: NOW })
+  appendFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify(ev('role/linked', '2026-12-12-worth-analyst', '2026-12-14T08:00:00Z', { links_to: '2026-12-06-offer-analyst', relation: 'continues', reason: 'Resubmit on the new posting' })) + '\n')
+  const after = readRoleUniverse(root, { now: NOW })
+  assert.equal(after.counts.total, before.counts.total - 1)
+  assert.equal(after.timeline_roles, before.timeline_roles - 1)
+  assert.equal(after.rows.filter((r) => r.source === 'timeline').length, after.timeline_roles)
+  assert.deepEqual(after.carried, ['2026-12-06-offer-analyst'])
 })

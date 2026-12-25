@@ -1,0 +1,40 @@
+/* Plan 047: the quote card inside the person's own message. A faint tint of the message's own text
+   colour, with the theme's accent as its line. */
+.hj-qcard {
+  display: block;
+  margin: 7px 0 9px;
+  padding: 7px 11px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  box-shadow: inset 2px 0 0 var(--action, currentColor);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+}
+.hj-qcard-from {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  opacity: .85;
+  margin-bottom: 2px;
+}
+.hj-qcard-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+/* Plan 047: the handoff marker at the top of a new session's first message. */
+.hj-carry { display: block; margin: 0 0 6px; }
+.hj-carry-head {
+  appearance: none; border: 0; background: color-mix(in srgb, currentColor 7%, transparent); color: inherit;
+  font: 500 11.5px/1.4 var(--font-ui, inherit); padding: 3px 9px; border-radius: 999px; cursor: pointer; opacity: .85;
+}
+.hj-carry-head:hover, .hj-carry-head:focus-visible { opacity: 1; outline: none; }
+.hj-carry-text {
+  display: block; margin-top: 6px; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap;
+  background: color-mix(in srgb, currentColor 5%, transparent); font-size: 12px; line-height: 1.45;
+  max-height: 260px; overflow: auto;
+}

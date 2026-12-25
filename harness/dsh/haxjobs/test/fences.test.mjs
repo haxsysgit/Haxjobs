@@ -1,5 +1,5 @@
 // Plan 033: Hax's fence views in DSH's chat and the v3 transcript beautification. The parsers and shapers are pure;
-// the registration and the scoped CSS are checked as source, and the Hax mark avatar and blue bubble selectors prove
+// the registration and the scoped CSS are checked as source, and the Hax mark avatar and message card selectors prove
 // the DSH look is replaced, not merely patched.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import {
   FENCE_REGISTER_KEYS, FENCE_ALIASES, canonicalFence, parseFence, parseDeck, parseSchedule, parseRoles,
   parseRole, parseChoice, parsePreview, parsePack, roleTitleFrom, roleChipsFrom, scheduleItems,
-  tailTimeFromText, isPlainCodeLabel, fallbackExcerpt, isFenceId,
+  isPlainCodeLabel, fallbackExcerpt, isFenceId,
 } from '../hj-shell/app/fences.js'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..')
@@ -118,10 +118,6 @@ test('033 fences: the schedule card shows a For you need due in the window, so i
 })
 
 test('033 fences: transcript helpers read the clock, mark plain code and fall back to a plain excerpt', () => {
-  assert.equal(tailTimeFromText('Copy Usage 127K tok 15:26'), '15:26')
-  assert.equal(tailTimeFromText('Usage 127K tok15:26'), '15:26')
-  assert.equal(tailTimeFromText('15:26'), '15:26')
-  assert.equal(tailTimeFromText('Usage only'), '')
   assert.equal(isPlainCodeLabel('Code block'), true)
   assert.equal(isPlainCodeLabel(''), true)
   assert.equal(isPlainCodeLabel('js'), false)
@@ -142,15 +138,15 @@ test('033 fences: registerFences registers every language as a replacing layer a
   assert.match(fences, /import CSS_CHAT from '\.\/v3\/chat\.css'/)
   assert.match(fences, /import CSS_FENCES from '\.\/v3\/fences\.css'/)
   assert.match(fences, /import CSS_RUN from '\.\/run\.css'/)
-  assert.match(fences, /<style data-hj-chat-style>\{CSS_CHAT \+ CSS_FENCES \+ CSS_RUN\}<\/style>/)
+  assert.match(fences, /<style data-hj-chat-style>\{CSS_CHAT \+ CSS_FENCES \+ CSS_RUN \+ CSS_PLAN\}<\/style>/)
   // Views open places from the v3 store, send choices through the app answer route, and never draw a raw code block.
-  assert.match(fences, /import \{ useV3, loadV3, reloadV3, goPlace, openJob \} from '\.\/v3\/store\.js'/)
+  assert.match(fences, /import \{ useV3, loadV3, reloadV3, openJob \} from '\.\/v3\/store\.js'/)
   assert.match(fences, /import \{ sendReply \} from '\.\/live\.js'/)
   assert.match(fences, /haxjobs:open-foryou/)
   assert.match(fences, /sendReply\(option, target\)/)
   assert.match(fences, /const target = typeof sessionId === 'string' && sessionId\.trim\(\) \? sessionId\.trim\(\) : homeSession\.chosen\(\)/)
-  assert.match(fences, /openJobId\(id\)/)
-  assert.match(fences, /onClick=\{openJobs\}/)
+  assert.match(fences, /<ChatJob id=/)
+  assert.match(fences, /<ChatJobs ids=/)
   assert.match(fences, /<FenceBoundary lang=\{lang\} code=\{code\}>/)
   assert.match(fences, /static getDerivedStateFromError\(\)/)
   assert.match(fences, /streaming \? <PendingCard label=\{label\} \/>/)
@@ -168,16 +164,15 @@ test('033 fences: the v3 chat CSS replaces DSH chrome and covers user bubble, Ha
   const fences = src('v3/fences.css')
   assert.ok(chat.includes('html.hax-conversation'))
   assert.ok(chat.includes('[data-message-bubble]'))
-  assert.match(chat, /\[data-chat-flow-kind="user"\] \[data-message-bubble\][\s\S]*?background: var\(--action\) !important;/)
+  assert.match(chat, /\[data-chat-flow-kind="user"\], \[data-chat-flow-kind="steering"\]\) \[data-message-bubble\][\s\S]*?background: var\(--said\) !important;/)
+  assert.match(chat, /--said: var\(--card\)/, '047: the person\'s message is the theme\'s own paper, never the action colour')
   // Plan 033, 16 December: the copy button sits before the time in the row; no absolute overlap.
-  assert.match(chat, /\[data-chat-flow-kind="user"\] \[data-clock="start"\] button \{ order: -1; position: static;/)
-  assert.doesNotMatch(chat, /\[data-chat-flow-kind="user"\] \[data-clock="start"\] button \{ position: absolute; right: 30px/)
+  assert.match(chat, /\[data-chat-flow-kind="user"\], \[data-chat-flow-kind="steering"\]\) \[data-clock="start"\] button \{ order: -1; position: static;/)
+  assert.doesNotMatch(chat, /\[data-chat-flow-kind="user"\], \[data-chat-flow-kind="steering"\]\) \[data-clock="start"\] button \{ position: absolute; right: 30px/)
   assert.match(chat, /--on-action: #0C1A21/)
   assert.match(chat, /--action: #2AA5E6/)
-  assert.match(chat, /data:image\/svg\+xml/)
-  assert.match(chat, /content: "Hax";/)
-  assert.match(chat, /content: attr\(data-hj-time\);/)
-  assert.match(chat, /\[data-chat-running\] \{ display: none !important; \}/)
+  assert.doesNotMatch(chat, /content: "Hax"/, '047: Hax is named once per turn (WorkArea), never on every update')
+  assert.match(chat, /\[data-chat-running\]:not\(:has\(\.hj-foot\)\) \{ display: none !important; \}/)
   assert.match(chat, /\[data-chat-flow-kind="turn-process"\] button\[data-turn-process\]/)
   assert.match(chat, /\[data-chat-flow-kind="turn-tail"\] \[data-clock="end"\] > span \{ display: none !important; \}/)
   assert.match(chat, /\[data-code-block-banner\]/)

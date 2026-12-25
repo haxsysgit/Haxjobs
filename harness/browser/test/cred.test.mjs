@@ -15,6 +15,7 @@ import { createBrowserServer } from '../lib/server.mjs'
 import { createHuman } from '../lib/human.mjs'
 import { fakeBrowser } from './fake-page.mjs'
 import { writeBank, readBank, BANK_SCHEMA } from '../../../hj/lib/cred.mjs'
+import { recordCredentialResult } from '../../../hj/lib/credential-results.mjs'
 import { makePassword, markOf, promptWords } from '../extension/prompt-core.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -75,8 +76,8 @@ async function startHost({ onPrompt = null, promptTimeoutMs } = {}) {
   }
   await sleep(50)
   const backend = pipeBackend({ path: pipe, driver: 'hax', label: 'Hax', returnWaitMs: 300, retryMs: 50, busyWaitMs: 0 })
-  // A fixed midday test clock: the refusal must be human mode, not the site's night-time closed hours.
-  const server = createBrowserServer({ backend, roots: [], human: createHuman({ now: () => new Date('2026-12-16T12:00:00Z'), dir: join(work, 'human') }) })
+  const human = createHuman({ dir: join(work, `human-${++configNo}`), now: () => new Date('2026-12-20T12:00:00Z') })
+  const server = createBrowserServer({ backend, roots: [], human })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   const exit = async () => { backend.close(); await sleep(100); await new Promise((r) => { p.on('exit', r); p.stdin.end() }) }
   return { p, pipe, browser, seen, prompts, closes, call, exit }
@@ -84,7 +85,8 @@ async function startHost({ onPrompt = null, promptTimeoutMs } = {}) {
 
 function plainServer() {
   const backend = fakeBrowser()
-  const server = createBrowserServer({ backend, roots: [], human: createHuman({ now: () => new Date('2026-12-16T12:00:00Z'), dir: join(work, 'human') }) })
+  const human = createHuman({ dir: join(work, `human-${++configNo}`), now: () => new Date('2026-12-20T12:00:00Z') })
+  const server = createBrowserServer({ backend, roots: [], human })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   return { backend, server, call }
 }
@@ -202,7 +204,8 @@ test('a mask fill: the helper resolves it for the page host, the extension types
     // The snapshot after the fill is scrubbed before it leaves the helper.
     snap = (await h.call('take_snapshot', { pageId: 101 })).text
     assert.equal(snap.includes(PASSWORD), false)
-    assert.match(snap, /\{\{cred:mitie\}\}/)
+    assert.equal(snap.includes('{{cred:mitie}}'), false, 'the password field value is left out of the snapshot')
+    assert.match(snap, /"Password" password/)
     const bank = readBank(bankFile)
     assert.equal(bank.entries.mitie.value, PASSWORD)
     assert.ok(bank.entries.mitie.last_used_at)
@@ -342,7 +345,8 @@ test('UI-4 helper: the prompt saves a typed password, replaces it with a generat
     r = await h.call('credential_request', { name: 'mitie', host: 'https://www.careers.mitie.com/apply', login: 'owner@example.com' })
     assert.equal(r.isError, false, r.text)
     assert.match(r.text, /saved a password for careers\.mitie\.com as \{\{cred:mitie\}\}/)
-    assert.match(r.text, /owner\+new@example\.com/)
+    assert.match(r.text, /o\*\*\*w@e\*\*\*e\.com/)
+    assert.equal(r.text.includes('owner+new@example.com'), false, 'the model result masks the login')
     assert.equal(r.text.includes(PROMPT_PW), false, 'the tool result never carries the password')
     const first = h.prompts[0]
     assert.equal(first.cmd, 'credential_prompt')
@@ -358,7 +362,7 @@ test('UI-4 helper: the prompt saves a typed password, replaces it with a generat
     assert.equal(bank.entries.mitie.made, 'owner_set')
     assert.equal(statSync(bankFile).mode & 0o777, 0o600)
     r = await h.call('credential_list')
-    assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login owner\+new@example\.com\)/)
+    assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login o\*\*\*w@e\*\*\*e\.com\)/)
     assert.equal(r.text.includes(PROMPT_PW), false)
     // A second request replaces the saved password with a generated one and knows the entry already exists.
     answer = { action: 'generated', value: GENERATED_PW, login: 'owner+new@example.com' }
@@ -397,4 +401,24 @@ test('UI-4 helper: a prompt that is never answered times out as cancelled and te
     assert.equal(h.closes[0].cmd, 'credential_prompt_close')
     assert.equal(h.closes[0].requestId, h.prompts[0].requestId)
   } finally { await h.exit() }
+})
+
+
+test('UI-4 follow-up: a saved one-window result returns success once without opening the extension prompt', async () => {
+  const calls = []
+  const backend = { ...fakeBrowser(), credentialRequest: async (...args) => { calls.push(args); return { status: 'set', name: args[0], host: args[1], login: 'owner@example.com' } } }
+  const workspace = mkdtempSync(join(tmpdir(), 'hax-cred-result-'))
+  try {
+    recordCredentialResult(workspace, { id: 'apr-one', name: 'work-main', host: 'careers.example.com', login: 'owner@example.com', status: 'generated' })
+    const server = createBrowserServer({ backend, roots: [], workspace, driver: 'hax' })
+    const r = await server.call('credential_request', { name: 'work-main', host: 'careers.example.com' })
+    assert.equal(r.isError, false, JSON.stringify(r))
+    assert.match(text(r), /made and saved a password for careers\.example\.com as \{\{cred:work-main\}\}/)
+    assert.match(text(r), /o\*\*\*r@e\*\*\*e\.com/)
+    assert.equal(text(r).includes('owner@example.com'), false, 'the model result masks the login')
+    assert.equal(calls.length, 0, 'the extension prompt was not opened')
+    const again = await server.call('credential_request', { name: 'work-main', host: 'careers.example.com' })
+    assert.equal(again.isError, false, JSON.stringify(again))
+    assert.equal(calls.length, 1, 'a consumed result falls back to the existing prompt')
+  } finally { rmSync(workspace, { recursive: true, force: true }) }
 })

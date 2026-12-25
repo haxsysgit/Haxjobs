@@ -28,7 +28,7 @@ export const LABELS = {
   reading: 'Hax reads it',
   questions: 'Questions',
   direction: 'Direction',
-  first_score: 'First score',
+  first_score: 'First strategy',
   done: 'Done',
 }
 
@@ -38,7 +38,7 @@ export const STEPS = {
   reading: { step: 'Hax reads the material and drafts the model from it', tool: 'hj model add' },
   questions: { step: 'Hax asks about six questions, each from something you gave it', tool: 'onboard skill' },
   direction: { step: 'Keep or cut the kinds of work Hax proposes', tool: 'hj profile' },
-  first_score: { step: 'Hax assesses one real posting with the model, in front of you', tool: 'assess skill' },
+  first_score: { step: 'Hax shows you a better version of your record, and works out a first strategy with you', tool: 'improve-model and strategy skills' },
   done: null,
 }
 
@@ -172,7 +172,7 @@ export function set(root, { state: next, now = new Date(), dryRun = false } = {}
   const before = read(root)
   if (!before) throw new Error('onboard set: this folder is not onboarding (no onboarding.json)')
   if (!STATES.includes(next)) throw new Error(`onboard set: state must be one of ${STATES.join(', ')}, got ${JSON.stringify(next)}`)
-  if (next === 'done') throw new Error('onboard set: onboarding is finished by hj onboard finish, which checks the design\'s conditions (direction, one scored posting)')
+  if (next === 'done') throw new Error('onboard set: onboarding is finished by hj onboard finish, which checks that the record builds and the direction is set')
   const at = ORDER.indexOf(before.state)
   const to = ORDER.indexOf(next)
   if (to < at) throw new Error(`onboard set: ${before.state} does not go back to ${next}`)
@@ -261,7 +261,7 @@ export function positioning(root, { line, now = new Date(), dryRun = false } = {
 
 /**
  * The end of the first session: the model builds and its built file is current, the gates are set, one piece of work is
- * appraised, one profile is kept, and one real posting has been scored. Only then the state becomes done.
+ * appraised and one profile is kept. Only then the state becomes done. No posting has to be scored (Plan 048).
  */
 export function finish(root, { now = new Date(), dryRun = false } = {}) {
   const problems = []

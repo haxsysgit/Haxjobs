@@ -8,7 +8,7 @@ const z = (await import(pathToFileURL(join(appDir, "resources", "app.asar", "nod
 //#region lib/types/submission-settings.js
 /** Busy-Enter preference stored in the Host user-settings document. */
 /** Settings namespace owned by the conversation plugin. */
-const CONVERSATION_SETTINGS_NAMESPACE = "ui-conversation";
+const CONVERSATION_SETTINGS_NAMESPACE = "hj-conversation";
 /** Field carrying the delivery mode for plain Enter while an agent is busy. */
 const BUSY_ENTER_FIELD = "busyEnter";
 /** Busy-Enter behaviors accepted at settings and input boundaries. */

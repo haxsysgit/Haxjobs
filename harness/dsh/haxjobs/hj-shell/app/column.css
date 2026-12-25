@@ -1,10 +1,10 @@
 /* Plan 032 H1: the column inside DSH's own sidebar. It uses only DSH theme tokens, so it reads like the rest of the
    column in light and dark; Hax's mark is artwork and keeps its own colours. The one literal colour is urgent red
-   (#d92d3a light, #f2555f dark), never blue and never orange. Drawn by Column, which the column always shows. */
+   (the theme's red), never blue and never orange. Drawn by Column, which the column always shows. */
 .hxc-column { flex: none; max-height: 100cqh; min-height: 0; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-bottom: 8px; box-sizing: border-box; }
 .hxc-column.rail { flex: 1; max-height: none; align-items: center; gap: 12px; overflow: visible; padding-bottom: 0; }
 .hxc-icon { display: inline-grid; place-items: center; color: inherit; }
-.hxc-mark { display: inline-grid; place-items: center; --accent: #1c9ce5; --mark: #1b1b1b; --mark-edge: #000; --mark-dots: #3a3a3a; }
+.hxc-mark { display: inline-grid; place-items: center; }
 .hxc-name { font-size: 15px; letter-spacing: -0.01em; color: var(--dsw-alias-label-primary); font-weight: 500; }
 .hxc-name b { font-weight: 700; }
 .hxc-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -27,14 +27,12 @@
 .hxc-work-row:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
 .hxc-work-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--dsw-alias-state-idle-primary); }
 .hxc-work-dot.running { background: var(--dsw-alias-state-business-primary); }
-.hxc-work-dot.waiting { background: #d92d3a; }
+.hxc-work-dot.waiting { background: var(--red); }
 .hxc-work-dot.done { background: var(--dsw-alias-state-success-primary); }
 .hxc-work-dot.stopped { background: var(--dsw-alias-state-idle-primary); }
 .hxc-work-label { flex: 1; }
 .hxc-work-status { flex: none; font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
-.hxc-work-status.waiting { color: #d92d3a; font-weight: 500; }
-.hxc-column[data-theme='dark'] .hxc-work-dot.waiting { background: #f2555f; }
-.hxc-column[data-theme='dark'] .hxc-work-status.waiting { color: #f2555f; }
+.hxc-work-status.waiting { color: var(--red); font-weight: 500; }
 .hxc-showall { align-self: flex-start; margin: 2px 0 2px calc(var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px)); padding: 3px 4px; border: 0; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
 .hxc-showall:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .hxc-showall:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }

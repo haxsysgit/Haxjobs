@@ -27,7 +27,7 @@ export function migrateWayIns(root, { now = new Date(), dryRun = false, by = 'ha
     createPath(root, way.app_id, {
       strategy, track: null, ownerAgent: 'hax', contacts,
       migratedFrom: { from: 'way-in', previous_next: previousNext, previous_state: way.state ?? null, people: contacts.length },
-      notes: [{ at: noMs(now), note: `Migrated from the old way-in (${previousNext ?? 'no next step'}) to the ${strategy.id} playbook` }],
+      notes: [{ at: noMs(now), note: `Migrated from the old way-in (${previousNext ?? 'no next step'}) to the ${strategy.id} strategy` }],
       now, dryRun,
     })
     routeJob(root, way.app_id, { now, dryRun, by, model, strategyOverride: strategy })

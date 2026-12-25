@@ -1,0 +1,36 @@
+/* Plan 047: the live line while Hax works, in DSH's own running seat, and the words on finished runs of steps. */
+html.hax-conversation [data-chat-running]:has(.hj-foot) { display: block !important; margin: 14px 0 14px !important; padding: 0 0 0 38px !important; min-height: 0 !important; }
+html.hax-conversation [data-chat-running] > :not(.hj-foot) { display: none !important; }
+html.hax-conversation [data-chat-running][data-holding] { display: none !important; }
+html.hax-conversation [data-step-process][data-hj-live] > div:first-child { display: none !important; }
+html.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { content: attr(data-hj-label) !important; font-size: 13px !important; letter-spacing: 0 !important; text-align: left; }
+.hj-foot { display: grid; gap: 8px; justify-items: start; }
+.hj-foot > .hj-plan { width: 100%; box-sizing: border-box; }
+.hj-live {
+  appearance: none; border: 0; background: none; padding: 5px 8px 5px 0; margin: 0; display: inline-flex; align-items: center; gap: 10px; letter-spacing: normal;
+  max-width: 100%; font: 400 14px/20px var(--font-ui, inherit); color: var(--ink-3); cursor: pointer; border-radius: 8px; text-align: left;
+}
+.hj-live:hover, .hj-live:focus-visible { color: var(--ink-2); outline: none; }
+.hj-live > svg { flex: none; opacity: .7; }
+.hj-live-words {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: linear-gradient(100deg, var(--ink-3) 38%, var(--ink) 50%, var(--ink-3) 62%) 100% 0 / 300% 100% repeat-x;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: hj-live-sheen 2.4s linear infinite, hj-live-in .28s ease-out;
+}
+.hj-live-time { flex: none; font-variant-numeric: tabular-nums; }
+.hj-live-dots { flex: none; display: inline-flex; gap: 4px; width: 36px; justify-content: center; align-items: center; }
+.hj-live-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); animation: hj-live-dot 1.2s ease-in-out infinite; }
+.hj-live-dots i:nth-child(2) { animation-delay: .16s; }
+.hj-live-dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes hj-live-dot { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
+@keyframes hj-live-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes hj-live-in { from { translate: 0 4px; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hj-live-words { background: none; color: inherit; animation: none; }
+  .hj-live-dots i { animation: none; opacity: .8; }
+}
+html.hax-conversation [data-step-process] > div:first-child, html.hax-conversation [data-step-process] > div > button { max-width: 100%; min-width: 0; }
+html.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child { min-width: 0; overflow: hidden; }
+html.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html.hax-conversation [data-step-process]:not([data-hj-live]) { margin-top: 8px !important; }

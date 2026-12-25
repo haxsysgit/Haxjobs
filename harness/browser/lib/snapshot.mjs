@@ -4,6 +4,8 @@
 // own reference for that node (in slice 3, the node's backend DOM id).
 
 const HIDDEN = new Set(['file']) // the backend's own markers, not shown to the agent
+// Plan 042 S7: never print the typed value of a password, code or other secret field in a snapshot.
+const SECRET_FIELD = /password|passcode|passwd|\bpin\b|verification code|security code|one[-\s]?time|secret|token/i
 const q = (s) => JSON.stringify(String(s))
 
 export function render(snapNo, tree) {
@@ -15,10 +17,12 @@ export function render(snapNo, tree) {
     const uid = `${snapNo}_${i++}`
     uids.set(uid, { ref: node.ref, node })
     const props = node.props ?? {}
+    const secretValue = props.password === true || (node.role === 'textbox' && SECRET_FIELD.test(String(node.name ?? '')))
     const attrs = []
     const flags = []
     for (const [k, v] of Object.entries(props)) {
       if (HIDDEN.has(k) || v === false || v === null || v === undefined || v === '') continue
+      if (k === 'value' && secretValue) continue
       if (v === true) flags.push(k)
       else attrs.push(`${k}=${q(v)}`)
     }

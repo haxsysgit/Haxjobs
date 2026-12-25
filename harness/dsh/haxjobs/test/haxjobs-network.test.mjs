@@ -436,7 +436,7 @@ test('Network is one page: People first, then Events, Agencies and Communities, 
   const parts = src('v3/PersonParts.jsx')
   for (const o of ['person_ask', 'way_first']) assert.ok(parts.includes(`'${o}'`), o)
   assert.match(parts, /`person_\$\{name\}`/)
-  assert.match(network, /import \{ PersonNext, PersonActions, PersonAbout, PersonOpener, CSS_PERSON \} from '\.\/PersonParts\.jsx'/, 'a person reads and acts as on A job')
+  assert.match(network, /import \{ PersonNext, PersonStands, PersonActions, PersonAbout, PersonOpener, CSS_PERSON \} from '\.\/PersonParts\.jsx'/, 'a person reads and acts as on A job')
   assert.match(network, /state\.errors/)
   assert.match(network, /network-read-error/)
   assert.match(network, /import CSS_NETWORK from '\.\/network\.css'/)
@@ -451,4 +451,11 @@ test('Network is one page: People first, then Events, Agencies and Communities, 
   assert.match(entry, /import \{ NetworkPage \} from '\.\/v3\/Network\.jsx'/)
   assert.match(entry, /place\.id === 'people' \? NetworkPage/)
   assert.match(store, /'agencies', 'events'/)
+})
+
+test('Network: a closed group opens when pressed, and a reply says its words are not kept here', () => {
+  const network = readFileSync(new URL('../hj-shell/app/v3/Network.jsx', import.meta.url), 'utf8')
+  assert.match(network, /setOpenFolds\(\(f\) => \(\{ \.\.\.f, \[s\.key\]: folded \}\)\)/)
+  const parts = readFileSync(new URL('../hj-shell/app/v3/PersonParts.jsx', import.meta.url), 'utf8')
+  assert.match(parts, /What they wrote is not saved here/)
 })

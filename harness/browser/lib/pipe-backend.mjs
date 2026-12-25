@@ -7,8 +7,8 @@
 // such as {event: "stopped", by: "owner"} when the owner presses Stop. Every failure of the link is
 // one plain line for the agent, never a hang.
 import net from 'node:net'
-import { tmpdir } from 'node:os'
-import { join, basename } from 'node:path'
+import { homedir } from 'node:os'
+import { join as joinPath, basename } from 'node:path'
 import { readFileSync, statSync } from 'node:fs'
 import { LinkError } from './server.mjs'
 
@@ -27,11 +27,22 @@ export function browserOf(env = process.env, flag) {
   if (!BROWSERS[b]) throw new Error(`unknown browser ${b}: chrome, edge or brave`)
   return b
 }
+/**
+ * Plan 045: the helper's socket and token live in an owner-only runtime directory, not in the shared temp folder.
+ * Unix uses $XDG_RUNTIME_DIR/haxjobs when the desktop provides one, else ~/.haxjobs/runtime (0700). On Windows,
+ * where a pipe is a kernel name, the token sits in the same runtime folder and the pipe keeps its short name.
+ * HJ_BROWSER_RUNTIME_DIR overrides the folder, and HJ_BROWSER_PIPE/HJ_BROWSER_TOKEN_FILE override the paths.
+ */
+export function runtimeDir(env = process.env) {
+  if (env.HJ_BROWSER_RUNTIME_DIR) return env.HJ_BROWSER_RUNTIME_DIR
+  if (process.platform !== 'win32' && env.XDG_RUNTIME_DIR && env.XDG_RUNTIME_DIR.trim()) return joinPath(env.XDG_RUNTIME_DIR, 'haxjobs')
+  return joinPath(homedir(), '.haxjobs', 'runtime')
+}
 export function defaultPipe(env = process.env, browser) {
   const b = browserOf(env, browser) // checked even when overridden, so a typo is caught
   if (env.HJ_BROWSER_PIPE) return env.HJ_BROWSER_PIPE
   const base = BROWSERS[b].pipe + (env.HJ_BROWSER_PIPE_SUFFIX || '')
-  return process.platform === 'win32' ? `\\\\.\\pipe\\${base}` : join(tmpdir(), `${base}.sock`)
+  return process.platform === 'win32' ? `\\\\.\\pipe\\${base}` : joinPath(runtimeDir(env), `${base}.sock`)
 }
 /**
  * Plan 041 S0 P0-8: the owner-only token file beside the helper's pipe. On Unix it sits beside the socket; on
@@ -41,7 +52,7 @@ export function defaultPipe(env = process.env, browser) {
 export function tokenPathFor(pipePath, env = process.env) {
   if (env.HJ_BROWSER_TOKEN_FILE) return env.HJ_BROWSER_TOKEN_FILE
   if (process.platform !== 'win32') return `${pipePath}.token`
-  return join(tmpdir(), `${basename(String(pipePath).replace(/[\\/]+$/, ''))}.token`)
+  return joinPath(env.HJ_BROWSER_RUNTIME_DIR || joinPath(homedir(), '.haxjobs', 'runtime'), `${basename(String(pipePath).replace(/[\\/]+$/, ''))}.token`)
 }
 export function readPipeToken(pipePath, env = process.env) {
   try {
@@ -70,7 +81,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // minute of work first and stays under Hax's 120 s tool-call limit (drill, 2026-11-14: 60 s ran out 6 s early).
 // stopHoldMs: how long after a Stop every call is refused (60 s: longer than an agent's retry, shorter than the owner
 // reading the report and typing the next instruction).
-export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000, stopHoldMs = 60000, now = Date.now, token = null, tokenPath = null } = {}) {
+export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env, browser), driver = 'agent', label = driver, returnWaitMs = 65000, retryMs = 1000, busyWaitMs = 90000, stopHoldMs = 60000, now = Date.now, token = null, tokenPath = null, launch = null, launchWaitMs = 25000, launchRetryMs = 500 } = {}) {
   const NOT_RUNNING = notRunning(browser)
   const tokenFile = tokenPath ?? tokenPathFor(path)
   let sock = null
@@ -80,6 +91,7 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
   let stoppedAt = 0
   let closed = false
   let nextId = 1
+  let launchTried = false
   const pending = new Map()
 
   const failAll = (msg) => { for (const p of pending.values()) p.reject(new LinkError(msg)); pending.clear() }
@@ -135,6 +147,21 @@ export function pipeBackend({ browser = 'chrome', path = defaultPipe(process.env
     let waited = false
     for (;;) {
       try { return await connect() } catch (e) {
+        // Plan 042 S7 follow-up: the owner's Chrome is closed. Start it once, wait for the extension helper to connect,
+        // then carry on; if Chrome is already open this branch is never reached.
+        if (e.absent && !everConnected && typeof launch === 'function' && !launchTried) {
+          launchTried = true
+          try { await launch() } catch (error) { throw new LinkError(`The browser is closed and could not be started: ${String(error?.message ?? error).slice(0, 160)}`) }
+          const deadline = Date.now() + launchWaitMs
+          for (;;) {
+            if (stopped || closed) throw new LinkError(stopped ? STOPPED : 'The browser link is closed.')
+            await sleep(launchRetryMs)
+            try { return await connect() } catch (retry) {
+              if (!retry.absent) throw retry
+              if (Date.now() + launchRetryMs > deadline) throw new LinkError(`The browser was started but the HaxJobs extension did not connect within ${Math.round(launchWaitMs / 1000)} seconds. Check the browser window and the extension in ${BROWSERS[browser].page}.`)
+            }
+          }
+        }
         // Once turned away as busy, a helper that is briefly gone is the extension reloading: keep waiting.
         if (e.absent && waited && Date.now() - t0 + retryMs <= busyWaitMs) { await sleep(retryMs); continue }
         if (!e.busy) throw e

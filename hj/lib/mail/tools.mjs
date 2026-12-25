@@ -1,7 +1,8 @@
 // Plan 011.5 M0: the mail_* tools behind the provider interface.
 //
 // Every tool asks the Gmail connector's permissions first (campaign/mail/tool-permissions.json): a tool set to Never
-// is refused, and one set to Needs approval is refused until Hax asks the person and calls again with owner_approved.
+// is refused, and one set to Needs approval is refused until the owner's app issues a one-time mail_action grant for
+// that tool (Plan 041 S3). No model-supplied owner_approved flag is accepted.
 // Reads default to Always allow; tools that change Gmail default to Needs approval. Refusals happen before any
 // provider call.
 // mail_file can only add or remove labels (and archive by removing INBOX); it refuses UNREAD, SPAM and TRASH in both
@@ -10,37 +11,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { paths } from '../root.mjs'
-import { loadAccounts } from './store.mjs'
-import { getProvider, messageFormat, parseAddressList } from './provider.mjs'
+import { accountFor, providerFor } from './account.mjs'
+import { gmailId, messageFormat, parseAddressList } from './provider.mjs'
 import { requireMailTool } from './tool-permissions.mjs'
+import { mailActionPayload } from './approval.mjs'
 
 const FORBIDDEN_LABELS = new Map([['UNREAD', 'UNREAD'], ['SPAM', 'SPAM'], ['TRASH', 'TRASH']])
 const RESERVED_LABEL_NAMES = new Set(['INBOX', 'SENT', 'DRAFT', 'SPAM', 'TRASH', 'UNREAD', 'STARRED', 'IMPORTANT'])
-
-/** Resolves the account: a label string, an account object, or null for the first Gmail account else the first. */
-function accountFor(root, ref) {
-  const accounts = loadAccounts(paths(root).mail)
-  if (ref && typeof ref === 'object') return ref
-  if (typeof ref === 'string' && ref.trim()) {
-    const found = accounts.find((a) => a.label === ref)
-    if (!found) throw new Error(`mail: no account labelled "${ref}" in accounts.json`)
-    return found
-  }
-  const chosen = accounts.find((a) => a.provider === 'gmail') ?? accounts[0]
-  if (!chosen) throw new Error('mail: no accounts in accounts.json; connect your email first')
-  return chosen
-}
-
-/** The provider for a tool call: an injected Provider object or factory for tests, else getProvider. */
-async function providerFor(root, account, { provider = null } = {}) {
-  if (typeof provider === 'function') {
-    const made = await provider(account)
-    if (made && typeof made === 'object') return made
-  } else if (provider && typeof provider === 'object') {
-    return provider
-  }
-  return getProvider(root, account)
-}
 
 const textArg = (value, name, tool) => {
   if (typeof value !== 'string' || !value.trim()) throw new Error(`${tool}: ${name} must be a non-empty string`)
@@ -104,8 +81,8 @@ const isDry = (dryRun, dry_run) => dryRun === true || dry_run === true
  * Gmail search (users.threads.list semantics, as Claude's search_threads) behind the provider. Returns thread
  * summaries newest first, the next page's token (null on the last page) and Gmail's estimate of the total.
  */
-export async function mailSearch(root, { q = '', account = null, max = 20, page_token = null, provider = null, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_search', { ownerApproved })
+export async function mailSearch(root, { q = '', account = null, max = 20, page_token = null, provider = null } = {}) {
+  requireMailTool(root, 'mail_search', { payload: mailActionPayload('mail_search', { q, account }) })
   if (q !== undefined && q !== null && typeof q !== 'string') throw new Error('mail_search: q must be text')
   const query = q ?? ''
   const limit = max === undefined || max === null ? 20 : Number(max)
@@ -125,9 +102,9 @@ export async function mailSearch(root, { q = '', account = null, max = 20, page_
 }
 
 /** One whole thread with every message as data. `format`: plain (default), metadata (no bodies) or full (adds html). */
-export async function mailThread(root, { thread_id, format = 'plain', account = null, provider = null, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_thread', { ownerApproved })
-  const id = textArg(thread_id, 'thread_id', 'mail_thread')
+export async function mailThread(root, { thread_id, format = 'plain', account = null, provider = null } = {}) {
+  requireMailTool(root, 'mail_thread', { payload: mailActionPayload('mail_thread', { thread_id, account }) })
+  const id = gmailId(textArg(thread_id, 'thread_id', 'mail_thread'))
   const fmt = messageFormat(format)
   const acct = accountFor(root, account)
   const mail = await providerFor(root, acct, { provider })
@@ -137,9 +114,9 @@ export async function mailThread(root, { thread_id, format = 'plain', account = 
 }
 
 /** One message as data. `format`: plain (default), metadata (no body) or full (adds html). */
-export async function mailMessage(root, { message_id, format = 'plain', account = null, provider = null, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_message', { ownerApproved })
-  const id = textArg(message_id, 'message_id', 'mail_message')
+export async function mailMessage(root, { message_id, format = 'plain', account = null, provider = null } = {}) {
+  requireMailTool(root, 'mail_message', { payload: mailActionPayload('mail_message', { message_id, account }) })
+  const id = gmailId(textArg(message_id, 'message_id', 'mail_message'))
   const fmt = messageFormat(format)
   const acct = accountFor(root, account)
   const mail = await providerFor(root, acct, { provider })
@@ -152,9 +129,9 @@ export async function mailMessage(root, { message_id, format = 'plain', account 
  * Downloads one attachment into the mail folder and returns where it is. A local file write, no mailbox change. The
  * attachment is named by `filename` (as mail_message lists it; `index` picks among several), or by `attachment_id`.
  */
-export async function mailAttachment(root, { message_id, attachment_id = null, filename = null, index = null, account = null, provider = null, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_attachment', { ownerApproved })
-  const mid = textArg(message_id, 'message_id', 'mail_attachment')
+export async function mailAttachment(root, { message_id, attachment_id = null, filename = null, index = null, account = null, provider = null } = {}) {
+  requireMailTool(root, 'mail_attachment', { payload: mailActionPayload('mail_attachment', { message_id, attachment_id, filename, index, account }) })
+  const mid = gmailId(textArg(message_id, 'message_id', 'mail_attachment'))
   const hasId = typeof attachment_id === 'string' && attachment_id.trim()
   const hasName = typeof filename === 'string' && filename.trim()
   const hasIndex = index !== null && index !== undefined && index !== ''
@@ -187,8 +164,8 @@ export async function mailAttachment(root, { message_id, attachment_id = null, f
 }
 
 /** The account's labels (system and user). */
-export async function mailLabels(root, { account = null, provider = null, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_labels', { ownerApproved })
+export async function mailLabels(root, { account = null, provider = null } = {}) {
+  requireMailTool(root, 'mail_labels', { payload: mailActionPayload('mail_labels', { account }) })
   const acct = accountFor(root, account)
   const mail = await providerFor(root, acct, { provider })
   const found = await mail.listLabels()
@@ -202,8 +179,8 @@ export async function mailLabels(root, { account = null, provider = null, ownerA
  * Creates a user label. Needs the mail_label_create permission. With dryRun it checks the name and permission and
  * returns what would happen, creating nothing.
  */
-export async function mailLabelCreate(root, { name, account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false } = {}) {
-  requireMailTool(root, 'mail_label_create', { ownerApproved })
+export async function mailLabelCreate(root, { name, account = null, provider = null, dryRun = false, dry_run = undefined } = {}) {
+  requireMailTool(root, 'mail_label_create', { payload: mailActionPayload('mail_label_create', { name, account }) })
   if (typeof name !== 'string' || !name.trim()) throw new Error('mail_label_create: name must be a non-empty string')
   const clean = name.trim()
   if (/[\r\n]/.test(clean)) throw new Error('mail_label_create: name cannot contain a line break')
@@ -229,9 +206,9 @@ export async function mailLabelCreate(root, { name, account = null, provider = n
  */
 export async function mailFile(root, {
   thread_id = null, message_id = null, add_labels = [], remove_labels = [], archive = false,
-  account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false,
+  account = null, provider = null, dryRun = false, dry_run = undefined,
 } = {}) {
-  requireMailTool(root, 'mail_file', { ownerApproved })
+  requireMailTool(root, 'mail_file', { payload: mailActionPayload('mail_file', { thread_id, message_id, add_labels, remove_labels, archive, account }) })
   const hasThread = thread_id !== null && thread_id !== undefined && thread_id !== ''
   const hasMessage = message_id !== null && message_id !== undefined && message_id !== ''
   if (hasThread === hasMessage) throw new Error('mail_file: give exactly one of thread_id or message_id')
@@ -254,7 +231,7 @@ export async function mailFile(root, {
   if (overlap.length) throw new Error(`mail_file: label ${overlap.join(', ')} cannot be both added and removed`)
   if (!addIds.length && !removeIds.length) throw new Error('mail_file: needs at least one label to add or remove, or archive: true')
   const dry = isDry(dryRun, dry_run)
-  const target = { thread_id: hasThread ? thread_id : null, message_id: hasMessage ? message_id : null }
+  const target = { thread_id: hasThread ? gmailId(thread_id) : null, message_id: hasMessage ? gmailId(message_id) : null }
   if (dry) {
     return { account: acct.label, dry_run: true, would: { ...target, add_label_ids: addIds, remove_label_ids: removeIds, archive: archive === true } }
   }
@@ -275,11 +252,11 @@ export async function mailFile(root, {
  */
 export async function mailDraft(root, {
   thread_id = null, reply_to_message_id = null, to = null, cc = null, subject = '', body,
-  account = null, provider = null, dryRun = false, dry_run = undefined, ownerApproved = false,
+  account = null, provider = null, dryRun = false, dry_run = undefined,
 } = {}) {
-  requireMailTool(root, 'mail_draft', { ownerApproved })
+  requireMailTool(root, 'mail_draft', { payload: mailActionPayload('mail_draft', { thread_id, reply_to_message_id, to, cc, subject, body, account }) })
   if (reply_to_message_id !== null && reply_to_message_id !== undefined && (typeof reply_to_message_id !== 'string' || !reply_to_message_id.trim())) throw new Error('mail_draft: reply_to_message_id must be a non-empty string when given')
-  const replyId = reply_to_message_id ? reply_to_message_id.trim() : null
+  const replyId = reply_to_message_id ? gmailId(reply_to_message_id.trim()) : null
   const noTo = to === null || to === undefined || (typeof to === 'string' && !to.trim())
   if (noTo && !replyId) throw new Error('mail_draft: to must be a valid recipient address (or give reply_to_message_id)')
   if (!noTo && (typeof to !== 'string' || /[\r\n]/.test(to))) throw new Error('mail_draft: to must be a valid recipient address')
@@ -292,7 +269,7 @@ export async function mailDraft(root, {
   if (typeof subjectText !== 'string' || /[\r\n]/.test(subjectText)) throw new Error('mail_draft: subject must be text without line breaks')
   if (typeof body !== 'string' || !body.trim()) throw new Error('mail_draft: body must be non-empty text')
   if (thread_id !== null && thread_id !== undefined && (typeof thread_id !== 'string' || !thread_id.trim())) throw new Error('mail_draft: thread_id must be a non-empty string when given')
-  const tid = thread_id ? thread_id.trim() : null
+  const tid = thread_id ? gmailId(thread_id.trim()) : null
   const acct = accountFor(root, account)
   const mail = await providerFor(root, acct, { provider })
   const normalizedTo = recipients.length ? recipients.map((r) => r.address).join(', ') : null

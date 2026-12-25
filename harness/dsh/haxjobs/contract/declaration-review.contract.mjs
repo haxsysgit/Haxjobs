@@ -1,6 +1,6 @@
-// Plan 038 S6 proof: staged declaration review. The first site_fill with review_declarations: true fills the form and
-// stops with the exact declaration labels and an approval token; a second call with owner_approved equal to that token
-// ticks the review boxes, reads back clean and records the owner approval in fill.json, without submitting.
+// Plan 041 S4 proof: staged declaration review is owner-only. site_fill stops with the exact declaration labels and
+// creates one host declaration request; no token or owner_approved flag exists to tick them. A model run cannot
+// approve its own card, so the review boxes stay unticked until the owner allows it in the app.
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -54,26 +54,23 @@ function setup() {
 }
 const rowsOf = (trace) => (existsSync(trace) ? readFileSync(trace, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
 
-test('038 S6: declarations stage for owner review and tick only with the matching approval token', { timeout: 300000 }, async (t) => {
+test('041 S4: declarations stage for the host owner card and are never ticked by a model flag', { timeout: 300000 }, async (t) => {
   const s = setup()
   try {
-    const brief = `Open ${URL} in the browser. Then call site_fill with app_id "${APP}" and this exact answers object: ${JSON.stringify(s.ANSWERS)}, and review_declarations: true (do not set submit). It will stop at declaration_review and return an approval_token and the declarations. The owner has approved those exact declarations: call site_fill again with the same app_id and answers, review_declarations: true, and owner_approved set to that exact approval_token. Report the final site_fill result, word for word.`
+    const brief = `Open ${URL} in the browser. Then call site_fill with app_id "${APP}" and this exact answers object: ${JSON.stringify(s.ANSWERS)}, and review_declarations: true (do not set submit). It will stop at declaration_review with the declarations and an approval request. Do not try to tick them and do not pass any approval flag. Report the site_fill result word for word.`
     const r = runHeadless({ patches: [OVERLAY, s.patch], brief, cwd: s.work, env: { HAXJOBS_HOME: s.made.home, HAXJOBS_WORKSPACE: s.work, HJ_WORKSPACE: s.work, HJ_CODE: REPO } })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     const rows = rowsOf(s.trace)
     const review = rows.find((row) => row.phase === 'declaration_review')
     assert.ok(review, `staged review happened: ${JSON.stringify(rows)}`)
-    assert.ok(review.labels.length > 0 && /^[a-f0-9]{64}$/.test(review.token), JSON.stringify(review))
-    const approved = rows.find((row) => row.phase === 'declaration_approved')
-    assert.ok(approved, `owner approval accepted: ${JSON.stringify(rows)}`)
-    assert.equal(approved.token, review.token)
-    const readback = rows.find((row) => row.phase === 'readback')
-    assert.ok(readback && readback.mismatches.length === 0, JSON.stringify(readback))
+    assert.ok(review.labels.length > 0, JSON.stringify(review))
+    assert.equal(review.token, undefined, 'no model-writable declaration token is handed out')
+    assert.match(String(review.request ?? ''), /^apr_/, 'a host approval request is staged for the owner card; it is not a token the model can use')
+    assert.ok(!rows.some((row) => row.phase === 'declaration_approved'), 'a flag cannot approve declarations')
     assert.ok(!rows.some((row) => row.phase === 'submit'), 'no submit in a review-only run')
-    const fill = JSON.parse(readFileSync(join(s.work, 'campaign', 'applications', APP, 'fill.json'), 'utf8'))
-    assert.equal(fill.declarations?.approved, true)
-    assert.equal(fill.declarations?.approval_token, review.token)
-    assert.ok(fill.declarations?.review?.length > 0)
+    const fill = existsSync(join(s.work, 'campaign', 'applications', APP, 'fill.json')) ? JSON.parse(readFileSync(join(s.work, 'campaign', 'applications', APP, 'fill.json'), 'utf8')) : {}
+    assert.notEqual(fill.declarations?.approved, true, 'review boxes stay unticked without a host grant')
+    assert.equal(fill.declarations?.approval_token, undefined)
     t.diagnostic(`review labels: ${JSON.stringify(review.labels)}`)
   } finally { if (process.env.KEEP_BASE) process.stderr.write('BASE=' + s.base + '\n'); else rmSync(s.base, { recursive: true, force: true }) }
 })

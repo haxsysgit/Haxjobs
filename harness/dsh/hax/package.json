@@ -5,12 +5,8 @@
   "type": "module",
   "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
   "exports": {
-    "./hax-activity": "./hax-activity/index.js",
-    "./hax-label": "./hax-label/index.js",
-    "./persona.md": "./persona.md",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg",
-    "./package.json": "./package.json"
+    "./icon": "./icon.svg"
   },
   "files": [
     "cordis.patch.yml",

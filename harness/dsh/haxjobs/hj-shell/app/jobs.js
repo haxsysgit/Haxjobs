@@ -14,7 +14,7 @@ export const JOB_TAB_LABELS = Object.freeze({
 })
 
 export const JOB_TAB_ABOUT = Object.freeze({
-  new: 'Found by the watch since you last looked, not yet checked.',
+  new: 'New since you last looked, not yet checked.',
   worth: 'Checked and worth applying.',
   ready: 'Being drafted and packed, or packed and waiting on you.',
   sent: 'Sent and waiting. Mail from the employer is matched to each.',
@@ -24,7 +24,7 @@ export const JOB_TAB_ABOUT = Object.freeze({
 })
 
 export const JOB_TAB_EMPTY = Object.freeze({
-  new: 'Nothing new from the watch right now.',
+  new: 'Nothing new right now.',
   worth: 'Nothing checked and worth applying right now.',
   ready: 'Nothing is being got ready right now.',
   sent: 'Nothing sent yet.',
@@ -78,7 +78,7 @@ export const CHAIN_LABELS = Object.freeze({
 
 export const OUT_PAPERS = Object.freeze([
   Object.freeze({ name: 'cv.md', title: 'CV' }),
-  Object.freeze({ name: 'cover.md', title: 'Cover note' }),
+  Object.freeze({ name: 'cover.md', title: 'Cover letter' }),
   Object.freeze({ name: 'answers.md', title: 'Form answers' }),
   Object.freeze({ name: 'SEND.md', title: 'What goes out' }),
   Object.freeze({ name: 'follow-up.md', title: 'Follow-up' }),
@@ -156,7 +156,7 @@ export function tabEmpty(tab) {
 
 /** The watch strip's parts, with numbers only where the read gave numbers. */
 export function watchSummary(watch) {
-  if (!watch || typeof watch !== 'object' || Array.isArray(watch)) return null
+  if (!watch || typeof watch !== 'object' || Array.isArray(watch) || watch.in_use === false) return null
   const read = watch.read && typeof watch.read === 'object' && !Array.isArray(watch.read) ? watch.read : {}
   const counts = []
   if (Number.isFinite(Number(read.boards))) counts.push(`${Number(read.boards)} boards`)
@@ -537,7 +537,7 @@ export function applyingCards(applying) {
   if (!applying || typeof applying !== 'object' || Array.isArray(applying)) return []
   const cards = [
     { label: 'Where', value: textOf(applying.site) },
-    { label: 'Platform', value: textOf(applying.platform) },
+    { label: 'Form runs on', value: textOf(applying.platform) },
     { label: 'Account', value: accountText(applying.account) },
     { label: 'How Hax fills it', value: textOf(applying.mode_label) || textOf(applying.mode) },
   ].filter((c) => c.value)
@@ -626,6 +626,9 @@ export function afterEvents(role) {
         value: typeof value === 'object' ? JSON.stringify(value) : String(value).trim(),
       }))
     out.push({
+      on: textOf(raw.on),
+      event: textOf(raw.event),
+      subject: textOf(fieldMap.subject),
       when: textOf(raw.when) || whenText(raw.on),
       kind: textOf(raw.kind_label) || textOf(raw.event),
       text: textOf(raw.text),
@@ -639,7 +642,7 @@ export function afterEvents(role) {
 export function storyLines(role) {
   return asList(role?.story)
     .filter((item) => item && typeof item === 'object' && textOf(item.text))
-    .map((item) => ({ when: textOf(item.when) || whenText(item.on), text: textOf(item.text) }))
+    .map((item) => ({ on: textOf(item.on), when: textOf(item.when) || whenText(item.on), text: textOf(item.text) }))
 }
 
 /** People links for the After tab, named from the contacts read when it has them. */

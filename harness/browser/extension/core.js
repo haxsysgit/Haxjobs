@@ -933,17 +933,17 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       const b = await point(tabId, to)
       await send(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: b.x, y: b.y, button: 'left', clickCount: 1 }, sid)
     },
-    async fill(tabId, ref, value, { credential = false, host = null, hosts = null } = {}) {
+    async fill(tabId, ref, value, { credential = false, secret = false, host = null, hosts = null } = {}) {
       const { sessionId } = refInfo(ref)
       const obj = await objectOf(tabId, ref)
       const info = await callOn(tabId, obj, 'function () { return { tag: this.tagName, type: (this.type || "").toLowerCase(), role: this.getAttribute ? this.getAttribute("role") : null, checked: this.checked === true || (this.getAttribute && this.getAttribute("aria-checked") === "true") } }')
       // Plan 013.6: the helper resolves a {{cred:name}} mask just before this call and marks it credential; a plain
       // value is still refused in a password field, and a credential may go only into one.
-      if (info.type === 'password' && !credential) say('this is a password field; HaxJobs never types into one')
+      if (info.type === 'password' && !credential && !secret) say('this is a password field; HaxJobs never types into one')
       if (credential && info.type !== 'password') say('a saved credential may only be typed into a password field')
       // Plan 041 S0 P0-8: the credential's host is checked against the frame that actually holds the field, not just
       // the top-level tab URL the driver named. A cross-origin frame cannot receive another host's credential.
-      if (credential) {
+      if (credential || secret) {
         const allowed = (Array.isArray(hosts) && hosts.length ? hosts : [host]).map(frameHost).filter(Boolean)
         if (!allowed.length) say('a credential fill needs the credential\'s site host so the destination frame can be checked; nothing was typed')
         const at = await callOn(tabId, obj, 'function () { try { const w = this.ownerDocument && this.ownerDocument.defaultView; return w ? { origin: w.location.origin, href: w.location.href } : null } catch (e) { return null } }')

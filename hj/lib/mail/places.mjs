@@ -178,13 +178,17 @@ export function mailNeeds(root, { now = new Date(), loaded = null } = {}) {
       say: row.app_id
         ? `${row.kind_label} from ${who}, ${row.when}: "${row.subject}".`
         : `${row.kind_label} from ${who}, ${row.when}: "${row.subject}". It could be one of ${row.among.length} jobs; Hax will tie it to the right one.`,
-      more: 'Not in your timeline yet.',
+      more: null,
       meanwhile: null,
       due,
       when: null,
       answers: [
-        ...(row.open_url ? [{ label: 'Open in Gmail', reply: null, primary: true, open: row.open_url }] : []),
-        { label: 'Done', reply: `Done: ${row.subject || row.kind_label}.`, primary: !row.open_url },
+        // Stand-in answers until Hax words the card itself (need_frame): get help first, read the message second.
+        kind === 'task'
+          ? { label: 'Show me what it asks', reply: `Read the task from ${who} ("${row.subject}") and tell me what it asks and by when.`, primary: true }
+          : { label: 'Help me reply', reply: `Read the message from ${who} ("${row.subject}"), tell me what it asks, and draft a reply for me to check. Send nothing.`, primary: true },
+        ...(row.open_url ? [{ label: 'Open the email', reply: null, primary: false, open: row.open_url }] : []),
+        { label: 'Done', reply: `Done: ${row.subject || row.kind_label}.`, primary: false },
       ],
       reply_hint: null,
       go: row.app_id ? { place: 'job', app_id: row.app_id } : null,

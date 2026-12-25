@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { modelRevision, paths } from './root.mjs'
 import { usable } from './model.mjs'
-import { readTimeline } from './timeline.mjs'
+import { readTimeline, effective } from './timeline.mjs'
 import { readJob, routeJob, updateJob, JOB_SCHEMA } from './jobteam.mjs'
 import { withLock } from './lock.mjs'
 
@@ -395,7 +395,7 @@ function readBriefTemplate(name, fallback) {
 export function auditBrief(root, appId) {
   const held = readCase(root, appId)
   if (!held) throw new Error(`${appId}: no hiring case yet; build it before auditing`)
-  const template = readBriefTemplate('auditor.md', '# Evidence auditor\n\nYou are a fresh-context, read-only evidence auditor. Check every claim against usable applicant model paths, dated sources and named gaps. Return pass or fail, issues and exact fixes. Never invent a fact and never send or bin anything.')
+  const template = readBriefTemplate('auditor.md', '# Evidence auditor\n\nYou are a fresh-context, read-only evidence auditor. Check that the person could defend every line in an interview, that every hard fact (employer, date, grade, qualification, number, result) is on record, and that company facts are dated. You are not a background check. Return pass or fail, issues and exact fixes. Never invent a fact and never send or bin anything.')
   const c = held.case
   // The auditor is fresh and read-only: give it the value behind every cite so it can check provenance without calling
   // tools, and never ask the read-only reader to record its own verdict.
@@ -549,7 +549,7 @@ export function hardSkipReason(root, appId) {
   if (leg?.data) leg = leg.data
   if (leg && (leg.verdict === 'fail' || leg.source?.verdict === 'fail')) return `legitimacy check failed${leg.source?.rules?.length ? ` (${leg.source.rules.join('; ')})` : ''}`
   try {
-    const latest = readTimeline(paths(root).timeline).events.filter((e) => e.app_id === appId).at(-1)
+    const latest = effective(readTimeline(paths(root).timeline).events).filter((e) => e.app_id === appId).at(-1)
     if (latest?.event === 'role/scored' && latest.override !== true && latest.verdict === 'SKIP' && latest.source_verdict && !['verified', 'pass', 'ok', 'unknown'].includes(String(latest.source_verdict).toLowerCase())) return `source check ${latest.source_verdict}`
   } catch { /* no timeline yet */ }
   return null

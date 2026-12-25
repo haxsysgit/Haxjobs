@@ -1,17 +1,27 @@
 // Plan 033: the v3 window's data and theme state. Every read is GET /haxjobs/read (live.js); nothing here invents a
 // value. A read that fails is kept as an error for its surface, never shown as data.
+import { chatView } from '../chat-view.js'
 import { useSyncExternalStore } from 'react'
-import { read, op } from '../live.js'
+import { read, op, readPartsNow, settingsOwner } from '../live.js'
+import { applyThemeToDocument, normaliseTheme, schemeOf, themeOf } from './themes.js'
+import { dateFormat } from '../when.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'strategies', 'paths', 'research', 'jobteam', 'permissions', 'watch', 'hub']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'team', 'strategies', 'paths', 'research', 'jobteam', 'permissions', 'runtime', 'approvals', 'watch', 'settings', 'about', 'hub', 'reports']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
   mailPermissions: ['mail_permissions', ''],
   mailPeople: ['mail_people', ''],
   mailActivity: ['mail_activity', ''],
+  // Plan 047 step 4: read by the Team page only, so they are not in KEYS and no other page waits for them.
+  teamDay: ['team_day', ''],
+  teamUsage: ['team_usage', ''],
+  // Plan 048 slice 7: read by the Hax chat only: the strategies and the questions about the person's record.
+  plan: ['plan', ''],
+  // Plan 047 S4: read by the You page only.
+  you: ['you', ''],
 }
-const londonDay = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
+const londonDay = () => { try { return dateFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
 
 export const v3 = {
   loaded: false,
@@ -20,7 +30,9 @@ export const v3 = {
   data: Object.fromEntries(KEYS.map((k) => [k, null])),
   errors: {},
   theme: 'dark',
+  themeId: 'hax',
   rawTrail: false,
+  teamTech: false,
   deskTarget: null,
   // Which agent's people-to-find work Under the desk opens on (a track id), or null.
   deskWork: null,
@@ -29,8 +41,14 @@ export const v3 = {
   jobTab: 'decide',
   youTab: 'model',
   youConnector: null,
+  settingsOpen: false,
+  settingsSection: 'person',
+  settingsQuery: '',
+  accountMenuOpen: false,
   jobTasks: {},
   person: { id: 'person', fullName: 'You', first: 'You' },
+  parts: null,
+  partsError: null,
   setSchemeBridge: null,
   navBridge: null,
   themePerson: null,
@@ -39,9 +57,60 @@ export const v3 = {
 
 const listeners = new Set()
 const emit = () => { v3.tick += 1; for (const l of listeners) l() }
+// Reads arrive one after another; the window redraws once for all that came in the same moment, not once for each.
+let soon = null
+const emitSoon = () => { soon ??= setTimeout(() => { soon = null; emit() }, 60) }
 export function subscribeV3(listener) { listeners.add(listener); return () => listeners.delete(listener) }
 export function useV3() { useSyncExternalStore(subscribeV3, () => v3.tick); return v3 }
 export const getV3 = () => v3
+
+// Plan 047: how the app looks is saved with the person's settings, so Hax can change it when they ask and it follows them
+// to another browser. The browser keeps a copy only so the page opens in the right colours before the first read.
+let lookSaves = 0, savingLook = 0, offered = false
+async function saveLook(look) {
+  lookSaves += 1; savingLook += 1
+  try {
+    const out = await settingsOwner({ look })
+    if (v3.data.settings && out?.settings) v3.data.settings = { ...v3.data.settings, settings: out.settings }
+  } catch (error) { console.warn('haxjobs: the look is kept in this browser only', error) } finally { savingLook -= 1 }
+}
+/** Shows the saved look. When none is saved yet, saves the one this browser has been using. */
+function followLook() {
+  const look = v3.data.settings?.settings?.look
+  if (!look || savingLook || v3.themePerson === null) return
+  if (!look.theme) {
+    if (!offered) { offered = true; saveLook({ theme: v3.themeId, raw_trail: v3.rawTrail, team_details: v3.teamTech }) }
+    return
+  }
+  if (look.theme !== v3.themeId) showTheme(look.theme)
+  if (look.raw_trail !== v3.rawTrail) { v3.rawTrail = look.raw_trail; storeRaw(v3.themePerson, v3.rawTrail) }
+  if (look.team_details !== v3.teamTech) { v3.teamTech = look.team_details; storeTech(v3.themePerson, v3.teamTech) }
+}
+
+// Plan 047: the chat's settings, from the person's saved settings; the browser's copy covers the moment before they load.
+const CHAT_KEY = 'haxjobs.chat'
+let chatNow = null, chatKept = '', chatSaves = 0, chatQueue = Promise.resolve()
+const readChat = () => { try { return JSON.parse(globalThis.localStorage?.getItem(CHAT_KEY) ?? 'null') } catch { return null } }
+export function chatSettings() {
+  // While a press is being saved the page shows the press; after that, what is really saved.
+  const saved = chatSaves ? chatNow : v3.data.settings?.settings?.chat ?? chatNow ?? readChat()
+  const next = chatView(saved)
+  if (!chatNow || Object.keys(next).some((k) => next[k] !== chatNow[k])) chatNow = next
+  const text = JSON.stringify(chatNow)
+  if (!chatSaves && text !== chatKept) { chatKept = text; try { globalThis.localStorage?.setItem(CHAT_KEY, text) } catch { /* storage may be off */ } }
+  return chatNow
+}
+/** Change one or more chat settings: the page follows at once, and goes back if it could not be saved. */
+export async function setChat(patch) {
+  chatSaves += 1; chatNow = chatView({ ...chatSettings(), ...patch }); emit()
+  // Presses are saved in the order they were made, so none is lost and the last one stands.
+  const mine = chatQueue.then(() => settingsOwner({ chat: patch }))
+  chatQueue = mine.catch(() => {})
+  try {
+    const out = await mine
+    if (v3.data.settings && out?.settings) v3.data.settings = { ...v3.data.settings, settings: out.settings }
+  } finally { chatSaves -= 1; emit() }
+}
 
 const storageKey = (id) => `haxjobs.theme.${id || 'person'}`
 const rawKey = (id) => `haxjobs.raw.${id || 'person'}`
@@ -51,11 +120,22 @@ function readStoredRaw(id) {
 function storeRaw(id, on) {
   try { globalThis.localStorage?.setItem(rawKey(id), on ? 'on' : 'off') } catch { /* storage may be off */ }
 }
+// Plan 047 (owner, 22 December): technical details on the Team page are off unless the person turns them on.
+const techKey = (id) => `haxjobs.team-tech.${id || 'person'}`
+function readStoredTech(id) {
+  try { return globalThis.localStorage?.getItem(techKey(id)) === 'on' } catch { return false }
+}
+function storeTech(id, on) {
+  try { globalThis.localStorage?.setItem(techKey(id), on ? 'on' : 'off') } catch { /* storage may be off */ }
+}
+export function setTeamTech(on) {
+  v3.teamTech = on === true
+  storeTech(v3.themePerson, v3.teamTech)
+  saveLook({ team_details: v3.teamTech })
+  emit()
+}
 function readStoredTheme(id) {
-  try {
-    const value = globalThis.localStorage?.getItem(storageKey(id))
-    return value === 'light' || value === 'dark' ? value : 'dark'
-  } catch { return 'dark' }
+  try { return normaliseTheme(globalThis.localStorage?.getItem(storageKey(id))) } catch { return 'hax' }
 }
 function storeTheme(id, theme) {
   try { globalThis.localStorage?.setItem(storageKey(id), theme) } catch { /* storage may be off */ }
@@ -67,9 +147,11 @@ export function goPlace(key) { try { v3.navBridge?.(key) } catch { /* layout not
 
 export function bindScheme(setter) {
   v3.setSchemeBridge = typeof setter === 'function' ? setter : null
-  const theme = readStoredTheme(v3.themePerson)
-  v3.theme = theme
-  try { v3.setSchemeBridge?.(theme) } catch { /* DSH theme may not be ready */ }
+  const id = readStoredTheme(v3.themePerson)
+  v3.themeId = id
+  v3.theme = schemeOf(id)
+  applyThemeToDocument(id)
+  try { v3.setSchemeBridge?.(v3.theme) } catch { /* DSH theme may not be ready */ }
   emit()
 }
 
@@ -77,6 +159,7 @@ export function bindScheme(setter) {
 export function setRawTrail(on) {
   v3.rawTrail = on === true
   storeRaw(v3.themePerson, v3.rawTrail)
+  saveLook({ raw_trail: v3.rawTrail })
   emit()
 }
 
@@ -94,9 +177,41 @@ export function openJob(appId) {
 export function setJobTab(tab) {
   if (typeof tab === 'string' && tab) { v3.jobTab = tab; emit() }
 }
-/** Open You on a named tab: the profile row starts on the model and Under the desk's Settings link goes to Settings. */
+/** You keeps the model, rules, answer bank and documents. Old settings tabs open the Settings modal. */
 export function setYouTab(tab) {
-  if (['model', 'rules', 'bank', 'docs', 'credentials', 'connectors', 'permissions', 'settings'].includes(tab)) { v3.youTab = tab; v3.youConnector = null; emit() }
+  const map = { credentials: 'credentials', connectors: 'connectors', permissions: 'permissions', settings: 'appearance' }
+  if (map[tab]) { openSettings(map[tab]); return }
+  if (['model', 'rules', 'bank', 'docs'].includes(tab)) { v3.youTab = tab; v3.youConnector = null; emit() }
+}
+
+/** Plan 041 S1: the one Settings home. Opens over any place, on a named section. */
+export function openSettings(section = 'person') {
+  const known = ['person', 'search', 'notifications', 'team', 'permissions', 'connectors', 'credentials', 'appearance', 'privacy', 'desktop', 'parts', 'about']
+  v3.settingsSection = known.includes(section) ? section : 'person'
+  v3.settingsQuery = ''
+  v3.settingsOpen = true
+  v3.accountMenuOpen = false
+  emit()
+}
+export function closeSettings() {
+  if (!v3.settingsOpen) return
+  v3.settingsOpen = false
+  v3.settingsQuery = ''
+  emit()
+}
+export function setSettingsSection(section) {
+  v3.settingsSection = section || 'person'
+  emit()
+}
+export function setSettingsQuery(query) {
+  v3.settingsQuery = typeof query === 'string' ? query : ''
+  emit()
+}
+export function setAccountMenu(open) {
+  const next = open === true
+  if (v3.accountMenuOpen === next) return
+  v3.accountMenuOpen = next
+  emit()
 }
 /** Open one connector inside You (from the hub's Mail line or the connector list). */
 export function setYouConnector(id = null) {
@@ -104,10 +219,9 @@ export function setYouConnector(id = null) {
   emit()
 }
 export function openConnector(id = 'gmail') {
-  v3.youTab = 'connectors'
   v3.youConnector = id === 'gmail' ? 'gmail' : null
   emit()
-  goPlace('hj-you')
+  openSettings('connectors')
 }
 /** A task this app just started for a job, so its row can show a spinner and Undo can stop it. */
 export function markJobTask(appId, task) {
@@ -155,13 +269,21 @@ export function markRunStopped(id, stopped) {
   emit()
 }
 
+/** Show a HaxJobs theme (Hax, Editorial, Paper or Slate); legacy 'dark'/'light' still map cleanly. */
+function showTheme(theme) {
+  const id = normaliseTheme(theme)
+  v3.themeId = id
+  v3.theme = schemeOf(id)
+  storeTheme(v3.themePerson, id)
+  applyThemeToDocument(id)
+  try { v3.setSchemeBridge?.(v3.theme) } catch { /* ignore */ }
+}
 export function setV3Theme(theme) {
-  if (theme !== 'light' && theme !== 'dark') return
-  v3.theme = theme
-  storeTheme(v3.themePerson, theme)
-  try { v3.setSchemeBridge?.(theme) } catch { /* ignore */ }
+  showTheme(theme)
+  saveLook({ theme: v3.themeId })
   emit()
 }
+export function themeName() { return themeOf(v3.themeId).name }
 
 function setPerson(data) {
   const brief = data.brief ?? {}
@@ -172,24 +294,41 @@ function setPerson(data) {
   v3.person = { id, fullName, first: String(fullName).trim().split(/\s+/)[0] || 'You' }
   if (v3.themePerson !== id) {
     v3.themePerson = id
-    const theme = readStoredTheme(id)
-    v3.theme = theme
+    const themeId = readStoredTheme(id)
+    v3.themeId = themeId
+    v3.theme = schemeOf(themeId)
     v3.rawTrail = readStoredRaw(id)
-    try { v3.setSchemeBridge?.(theme) } catch { /* ignore */ }
+    v3.teamTech = readStoredTech(id)
+    applyThemeToDocument(themeId)
+    try { v3.setSchemeBridge?.(v3.theme) } catch { /* ignore */ }
   }
 }
 
+/** Read one part again. Says whether it changed: an answer the same as before keeps its place, so nothing redraws. */
 async function readOne(key) {
+  const before = v3.data[key], had = v3.errors[key], saves = lookSaves
   try {
     const args = READ_ARGS[key]
     const value = args
       ? await read(args[0], args[0] === 'morning' ? `&id=${londonDay()}&optional=1` : args[1])
       : await read(key)
-    v3.data[key] = value
     delete v3.errors[key]
+    // The person changed the look while this was being read, so it is already out of date.
+    if (key === 'settings' && saves !== lookSaves) return false
+    if (before != null && JSON.stringify(before) === JSON.stringify(value)) return had !== undefined
+    v3.data[key] = value
+    return true
   } catch (error) {
     v3.errors[key] = String(error?.message ?? error)
+    return had !== v3.errors[key]
   }
+}
+
+/** How the parts are doing. Apart from the other reads: it comes from hj-guard, so it still answers when hj-data does not. */
+export async function readParts() {
+  const before = JSON.stringify([v3.parts, v3.partsError])
+  try { v3.parts = await readPartsNow(); v3.partsError = null } catch (error) { v3.partsError = String(error?.message ?? error) }
+  if (JSON.stringify([v3.parts, v3.partsError]) !== before) emit()
 }
 
 /** Load every v3 read once; a second call re-reads only what is missing unless forced. */
@@ -201,8 +340,10 @@ export async function loadV3({ force = false } = {}) {
   emit()
   try {
     const keys = force ? KEYS : KEYS.filter((k) => v3.data[k] == null && !v3.errors[k])
-    await Promise.all(keys.map((k) => readOne(k)))
+    // Each answer shows as it comes, so one slow read no longer holds back the page.
+    await Promise.all(keys.map((k) => readOne(k).then(() => { if (k === 'brief') setPerson(v3.data); emitSoon() })))
     setPerson(v3.data)
+    followLook()
     v3.loaded = true
   } catch (error) {
     v3.error = String(error?.message ?? error)
@@ -214,9 +355,10 @@ export async function loadV3({ force = false } = {}) {
 }
 
 export async function reloadV3(keys = KEYS) {
-  await Promise.all(keys.map((k) => readOne(k)))
+  const changed = await Promise.all(keys.map((k) => readOne(k)))
   setPerson(v3.data)
-  emit()
+  followLook()
+  if (changed.some(Boolean)) emit()
   return v3
 }
 

@@ -1,0 +1,21 @@
+/* Plan 047: Hax's question, sitting on the message box. */
+.hj-ask {
+  box-sizing: border-box; width: calc(100% - 32px); max-width: var(--dsh-composer-card-max-width, 880px); margin: 0 auto 8px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 11px 12px 11px 15px;
+  border: 1px solid var(--rule-2, var(--rule)); border-radius: 16px; background: var(--card);
+  font-family: var(--font-ui, inherit); color: var(--ink); animation: hj-ask-in .22s ease-out;
+}
+.hj-ask-q { margin: 0; flex: 1 1 240px; font-size: 14px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.hj-ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.hj-ask button {
+  appearance: none; font: 600 13px/1 var(--font-ui, inherit); cursor: pointer; padding: 9px 13px; border-radius: 9px;
+  border: 1px solid var(--rule-2, var(--rule)); background: none; color: var(--ink);
+}
+.hj-ask button:hover { background: var(--wash); }
+.hj-ask button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj-ask button.is-first { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.hj-ask button.is-first:hover { background: var(--action-hover, var(--action)); }
+.hj-ask button.hj-ask-close { border: 0; padding: 7px; color: var(--ink-3); display: inline-grid; place-items: center; }
+.hj-ask-note { flex-basis: 100%; margin: 0; font-size: 12.5px; color: var(--amber); }
+@keyframes hj-ask-in { from { translate: 0 6px; } to { translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .hj-ask { animation: none; } }

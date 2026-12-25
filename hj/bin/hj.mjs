@@ -34,6 +34,10 @@
 //   hj today [--json]               what the agent needs from its client and what it did in the last day (HaxApp's Today)
 //   hj foryou [--json]              Needs you: what waits on the person, notes, activity, done lines and board state (Plan 033)
 //   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]   Hax's own note on Needs you
+//   hj stale [--json]   what on Needs you is out of date and why
+//   hj stale settle --id <need id> --why <words> [--dry-run] [--json]
+//   hj stale undo --id <need id> [--dry-run] [--json]
+//   hj foryou headline --headline <words> --about <need id|state> [--line <words>] [--actions '<json>']   Hax's For you headline
 //   hj permissions show [--json]    the eight permission rows and their values (Plan 033 S5 S6)
 //   hj morning [--json] [--id YYYY-MM-DD]   the morning: the message built for that day, with its needs read live (Plan 032)
 //   hj morning build [--at <ISO>] [--dry-run] [--json]   build that day's morning file and print its id
@@ -121,12 +125,15 @@
 //                 change an existing entry on the owner's word: its answer, autonomy or wordings; null removes a field
 //   hj contact add|stage|show|due|route|import
 //                 the network's people (Plan 013): why each was picked, each step a timeline line, caps and follow-ups
-//   hj strategy list [--track <id>] [--status <draft|active|retired>] [--json]
-//  hj strategy show <id> [--json]
-//  hj strategy propose --file <strategy.json> [--dry-run] [--json]   research-backed playbook, draft; Hax maintains it
-//  hj strategy update <id> --file <patch.json> [--why <text>] [--dry-run] [--json]   bumps version, keeps history
-//  hj strategy activate <id> [--by owner|agent] [--model <id>] [--words <owner words>] [--json]
-//  hj strategy retire <id> [--why <text>] [--json]
+//   hj strategy list [--track <id>] [--status <s>] [--json]   one agreed way to a job, kept as data (Plan 048)
+//  hj strategy show <id> | gaps <id> | changes [--json]      the record; what still stops it being agreed; its history
+//  hj strategy add --file <s.json> | update <id> --file <changes.json> [--words <person's words>] [--dry-run] [--model <id>]
+//  hj strategy agree <id> --words <person's words> | pause <id> | end <id> [--why <text>] | undo <change-id>
+//  hj strategy prove <id> --name <what> [--about <thing>] [--words <person's words>] [--ref <file|page|message id>]
+//  hj strategy job <app_id> | results [<id>] | due [--json]  what was proven, each strategy's own numbers, what is waiting
+//  hj strategy move-job <app_id> --to <id> [--from <id>] | move-old [--dry-run]   old strategies become drafts; they stay
+//                                                            (anything that writes also needs --model <id>)
+//  hj strategy propose --file <old.json> | activate <id> | retire <id>   the older library, until slice 8 replaces it
 //  hj case build <app_id> --file <case.json> --model <id> [--by agent|owner] [--dry-run] [--json]
 //  hj case show|check|ready <app_id> [--json]
 //  hj case audit <app_id> [--record --verdict pass|fail --issues <text> ... --model <id>] [--json]
@@ -162,6 +169,9 @@ import { usable, usableView, asText, get, findDetails, cited, loadModel } from '
 import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
 import { foryou, asForyouText, foryouTell } from '../lib/foryou.mjs'
+import { writeHeadline } from '../lib/foryou-headline.mjs'
+import { staleFindings, settleStale, unsettleStale } from '../lib/stale.mjs'
+import { truthSummary } from '../lib/needs-truth.mjs'
 import { buildMorning, readMorning, asMorningText } from '../lib/morning.mjs'
 import { scriptsReport, asScriptsText } from '../lib/scripts.mjs'
 import { existsSync } from 'node:fs'
@@ -175,7 +185,7 @@ import { modellingShow, modellingSet, modellingAgree, modellingCheck, asModellin
 import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
-import { tmpdir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { report, asReportText, inboxIndex } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSavedPosting } from '../lib/source.mjs'
 import { asTraceText } from '../lib/trace.mjs'
@@ -187,12 +197,35 @@ import { mailToolPolicy, setMailToolPermission, switchesFromPermissions, MAIL_TO
 import { siteSet, bankAdd, bankSet, logEntry, recordWrite } from '../lib/write.mjs'
 import { listOps, planOp, runOp } from '../lib/ops.mjs'
 import { readJobs, readRoleUniverse } from '../lib/jobs.mjs'
+import { readRoster, listAgents, readProposals, readChangeLog, addNote as addAgentNote, briefForAgent } from '../lib/agents.mjs'
+import { accept as acceptSuggestion, refuse as refuseSuggestion, review as teamReview, setState as setTeamState, edit as editTeamAgent, suggest as suggestTeam } from '../lib/team-life.mjs'
+import { AGENT_ENV, commandRefusal, giveJob, takeBackJob } from '../lib/roles.mjs'
+import { handOver, takeJob } from '../lib/teamtalk.mjs'
+import { addRecord as addTeamRecord, readRecord as readTeamRecord, readTeamInbox, ackWakes, inboxCounts, plainSummary as teamPlainSummary, RECORD_KINDS } from '../lib/teamrecord.mjs'
+import { waitingSteps, runStrategyLook } from '../lib/strategyclock.mjs'
+import { generalLook, generalRecipes } from '../lib/boarduse.mjs'
+import { tickWakeWorker, readWorkerState, startWakeWorkerLoop } from '../lib/wakeworker.mjs'
+import { planWorkerInstall } from '../lib/workerservice.mjs'
+import { readQueue, queueCounts } from '../lib/wakequeue.mjs'
+import { resolve as resolvePath } from 'node:path'
 import { watchInboxForRead } from '../lib/watchinbox.mjs'
+import { readRecipes, readRecipe, addRecipe, updateRecipe, removeRecipe, readRecipeChanges, undoRecipeChange, dryRunRecipe, runRecipe, readRecipeRuns } from '../lib/watchrecipes.mjs'
+import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE, OLD_LISTS_MESSAGE } from '../lib/watchloop.mjs'
+import { readStrategyRecords, readStrategy, readChanges as readStrategyChanges, addStrategy, updateStrategy as updateStrategyRecord, pauseStrategy, endStrategy, undoChange, gapsOf, moveOld } from '../lib/strategy.mjs'
+import { agreeFromHax, pageOpens } from '../lib/strategyhax.mjs'
+import { recordProof } from '../lib/strategyproof.mjs'
+import { jobStrategy, moveJobStrategy, strategyResults } from '../lib/strategyrecord.mjs'
+import { watchHealth, watchHealthLine } from '../lib/watchhealth.mjs'
+import { importOldWatch } from '../lib/watchmigrate.mjs'
+import { runProactive, runBudget, readRunReport, listRunReports, DEFAULT_BRIEF } from '../lib/proactiverun.mjs'
+import { runBoundedHax, buildBoundedBrief } from '../lib/boundedhax.mjs'
+import { needsQuality, sourceHealth, wakeCatchUp, plainSummary } from '../lib/team-metrics.mjs'
+import { makeFetchText, makeSavedFetchText } from '../lib/watchfetch.mjs'
 import { readHub, asHubText } from '../lib/hub.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
-import { leaseAcquire, leaseRelease, leaseShow, asLeaseText } from '../lib/modellease.mjs'
+import { leaseAcquire, leaseRelease, leaseShow, asLeaseText, setWriter, writerName } from '../lib/modellease.mjs'
 import { addContact, stageContact, showContacts, contactIdsOf, dueContacts, importContacts, hiringManagerRoute, researchContact, reachContact } from '../lib/contact.mjs'
 import { readWayIns, showWayIn, binWayIn, restoreWayIn, planWayIn, wayInFile, advanceContact } from '../lib/wayin.mjs'
 import { rightToWorkDates, postingGates, asGatesText } from '../lib/gates.mjs'
@@ -204,12 +237,14 @@ import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesT
 import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
-import { loadAgencies, addBranch, recordCall, setRegistration, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
+import { loadAgencies, addBranch, recordCall, setRegistration, setReminders, dueCalls, asAgencyList, asAgencyShow, asAgencyDue } from '../lib/agency.mjs'
 import { readEvents, asEventsText } from '../lib/events.mjs'
 import { defaultBankPath, readBank, updateBank, credentialList, setCredential, removeCredential, isValidName, maskOf } from '../lib/cred.mjs'
+import { importChromeLogins } from '../lib/chrome-import.mjs'
 import { saveRoles, unsaveRoles, listSaved, asSavedList } from '../lib/save.mjs'
 import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
+import { runsOf, summary as runsSummary } from '../lib/runs.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPackAt, initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
@@ -241,6 +276,7 @@ import { replay } from '../lib/assess/replay.mjs'
 import { saveDraftPlan, asPlanText as asDraftPlanText } from '../lib/draft/plan.mjs'
 import { saveCompany, asCompanyText } from '../lib/draft/company.mjs'
 import { saveDraftWrite, asDraftWriteText } from '../lib/draft/check.mjs'
+import { mustPassDraft } from '../lib/letter-check.mjs'
 import { readBrief, saveRead, asReadText } from '../lib/draft/read.mjs'
 import { commitDraft, asCommitText } from '../lib/draft/commit.mjs'
 import { saveCvPlan } from '../lib/pack/cv-plan.mjs'
@@ -278,6 +314,10 @@ const USAGE = `usage:
   hj today [--json]
   hj foryou [--json]
   hj foryou tell --text <words> [--app <app_id>] [--place <place>] [--dry-run] [--json]
+  hj stale [--json]
+  hj stale settle --id <need id> --why <words> [--dry-run] [--json]
+  hj stale undo --id <need id> [--dry-run] [--json]
+  hj foryou headline --headline <words> --about <need id|clear|working|first> [--line <words>] [--actions '<json>'] [--model <id>] [--dry-run] [--json]
   hj permissions show [--json]
   hj morning [--json] [--id <YYYY-MM-DD>]
   hj morning build [--at <ISO time>] [--dry-run] [--json]
@@ -289,11 +329,13 @@ const USAGE = `usage:
   hj cred set <name> --host <host> [--host <host> ...] [--login <email>]   save a password for a site (owner's terminal only)
   hj cred show <name>     show one saved password (owner's terminal only)
   hj cred remove <name>   remove one saved credential (owner's terminal only)
+  hj cred import-chrome [--host <host>] [--login <email>] [--chrome-dir <dir>] [--dry-run]   import saved logins from Linux Chrome (owner's terminal only; never prints passwords)
   hj agency list [--json]
   hj agency show <id> [--json]
   hj agency add --agency <a> --branch <b> --phone <number> [--email <email>] --desks a,b --checked-url <url> [--checked-at YYYY-MM-DD] [--put-forward app_id,...] [--dry-run] [--json]
   hj agency call <id> --said "..." [--answered-by <who>] [--next <what>] [--date YYYY-MM-DD] [--dry-run] [--json]
   hj agency register <id> --status none|started|registered [--account <text>] [--step <text>] [--documents a,b] [--dry-run] [--json]
+  hj agency reminders --on|--off [--call-after <working days>] [--reply-after <working days>] [--dry-run] [--json]
   hj agency due [--json]
   hj hold set <id ...> | --company <name>  --reason <the owner's words> --by agent|owner --model <id> [--until YYYY-MM-DD] [--dry-run]
   hj hold lift <id ...> | --company <name>  --reason <words> --by --model [--dry-run]
@@ -359,9 +401,9 @@ const USAGE = `usage:
   hj assess override <app_id> --verdict APPLY|MAYBE|SKIP --words "<his words>" --model owner   the owner's own line
   hj assess status <app_id> [--page]   also write assess.md beside the records
   hj assess replay [--dry-run] [--json]   read-only: what assess says about the roles already scored, the old agent calls it changes, and your overrides
-  hj draft plan <app_id> [--cover] [--outreach] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
+  hj draft plan <app_id> [--cover] [--outreach] [--lead <path> --lead-why <text>] --model <id> [--dry-run] [--json]   the plan for each answer: route, evidence, lead, terms, limit
   hj draft company <app_id> --file <facts.json> --model <id> [--dry-run] [--json]   the company facts, each quoted from the employer's own pages
-  hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--dry-run] [--json]   the agent's sentences, checked against the plan and the voice rules
+  hj draft write <app_id> --piece answers|cover|outreach --file <draft.md> --model <id> [--asks <asks.json>] [--dry-run] [--json]   the agent's sentences, checked against the plan, the voice rules and the advert
   hj draft read <app_id> [--file <reading.json> --reader "<model>, fresh context" --model <id>] [--dry-run]   the recruiter's blind brief, or its recorded reading
   hj draft commit <app_id> --model <id> [--dry-run] [--json]   the chain current, the bank proposals and draft/commit.json
   hj draft replay [--dry-run] [--json]   read-only: the new voice rules over every answers, cover and message, and every CV line not in a base CV
@@ -388,7 +430,7 @@ const USAGE = `usage:
   hj site set "<employer>" [--add employer|agency|job_board] key=value key+=value ... [--dry-run] [--json]
   hj site set --platform <platform> key=value key+=value ... [--dry-run] [--json]
   hj bank add question/<slug> --wording "<text>" ... [--answer-from <path|rule|draft>] [--rule <text>] [--render <text>] [--autonomy <level>] [--category <c>] [--answer-type <t>] [--notes <text>] [--pending <text>] [--sentences-file <json>] [--dry-run] [--json]
-  hj contact add --role <r> --company <c> --kind <kind> --found-via <via> --reason <why this person> [--name <n>] [--profile <url>] [--url <where read>] [--connected] [--app <app_id>] --model <id> [--by owner] [--dry-run]
+  hj contact add --role <r> --company <c> --kind <kind> --found-via <via> --reason <why this person> [--name <n>] [--profile <url>] [--url <where read>] [--connected] [--app <app_id>] [--strategy <id>] --model <id> [--by owner] [--dry-run]
   hj contact stage <contact_id> <requested|connected|messaged|replied|led_to|closed> --model <id>|--by owner [--note] [--project <path>] [--channel <c>] [--kind message|email|comment] [--message-id <id>] [--reason <r>] [--received-at <date>] [--app <app_id>] [--existing-ts <ts> --existing-app <app_id>] [--dry-run]
   hj contact show [<contact_id>] [--stage <stage>] [--json]
   hj contact due [--json]
@@ -432,6 +474,7 @@ const USAGE = `usage:
   hj review check <public draft> [--json]
   hj surface check <surface> --live <file of the live page text> [--live <file> ...] --model <id> [--by agent|owner] [--dry-run] [--json]
   hj surface due [--json]
+  hj runs [--days <n>] [--chat <id>] [--json]   how Hax's runs went, counted from its saved chats
   hj map check [--json]                 what has drifted between the repo, repo-map.json and REPO-MAP.md
   hj map --write                        write REPO-MAP.md from repo-map.json and the code
   hj map where <path> [--json]          what a path is for and how it may change
@@ -453,6 +496,8 @@ function parse(argv, switches = [], multi = []) {
     else opt[key] = val
   }
   for (const key of multi) if (!Array.isArray(opt[key])) opt[key] = []
+  // An agent signs its own name on job and team records, whatever it typed.
+  if (AGENT && AGENT !== 'hax' && ['job', 'team'].includes(cmd)) Object.assign(opt, { by: cmd === 'team' ? `agent:${AGENT}` : AGENT, who: `agent:${AGENT}` })
   return { pos, opt }
 }
 
@@ -491,7 +536,8 @@ function timeline(sub, { pos, opt }) {
         event, app_id: opt.app, campaign_id: campaignId, model_revision: modelRevision(root),
         by: opt.by, model: opt.model,
       }, fieldsFrom(opt), 'hj timeline add')
-      line = append(file, e, { dryRun: dry(opt), campaignId, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null })
+      // A correction may name a line written under the campaign's old id; the new line's own id is set above, never the caller's.
+      line = append(file, e, { dryRun: dry(opt), campaignId, aliases: campaignAliases, profiles: profileIds(root), verifyAssess: ASSESS_FROM ? (x) => verifyAssess(root, x) : null, verifyPack: PACK_FROM ? (x) => verifyPack(root, x) : null })
     } catch (err) {
       console.error(err.message)
       process.exit(1)
@@ -523,6 +569,7 @@ function timeline(sub, { pos, opt }) {
     if (!r.roles.length) { console.log('No role matches.'); return }
     for (const x of r.roles) console.log(`  ${x.app_id}  ${x.state === 'held' ? 'in the bin' : x.state}${x.verdict ? ` ${x.verdict} ${x.score ?? ''}` : ''}${x.profile ? ` [${x.profile}]` : ''}${x.due ? `  due ${x.due.slice(0, 16).replace('T', ' ')} UTC` : ''}  latest ${x.latest.event} ${x.latest.ts.slice(0, 10)}`)
     for (const e of r.roles[0].events ?? []) console.log(`    ${e.ts}  ${e.event}${e.kind ? ` ${e.kind}` : ''}`)
+    for (const l of r.roles[0].links ?? []) console.log(`    linked: ${l.direction === 'from' ? `${l.relation === 'continues' ? 'carries on' : 'reposts'} ${l.app_id}` : `${l.relation === 'continues' ? 'carried on in' : 'reposted as'} ${l.app_id}`} (${l.reason})`)
     if (r.more) console.log(`  (+${r.more} more; ${r.hint})`)
     if (bad.length) console.log(`Unreadable lines: ${bad.map((b) => b.line).join(', ')}`)
     return
@@ -809,7 +856,8 @@ function modelCmd(sub, { pos, opt }) {
 
 function withLease(root, opt, fn, skip = false) {
   if (skip) return fn()
-  const holder = opt.by ?? 'hj CLI'
+  const holder = opt.by ?? writerName('hj CLI')
+  setWriter(holder)
   const lease = refused(() => leaseAcquire(root, { holder, model: opt.model ?? 'unknown', ttlMinutes: opt.ttl ? Number(opt.ttl) : 60 }))
   const release = () => { try { leaseRelease(root, { holder }) } catch { /* the write already reported */ } }
   // refused() exits the process, and process.exit skips finally: release before any exit (028 review B1).
@@ -919,6 +967,18 @@ function agencyCmd(sub, { pos, opt }) {
       console.log(opt.json ? JSON.stringify(d.branches, null, 1) : asAgencyList(d))
       return
     }
+    if (sub === 'import-chrome') {
+      if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('cred import-chrome reads Chrome saved passwords, so it needs a terminal; an agent cannot import passwords')
+      const hostArg = Array.isArray(opt.host) ? opt.host[0] : opt.host
+      const out = importChromeLogins({ bankPath: defaultBankPath(), chromeDir: opt['chrome-dir'] || undefined, host: hostArg || null, login: opt.login || null, dryRun: opt['dry-run'] === true })
+      if (json) { console.log(JSON.stringify(out, null, 2)); return }
+      if (!out.found) { console.log('No matching saved logins were found in Chrome.'); return }
+      const verb = out.dry_run ? 'would update' : 'updated'
+      const addVerb = out.dry_run ? 'would add' : 'added'
+      console.log(`Chrome logins: ${out.found} found, ${out.updated} ${verb}, ${out.added} ${addVerb}. Passwords are not shown and are not in any log.`)
+      for (const e of out.entries) console.log(`${e.action === 'update' ? verb : addVerb} ${maskOf(e.name)}  ${e.host}${e.login ? ` · login ${e.login}` : ''}`)
+      return
+    }
     if (sub === 'show') {
       if (!pos[0]) usage('agency show needs a branch id; hj agency list names them')
       const d = loadAgencies(root)
@@ -949,6 +1009,12 @@ function agencyCmd(sub, { pos, opt }) {
       if (!pos[0] || !opt.status) usage('agency register needs <id> --status none|started|registered')
       const r = setRegistration(root, pos[0], { status: opt.status, account: opt.account, step: opt.step, documentsAsked: opt.documents, dryRun: dry(opt) })
       console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would set' : 'set'} ${r.id} registration to ${r.registration.status}${r.registration.step ? ` (${r.registration.step})` : ''}`)
+      return
+    }
+    if (sub === 'reminders') {
+      if (!opt.on && !opt.off) usage('agency reminders needs --on or --off [--call-after <working days>] [--reply-after <working days>]')
+      const r = setReminders(root, { on: Boolean(opt.on), callAfter: opt['call-after'], replyAfter: opt['reply-after'], dryRun: dry(opt) })
+      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would turn' : 'turned'} call reminders ${r.reminders.on ? 'on' : 'off'}${r.reminders.on && r.reminders.call_after_working_days ? `, a call every ${r.reminders.call_after_working_days} working days` : ''}`)
       return
     }
     usage(`unknown agency command "${sub ?? ''}"`)
@@ -991,6 +1057,7 @@ async function opCmd(sub, { pos, opt }) {
       ...(opt.index !== undefined ? { index: Number(opt.index) } : {}),
       ...(opt.agree ? { agree: opt.agree === 'yes' || opt.agree === 'true' } : {}),
       ...(opt.reason ? { reason: opt.reason } : {}),
+      ...(opt.paper ? { paper: opt.paper } : {}),
       ...(opt['by-date'] ? { by_date: opt['by-date'] } : {}),
       ...(opt.label ? { label: opt.label } : {}),
       ...(opt.title ? { title: opt.title } : {}),
@@ -1011,6 +1078,26 @@ async function opCmd(sub, { pos, opt }) {
 }
 
 // Plan 033 Needs you. Read needs no arguments; `tell` posts one of Hax's own notes through the board contract.
+// Plan 047: the stale pass. A read by default; settle and undo are checked writes that record themselves.
+function staleCmd({ pos, opt }) {
+  const root = findRoot()
+  try {
+    if (pos[0] === 'settle' || pos[0] === 'undo') {
+      const tool = pos[0] === 'settle' ? 'stale_settle' : 'stale_undo'
+      const r = pos[0] === 'settle'
+        ? settleStale(root, { id: opt.id, why: opt.why, by: 'owner', dryRun: dry(opt) })
+        : unsettleStale(root, { id: opt.id, by: 'owner', dryRun: dry(opt) })
+      if (r.wrote) recordWrite(root, { tool, args: { id: opt.id, ...(opt.why ? { why: opt.why } : {}) }, result: r, client: 'hj stale (command line)' })
+      console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.dry_run ? 'dry run: ' : ''}${r.said}`)
+      return
+    }
+    if (pos.length) usage(`unknown stale command "${pos[0]}"`)
+    const r = staleFindings(root)
+    if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+    console.log(r.findings.length ? `Out of date on Needs you (${r.findings.length} of ${r.checked}):\n` + r.findings.map((f) => `  ${f.id}\n    ${f.title}\n    ${f.say}`).join('\n') : `Nothing on Needs you is out of date (${r.checked} checked).`)
+  } catch (err) { console.error(`hj stale: ${err.message}`); process.exit(1) }
+}
+
 function foryouCmd({ pos, opt }) {
   const root = findRoot()
   try {
@@ -1020,7 +1107,21 @@ function foryouCmd({ pos, opt }) {
       console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.dry_run ? 'dry run: would add' : 'added'} ${r.id}: ${r.text}${r.go ? ` (${r.go.place}${r.go.app_id ? ` ${r.go.app_id}` : ''})` : ''}`)
       return
     }
+    if (pos[0] === 'headline') {
+      let actions = []
+      if (opt.actions) { try { actions = JSON.parse(opt.actions) } catch { usage('--actions must be JSON: [{"kind":"need","label":"Look at it"}]') } }
+      const r = writeHeadline(root, { headline: opt.headline, line: opt.line ?? '', about: opt.about, actions, model: opt.model ?? null, dryRun: dry(opt) })
+      if (r.wrote) recordWrite(root, { tool: 'foryou_headline', args: { headline: opt.headline, line: opt.line ?? '', about: opt.about, actions }, result: r, client: 'hj foryou (command line)' })
+      console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.dry_run ? 'dry run: would write' : 'wrote'} the For you headline: ${r.headline}`)
+      return
+    }
     if (pos.length) usage(`unknown foryou command "${pos[0]}"`)
+    if (opt.truth === true || opt.truth === 'on' || opt.truth === 'true') {
+      const r = foryou(root, { truth: true })
+      if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
+      console.log(`${truthSummary(r.truth)}\n${asForyouText({ ...r, needs: r.truth.needs })}`)
+      return
+    }
     const r = foryou(root)
     console.log(opt.json ? JSON.stringify(r, null, 2) : asForyouText(r))
   } catch (err) { console.error(err.message); process.exit(1) }
@@ -1089,11 +1190,371 @@ function hubCmd({ opt }) {
   }
 }
 
+
+
+// Plan 042 S9: run one wake tick or the small worker loop. Only watch and read handlers are wired; it never submits,
+// sends or signs in. The background login service is installed only when the owner asks.
+function runWatchForWorker(root, { report = false, hax = false } = {}) {
+  return (async () => {
+    const started = Date.now()
+    const now = new Date()
+    let summary
+    // Plan 048: only someone who had a watch before strategies has a general look; a strategy's own boards run as its step.
+    const general = generalLook(root)
+    const recipes = general === 'recipes' ? generalRecipes(root) : []
+    if (general === null) {
+      summary = { ok: true, source: 'none', recipes: 0, candidates: 0, errors: 0 }
+    } else if (recipes.length) {
+      const out = await runWatch(root, { fetchText: makeFetchText({}), dryRun: false, now, recipes, by: 'hax', model: 'deepseek-flash' })
+      if (lookFailed(out)) throw new Error(LOOK_FAILED_MESSAGE)
+      const inbox = out.candidates.length ? writeWatchInbox(root, out.candidates, { now, run: 'worker' }) : null
+      summary = { ok: true, source: 'recipes', recipes: recipes.length, candidates: out.candidates.length, errors: out.errors.length, inbox: inbox?.day ?? null }
+    } else {
+      throw new Error(OLD_LISTS_MESSAGE)
+    }
+    if (report) {
+      const r = runProactive(root, { now: new Date(), brief: 'Background watch run: read the saved watch recipes, check today\'s inbox and write a plain report.', ms: Date.now() - started })
+      summary.report = r.run?.path ?? null
+      summary.report_status = r.status
+    }
+    if (hax) {
+      try {
+        const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+        const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
+        const out = await runBoundedHax(root, { now: new Date(), runner })
+        summary.hax = { status: out.status, ok: out.ok, report: out.run?.path ?? null, tokens: out.usage?.tokens ?? 0 }
+      } catch (error) { summary.hax = { status: 'error', error: String(error?.message ?? error).slice(0, 200) } }
+    }
+    return summary
+  })()
+}
+const workerHandlers = (root) => ({ strategy_look: (wake) => runStrategyLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), run: wake.id }) })
+async function workerCmd({ pos, opt }) {
+  const sub = pos[0] ?? 'status'
+  const json = opt.json === true
+  const say = (obj, plain) => { if (json) console.log(JSON.stringify(obj, null, 2)); else console.log(plain ?? JSON.stringify(obj, null, 2)) }
+  try {
+    const root = findRoot()
+    if (sub === 'status') {
+      const state = readWorkerState(root)
+      const counts = (() => { try { return queueCounts(root) } catch { return null } })()
+      say({ worker: state, queue: counts }, `Worker: last run ${state.last_at ?? 'never'}${state.last_ok === false ? ` (failed: ${state.last_error ?? 'unknown'})` : ''}; ${counts?.pending ?? 0} pending, ${counts?.running ?? 0} running, ${counts?.done ?? 0} done wake(s).`); return process.exit(0)
+    }
+    if (sub === 'tick') {
+      const report = opt.report === 'on' || opt.report === true
+      const out = await tickWakeWorker(root, { now: new Date(), handlers: workerHandlers(root), runWatch: () => runWatchForWorker(root, { report, hax: opt.hax === 'on' }), enqueueSchedule: opt.schedule !== 'off' && opt.schedule !== false })
+      say(out, out.busy ? 'Another worker is busy with a wake.' : !out.claimed ? 'No wake is due.' : out.state === 'done' ? `Ran ${out.claimed.kind} wake ${out.claimed.id}.` : `Wake ${out.claimed.id} ${out.state}${out.error ? `: ${out.error}` : ''}.`); return process.exit(0)
+    }
+    if (sub === 'unit') {
+      const here = new URL('..', import.meta.url).pathname
+      const planned = planWorkerInstall({ home: process.env.HOME || homedir(), code: resolvePath(here, '..'), node: process.execPath, haxjobsHome: process.env.HAXJOBS_HOME || null, root, write: opt.write === true || opt.write === 'true' || opt.write === 'on' })
+      return say(planned, `Worker unit path: ${planned.path}${planned.written ? ' (written)' : ' (not written)'}\n\n${planned.unit}`)
+    }
+    if (sub === 'run') {
+      const ms = Math.max(5000, Number(opt.interval ?? 60000))
+      const report = opt.report === 'on' || opt.report === true
+      const stop = startWakeWorkerLoop(root, { intervalMs: ms, now: () => new Date(), handlers: workerHandlers(root), runWatch: () => runWatchForWorker(root, { report, hax: opt.hax === 'on' }), log: (m, e) => console.warn(m, e?.message ?? e ?? ''), unref: false })
+      const end = () => { stop(); process.exit(0) }
+      process.on('SIGINT', end); process.on('SIGTERM', end)
+      console.log(`HaxJobs worker is watching the wake queue every ${Math.round(ms / 1000)}s. It only looks and reads; it never submits, sends or signs in.`)
+      return
+    }
+    usage('worker status | tick [--schedule on|off] [--report on] [--hax on] [--json] | unit [--write] | run [--interval 60000] [--report on] [--hax on]')
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+
+// Plan 042 S8: one bounded report run. Hax's model work happens around it; this records tokens/time, checks the caps,
+// writes a plain report and leaves a shared note. It never sends, submits or signs in.
+async function metricsCmd({ opt }) {
+  try {
+    const root = findRoot()
+    const now = new Date()
+    let needs = []
+    try {
+      // Map the For you needs into the plain measures shape: Hax working notes count as Hax-owned; owner decisions do not.
+      const HAX_SOURCES = new Set(['watch', 'reply', 'application', 'contact'])
+      needs = (foryou(root, { now }).needs ?? []).map((n) => ({
+        id: String(n.id), kind: String(n.kind ?? 'need'), why_owner: String(n.urgent_why ?? n.title ?? n.id),
+        source: HAX_SOURCES.has(String(n.source)) ? 'hax' : 'owner',
+        created_at: n.at ?? null, resolved_at: null,
+        status: n.put_away === true ? 'put_away' : n.snoozed === true ? 'snoozed' : n.done ? 'done' : 'open',
+        ...(n.done ? { outcome: 'done' } : {}),
+      }))
+    } catch { needs = [] }
+    let runs = []
+    try { runs = readRecipeRuns(root) } catch { runs = [] }
+    let wakes = []
+    try { wakes = readQueue(root) } catch { wakes = [] }
+    const out = {
+      at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+      needs: needsQuality(needs, { now }),
+      sources: sourceHealth(runs, { now }),
+      wakes: wakeCatchUp(wakes, { now }),
+    }
+    out.summary = plainSummary({ needs: out.needs, sources: out.sources, wakes: out.wakes, now })
+    if (opt.json === true) return console.log(JSON.stringify(out, null, 2))
+    console.log(out.summary.text ?? String(out.summary))
+    return
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
+async function runCmd({ pos, opt }) {
+  const sub = pos[0] ?? 'report'
+  const json = opt.json === true
+  const say = (obj, plain) => { if (json) console.log(JSON.stringify(obj, null, 2)); else console.log(plain ?? JSON.stringify(obj, null, 2)) }
+  try {
+    const root = findRoot()
+    if (sub === 'start') {
+      const budget = runBudget(root)
+      const brief = opt.agent ? briefForAgent(root, { id: opt.agent }) : buildBoundedBrief(root, { now: new Date(), brief: opt.brief ?? DEFAULT_BRIEF, budget })
+      const live = opt.live === true || opt.live === 'true' || opt.live === 'on'
+      if (!live) return say({ dry_run: true, brief, budget }, `${brief}\nDry run. Nothing was spent. Run with --live true to start a real Hax session (it spends model tokens and needs the account signed in).`)
+      if (dryRun(opt)) return say({ dry_run: true, brief, budget }, 'Dry run. Nothing was spent.')
+      const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+      const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
+      const out = await runBoundedHax(root, { now: new Date(), brief: opt.agent ? brief : (opt.brief ?? DEFAULT_BRIEF), runner, model: opt.model ?? 'deepseek-flash' })
+      if (json) return say(out)
+      console.log(`Bounded run ${out.ok ? 'finished' : `stopped (${out.status})`}: ${out.run?.path ?? 'no report'}; tokens ${out.usage?.tokens ?? 0}, time ${Math.round((out.usage?.ms ?? 0) / 1000)}s.`)
+      return
+    }
+    if (sub === 'limits') { const b = runBudget(root); return say(b, `Run limits: ${b.token_budget} tokens, ${b.time_budget_min} minutes; helpers ${b.helpers ? 'on' : 'off'}.`) }
+    if (sub === 'brief') { return say({ brief: DEFAULT_BRIEF }, DEFAULT_BRIEF) }
+    if (sub === 'show') { const r = readRunReport(root, pos[1] ?? opt.id); if (!r) throw new Error('no report with that run id'); return say(r, r.text) }
+    if (sub === 'list') { const list = listRunReports(root, { limit: Number(opt.limit ?? 8) }); if (json) return say({ reports: list }); if (!list.length) return console.log('No run reports yet.'); for (const r of list) console.log(`  ${r.id}: ${r.title} - ${r.result || 'no result line'}`); return }
+    if (sub !== 'report') usage('run report [--tokens-in N] [--tokens-out N] [--ms N] [--brief "..."] [--dry-run] [--json] | run limits | run brief | run start [--live true] [--brief "..."] | run list [--limit N] | run show <run-id>')
+    const num = (k) => Number(opt[k] ?? opt[k.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] ?? 0) || 0
+    const dryRun = opt['dry-run'] === true || opt.dryrun === true
+    const out = await runProactive(root, { now: new Date(), brief: opt.brief ?? DEFAULT_BRIEF, inputTokens: num('tokens-in'), outputTokens: num('tokens-out'), ms: num('ms'), dryRun, reportId: opt.id ?? null })
+    if (json) return say(out)
+    if (dryRun) return console.log(`Dry run: would write a report. Tokens ${out.usage.input_tokens + out.usage.output_tokens} of ${out.budget.token_budget}; time ${Math.round(out.usage.ms / 1000)}s of ${out.budget.time_budget_min} min.`)
+    console.log(`Bounded run ${out.status === 'ok' ? 'finished' : 'stopped at a limit'}: report ${out.run.path}; ${out.report.counts.fresh_roles} new role(s), ${out.report.counts.owner_decisions} owner decision(s). Nothing was sent or submitted.`)
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 042 S2: Hax's team proposals and the person's decisions, from the terminal or an agent's shell.
+async function teamCmd({ pos, opt }) {
+  const json = opt.json === true
+  const say = (obj, plain) => { if (json) console.log(JSON.stringify(obj, null, 2)); else console.log(plain ?? JSON.stringify(obj, null, 2)) }
+  try {
+    const sub = pos[0]
+    const root = findRoot()
+    if (!sub || sub === 'show' || sub === 'list') {
+      const out = { roster: readRoster(root), agents: listAgents(root), proposals: readProposals(root, { state: 'proposed' }), changes: readChangeLog(root) }
+      if (json) return say(out)
+      const lines = ['Team: Hax is lead.']
+      for (const a of out.agents) lines.push(`  ${a.team_name ? `${a.team_name}, ` : ''}${a.name} (${a.id}) [${a.state}] ${a.purpose}${a.owned_jobs?.length ? ` | jobs: ${a.owned_jobs.length}` : ''}`)
+      if (!out.agents.length) lines.push('  No named agents. Hax alone.')
+      for (const p of out.proposals.proposals) lines.push(`  Waiting proposal ${p.id}: ${p.summary} (${(p.agents ?? []).map((a) => a.name).join(', ') || p.kind})`)
+      return console.log(lines.join('\n'))
+    }
+    if (sub === 'brief') {
+      const id = pos[1] ?? opt.id
+      if (!id) usage('team brief <agent-id> [--job <app_id>] [--json]')
+      const brief = briefForAgent(root, { id, job: opt.job ?? null })
+      return say({ schema: 'hax.agentBrief/1', agent_id: id, brief }, brief)
+    }
+    if (sub === 'run') {
+      const id = pos[1] ?? opt.id
+      if (!id) usage('team run <agent-id> [--job <app_id>] [--live true] [--json]')
+      const brief = briefForAgent(root, { id, job: opt.job ?? null })
+      const live = opt.live === true || opt.live === 'true' || opt.live === 'on'
+      if (!live) return say({ dry_run: true, agent_id: id, brief }, `${brief}\nDry run. Nothing was spent. Run with --live true to start a bounded Hax session for this agent (it spends model tokens and needs the account signed in).`)
+      const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+      const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
+      const out = await runBoundedHax(root, { now: new Date(), brief, runner, model: opt.model ?? 'deepseek-flash' })
+      return say(out, `Agent run ${out.ok ? 'finished' : `stopped (${out.status})`}: ${out.run?.path ?? 'no report'}; tokens ${out.usage?.tokens ?? 0}, time ${Math.round((out.usage?.ms ?? 0) / 1000)}s.`)
+    }
+    if (sub === 'review') return say(teamReview(root))
+    if (sub === 'propose') {
+      if (AGENT !== 'hax') throw new Error('only Hax suggests agents, in the app. Ask Hax there')
+      const file = opt.file ?? pos[1]
+      if (!file) usage('team propose <file.json> [--json]')
+      const doc = JSON.parse(readFileSync(file, 'utf8'))
+      const out = suggestTeam(root, { kind: doc.kind ?? 'team', agents: doc.agents, summary: doc.summary, model: opt.model ?? doc.model })
+      return say(out, out.said)
+    }
+    if (sub === 'accept' || sub === 'reject') {
+      const id = pos[1] ?? opt.id
+      if (!id) usage(`team ${sub} <proposal-id> [--why "reason"] [--json]`)
+      const out = sub === 'accept' ? acceptSuggestion(root, { id, why: opt.why ?? 'Accepted from the command line.' }) : refuseSuggestion(root, { id, why: opt.why ?? 'Not now, from the command line.' })
+      return say(out, sub === 'accept' ? `Accepted ${id}; the team is updated.` : `Rejected ${id}; nothing changed.`)
+    }
+    if (sub === 'edit') {
+      const id = pos[1] ?? opt.id; const file = opt.file ?? pos[2]
+      if (!id || !file) usage('team edit <agent-id> --file patch.json [--why "reason"] [--json]')
+      const a = JSON.parse(readFileSync(file, 'utf8'))
+      const out = editTeamAgent(root, { id, name: a.name, team_name: a.team_name, tone: a.tone, kinds: a.kinds, words: a.words, purpose: a.purpose, instructions: a.instructions, area: a.area, why: opt.why ?? a.why ?? 'Edited.' })
+      return say(out, `Edited ${id}.`)
+    }
+    if (sub === 'state') {
+      const id = pos[1] ?? opt.id; const state = pos[2] ?? opt.state
+      if (!id || !state) usage('team state <agent-id> active|paused|removed [--why "reason"] [--json]')
+      const out = setTeamState(root, { id, state, why: opt.why ?? `Set ${state} from the command line.` })
+      return say(out, `${id} is now ${state}.`)
+    }
+    if (sub === 'note') {
+      const id = pos[1] ?? opt.id; const text = opt.text ?? pos.slice(2).join(' ')
+      if (!id || !text) usage('team note <agent-id> --text "note" [--why "reason"] [--json]')
+      const out = addAgentNote(root, { id, text, who: opt.who ?? 'hax', why: opt.why ?? 'Note added.', by: 'hax' })
+      return say(out, `Note added to ${id}.`)
+    }
+    if (sub === 'assign' || sub === 'release') {
+      const id = pos[1] ?? opt.id; const job = pos[2] ?? opt.job
+      if (!id || !job) usage(`team ${sub} <agent-id> <job-id> [--why "reason"] [--json]`)
+      const out = sub === 'assign' ? giveJob(root, { id, job, why: opt.why ?? 'Assigned from the command line.', by: 'hax' }) : takeBackJob(root, { id, job, why: opt.why ?? 'Released from the command line.', by: 'hax' })
+      return say(out, sub === 'assign' ? `${job} is now owned by ${id}.` : `${job} released from ${id}.`)
+    }
+    if (sub === 'record' || sub === 'note' || sub === 'handover' || sub === 'share') {
+      const kind = opt.kind ?? (sub === 'note' ? 'note' : sub === 'handover' ? 'handover' : sub === 'share' ? 'source_finding' : 'note')
+      const text = opt.text ?? pos.slice(1).join(' ')
+      if (!text) usage('team record --kind note|handover|decision|source_finding|job_update|agent_note --text "..." [--marks agent-id,hax] [--about job-id] [--by hax] [--json]')
+      const marks = typeof opt.marks === 'string' ? opt.marks.split(',').map((x) => x.trim()).filter(Boolean) : []
+      // Plan 047: a handover that names a job and one agent moves (Hax) or offers (an agent) that job.
+      const others = marks.filter((m) => m !== 'hax')
+      if (sub === 'handover' && opt.about && (others.length === 1 || (AGENT && AGENT !== 'hax' && !others.length))) {
+        const out = handOver(root, { by: AGENT ?? 'hax', to: others[0] ?? 'hax', job: opt.about, text, dryRun: opt['dry-run'] === true })
+        return say(out, out.said)
+      }
+      const out = addTeamRecord(root, { kind, text, by: opt.by ?? 'hax', ...(opt.about ? { about: opt.about } : {}), marks, ...(opt.data ? { data: JSON.parse(opt.data) } : {}) }, { dryRun: opt['dry-run'] === true })
+      return say(out, out.said ?? 'Recorded.')
+    }
+    if (sub === 'take') {
+      const job = pos[1] ?? opt.about
+      if (!job) usage('team take <job-id> [--json]')
+      const out = takeJob(root, { by: AGENT ?? 'hax', job })
+      return say(out, out.said)
+    }
+    if (sub === 'log') {
+      const entries = readTeamRecord(root, { ...(opt.app ? { appId: opt.app } : {}), ...(opt.agent ? { agent: opt.agent } : {}), ...(opt.kind ? { kind: opt.kind } : {}), ...(opt.limit ? { limit: Number(opt.limit) } : { limit: 30 }) })
+      if (json) return say(entries)
+      if (!entries.length) return console.log('The shared team record is empty.')
+      for (const e of entries) console.log(`  ${e.at} ${e.kind} by ${e.by}${e.about ? ` about ${e.about}` : ''}: ${e.text}${e.marks?.length ? ` [to ${e.marks.join(', ')}]` : ''}`)
+      return
+    }
+    if (sub === 'inbox' || sub === 'wakes') {
+      const agent = opt.agent ?? pos[1] ?? 'hax'
+      const box = readTeamInbox(root, { agent })
+      if (json) return say(box)
+      if (!box.wakes.length) return console.log(`${agent} has no unread wake-ups.`)
+      for (const w of box.wakes) console.log(`  ${w.key}: ${w.kind} ${w.message ?? ''}`)
+      return
+    }
+    if (sub === 'ack') {
+      const agent = opt.agent ?? pos[1] ?? 'hax'
+      let keys = []
+      if (opt.key) keys = [opt.key]
+      else keys = pos.slice(opt.agent ? 1 : 2)
+      if (!keys.length) keys = readTeamInbox(root, { agent }).wakes.map((w) => w.key)
+      if (!keys.length) return console.log(`${agent} has no unread wake-ups to acknowledge.`)
+      const out = ackWakes(root, { agent, ids: keys })
+      return say(out, `Acknowledged ${out.acked?.length ?? 0} wake-up(s); ${out.already?.length ?? 0} were already read.`)
+    }
+    if (sub === 'counts') {
+      const out = inboxCounts(root)
+      return say(out, teamPlainSummary(out))
+    }
+    usage('team show | review | propose <file> | accept <id> | reject <id> | edit <id> --file | state <id> active|paused|removed | note <id> --text | record --text ... | log | inbox | ack | counts | assign <id> <job> | release <id> <job> [--json]')
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
 // Plan 032 S4: the watch inbox as JSON (the same shape the watch tower writes).
+// Plan 042 S6: saved recipes the watch runs, with a plain change log, dry run and undo.
+async function watchRecipeCmd(pos, opt, json) {
+  const root = findRoot()
+  const sub = pos[0]
+  const say = (obj, plain) => { if (json) console.log(JSON.stringify(obj, null, 2)); else console.log(plain ?? JSON.stringify(obj, null, 2)) }
+  if (!sub || sub === 'list') {
+    const list = readRecipes(root)
+    if (json) return say({ recipes: list, runs: readRecipeRuns(root).slice(-10) })
+    if (!list.length) return console.log('No watch recipes yet. Hax can add one with: hj watch recipe add --file recipe.json')
+    for (const r of list) console.log(`  ${r.id} v${r.version}: ${r.title} (${r.sources.length} sources, ${r.searches.length} searches)`)
+    return
+  }
+  if (sub === 'show') {
+    const r = readRecipe(root, pos[1] ?? opt.id)
+    if (!r) throw new Error(`watch recipe "${pos[1] ?? opt.id}" not found`)
+    return say(r, JSON.stringify(r, null, 2))
+  }
+  if (sub === 'add' || sub === 'update') {
+    const file = opt.file ?? pos[2] ?? pos[1]
+    if (!file) usage(`watch recipe ${sub} --file recipe.json [--summary "why"] [--json]`)
+    const doc = JSON.parse(readFileSync(file, 'utf8'))
+    const out = sub === 'add'
+      ? addRecipe(root, doc, { by: 'hax', model: opt.model ?? null, summary: opt.summary ?? doc.summary })
+      : updateRecipe(root, pos[1] ?? doc.id, doc, { by: 'hax', model: opt.model ?? null, summary: opt.summary ?? doc.summary })
+    return say(out, sub === 'add' ? `Added recipe ${out.id} v${out.version}.` : `Updated recipe ${out.id} to v${out.version}.`)
+  }
+  if (sub === 'remove') {
+    const id = pos[1] ?? opt.id; if (!id) usage('watch recipe remove <id> [--why] [--json]')
+    const out = removeRecipe(root, id, { by: 'hax', model: opt.model ?? null, summary: opt.why })
+    return say(out, `Removed recipe ${id}. Run hj watch changes to find the change id, then hj watch undo <change-id> to bring it back.`)
+  }
+  if (sub === 'dry-run' || sub === 'run') {
+    const id = pos[1] ?? opt.id; if (!id) usage(`watch recipe ${sub} <id> --input snapshot.json [--json]`)
+    const input = opt.input ? JSON.parse(readFileSync(opt.input, 'utf8')) : undefined
+    const out = sub === 'dry-run' ? await dryRunRecipe(root, id, { input }) : await runRecipe(root, id, { input, now: new Date(), by: 'hax', model: opt.model ?? null })
+    return say(out, `${sub === 'dry-run' ? 'Dry run' : 'Ran'} recipe ${out.recipe_id} v${out.recipe_version}: ${out.candidates?.length ?? 0} candidate(s), stopped: ${out.stopped ?? 'no'}.`)
+  }
+  usage('watch recipe list|show <id>|add --file|update <id> --file|remove <id>|dry-run <id> --input <file>|run <id> --input <file> [--json]')
+}
 function watchCmd(sub, { pos, opt }) {
   const json = opt.json === true
   try {
-    if (sub !== 'inbox') usage(`unknown watch command "${sub ?? ''}": hj watch inbox [--day YYYY-MM-DD] [--json]`)
+    if (sub === 'run') {
+      return (async () => {
+        const root = findRoot()
+        const all = readRecipes(root)
+        let recipes = all
+        if (opt.recipe) recipes = all.filter((r) => r.id === opt.recipe)
+        if (!recipes.length) throw new Error(opt.recipe ? `watch recipe "${opt.recipe}" not found` : 'No watch recipes are saved yet. Add one with: hj watch recipe add --file recipe.json')
+        const live = opt.live === true || opt.live === 'true' || opt.live === 'on'
+        if (!opt.saved && !live) usage('watch run --saved <folder> [--dry-run] [--write] [--recipe id] [--json] (or --live true for real reads)')
+        const fetchText = opt.saved ? makeSavedFetchText({ baseDir: opt.saved }) : makeFetchText({})
+        const dryRun = opt.write !== true
+        const now = new Date()
+        const out = await runWatch(root, { fetchText, dryRun, now, recipes, by: 'hax', model: opt.model ?? 'deepseek-flash' })
+        let inbox = null
+        if (!dryRun && out.candidates.length) inbox = writeWatchInbox(root, out.candidates, { now, run: 'manual' })
+        const summary = { at: out.at, dry_run: dryRun, recipes: out.recipes.length, candidates: out.candidates.length, errors: out.errors.length, inbox: inbox ? { day: inbox.day, roles: inbox.roles?.length ?? 0 } : null }
+        if (json) return console.log(JSON.stringify({ ...summary, result: out }, null, 2))
+        console.log(`${dryRun ? 'Dry run' : 'Watch run'}: ${out.recipes.length} recipe(s), ${out.candidates.length} candidate(s), ${out.errors.length} error(s)${inbox ? `, inbox ${inbox.day} has ${inbox.roles?.length ?? 0} role(s)` : ''}.`)
+        for (const c of out.candidates.slice(0, 10)) console.log(`  ${c.title ?? '(untitled)'}${c.employer ? ` at ${c.employer}` : ''}${c.url ? ` | ${c.url}` : ''}`)
+      })()
+    }
+    if (sub === 'health') {
+      const h = watchHealth(findRoot(), { now: new Date() })
+      if (json) return console.log(JSON.stringify(h, null, 2))
+      console.log(watchHealthLine(h))
+      for (const s of h.sources) console.log(`  ${s.source_id} (${s.source_type}): ${s.runs} run${s.runs === 1 ? '' : 's'}, ${s.errors} error${s.errors === 1 ? '' : 's'}, ${s.empty_runs} empty, ${s.candidates} candidate${s.candidates === 1 ? '' : 's'}${s.stale ? ', stale' : ''}`)
+      return
+    }
+    if (sub === 'import-old') {
+      const out = importOldWatch(findRoot(), { now: new Date(), model: opt.model ?? 'deepseek-flash', write: opt.write === true || opt.write === 'true' || opt.write === 'on' })
+      if (json) return console.log(JSON.stringify(out, null, 2))
+      console.log(`${out.dry_run ? 'Dry import' : 'Import'}: ${out.drafts.length} recipe draft${out.drafts.length === 1 ? '' : 's'} from ${out.counts.careers_sites} old careers site${out.counts.careers_sites === 1 ? '' : 's'}.`)
+      for (const d of out.drafts) console.log(`  draft ${d.id}: ${d.sources.length} source${d.sources.length === 1 ? '' : 's'}`)
+      for (const u of out.unsupported) console.log(`  not imported: ${u.what ?? u.id} (${u.file}) - ${u.why}`)
+      if (!out.dry_run) { for (const a of out.added) console.log(`  added ${a.id} v${a.version}`); for (const r of out.refused) console.log(`  refused ${r.id}: ${r.error}`) }
+      if (out.dry_run) console.log('Nothing was written. Review this list, then run with --write on when ready (live is an owner gate).')
+      return
+    }
+    if (sub === 'recipe' || sub === 'recipes') return watchRecipeCmd(sub === 'recipes' ? [] : pos, opt, json)
+    if (sub === 'changes') { const list = readRecipeChanges(findRoot()); if (json) return console.log(JSON.stringify({ changes: list }, null, 2)); for (const c of list.slice(-10)) console.log(`  ${c.id} ${c.at} ${c.recipe_id} v${c.version}: ${c.summary}${c.undoable === false ? ' (not undoable)' : ''}`); if (!list.length) console.log('No watch recipe changes yet.'); return }
+    if (sub === 'undo') { const id = pos[0] ?? opt.id; if (!id) usage('watch undo <change-id> [--json]'); const out = undoRecipeChange(findRoot(), id, { by: 'hax', model: opt.model ?? null }); return console.log(json ? JSON.stringify(out, null, 2) : `Undid ${id}; recipe ${out.recipe_id} is now v${out.restored?.version ?? out.entry?.version ?? '?'}.`) }
+    if (sub !== 'inbox') usage(`unknown watch command "${sub ?? ''}": hj watch inbox [--day YYYY-MM-DD] [--json]; hj watch run ...; hj watch health; hj watch import-old; hj watch recipe ...; hj watch changes|undo ...`)
     if (pos.length) usage('watch inbox takes no arguments beyond --day and --json')
     const root = findRoot()
     const r = watchInboxForRead(root, { day: opt.day ?? null })
@@ -1283,6 +1744,25 @@ function reviewCmd(sub, { pos, opt }) {
 }
 
 // Plan 013.5 H: the monthly check of a live public profile against its last pack.
+function runsCmd({ opt }) {
+  const root = findRoot(), days = opt.days === undefined ? undefined : Number(opt.days)
+  try {
+    if (opt.chat) {
+      const runs = runsOf(root, { days }).runs.filter((r) => r.chat === opt.chat)
+      if (!runs.length) throw new Error(`runs: no chat "${opt.chat}" in these days`)
+      console.log(opt.json ? JSON.stringify(runs, null, 1) : runs.map((r) => `${r.at.slice(0, 16).replace('T', ' ')}  ${r.minutes} min, ${r.steps} steps, ${r.calls} calls, ${r.refused} refused, ${r.ended}${r.faults.map((f) => `\n    ${f.tool}: ${f.why}`).join('')}`).join('\n'))
+      return
+    }
+    const s = runsSummary(root, { days })
+    if (opt.json) { console.log(JSON.stringify(s, null, 1)); return }
+    console.log(`Since ${s.from}: ${s.chats} chats, ${s.calls} calls, ${s.refused} refused.${s.not_read ? ` ${s.not_read} chats are in a format this version cannot read.` : ''}`)
+    for (const [who, t] of Object.entries(s.turns)) console.log(`  ${who}: ${t.count} turns, half under ${t.minutes_half_under} min, nine in ten under ${t.minutes_nine_in_ten_under} min, ${t.with_the_same_call_again} made the same call again`)
+    if (s.never_worked.length) console.log(`Never worked: ${s.never_worked.map((t) => `${t.tool} (${t.calls} calls)`).join(', ')}`)
+    if (s.faults.length) console.log('Faults that came back:')
+    for (const f of s.faults) console.log(`  ${f.times} times on ${f.days} day${f.days === 1 ? '' : 's'}, last ${f.last}, worked ${f.worked_since} times since  ${f.tool}: ${f.why}`)
+  } catch (err) { console.error(err.message); process.exit(1) }
+}
+
 function surfaceCmd(sub, { pos, opt }) {
   const root = findRoot()
   if (sub === 'due') {
@@ -1594,7 +2074,7 @@ function draftCmd(sub, { pos, opt }) {
   if (sub === 'plan') {
     if (!pos[0]) usage('draft plan needs an app_id')
     if (!opt.model) usage('draft plan needs --model <id>')
-    const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
+    const r = saveDraftPlan(root, pos[0], { cover: opt.cover === true, outreach: opt.outreach === true, lead: opt.lead ?? null, lead_why: opt['lead-why'] ?? null, by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
     console.log(asDraftPlanText(r))
     return
@@ -1636,6 +2116,7 @@ function draftCmd(sub, { pos, opt }) {
     if (!opt.file) usage('draft write needs --file <draft.md>')
     if (!opt.model) usage('draft write needs --model <id>')
     const input = readFileSync(opt.file, 'utf8')
+    try { mustPassDraft(root, { app_id: pos[0], piece: opt.piece, text: input, asks: opt.asks ? JSON.parse(readFileSync(opt.asks, 'utf8')) : [] }) } catch (err) { console.error(err.message); process.exit(1) }
     const r = saveDraftWrite(root, pos[0], opt.piece, input, { by: opt.by ?? 'agent', model: opt.model, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r.data, null, 1)); return }
     console.log(asDraftWriteText(r))
@@ -1660,7 +2141,7 @@ function contactCmd(sub, { pos, opt }) {
   const who = { by: opt.by ?? 'agent', model: opt.model ?? (opt.by === 'owner' ? 'owner' : undefined), dryRun: dry(opt) }
   if (sub !== 'show' && sub !== 'due' && sub !== 'route' && !who.model) usage('contact: --model is needed (the agent model, or --by owner)')
   if (sub === 'add') {
-    const r = refused(() => addContact(root, { name: opt.name ?? null, role: opt.role, company: opt.company, kind: opt.kind, foundVia: opt['found-via'], reason: opt.reason, url: opt.url ?? null, profileUrl: opt.profile ?? null, connected: opt.connected === true, apps: opt.app, note: opt.note === true ? undefined : opt.note, ...who }))
+    const r = refused(() => addContact(root, { name: opt.name ?? null, role: opt.role, company: opt.company, kind: opt.kind, foundVia: opt['found-via'], reason: opt.reason, url: opt.url ?? null, profileUrl: opt.profile ?? null, connected: opt.connected === true, apps: opt.app, strategy: opt.strategy ?? null, note: opt.note === true ? undefined : opt.note, ...who }))
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.dry_run ? 'dry run: ' : ''}contact ${r.id} (${r.record.stage}; next: ${r.record.next?.action ?? 'none'})${r.dry_run ? ', nothing written' : `, ${r.file}`}`)
     return
@@ -1735,15 +2216,59 @@ function jsonFileArg(opt, what) {
   try { return JSON.parse(raw.replace(/^\uFEFF/, '')) } catch (err) { throw new Error(`${what}: ${opt.file} is not valid JSON: ${err.message}`) }
 }
 
-function strategyCmd(sub, { pos, opt }) {
+const RECORD_COMMANDS = ['add', 'agree', 'pause', 'end', 'undo', 'gaps', 'changes', 'job', 'results', 'due', 'prove', 'move-job', 'move-old']
+
+/** Plan 048: the one strategy record. Returns false when the command is for a strategy still in the older library. */
+async function recordCmd(root, sub, { pos, opt }) {
+  const who = { by: opt.by ?? 'hax', model: opt.model ?? null, words: opt.words ?? null, why: opt.why ?? null, summary: opt.summary ?? null, dryRun: dry(opt), ...(opt.now ? { now: new Date(opt.now) } : {}) }
+  const mine = ['show', 'update', 'activate', 'retire'].includes(sub) && pos[0] && /^[a-z0-9][a-z0-9-]{1,63}$/.test(pos[0]) && readStrategy(root, pos[0])
+  if (!RECORD_COMMANDS.includes(sub) && !mine) return false
+  const say = (obj, line) => console.log(opt.json ? JSON.stringify(obj, null, 2) : line)
+  const need = (value, how) => { if (!value) usage(`strategy ${how}`); return value }
+  const file = () => jsonFileArg(opt, `strategy ${sub}`)
+  const IN_APP = Boolean(process.env.HJ_CODE || process.env.HAX_IN_APP === '1')
+  // A command is never the person's own press, whoever typed it.
+  if (opt.by === 'person') usage(`strategy ${sub} does not take --by person: only the person's own press in the app is theirs`)
+  const would = (done, will) => (who.dryRun ? will : done)
+  try {
+    if (['add', 'update', 'agree', 'pause', 'end', 'retire', 'undo', 'move-old', 'move-job', 'prove'].includes(sub) && !who.model) throw new Error(`strategy: add --model <id>, the model doing this (${sub} records it)`)
+    if (sub === 'activate') throw new Error(`strategy: "${pos[0]}" is agreed with hj strategy agree ${pos[0]} --words "<the person's words>"`)
+    if (sub === 'show') say(mine, JSON.stringify(mine, null, 2))
+    else if (sub === 'changes') { const all = readStrategyChanges(root); say({ changes: all }, all.slice(-10).map((c) => `  ${c.id} ${c.at} ${c.strategy_id}: ${c.summary}`).join('\n') || 'No changes yet.') }
+    else if (sub === 'gaps') { const s = readStrategy(root, need(pos[0], 'gaps <id>')); if (!s) throw new Error(`strategy: there is no strategy "${pos[0]}"`); const gaps = gapsOf(root, s); say({ gaps }, gaps.map((g) => `  still needed: ${g}`).join('\n') || 'Nothing is missing. The person can agree it.') }
+    else if (sub === 'add') { const s = addStrategy(root, file(), who); say(s, `${would('Added', 'Would add')} draft strategy ${s.id}.`) }
+    else if (sub === 'update') { const s = updateStrategyRecord(root, pos[0], file(), who); say(s, `${would('Updated', 'Would update')} ${s.id} to v${s.version}.`) }
+    else if (sub === 'agree') { const s = agreeFromHax(root, need(pos[0], 'agree <id> --words <words>'), { ...who, inApp: IN_APP }); say(s, `${would('Agreed', 'Would agree')} ${s.id} v${s.version}. This approves no application or message.`) }
+    else if (sub === 'pause' || sub === 'end' || sub === 'retire') { const out = (sub === 'pause' ? pauseStrategy : endStrategy)(root, need(pos[0], `${sub} <id>`), who); say(out, [`${would(sub === 'pause' ? 'Paused' : 'Ended', sub === 'pause' ? 'Would pause' : 'Would end')} ${out.strategy.id}.`, ...out.also_paused.map((id) => `  ${id} is paused too, because it builds on it. Tell the person.`)].join('\n')) }
+    else if (sub === 'undo') { const s = undoChange(root, need(pos[0], 'undo <change-id>'), who); say(s, `${would('Undid', 'Would undo')} ${pos[0]}.`) }
+    else if (sub === 'prove') { await pageOpens(opt.ref); const p = recordProof(root, { strategy: need(pos[0], 'prove <id> --name <what>'), name: opt.name, about: opt.about ?? null, words: opt.words ?? null, ref: opt.ref ?? null }, { ...who, inApp: IN_APP }); say(p, `${would('Recorded', 'Would record')} ${p.name}${p.about ? ` for ${p.about}` : ''}.`) }
+    else if (sub === 'job') {
+      const j = jobStrategy(root, need(pos[0], 'job <app_id>'))
+      const word = { done: 'done', to_do: 'to do', not_tracked: 'not tracked' }
+      say(j, j.strategies.length ? [...j.strategies.flatMap((s) => [`${j.app_id}: ${s.title} (version ${s.version})`, ...s.steps.map((x) => `  ${word[x.status].padEnd(12)}${x.label}${x.done_at ? ` (${x.done_at.slice(0, 10)})` : ''}`)]), j.next ? `Next: ${j.next.label}` : 'Every step the app can see is done.'].join('\n') : `${j.app_id} is not on a strategy yet.`)
+    }
+    else if (sub === 'results') { const all = strategyResults(root, { id: pos[0] ?? null }); say({ strategies: all }, all.map((r) => `  ${r.title}: ${r.signs.map((s) => `${s.label} ${s.count}`).join(', ')}; ${r.jobs} jobs, ${r.people} people, ${r.failed_runs} failed runs, ${r.model_tokens === null ? 'model use not known' : `${r.model_tokens} tokens`}`).join('\n') || 'No strategies yet.') }
+    else if (sub === 'due') { const all = waitingSteps(root); say({ due: all }, all.map((d) => `  ${d.due_at} ${d.title}: ${d.label}${d.about_name ? ` (${d.about_name})` : ''}`).join('\n') || 'Nothing is due.') }
+    else if (sub === 'move-job') { const j = moveJobStrategy(root, need(pos[0], 'move-job <app_id> --to <id>'), need(opt.to, 'move-job <app_id> --to <id>'), { ...who, from: opt.from ?? null }); say(j, `${would('Moved', 'Would move')} ${j.app_id}: ${j.strategies.map((s) => `${s.id} v${s.version}`).join(', ')}.`) }
+    else if (sub === 'move-old') { const out = moveOld(root, who); say(out, [`${out.dry_run ? 'Would draft' : 'Drafted'} ${out.moved.length}: ${out.moved.map((s) => s.id).join(', ') || 'none'}.`, ...out.refused.map((r) => `  refused ${r.id}: ${r.why}`), 'The old strategies are left as they are.'].join('\n')) }
+  } catch (error) { console.error(error.message); process.exitCode = 1 }
+  return true
+}
+
+async function strategyCmd(sub, { pos, opt }) {
   const root = findRoot()
   const now = opt.now ? new Date(opt.now) : new Date()
+  if (await recordCmd(root, sub, { pos, opt })) return
   if (sub === 'list' || !sub) {
-    let list = readStrategies(root).strategies
+    const records = readStrategyRecords(root)
+    const moved = new Set(records.map((s) => s.id))
+    let list = readStrategies(root).strategies.filter((x) => !moved.has(x.id))
     if (opt.track) list = list.filter((x) => x.track === opt.track)
     if (opt.status) list = list.filter((x) => x.status === opt.status)
-    if (opt.json) { console.log(JSON.stringify(list, null, 2)); return }
-    if (!list.length) { console.log('No strategies yet. Hax researches and proposes them with hj strategy propose.'); return }
+    const mine = records.filter((s) => (!opt.track || s.tracks.includes(opt.track)) && (!opt.status || s.status === opt.status))
+    if (opt.json) { console.log(JSON.stringify([...mine, ...list], null, 2)); return }
+    if (!list.length && !mine.length) { console.log('No strategies yet. Hax writes them with hj strategy add.'); return }
+    for (const s of mine) console.log(`${s.id}  v${s.version}  [${s.status}]  ${s.title}  · ${s.tracks.join(', ') || s.goal}`)
     for (const x of list) console.log(`${x.id}  v${x.version}  [${x.status}]  ${x.title}  · track ${x.track} · people ${x.people_policy} · reviewed ${x.reviewed_at}`)
     return
   }
@@ -1782,7 +2307,7 @@ function strategyCmd(sub, { pos, opt }) {
     console.log(`${r.said}${r.dry_run ? ' (dry run, nothing written)' : ''}`)
     return
   }
-  usage(`strategy: unknown command "${sub ?? ''}" (list, show, propose, update, activate, retire)`)
+  usage(`strategy: unknown command "${sub ?? ''}" (list, show, ${RECORD_COMMANDS.join(', ')}, update, propose, activate, retire)`)
 }
 
 function caseCmd(sub, { pos, opt }) {
@@ -2410,7 +2935,7 @@ async function mailCmd(sub, { pos, opt }) {
     process.exit(r.results.some((x) => x.error) ? 1 : 0)
   }
   if (sub === 'live') {
-    const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailLive(root, { model: opt.model, minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0.8 })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); process.exit(r.stopped ? 1 : 0) }
     for (const x of r.reads) console.log(`${x.account}: ${x.error ? `stopped, ${x.error}` : `${x.new_records} new, unread ${x.unread_unchanged === false ? 'CHANGED' : x.unread_unchanged === null ? 'read-only' : 'unchanged'}`}`)
     if (r.stopped) { console.log(`Nothing written: ${r.stopped}.`); process.exit(1) }
@@ -2455,7 +2980,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'search') {
     const q = opt.q ?? pos[0]
     if (q === undefined || q === '') usage('mail search needs a query, for example: hj mail search "from:acme"')
-    const r = await mailSearch(root, { q, account: opt.account ?? null, max: opt.max ? Number(opt.max) : 20, page_token: opt['page-token'] ?? null, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailSearch(root, { q, account: opt.account ?? null, max: opt.max ? Number(opt.max) : 20, page_token: opt['page-token'] ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.threads.length) console.log('No threads matched.')
     for (const t of r.threads) console.log(`${t.id}  ${String(t.date ?? '').slice(0, 10)}  ${t.from ?? ''}  ${t.message_count ?? '?'} msg  "${t.subject ?? ''}"`)
@@ -2465,7 +2990,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'thread') {
     const id = opt.thread ?? pos[0]
     if (!id) usage('mail thread needs a thread_id')
-    const r = await mailThread(root, { thread_id: id, format: opt.format ?? 'plain', account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailThread(root, { thread_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const th = r.thread ?? {}
     console.log(`${th.id ?? id}  "${th.subject ?? ''}"  (${th.messages?.length ?? 0} messages)`)
@@ -2475,7 +3000,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'message') {
     const id = opt.message ?? pos[0]
     if (!id) usage('mail message needs a message_id')
-    const r = await mailMessage(root, { message_id: id, format: opt.format ?? 'plain', account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailMessage(root, { message_id: id, format: opt.format ?? 'plain', account: opt.account ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const m = r.message ?? {}
     console.log(`From: ${m.from?.name ? `${m.from.name} <${m.from.address}>` : m.from?.address ?? ''}\nDate: ${m.date ?? ''}\nSubject: ${m.subject ?? ''}\n\n${m.text ?? ''}`)
@@ -2484,13 +3009,13 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'attachment') {
     const mid = opt.message ?? pos[0], aid = opt.attachment ?? pos[1] ?? null
     if (!mid || (!aid && !opt.filename && opt.index === undefined)) usage('mail attachment needs <message_id> and --filename <name> [--index <n>] or an attachment id')
-    const r = await mailAttachment(root, { message_id: mid, attachment_id: aid, filename: opt.filename ?? null, index: opt.index ?? null, account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailAttachment(root, { message_id: mid, attachment_id: aid, filename: opt.filename ?? null, index: opt.index ?? null, account: opt.account ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.filename}: ${r.size} bytes, ${r.mime_type}; saved at ${r.path}`)
     return
   }
   if (sub === 'labels') {
-    const r = await mailLabels(root, { account: opt.account ?? null, ownerApproved: opt['owner-approved'] === true })
+    const r = await mailLabels(root, { account: opt.account ?? null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     for (const l of r.labels) console.log(`${l.id}  ${l.name}  (${l.type ?? 'user'})`)
     return
@@ -2498,7 +3023,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'label-create') {
     const name = opt.name ?? pos[0]
     if (!name) usage('mail label-create needs a label name')
-    const r = await mailLabelCreate(root, { name, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
+    const r = await mailLabelCreate(root, { name, account: opt.account ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would create label "${name}"` : `Created label "${r.label?.name ?? name}" (${r.label?.id ?? '?'}).`)
     return
@@ -2507,7 +3032,7 @@ async function mailCmd(sub, { pos, opt }) {
     const threadId = opt.thread ?? (opt.message ? null : pos[0] ?? null)
     const messageId = opt.message ?? null
     if (!threadId && !messageId) usage('mail file needs a thread_id or --message <message_id>')
-    const r = await mailFile(root, { thread_id: threadId, message_id: messageId, add_labels: opt.add ?? [], remove_labels: opt.remove ?? [], archive: opt.archive === true, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
+    const r = await mailFile(root, { thread_id: threadId, message_id: messageId, add_labels: opt.add ?? [], remove_labels: opt.remove ?? [], archive: opt.archive === true, account: opt.account ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (r.dry_run) { console.log(`dry run: would add [${r.would?.add_label_ids ?? ''}] and remove [${r.would?.remove_label_ids ?? ''}]`); return }
     console.log(`Filed ${r.thread_id ? `thread ${r.thread_id}` : `message ${r.message_id}`}: added [${(r.added ?? []).join(', ')}], removed [${(r.removed ?? []).join(', ')}].`)
@@ -2516,7 +3041,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'draft') {
     const to = opt.to ?? (opt['reply-to'] ? null : pos[0]), body = opt.body ?? (opt['reply-to'] ? pos[0] : pos[1])
     if ((!to && !opt['reply-to']) || !body) usage('mail draft needs --body <text> and --to <address> or --reply-to <message_id>')
-    const r = await mailDraft(root, { thread_id: opt.thread ?? null, reply_to_message_id: opt['reply-to'] ?? null, to, cc: opt.cc ?? null, subject: opt.subject ?? '', body, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
+    const r = await mailDraft(root, { thread_id: opt.thread ?? null, reply_to_message_id: opt['reply-to'] ?? null, to, cc: opt.cc ?? null, subject: opt.subject ?? '', body, account: opt.account ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would draft to ${r.would?.draft?.to ?? 'the recipient'}` : `Draft created (${r.draft?.id ?? '?'}); the person sends it from Gmail.`)
     return
@@ -2524,7 +3049,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'notify') {
     const kind = opt.kind ?? pos[0]
     if (!kind) usage(`mail notify needs --kind ${NOTIFY_KINDS.join('|')}`)
-    const r = await mailNotify(root, { kind, account: opt.account ?? null, dryRun: dry(opt), ownerApproved: opt['owner-approved'] === true })
+    const r = await mailNotify(root, { kind, account: opt.account ?? null, dryRun: dry(opt) })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(r.dry_run ? `dry run: would send "${r.would_send?.subject}" to the signed-in address` : `Sent "${r.sent?.subject}" to the signed-in address.`)
     return
@@ -2532,7 +3057,7 @@ async function mailCmd(sub, { pos, opt }) {
   if (sub === 'review') {
     // --list lists every record for review and --dry-run rehearses; neither writes. Only a plain review persists new
     // recognitions and matches (Plan 035 review: --list used to write nine records silently).
-    const r = mailReview(root, { all: opt.all === true, ownerApproved: opt['owner-approved'] === true, dryRun: dry(opt) || opt.list === true })
+    const r = mailReview(root, { all: opt.all === true, dryRun: dry(opt) || opt.list === true })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     const fmt = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'
     console.log(`${r.counts.records} records. Kinds: ${fmt(r.counts.kind)}. Matches: ${fmt(r.counts.match)}.`)
@@ -2542,12 +3067,12 @@ async function mailCmd(sub, { pos, opt }) {
     return
   }
   if (sub === 'decide') {
-    const r = mailDecide(root, pos[0], { kind: opt.kind, app_id: opt.app ?? null, by: opt.by ?? 'agent', ownerApproved: opt['owner-approved'] === true })
+    const r = mailDecide(root, pos[0], { kind: opt.kind, app_id: opt.app ?? null, by: opt.by ?? 'agent' })
     console.log(opt.json ? JSON.stringify(r, null, 2) : `${r.id}: ${r.kind}, ${r.app_id ?? r.match}`)
     return
   }
   if (sub === 'propose') {
-    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent', minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0, ownerApproved: opt['owner-approved'] === true })
+    const r = mailPropose(root, { model: opt.model, by: opt.by ?? 'agent', minConfidence: opt['min-confidence'] !== undefined ? Number(opt['min-confidence']) : 0 })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     if (!r.events.length) console.log('Nothing to propose: every matched reply is already in the timeline.')
     r.events.forEach((e, i) => console.log(`  ${i + 1}. ${e.received_at}  ${e.app_id}  ${e.kind}${e.deadline ? ` (deadline ${e.deadline})` : ''}  ${e.from_domain}  "${e.subject}"`))
@@ -2557,7 +3082,7 @@ ${r.events.length} lines proposed in ${r.file}. Nothing is written until: hj mai
     return
   }
   if (sub === 'apply') {
-    const r = mailApply(root, pos[0], { only: opt.only ? String(opt.only).split(',').map(Number) : null, ownerApproved: opt['owner-approved'] === true })
+    const r = mailApply(root, pos[0], { only: opt.only ? String(opt.only).split(',').map(Number) : null })
     if (opt.json) { console.log(JSON.stringify(r, null, 2)); return }
     console.log(`${r.added.length} lines written to the timeline.`)
     for (const x of r.refused) console.log(`  ${x.n}: ${x.error}`)
@@ -2801,14 +3326,15 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'agency': return ['list', 'show', 'due'].includes(s)
     case 'contact': return ['show', 'due', 'route'].includes(s)
     case 'way': return s === 'show'
-    case 'strategy': return ['list', 'show'].includes(s)
+    case 'strategy': return ['list', 'show', 'gaps', 'changes', 'job', 'results', 'due'].includes(s) || (s === 'move-old' && has('--dry-run'))
     case 'research': return s === 'list'
     case 'case': return ['show', 'check', 'ready'].includes(s) || (['audit', 'critic'].includes(s) && !has('--record'))
     case 'path': return ['list', 'show'].includes(s)
     case 'job': return ['list', 'show', 'brief'].includes(s)
     case 'document': return ['list', 'text'].includes(s)
     case 'onboard': return ['view', 'show', 'notes', 'gaps', 'first'].includes(s)
-    case 'foryou': return s !== 'tell'
+    case 'foryou': return s !== 'tell' && s !== 'headline'
+    case 'stale': return s !== 'settle' && s !== 'undo'
     case 'morning': return s !== 'build'
     case 'watch': return s === 'inbox'
     case 'mail': return ['accounts', 'permissions', 'people', 'activity'].includes(s)
@@ -2816,10 +3342,18 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'hold': case 'bin': return s === 'list'
     case 'save': return s === 'list'
     case 'surface': return s === 'due'
+    case 'runs': return true
     case 'cred': return ['list', 'reveal'].includes(s)
     case 'source': return !has('--write') && !has('--add')
     default: return false
   }
+}
+// Plan 047: a command an agent runs carries the agent's name, stamped by the app. The same roles judge it as an app tool.
+const AGENT = process.env[AGENT_ENV] || null
+if (AGENT) {
+  let no = null
+  try { no = commandRefusal(findRoot(), { agent: AGENT, cmd, sub, args: all, readOnly: cliReadOnly() }) } catch { /* no person folder here: the command says what it needs */ }
+  if (no) { console.error(`hj: refused (${no.rule}): ${no.reason}`); process.exit(1) }
 }
 if (!cliReadOnly()) {
   try {
@@ -2848,16 +3382,25 @@ else if (cmd === 'site') siteCmd(sub, parse(rest))
 else if (cmd === 'scripts') { const o = parse(all).opt; const r = scriptsReport(findRoot(), { date: o.date, session: o.session ?? null }); console.log(o.json ? JSON.stringify(r, null, 2) : asScriptsText(r)) }
 else if (cmd === 'today') { const o = parse(all).opt; const r = today(findRoot()); console.log(o.json ? JSON.stringify(r, null, 2) : asTodayText(r)) }
 else if (cmd === 'next') { const o = parse(all).opt; const r = nextSteps(findRoot()); console.log(o.json ? JSON.stringify(forAgent(r), null, 2) : asNextText(r)) }
+else if (cmd === 'team') { teamCmd(parse(all)).catch((e) => { console.error(e.message); process.exit(1) }) }
+else if (cmd === 'worker') { workerCmd(parse(all)) }
+else if (cmd === 'metrics') metricsCmd(parse(all))
+else if (cmd === 'run') { runCmd(parse(all)) }
 else if (cmd === 'permissions') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   const { pos, opt } = parse(all)
   if (pos[0] !== 'show') usage('permissions show [--json]')
   const r = readPermissions(findRoot())
-  console.log(opt.json ? JSON.stringify(r, null, 2) : `What Hax may do (${r.at}):\n` + r.rows.map((row) => `  ${row.label.padEnd(36)} ${row.locked ? `${LEVERS.named} (locked)` : LEVERS[row.value] ?? row.value}`).join('\n'))
+  const warn = r.invalid ? `\nWarning: ${r.error ?? 'saved permissions could not be read'}. Every row is closed (refused) until the file is fixed.` : r.state === 'defaults' ? '\nNote: no saved permissions file; the documented default rows apply.' : r.state === 'migrated' ? '\nNote: the older permissions file was read as migrated rows; save once to write the current format.' : ''
+  console.log(opt.json ? JSON.stringify(r, null, 2) : `What Hax may do (${r.at}):\n` + r.rows.map((row) => `  ${row.label.padEnd(36)} ${row.locked ? `${LEVERS.named} (locked)` : LEVERS[row.value] ?? row.value}`).join('\n') + warn)
 }
 else if (cmd === 'foryou') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   foryouCmd(parse(all))
+}
+else if (cmd === 'stale') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  staleCmd(parse(all))
 }
 else if (cmd === 'morning') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
@@ -2894,21 +3437,22 @@ else if (cmd === 'assess') assessCmd(sub, parse(rest)).catch((err) => { console.
 else if (cmd === 'draft') draftCmd(sub, parse(rest, ['cover', 'outreach']))
 else if (cmd === 'posting') postingCmd(sub, parse(rest, ['force'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'hold' || cmd === 'bin') holdCmd(sub, parse(rest, ['owner-directed'], ['id']))
-else if (cmd === 'agency') agencyCmd(sub, parse(rest))
+else if (cmd === 'agency') agencyCmd(sub, parse(rest, ['on', 'off']))
 else if (cmd === 'save' || cmd === 'unsave') saveCmd(cmd, parse(all))
 else if (cmd === 'op') opCmd(sub, parse(rest)).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'review') reviewCmd(sub, parse(rest, ['fresh-context'], ['read-before', 'research']))
+else if (cmd === 'runs') runsCmd(parse([sub, ...rest].filter((x) => x !== undefined)))
 else if (cmd === 'surface') surfaceCmd(sub, parse(rest, [], ['live']))
 else if (cmd === 'map') mapCmd(parse(all, ['write', 'json']))
 else if (cmd === 'instructions') instructionsCmd(parse(all, ['write', 'json']))
 else if (cmd === 'contact') contactCmd(sub, parse(rest, ['connected', 'note', 'email-guessed'], ['app']))
 else if (cmd === 'way') wayCmd(sub, parse(rest))
 else if (cmd === 'job') jobCmd(sub, parse(rest, ['all']))
-else if (cmd === 'strategy') strategyCmd(sub, parse(rest))
+else if (cmd === 'strategy') await strategyCmd(sub, parse(rest))
 else if (cmd === 'research') researchCmd(sub, parse(rest))
 else if (cmd === 'case') { try { caseCmd(sub, parse(rest, ['record'], ['issues', 'for', 'against', 'improvement'])) } catch (err) { console.error(err.message); process.exit(1) } }
 else if (cmd === 'lead') { try { leadCmd(sub, parse(rest)) } catch (err) { console.error(err.message); process.exit(1) } }
 else if (cmd === 'path') pathCmd(sub, parse(rest))
-else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive', 'owner-approved'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
+else if (cmd === 'mail') mailCmd(sub, parse(rest, ['list', 'all', 'archive'], ['add', 'remove'])).catch((err) => { console.error(err.message); process.exit(1) })
 else if (cmd === 'help' || cmd === '--help' || cmd === '-h') { console.log(USAGE); process.exit(0) }
 else usage(cmd ? `unknown command "${cmd}"` : '')

@@ -174,7 +174,8 @@ export function fold(state, event) {
     }
     case 'turn/start': {
       const turn = Number(d.turn)
-      const next = Number.isFinite(turn) && turn !== state.turn ? { ...state, turn } : state
+      // turnAt lets the Team page say how long the work in hand has been going, not how old the chat is.
+      const next = Number.isFinite(turn) && turn !== state.turn ? { ...state, turn, turnAt: event.time ?? null } : state
       return next.running && next.ended === null ? next : { ...next, running: true, ended: null }
     }
     case 'turn/end':
@@ -195,13 +196,17 @@ export const view = (state) => state
 // name and the few arguments that name what changed. Bookkeeping (`handoff`, `log_entry`) is not a search change and is
 // left out of "Changed in your search"; it still shows in Under the desk.
 export const RECEIPT_KEY = 'haxjobs.receipt'
-export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'cv_edit',
-  'pack', 'fill_record', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
-  'mail_apply', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_notify', 'site_set', 'review_record', 'op_run',
-  'foryou_tell', 'pack_commit', 'lead_add', 'case_build', 'case_audit', 'case_critic'])
+export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank_set', 'bank_seen', 'model_set', 'model_add', 'model_from_page', 'cv_edit',
+  'pack', 'fill_record', 'rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'jobs_close', 'jobs_reopen', 'jobs_join', 'hold_set', 'hold_lift', 'save_role', 'unsave_role', 'contact_add', 'contact_stage', 'mail_decide',
+  'mail_apply', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_compose', 'mail_notify', 'site_set', 'review_record', 'op_run',
+  'foryou_tell', 'pack_commit', 'lead_add', 'case_build', 'case_audit', 'case_critic',
+  // Plan 047: what the What changed list under a turn also shows.
+  'draft_commit', 'assess_commit', 'assess_override', 'pack_cv', 'pack_tailor', 'pack_reword', 'stale_settle',
+  'profile_add', 'profile_cut', 'agency', 'way_plan', 'contact_research', 'contact_reach', 'model_history',
+  'model_rename', 'model_merge', 'modelling_set', 'modelling_agree', 'onboard_positioning'])
 // 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
 export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_pack', 'walk_application', 'lead_ready', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])
-const RECEIPT_ARGS = ['app_id', 'place', 'text', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel']
+const RECEIPT_ARGS = ['app_id', 'place', 'text', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel', 'why', 'to', 'into', 'action', 'company', 'first', 'role']
 const RECEIPT_TURNS = 60
 const ARG_LEN = 120
 
@@ -225,12 +230,16 @@ export function writeOf(toolName, args) {
   if (bare === 'op_run' && TASK_OPS.has(a.name)) return null
   if (bare === 'case_audit' && !a.verdict) return null
   if (bare === 'case_critic' && a.advance === undefined) return null
+  // Plan 047: the agency tool also reads; only these change anything.
+  if (bare === 'agency' && !['add', 'call', 'register', 'reminders'].includes(a.action)) return null
   const kept = {}
   for (const k of RECEIPT_ARGS) {
     const v = a[k]
     if (typeof v === 'string' && v.trim()) kept[k] = v.trim().slice(0, ARG_LEN)
     else if (typeof v === 'number' || typeof v === 'boolean') kept[k] = v
   }
+  // Plan 047: saving roles takes a list of ids; each one gets its own row.
+  if (Array.isArray(a.ids)) kept.ids = a.ids.filter((x) => typeof x === 'string' && x.trim()).slice(0, 8).map((x) => x.trim().slice(0, ARG_LEN))
   if (a.set && typeof a.set === 'object' && !Array.isArray(a.set)) kept.fields = Object.keys(a.set).slice(0, 6)
   return { tool: bare, args: kept }
 }
@@ -297,7 +306,7 @@ export async function apply(ctx) {
     await ctx.sessionProjections.register({
       key: RECEIPT_KEY,
       stateSchema: receiptSchema,
-      stateVersion: 1,
+      stateVersion: 2,
       init: receiptInit,
       apply: receiptFold,
       wire: { viewSchema: receiptViewSchema, view: receiptView, summary: false },

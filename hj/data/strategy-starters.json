@@ -1,0 +1,80 @@
+{
+  "schema": "hax.strategy-starters/1",
+  "about": "Three common shapes HaxJobs ships. They are starting points, not defaults: use one only when the research and this person's record show it suits them, and change it to fit. Fill in why, fit, goal, tracks and the review date yourself.",
+  "starters": [
+    {
+      "id": "find-fit-apply",
+      "title": "Find, check, apply and wait",
+      "suits": "Work that is mostly advertised and filled from applications.",
+      "not_when": "Work that is mostly filled through people, auditions, trials or events.",
+      "strategy": {
+        "events": [
+          { "id": "found", "label": "A role is found", "proof": { "by": "look" } },
+          { "id": "worth-it", "label": "A role is worth applying for", "proof": { "by": "record", "event": "role/scored", "where": { "verdict": ["APPLY", "MAYBE"] } } },
+          { "id": "replied", "label": "The employer replies", "proof": { "by": "record", "event": "response/received", "not": { "kind": ["acknowledged", "no_response"] } } }
+        ],
+        "parts": [
+          { "name": "Find and apply", "steps": [
+            { "id": "look", "label": "Look for roles", "actor": "agent", "ability": "watch-boards", "starts": { "on": "time", "days": ["mon", "tue", "wed", "thu", "fri"], "at": "08:00" } },
+            { "id": "check", "label": "Check the role against the record", "actor": "agent", "ability": "check-fit", "starts": { "on": "event", "event": "found" }, "done": { "says": "Checked", "proof": { "by": "record", "event": "role/scored" } } },
+            { "id": "study", "label": "Work out the problem the employer is hiring to solve", "actor": "agent", "ability": "research", "starts": { "on": "event", "event": "worth-it" } },
+            { "id": "pack", "label": "Prepare the papers", "actor": "agent", "ability": "documents", "starts": { "on": "event", "event": "worth-it" }, "depends_on": ["check"], "done": { "says": "Papers ready", "proof": { "by": "record", "event": "application/staged" } } },
+            { "id": "apply", "label": "Apply", "actor": "agent", "ability": "apply", "sends": true, "starts": { "on": "person" }, "depends_on": ["pack"], "done": { "says": "Sent", "proof": { "by": "record", "event": "application/submitted" } } }
+          ] }
+        ],
+        "signs": [
+          { "id": "replies", "label": "Replies", "rung": "talk", "proof": { "by": "record", "event": "response/received", "not": { "kind": ["acknowledged", "no_response"] } } },
+          { "id": "interviews", "label": "Interviews", "rung": "interview", "proof": { "by": "record", "event": "interview/scheduled" } }
+        ]
+      }
+    },
+    {
+      "id": "reach-people",
+      "title": "Reach the people behind a role",
+      "suits": "Fields where a referral or a short message gets an application read.",
+      "not_when": "Employers that forbid contact, or a person who will not message strangers.",
+      "strategy": {
+        "events": [
+          { "id": "picked", "label": "A role is worth a person", "proof": { "by": "record", "event": "role/scored", "where": { "verdict": ["APPLY"] } } },
+          { "id": "answered", "label": "Someone answers", "proof": { "by": "mail" } }
+        ],
+        "parts": [
+          { "name": "One person for each role", "steps": [
+            { "id": "find-person", "label": "Find who to talk to", "actor": "agent", "ability": "people", "starts": { "on": "event", "event": "picked" }, "done": { "says": "Person found", "proof": { "by": "record", "event": "contact/found" } } },
+            { "id": "draft-note", "label": "Draft a short note", "actor": "hax", "ability": "documents", "starts": { "on": "event", "event": "picked" }, "depends_on": ["find-person"], "done": { "says": "Note drafted", "proof": { "by": "file" } } },
+            { "id": "send-note", "label": "Send the note", "actor": "agent", "ability": "message", "sends": true, "starts": { "on": "person" }, "depends_on": ["draft-note"], "done": { "says": "Note sent", "proof": { "by": "record", "event": "outreach/sent" } } },
+            { "id": "chase", "label": "Draft one follow-up", "actor": "hax", "ability": "documents", "starts": { "on": "wait", "days": 5, "unless": "answered" }, "depends_on": ["send-note"] }
+          ] }
+        ],
+        "signs": [
+          { "id": "conversations", "label": "Conversations", "rung": "talk", "proof": { "by": "person" } },
+          { "id": "interviews", "label": "Interviews", "rung": "interview", "proof": { "by": "record", "event": "interview/scheduled" } }
+        ]
+      }
+    },
+    {
+      "id": "events-communities",
+      "title": "Events and communities",
+      "suits": "Fields where people hire those they have met or seen work.",
+      "not_when": "No events within reach, or no time to go.",
+      "strategy": {
+        "events": [
+          { "id": "event-found", "label": "An event is found", "proof": { "by": "file" } },
+          { "id": "heard-back", "label": "Someone gets in touch", "proof": { "by": "mail" } }
+        ],
+        "parts": [
+          { "name": "Each event", "steps": [
+            { "id": "search-events", "label": "Look for events", "actor": "hax", "ability": "events", "starts": { "on": "time", "days": ["mon"], "at": "09:00" } },
+            { "id": "choose", "label": "Say whether to go", "actor": "person", "starts": { "on": "event", "event": "event-found" }, "done": { "says": "Chosen", "proof": { "by": "person" } } },
+            { "id": "go", "label": "Go and meet people", "actor": "person", "starts": { "on": "person" }, "depends_on": ["choose"], "done": { "says": "Went", "proof": { "by": "person" } } },
+            { "id": "after", "label": "Draft the follow-ups", "actor": "hax", "ability": "documents", "starts": { "on": "wait", "days": 2, "unless": "heard-back" }, "depends_on": ["go"] }
+          ] }
+        ],
+        "signs": [
+          { "id": "talks", "label": "Real conversations with someone who can hire", "rung": "talk", "proof": { "by": "person" } },
+          { "id": "interviews", "label": "Interviews or trials", "rung": "interview", "proof": { "by": "person" } }
+        ]
+      }
+    }
+  ]
+}

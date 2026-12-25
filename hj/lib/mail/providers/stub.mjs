@@ -373,6 +373,17 @@ export function createStubProvider(account, { mailDir = null, root = null, fixtu
     return { id, thread_id: tid, message_id: messageId, to: normalizedTo, ...(ccList.length ? { cc: ccList.join(', ') } : {}), subject }
   }
 
+  async function send({ to, cc = [], subject = '', body = '', reply_to_message_id = null, from_name = '', attachments = [] } = {}) {
+    log('send', { to, cc, subject, reply_to_message_id })
+    const original = reply_to_message_id ? state.messages[reply_to_message_id] : null
+    if (reply_to_message_id && !original) throw new Error(`mail: no message ${reply_to_message_id}`)
+    sentCounter += 1
+    const id = `sent-${sentCounter}`, thread_id = original?.threadId ?? `t-sent-${sentCounter}`
+    state.sent.push({ id, thread_id, to, cc, subject, text: body, from_name, attachments: attachments.map((f) => ({ name: f.name, type: f.type, bytes: f.content.length })), at: new Date().toISOString() })
+    mutate('send', { to, subject })
+    return { id, thread_id, to, subject }
+  }
+
   async function sendFixed({ to, subject, text } = {}) {
     log('sendFixed', { to, subject })
     const own = String(account?.user ?? '').trim().toLowerCase()
@@ -395,7 +406,7 @@ export function createStubProvider(account, { mailDir = null, root = null, fixtu
     calls,
     mutations,
     addMessage,
-    listNew, search, getThread, getMessage, getAttachment, listLabels, createLabel, file, createDraft, sendFixed,
+    listNew, search, getThread, getMessage, getAttachment, listLabels, createLabel, file, createDraft, send, sendFixed,
     get state() { return state },
     get fixture_path() { return fixturePath },
   }

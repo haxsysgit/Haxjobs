@@ -2,6 +2,7 @@
 // the opener and the next step; people and their research stay in campaign/network/people/. A sent job that is
 // hands-on, operator, gig, scam, rule 29 or in the bin gets no way in. Reads derive a way in from the timeline even
 // before a record exists, so a job sent by any route shows its work.
+import { readAutomation, rule29Match } from './automation.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, display } from './root.mjs'
@@ -11,6 +12,7 @@ import { readTracks } from './tracks.mjs'
 import { readPaths, readWayMigration } from './strategies.mjs'
 import { showContacts, stageContact, noteContactMail, REACH_BEST } from './contact.mjs'
 import { withLock } from './lock.mjs'
+import { peopleWork } from './peoplework.mjs'
 import { lintOpener } from './lint.mjs'
 import { appendWayUpdate } from './wayin-for-you.mjs'
 
@@ -41,18 +43,15 @@ const tokens = (v) => norm(v).split(' ').filter((w) => w.length >= 3 && !GENERIC
 
 const GENERIC_WORDS = new Set(['the', 'and', 'for', 'with', 'job', 'role', 'work', 'senior', 'junior', 'associate', 'lead', 'head', 'manager', 'engineer', 'engineering', 'analyst', 'specialist', 'officer', 'assistant', 'operations', 'operation', 'coordination', 'data', 'support', 'software', 'product', 'team', 'based', 'london', 'remote', 'hybrid', 'uk'])
 
-// Rule 29 (person rules, 2026-12-11): AI data collection, annotation and training roles are not career roles.
-const RULE29_TITLE = /\b(?:ai\s+data\s+collector|data\s+collector|data\s+annotat(?:or|ion)|annotation\s+specialist|data\s+label(?:l?er|ing)|ai\s+trainer|robot\s+operator|teleoperator)\b/i
-const RULE29_EMPLOYER = /\b(?:outlier|scale\s+ai|dataannotation(?:\.tech)?|micro1|mercor|alignerr|remotasks|toloka|appen|telus\s+international(?:\s+ai)?|clickworker|lilt)\b/i
-
-/** Whether an employer is one of the rule 29 AI-training gig platforms (by name, or its own URL domain). */
-export function rule29Platform({ company = '', url = '' } = {}) {
-  const host = (() => { try { return new URL(String(url ?? '')).hostname } catch { return '' } })()
-  return RULE29_EMPLOYER.test(String(company ?? '')) || RULE29_EMPLOYER.test(host)
+// Optional per-person choice (campaign/surfaces/automation.json, rule29): roles or employers the person asked to
+// leave out, such as AI-training gig platforms. Empty by default; the person's pack carries their own list.
+/** Whether an employer is on the person's own exclusion list (by name or URL domain). */
+export function rule29Platform({ company = '', url = '', config = null } = {}) {
+  return rule29Match(config, { company, url })
 }
 
-export function rule29Role({ role = '', company = '' } = {}) {
-  return RULE29_TITLE.test(String(role ?? '')) || RULE29_EMPLOYER.test(String(company ?? ''))
+export function rule29Role({ role = '', company = '', url = '', config = null } = {}) {
+  return rule29Match(config, { role, company, url })
 }
 
 export function addWorkingDays(d, n) {
@@ -140,12 +139,12 @@ function routeKind(profiles, title) {
 }
 
 /**
- * Whether a packed or sent role is a career job with people work: not a hands-on stopgap, operator work, a gig or
- * scam, a role rule 29 rules out, and not in the bin. Finding the people starts when the job is packed (staged) and
+ * Whether a packed or sent role has people work: its agreed strategy uses people, or no strategy covers it and it is a
+ * career job. Never a gig or scam, a role rule 29 rules out, or one in the bin. Finding the people starts when the job is packed (staged) and
  * carries on when it is sent (submitted). Returns the facts of the job, or null.
  */
 export function careerSentJob(root, appId, { now = new Date(), events = null, profiles = undefined, tracks = undefined } = {}) {
-  const evs = events ?? readTimeline(paths(root).timeline).events
+  const evs = effective(events ?? readTimeline(paths(root).timeline).events)
   const onHold = heldIds(evs, now)
   if (onHold.has(appId)) return null
   const list = roleEvents(evs).get(appId) ?? []
@@ -158,22 +157,25 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
   if (lastReply?.kind === 'rejection' && !(lines.outcome?.outcome === 'offer')) return null
   const title = cleanOrNull(lines.scored?.role ?? lines.staged?.role ?? lines.submitted?.role) ?? titleFromAppId(appId)
   const company = cleanOrNull(lines.scored?.company ?? lines.staged?.company ?? lines.submitted?.company)
-  if (rule29Role({ role: title, company: company ?? '' })) return null
+  if (rule29Role({ role: title, company: company ?? '', config: readAutomation(root).rule29 })) return null
   const cls = cleanOrNull(lines.scored?.class)
-  if (cls && ['hands-on', 'operator', 'gig', 'scam'].includes(cls)) return null
+  if (cls && ['gig', 'scam'].includes(cls)) return null
   let loadedProfiles = profiles === undefined ? null : profiles
   if (loadedProfiles === null && profiles === undefined) { try { loadedProfiles = loadProfiles(root) } catch { loadedProfiles = null } }
   const lineProfile = lines.scored?.profile ?? lines.staged?.profile ?? null
   const lineTrack = lines.scored?.track ?? lines.staged?.track ?? null
   if (loadedProfiles) {
     if (routeKind(loadedProfiles, title) === 'out') return null
-    if (profileKind(loadedProfiles, { profile: lineProfile, track: lineTrack, role: title }) === 'hands_on') return null
-    if (routeKind(loadedProfiles, title) === 'hands_on') return null
   }
   let profile = lineProfile
   if (!profile && loadedProfiles) {
     try { profile = profileOf(loadedProfiles, { profile: null, track: lineTrack, role: title }).profile ?? null } catch { profile = null }
   }
+  // Plan 048: the agreed strategy says whether people are part of this. Work already begun with someone stays in view.
+  // With no strategy covering the job, hands-on and operator work has none, as before strategies.
+  const people = peopleWork(root, { appId, profile, track: lineTrack, profiles: loadedProfiles })
+  if (people === false && !existsSync(wayInFile(root, appId))) return null
+  if (people === null && (['hands-on', 'operator'].includes(cls) || (loadedProfiles && [profileKind(loadedProfiles, { profile: lineProfile, track: lineTrack, role: title }), routeKind(loadedProfiles, title)].includes('hands_on')))) return null
   const activeTracks = tracks === undefined ? readTracks(root, { now }).tracks : (tracks ?? [])
   const url = cleanOrNull(lines.scored?.url ?? lines.staged?.url ?? lines.submitted?.url)
   const track = trackForRole(activeTracks, { track: lineTrack, profile, role: title, company: company ?? '', url: url ?? '', profiles: loadedProfiles })
@@ -701,10 +703,10 @@ export function showWayIn(root, appId, { now = new Date() } = {}) {
 export function wayInBrief(way, permissions = null) {
   const name = way?.track?.name ? `${way.track.name} agent` : 'Hax'
   const who = way?.company ? `${way.role ?? 'the role'} at ${way.company}` : (way?.role ?? 'the job')
-  const rows = Array.isArray(permissions?.rows) ? permissions.rows.map((r) => `${r.label}: ${r.locked ? 'Only when I name it' : r.value === 'ask' ? 'Ask first' : r.value === 'always' ? 'Always' : r.value === 'never' ? 'Never' : r.value}`) : []
+  const rows = Array.isArray(permissions?.rows) ? permissions.rows.map((r) => `${r.label}: ${r.locked ? (r.options?.[0]?.label || 'the locked rule') : r.value === 'ask' ? 'Ask first' : r.value === 'always' ? 'Always' : r.value === 'never' ? 'Never' : r.value}`) : []
   const permLine = rows.length
-    ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never and Only when I name it mean do not do it.`
-    : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never and Only when I name it mean do not do it.'
+    ? `The person's permissions right now: ${rows.join('; ')}. Follow them: Ask first means ask the person; Never means do not do it; locked rows never move.`
+    : 'The person\'s permissions are in campaign/permissions.json; follow them: Ask first means ask the person, Never means do not do it, and locked rows never move.'
   return [
     `You are the ${name}. A job is packed or sent and the people behind it are now work on your track: ${who} (${way?.app_id ?? 'the job'}).`,
     `Read the way in with: hj way show ${way?.app_id ?? '<app_id>'} --json.`,
@@ -714,7 +716,7 @@ export function wayInBrief(way, permissions = null) {
     `Record each person with hj contact add (their name, role, company, kind, found-via, why this person, where read, and --app ${way?.app_id ?? '<app_id>'}), then record what they posted or built with hj contact research <contact_id> --what "..." --url <where read>.`,
     'Record how to reach each person with hj contact reach <contact_id>: their public work email with --email and --email-source <the page it was found on> (add --email-guessed when it is derived from a pattern, never presented as found), their socials (--linkedin, --github, --x, --site) and --best linkedin_request|linkedin_message|email|event with --why.',
     `Decide the way in and map it with hj way plan ${way?.app_id ?? '<app_id>'} --first <contact_id> --channel connection_request|message|email|event --opener-file <file> --why "<reason>" --due YYYY-MM-DD --model <id>: who goes first, by which channel, the opener drafted for this person from the model and what you read, and the next step with its due day. The lint refuses a generic opener or one that says how you found them.`,
-    'Send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json (person rule 20), typing in human mode and recording each step with hj contact stage; one follow-up at most, then close. Posts, comments, email and Easy Apply wait for the owner\'s yes.',
+    'Where the person\'s rules and the Send connection notes permission row allow it, send LinkedIn connection requests and messages yourself within the caps in campaign/network/network.json, typing in human mode and recording each step with hj contact stage; one follow-up at most, then close. Otherwise prepare them and wait for the owner\'s yes. Posts, comments, email and Easy Apply wait for the owner\'s yes.',
     'List your steps with todo_write and keep them current as you work.',
     permLine,
   ].join('\n')
