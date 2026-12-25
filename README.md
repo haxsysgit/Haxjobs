@@ -123,8 +123,9 @@ researching, drafting, packing and preparing.
 ## Using it today
 
 HaxJobs is not yet a signed desktop app or a one-click installer. Today it is a source-linked DSH profile: a developer
-install that links the bundles in this checkout. It is enough to run the app, talk to Hax, try the demo person and
-work on the product. The full setup, environment variables and browser extension notes are in
+install that links the bundles in this checkout. HaxJobs keeps its profiles in its own DSH home,
+`~/.local/share/haxjobs/dsh-home`, not the desktop app's shared DSH home. It is enough to run the app, talk to Hax, try
+the demo person and work on the product. The full setup, environment variables and browser extension notes are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
 You need Node 24 or later, `pnpm`, and DeepSeek Harness (DSH) Next desktop installed locally (Chrome is optional for
@@ -132,15 +133,15 @@ the browser extension). From the repository root:
 
 ```bash
 pnpm install --dir hj
-node scripts/install-profile.mjs --profile HaxJobs
-node scripts/doctor.mjs --profile HaxJobs
-node harness/dsh/bin/serve.mjs --profile HaxJobs --host 127.0.0.1 --port 3181
+node scripts/install-profile.mjs --profile Haxjobs
+node scripts/doctor.mjs --profile Haxjobs
+node harness/dsh/bin/serve.mjs --profile Haxjobs --host 127.0.0.1 --port 3181
 ```
 
 Open the printed sign-in URL in Chrome. The URL is a process credential, so do not share it. `install-profile.mjs`
-writes a profile that links this checkout, copies the profile patch and runs `pnpm install` in the profile folder. It
-never installs globally, and it refuses to replace a different existing profile unless you pass `--force`.
-`doctor.mjs` checks the install.
+writes the profile in HaxJobs' own DSH home, links this checkout, copies the profile patch and runs `pnpm install` in
+the profile folder. It never installs globally, and it refuses to replace a different existing profile unless you pass
+`--force`. Use `--home` or `HAXJOBS_DSH_HOME` to choose another DSH home. `doctor.mjs` checks the install.
 
 There is a synthetic demo person in `lab/fixtures/demo` so you can try the CLI without creating a real search:
 
@@ -184,11 +185,10 @@ fixtures only.
 | `.agents/skills/` | The playbooks Hax and track agents load for assessment, drafting, packing, applying and site work. |
 | `docs/` | The longer product story, architecture and roadmap. |
 
-The public test baseline runs on synthetic fixtures and recorded browser pages, not a real search. At the time of
-writing it is 1280 tests, 1279 passing and 1 skipped when the maintainer's DSH profile is not installed for the
-checkout; the boundary scan checks the tree and its history for private data, secrets and hard-coded personal paths.
-CI runs both. The architecture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and third-party licences are in
-[THIRD-PARTY.md](THIRD-PARTY.md).
+The public test baseline runs on synthetic fixtures and recorded browser pages, not a real search. It has 1340 tests
+and passes on a clean home; the boundary scan checks the tree and its history for private data, secrets and hard-coded
+personal paths. CI runs both. The architecture is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and third-party
+licences are in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## Where it is going
 

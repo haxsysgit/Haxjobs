@@ -21,23 +21,24 @@ From the repository root:
 
 ```bash
 pnpm install --dir hj
-node scripts/install-profile.mjs --profile HaxJobs
-node scripts/doctor.mjs --profile HaxJobs
+node scripts/install-profile.mjs --profile Haxjobs
+node scripts/doctor.mjs --profile Haxjobs
 ```
 
-`install-profile.mjs` writes `$DSH_HOME/profiles/HaxJobs/package.json` with links to this checkout's local bundles
-(`hax`, `haxjobs`, `haxjobs-web`, `hj-conversation`, `hj-sidebar`), copies the profile's own patch layer, and runs
-`pnpm install` in the profile folder. It never installs globally and refuses to replace a different existing profile
+`install-profile.mjs` writes `$HAXJOBS_DSH_HOME/profiles/Haxjobs/package.json` with links to this checkout's local
+bundles (`hax`, `haxjobs`, `haxjobs-web`, `hj-conversation`, `hj-sidebar`), copies the profile's own patch layer, and
+runs `pnpm install` in the profile folder. HaxJobs' own DSH home is `~/.local/share/haxjobs/dsh-home` by default; the
+desktop app's `DSH_HOME` is not used. It never installs globally and refuses to replace a different existing profile
 unless `--force` is passed.
 
 Useful flags:
 
 ```bash
-node scripts/install-profile.mjs --profile HaxJobs --home /path/to/dsh-home --dry-run
-node scripts/install-profile.mjs --profile HaxJobs --no-install   # write files only
+node scripts/install-profile.mjs --profile Haxjobs --home /path/to/haxjobs-dsh-home --dry-run
+node scripts/install-profile.mjs --profile Haxjobs --no-install   # write files only
 ```
 
-`HaxjobsDev` is the development profile name the maintainer uses for the sandbox (`~/.haxjobs-dev`); `HaxJobs` is the
+`HaxjobsDev` is the development profile name the maintainer uses for the sandbox (`~/.haxjobs-dev`); `Haxjobs` is the
 default for a fresh developer install.
 
 ## Create a person folder
@@ -57,7 +58,7 @@ shape of a populated folder.
 ## Run the app
 
 ```bash
-node harness/dsh/bin/serve.mjs --profile HaxJobs --host 127.0.0.1 --port 3181
+node harness/dsh/bin/serve.mjs --profile Haxjobs --host 127.0.0.1 --port 3181
 ```
 
 Open the printed sign-in URL in Chrome (or use the `haxjobs` launcher if you have one installed). The URL is a process
@@ -69,7 +70,7 @@ The profile's patch rows resolve the checkout, the active workspace and the tool
 | Variable | Purpose | Default |
 |---|---|---|
 | `DSH_APP` | DSH Next install folder | `/opt/DSH NEXT` |
-| `DSH_HOME` | DSH home and profiles | `~/.dsh` |
+| `HAXJOBS_DSH_HOME` | HaxJobs' own DSH home and profiles (the desktop app's `DSH_HOME` is not used) | `~/.local/share/haxjobs/dsh-home` |
 | `HAXJOBS_HOME` | person folders, mail, secrets and backups | `~/.haxjobs` |
 | `HAXJOBS_WORKSPACE` / `HJ_WORKSPACE` | the person folder a session runs in | set by `serve.mjs` |
 | `HJ_CODE` / `HAXJOBS_ROOT` | checkout root for the MCP server and browser helper | `process.cwd()` |

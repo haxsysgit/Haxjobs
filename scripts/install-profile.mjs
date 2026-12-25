@@ -1,29 +1,29 @@
 #!/usr/bin/env node
 // Install a source-linked HaxJobs DSH profile into a DSH home.
 //
-//   node scripts/install-profile.mjs [--profile HaxJobs] [--home ~/.dsh] [--dry-run] [--no-install]
+//   node scripts/install-profile.mjs [--profile Haxjobs] [--home ~/.local/share/haxjobs/dsh-home] [--dry-run] [--no-install]
 //
 // It writes <home>/profiles/<profile>/package.json linking the local bundles from this checkout, copies the profile's
 // own patch layer, and (unless --no-install) runs pnpm install in the profile folder. It never overwrites an existing
 // profile unless --force is passed, never installs globally and never touches a person's campaign data.
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ownDshHome } from '../harness/dsh/bin/dsh-home.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const flag = (name, fallback = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? fallback : fallback }
 const has = (name) => args.includes(name)
-const profile = flag('--profile', 'HaxJobs')
-const home = resolve(flag('--home', process.env.DSH_HOME || join(homedir(), '.dsh')))
+const profile = flag('--profile', 'Haxjobs')
+const home = resolve(flag('--home', ownDshHome()))
 const dryRun = has('--dry-run')
 const force = has('--force')
 const install = !has('--no-install')
 
 if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
-  console.error('install: --profile must be a plain name, for example HaxJobs')
+  console.error('install: --profile must be a plain name, for example Haxjobs')
   process.exit(2)
 }
 const dir = join(home, 'profiles', profile)
@@ -45,7 +45,6 @@ const manifest = {
   name: `dsh-profile-${profile}`,
   private: true,
   dependencies: {
-    '@changfenhuang/dsh-annotation': '1.4.11',
     ...Object.fromEntries(Object.entries(local).map(([name, path]) => [name, `link:${path}`])),
   },
   dsh: {
@@ -55,7 +54,6 @@ const manifest = {
         '@local/dsh-haxjobs-web',
         '@local/dsh-hax',
         '@local/dsh-haxjobs',
-        '@changfenhuang/dsh-annotation',
       ],
     },
     desktopNextScheduleBundle: 2,

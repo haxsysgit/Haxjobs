@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // Check the local HaxJobs developer install: Node, DSH, profile, linked bundles, dependencies and repository hygiene.
 //
-//   node scripts/doctor.mjs [--profile HaxJobs] [--home ~/.dsh]
+//   node scripts/doctor.mjs [--profile Haxjobs] [--home ~/.local/share/haxjobs/dsh-home]
 //
 // Exit 0 when no check failed; warnings point at optional pieces. It never starts a server or writes anything.
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ownDshHome } from '../harness/dsh/bin/dsh-home.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const flag = (name, fallback = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? fallback : fallback }
-const profile = flag('--profile', 'HaxJobs')
-const home = resolve(flag('--home', process.env.DSH_HOME || join(homedir(), '.dsh')))
+const profile = flag('--profile', 'Haxjobs')
+const home = resolve(flag('--home', ownDshHome()))
 const dshApp = process.env.DSH_APP || '/opt/DSH NEXT'
 let failed = 0
 const ok = (text) => console.log(`ok    ${text}`)
@@ -39,6 +39,7 @@ if (existsSync(manifest)) {
     for (const name of ['@local/dsh-hax', '@local/dsh-haxjobs', '@local/dsh-haxjobs-web']) {
       if (!bundles.includes(name)) warn(`profile ${profile} does not list ${name} in dsh.profile.bundles`)
     }
+    if (bundles.includes('@changfenhuang/dsh-annotation')) warn(`profile ${profile} still lists @changfenhuang/dsh-annotation`)
     for (const name of ['@local/dsh-hj-conversation', '@local/dsh-hj-sidebar']) {
       if (!pkg?.dependencies?.[name]) warn(`profile ${profile} does not depend on ${name}`)
     }

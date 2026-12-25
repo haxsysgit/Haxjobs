@@ -22,7 +22,7 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
       assert.match(pkg.dependencies[name], /^link:\//, name)
       assert.ok(existsSync(pkg.dependencies[name].slice('link:'.length)), `link target exists for ${name}`)
     }
-    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs', '@changfenhuang/dsh-annotation'])
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs'])
     const hardcoded = ['', 'opt', 'haxjobs'].join('/')
     assert.equal(readFileSync(join(dir, 'package.json'), 'utf8').includes(hardcoded), false)
     assert.ok(existsSync(join(dir, 'cordis.patch.yml')))
@@ -30,6 +30,17 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
     assert.match(doctor, /ok\s+profile HaxJobsTest at /)
     assert.match(doctor, /bundle patches carry no absolute checkout paths/)
     assert.match(doctor, /doctor: ok/)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('044: install-profile defaults to HaxJobs own DSH home and the Haxjobs profile', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-install-default-'))
+  try {
+    const out = execFileSync(process.execPath, [INSTALL, '--no-install'], { cwd: REPO, env: { ...process.env, HAXJOBS_DSH_HOME: home }, encoding: 'utf8' })
+    assert.match(out, /profile Haxjobs\n/)
+    assert.ok(existsSync(join(home, 'profiles', 'Haxjobs', 'package.json')))
   } finally {
     rmSync(home, { recursive: true, force: true })
   }
