@@ -41,6 +41,6 @@
   },
   "dependencies": {
     "react-router-dom": "6.30.6",
-    "three": "0.187.0"
+    "three": "0.188.0"
   }
 }
