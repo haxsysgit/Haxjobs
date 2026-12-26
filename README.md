@@ -1,5 +1,7 @@
 # HaxJobs
 
+[![public CI](https://github.com/haxsysgit/Haxjobs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/haxsysgit/Haxjobs/actions/workflows/ci.yml)
+
 HaxJobs is an open-source, local-first job-search workspace built on DeepSeek Harness (DSH). It runs one person's
 search from end to end: finding roles, checking them, building the case for each one, preparing documents and
 applications, filling forms, reading mail, and following up. Hax, the lead agent, works with a track agent for each kind
@@ -169,17 +171,23 @@ temporary folders; they never need a real search.
 npm ci --prefix hj
 npm ci --prefix harness/dsh/haxjobs/hj-shell
 node scripts/boundary-scan.mjs --history
+node harness/dsh/haxjobs/hj-shell/build.mjs --check
+node campaign/bin/sync-skills.mjs --check
 node scripts/run-public-tests.mjs
 ```
 
-The public test suite runs 1340 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
+The public test suite runs 1353 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
 not available. `scripts/boundary-scan.mjs` checks the public boundary: private paths, real campaign material, secrets
 and machine-specific paths. With `--history`, it checks every commit's paths and content, not only the current tree,
 and rejects AI attribution in commit identities and messages.
 
-Small, focused pull requests are how work lands. One change per branch, with proof and any docs it affects. `main` is
-protected: every change lands through a pull request and a passing `public` check. See [CONTRIBUTING.md](CONTRIBUTING.md),
-[AGENTS.md](AGENTS.md) and [SECURITY.md](SECURITY.md).
+Small, focused pull requests are how work lands. One change per branch, with proof and any docs it affects. Pull
+requests and pushes to `main` run the `public` workflow: the boundary scan, generated-file and skills checks, and the
+public tests. `main` is protected, so every change lands through a pull request and a passing `public` check. Pushing
+a version tag such as `v0.2.0` runs the `release` workflow, which repeats the checks and creates a GitHub release.
+Releases are source snapshots until packaging is built. Dependabot opens weekly update pull requests. See
+[CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md) and
+[CI and releases](docs/CI.md).
 
 ## Licence
 
@@ -192,6 +200,7 @@ MIT. See [LICENSE](LICENSE).
 - [Architecture](docs/ARCHITECTURE.md)
 - [Developer install](docs/INSTALL.md)
 - [Roadmap and status](docs/ROADMAP.md)
+- [CI and releases](docs/CI.md)
 - [Third-party notices](THIRD-PARTY.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md)

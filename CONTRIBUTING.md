@@ -23,8 +23,10 @@ HaxJobs is an open-source project. Small, focused pull requests are the way work
 3. Add or update tests for behaviour changes.
 4. Run the public checks locally (below).
 5. Open a pull request using the template: what changed, why, and the proof. Link an issue if there is one.
-6. CI runs the boundary check and the public test suite. A maintainer reviews and merges. `main` is protected: no direct
-   pushes or force pushes; every change lands through a PR.
+6. CI runs the boundary scan, generated-file and skills checks, and the public test suite. A maintainer reviews and
+   merges. `main` is protected: no direct pushes or force pushes; every change lands through a PR.
+
+Releases are cut by a maintainer with a version tag; see [docs/CI.md](docs/CI.md).
 
 ## Running the public checks
 
@@ -33,7 +35,9 @@ Requires Node 24 or later.
 ```bash
 npm ci --prefix hj
 npm ci --prefix harness/dsh/haxjobs/hj-shell
-node scripts/boundary-scan.mjs
+node scripts/boundary-scan.mjs --history
+node harness/dsh/haxjobs/hj-shell/build.mjs --check
+node campaign/bin/sync-skills.mjs --check
 node scripts/run-public-tests.mjs
 ```
 
