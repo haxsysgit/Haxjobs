@@ -107,9 +107,11 @@ It runs every 10 minutes and does the update in the background:
   running a job, and the change has been on `main` for 10 minutes, so a work lane can cut its own version first. If no
   version exists by then, it runs the version tests and cuts one. If a version appears or `main` moves while the tests
   run, it makes nothing and tries again later. Commits that only change docs or workflows do not make a version;
-- it switches the live app to the newest version only when the live app is closed and the background worker is not
-  running a job. The next start of the app then uses the new version. It waits rather than interrupt a run or an
-  application.
+- it switches the live app to the newest version as soon as the background worker is not running a job. If the app
+  is open, it keeps running the version it started with; the next start uses the new version. It waits rather than
+  interrupt a background job;
+- it sends a desktop notification once when a new version is ready but waiting for a quiet moment, and once when the
+  switch has happened. The same version is not announced twice.
 
 If a test or dependency install fails, the version in use is left alone. The reason is written to the log:
 
@@ -124,9 +126,10 @@ node harness/dsh/bin/auto-update.mjs status
 node harness/dsh/bin/auto-update.mjs uninstall
 ```
 
-If you keep the app open for a long time, you can also pick the newer version in Settings. The timer will switch to it
-on its next pass after the app is closed. This automates updates from this source checkout only. It does not change
-the DSH copy, build an installer or update a packaged desktop app; those belong to packaging work.
+When the timer switches versions while HaxJobs is open, the running app keeps its old copy. Close and reopen it to
+use the new version, or pick the version in Settings to move at once. This automates updates from this source checkout
+only. It does not change the DSH copy, build an installer or update a packaged desktop app; those belong to packaging
+work.
 
 ## Not yet done
 

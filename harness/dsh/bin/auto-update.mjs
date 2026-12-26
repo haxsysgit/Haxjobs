@@ -87,11 +87,11 @@ export function openMarkerPath({ home = homedir(), env = process.env } = {}) {
 }
 
 /**
- * A version may be switched in only when the live app is closed and the worker is not running a job. A running app
- * would keep its old copy anyway; waiting keeps a run or an application that is in progress untouched.
+ * Cutting and testing a version waits for the live app to be closed and the worker to be idle. Switching to a version
+ * that already exists only waits for the worker: a running app keeps its own copy, and the next start uses the new one.
  */
-export function safeToSwitch({ home = homedir(), env = process.env, now = new Date() } = {}) {
-  if (existsSync(openMarkerPath({ home, env }))) return { ok: false, why: 'the live HaxJobs app is open' }
+export function safeToSwitch({ home = homedir(), env = process.env, now = new Date(), appClosed = true } = {}) {
+  if (appClosed && existsSync(openMarkerPath({ home, env }))) return { ok: false, why: 'the live HaxJobs app is open' }
   try {
     const appHome = env.HAXJOBS_HOME?.trim() || join(home, '.haxjobs')
     const person = openPerson(appHome)
@@ -103,6 +103,49 @@ export function safeToSwitch({ home = homedir(), env = process.env, now = new Da
     return { ok: false, why: `the worker state could not be read: ${error.message}` }
   }
   return { ok: true, why: null }
+}
+
+const NOTIFIED = 'auto-update-notified.json'
+
+/** The words of a desktop notification. */
+export function updateNotice(kind, { number, says = [], why = '' } = {}) {
+  const words = says.map((s) => String(s).trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ')
+  const clip = words.length > 180 ? `${words.slice(0, 177)}...` : words
+  if (kind === 'ready') {
+    const tail = /app is open/.test(why) ? 'Close HaxJobs and open it again to use it.' : 'It will switch at a quiet moment.'
+    return { title: 'HaxJobs update ready', body: `Version ${number} is ready${clip ? `: ${clip}` : ''}. ${tail}` }
+  }
+  if (kind === 'switched') {
+    return { title: 'HaxJobs updated', body: `Version ${number} will be used next time you open HaxJobs${clip ? `: ${clip}` : ''}.` }
+  }
+  throw new Error(`unknown notification kind: ${kind}`)
+}
+
+function readNotified({ home, env }) {
+  try { return JSON.parse(readFileSync(join(runtimeHome({ env, home }), NOTIFIED), 'utf8')) } catch { return {} }
+}
+
+/** Sends one desktop notification for this version and state. It never makes an update fail. */
+function notifyDesktop({ home, env, kind, number, says, why = '', say }) {
+  const state = readNotified({ home, env })
+  const key = kind === 'ready' ? 'ready' : 'switched'
+  if (state[key] === number) return false
+  const notice = updateNotice(kind, { number, says, why })
+  const result = spawnSync('notify-send', ['-a', 'HaxJobs', '-u', 'normal', '-i', 'dialog-information', notice.title, notice.body], {
+    env, encoding: 'utf8', timeout: 5000,
+  })
+  if (result.error || result.status !== 0) {
+    const detail = (result.stderr || result.error?.message || '').trim().slice(0, 200)
+    say(`desktop notification could not be sent: ${detail}`)
+    return false
+  }
+  try {
+    writeFileSync(join(runtimeHome({ env, home }), NOTIFIED), JSON.stringify({ ...state, [key]: number }) + '\n')
+  } catch (error) {
+    say(`notification state could not be saved: ${error.message}`)
+  }
+  say(`desktop notification sent: ${notice.title}: ${notice.body}`)
+  return true
 }
 
 /** The two user unit files. Kept as a function so a test can read them without writing anything. */
@@ -311,13 +354,15 @@ async function runLocked({ repo, home, env, say, now }) {
       return { status: 'older', version: current }
     }
   }
-  const safe = safeToSwitch({ home, env, now })
+  const safe = safeToSwitch({ home, env, now, appClosed: false })
   if (!safe.ok) {
     say(`version ${latest.number} is ready; waiting to switch because ${safe.why}`)
+    notifyDesktop({ home, env, kind: 'ready', number: latest.number, says: latest.says, why: safe.why, say })
     return { status: 'waiting', version: latest.number }
   }
   const used = useVersion(latest.number, { how: 'auto', env, home, now })
   say(`version ${used.to} will be used from the next app start`)
+  notifyDesktop({ home, env, kind: 'switched', number: used.to, says: latest.says, say })
   return { status: 'switched', version: used.to }
 }
 

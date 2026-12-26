@@ -18,6 +18,7 @@ import {
   saysFor,
   settlingMs,
   unitTexts,
+  updateNotice,
 } from '../../bin/auto-update.mjs'
 
 const temporary = () => mkdtempSync(join(tmpdir(), 'hj-auto-update-'))
@@ -91,7 +92,7 @@ test('docs-only commits do not make a version, and app commits supply the update
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('the switch waits while the live app is open, and is allowed when it is closed', () => {
+test('cutting waits while the live app is open, while a ready version may switch behind it', () => {
   const root = temporary()
   try {
     const home = join(root, 'home')
@@ -106,6 +107,7 @@ test('the switch waits while the live app is open, and is allowed when it is clo
     mkdirSync(dirname(marker), { recursive: true })
     writeFileSync(marker, 'http://127.0.0.1:3184/\n')
     assert.deepEqual(safeToSwitch({ home, env }), { ok: false, why: 'the live HaxJobs app is open' })
+    assert.equal(safeToSwitch({ home, env, appClosed: false }).ok, true, 'a ready version may be switched while the app is open')
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
@@ -152,4 +154,14 @@ test('a guard stops a version after the tests pass but before anything is writte
     const versions = await import('../../bin/release.mjs').then((m) => m.versions({ env, home: root }))
     assert.deepEqual(versions, [])
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('desktop notices say what is ready and when it will be used', () => {
+  const ready = updateNotice('ready', { number: 8, says: ['A clearer search'], why: 'the background worker is running a job' })
+  assert.equal(ready.title, 'HaxJobs update ready')
+  assert.match(ready.body, /Version 8 is ready: A clearer search\. It will switch at a quiet moment\./)
+  assert.match(updateNotice('ready', { number: 8, says: [], why: 'the live HaxJobs app is open' }).body, /Close HaxJobs and open it again/)
+  const switched = updateNotice('switched', { number: 8, says: ['A clearer search'] })
+  assert.equal(switched.title, 'HaxJobs updated')
+  assert.match(switched.body, /Version 8 will be used next time you open HaxJobs: A clearer search\./)
 })
