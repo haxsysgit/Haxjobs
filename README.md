@@ -185,7 +185,7 @@ Small, focused pull requests are how work lands. One change per branch, with pro
 requests and pushes to `main` run the `public` workflow: the boundary scan, generated-file and skills checks, and the
 public tests. `main` is protected, so every change lands through a pull request and a passing `public` check. Pushing
 a version tag such as `v0.2.0` runs the `release` workflow, which repeats the checks and creates a GitHub release.
-Releases are source snapshots until packaging is built. Dependabot opens weekly update pull requests. See
+Releases are source snapshots until packaging is built. See
 [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md) and
 [CI and releases](docs/CI.md).
 
