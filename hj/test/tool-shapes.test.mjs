@@ -103,6 +103,12 @@ test('the duty types say what each word means, and keep operate for remote or ma
   assert.ok(type.enum.includes('operate'))
 })
 
+test('the company tool asks for the main facts a letter uses and their key numbers', () => {
+  const company = TOOLS.find((t) => t.name === 'draft_company')
+  assert.match(company.description, /scale or results/)
+  assert.match(company.description, /key numbers from the page/)
+})
+
 test('a mail search under the wrong name is refused, not run as a search for nothing', () => {
   const box = mkdtempSync(join(tmpdir(), 'hax-mail-shape-'))
   const folder = join(box, 'person')
