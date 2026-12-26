@@ -67,3 +67,11 @@ test('056: an index PDF path that escapes the CV folder is ignored', async () =>
   assert.equal(zebra.pdf, true, 'the send folder still finds the PDF')
   await assert.rejects(() => readCvPdf({ root, name: 'mango-cv' }), /no PDF for this CV/)
 })
+
+test('056: an index can say a CV has no PDF, even when its send folder holds one', async () => {
+  const root = person()
+  writeFileSync(join(root, 'campaign', 'cv', 'index.json'), JSON.stringify({ cvs: { 'zebra-cv': { label: 'Zebra', pdf: null } } }))
+  const zebra = await readCv({ root, name: 'zebra-cv' })
+  assert.equal(zebra.pdf, false)
+  await assert.rejects(() => readCvPdf({ root, name: 'zebra-cv' }), /no PDF for this CV/)
+})
