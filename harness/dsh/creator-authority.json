@@ -1,0 +1,75 @@
+{
+  "schema": "haxjobs.creator-authority/1",
+  "about": "What Hax may change, by row, and which row each part of HaxJobs falls under. One home for the table in Plan 053b. The tool haxjobs_self reads this with surfaces.json; a part with no row is an error.",
+  "rows": [
+    {
+      "id": "own-notes",
+      "title": "Its own notes and site guides",
+      "who": "Hax, once proven, in the person's .agents/skills folder or a person HaxJobs plugin; the person is told and can undo it. No app update writes them.",
+      "authority": "hax"
+    },
+    {
+      "id": "person-wording",
+      "title": "Its instructions, skills and tool descriptions",
+      "who": "The person's yes, once proven; a person-scoped skill, rule or role plugin for that person, or a candidate and version for shipped wording.",
+      "authority": "person"
+    },
+    {
+      "id": "made-tool",
+      "title": "A tool made for one person",
+      "who": "The person's yes. It is the tool kind of a HaxJobs plugin, lives in their plugin folder, and works through the frame in Plan 053b slice 7b.",
+      "authority": "person"
+    },
+    {
+      "id": "candidate",
+      "title": "The app's code, the core among it, including shipped Cordis plugins and safety parts",
+      "who": "Hax authors and tests a candidate; the owner accepts and promotes it. Safety parts need owner sign-off and safety tests.",
+      "authority": "candidate"
+    },
+    {
+      "id": "never",
+      "title": "The loaded baseline and judge",
+      "who": "Never Hax-editable in place: hj-guard, hj-policy, hj-roles, the tests and cases that judge Hax and the run record, approvals, permissions, sending, spending, truth rules, one person's data from another's, and the plugin manager and kind checks. Hax may author a candidate where allowed; the judge tests, cases and run record stay off limits even as a candidate.",
+      "authority": "never"
+    }
+  ],
+  "parts": {
+    "hj-shell": "candidate",
+    "hj-data": "candidate",
+    "hj-tasks": "candidate",
+    "hj-sites": "candidate",
+    "hj-context": "candidate",
+    "hj-roles": "never",
+    "hj-guard": "never",
+    "hj-policy": "never",
+    "hj-turn": "candidate",
+    "hax-activity": "candidate",
+    "hax-label": "candidate",
+    "preset-hax": "candidate",
+    "mcp-hj": "candidate",
+    "tool-ask-user": "candidate",
+    "agent-team": "candidate",
+    "session": "never",
+    "session-data-persisted": "never",
+    "agent-loop": "never",
+    "tools": "never",
+    "tool-registry-native": "never",
+    "deepseek-auth": "never",
+    "hj-conversation": "candidate",
+    "ui-chat": "never",
+    "ui-tool": "never",
+    "ui-layout": "never",
+    "ui-slots": "never",
+    "ui-primitives": "never",
+    "ui-dockkit": "never",
+    "ui-react": "never",
+    "ui-responsive": "never",
+    "connection": "never",
+    "session-controller": "never",
+    "hj-sidebar": "candidate",
+    "ui-workspace": "never",
+    "ui-theme": "never",
+    "sandbox-policy": "never",
+    "ptc-runtime": "never"
+  }
+}

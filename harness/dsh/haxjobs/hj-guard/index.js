@@ -10,6 +10,7 @@
 // serve.mjs opens HaxJobs only when this has said it is ready. Hax never changes this file.
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
+import { selfParts } from './self.mjs'
 
 export const name = 'hj-guard'
 export const inject = ['loader']
@@ -23,7 +24,7 @@ const STATES = ['waiting', 'starting', 'working', 'failed', 'stopped', 'stopping
 /** What Hax may still use. The hj tools here read the person's own record, and none of them brings in words from outside, such as mail or a web page. */
 export const STILL_ALLOWED = new Set([
   // Every tool Hax calls is called from a program in run_code; each call inside it is judged here on its own.
-  'run_code', 'update_plan', 'wrap_up', 'todo_write', 'ask_user_question', 'skill', 'haxjobs_parts', 'haxjobs_part_restart',
+  'run_code', 'update_plan', 'wrap_up', 'todo_write', 'ask_user_question', 'skill', 'haxjobs_parts', 'haxjobs_part_restart', 'haxjobs_self',
   ...['brief', 'next', 'timeline_status', 'model_get', 'model_find', 'model_status', 'document_list', 'document_text', 'contact_show', 'contact_due',
     'rules_list', 'saved_list', 'hold_list', 'strategy_list', 'strategy_show', 'case_show', 'profile_list', 'site_find', 'app_settings', 'team_review',
     // The one write: a line in the work log, so what Hax finds out about the fault is kept.
@@ -92,6 +93,7 @@ export const limitedWords = (down) => (down.length ? `HaxJobs is limited right n
 
 export function apply(ctx, config = {}) {
   const register = JSON.parse(readFileSync(config.register ?? join(CODE, 'harness', 'dsh', 'surfaces.json'), 'utf8'))
+  const authority = JSON.parse(readFileSync(config.authority ?? join(CODE, 'harness', 'dsh', 'creator-authority.json'), 'utf8'))
   const safety = register.rows.filter((r) => r.kind === 'safety' && r.id !== name)
   if (!safety.length) throw new Error('the list of parts names no safety part')
   const entries = () => new Map([...ctx.loader.entries()].map((e) => [e.options.id, e]))
@@ -162,6 +164,16 @@ export function apply(ctx, config = {}) {
       description: 'Try one part of HaxJobs that is not working again, by its id from haxjobs_parts. A part that works is left alone. Says how the part is afterwards.',
       parameters: { type: 'object', properties: { id: { type: 'string', description: 'The part\'s id, such as hj-policy.' } }, required: ['id'], additionalProperties: false },
       execute: (args) => restart(args.id),
+    }))
+    inner.effect(() => inner.tools.register({
+      name: 'haxjobs_self', output: said, presentCall: card('See what HaxJobs is made of'),
+      description: 'What HaxJobs is made of: each part, the file or package that holds it, its kind, and which row of the what-Hax-may-change table it falls under. Use cordis_inspect to see what DSH loaded for a part. Reads only. A part with no row in the table is an error.',
+      parameters: { type: 'object', properties: {}, additionalProperties: false },
+      async execute() {
+        const live = await parts()
+        const states = Object.fromEntries(live.map((part) => [part.id, part.state]))
+        return selfParts({ surfaces: register, authority, states })
+      },
     }))
   })
 

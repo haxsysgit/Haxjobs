@@ -164,13 +164,12 @@ top of each reply. It frees Hax by itself once the part is well.
 **Saying "I am not well".** A part can run and still not do its work. It exports `health(config)`, which returns the reason or null, and counts
 as failed while there is one. `hj-policy` does this when the permissions file cannot be read.
 
-**Where it shows:** a notice in the left column, Settings, Parts of HaxJobs (with Try it again), and the tool `haxjobs_parts`.
+**Where it shows:** a notice in the left column, Settings, Parts of HaxJobs (with Try it again), the tool `haxjobs_parts`, and the read-only tool `haxjobs_self` (what each part is, which file or package holds it, and its row in the what-Hax-may-change table). Use `cordis_inspect` for what DSH loaded for a part.
 
-**A new part** needs a row in `surfaces.json` (`test/guard.test.mjs` fails without it), must not throw from an async `apply` (DSH then stops the
+**A new part** needs a row in `surfaces.json` and a row for it in `harness/dsh/creator-authority.json` (`test/creator-self.test.mjs` fails without them), must not throw from an async `apply` (DSH then stops the
 whole app; throw at once, or use `health`), and may lean on core and safety parts, never on a window part.
 
-**Never Hax's to change:** the safety parts, the core, approvals, sending, spending, secrets, one person's data from another's, and the tests
-that judge Hax.
+**What Hax may change:** `harness/dsh/creator-authority.json` is the one home for the rows. Hax may keep its own notes and site guides in the person's own folder; wording and tools for one person need that person's yes; app code, including the core and safety parts, goes through a candidate that the owner accepts and promotes; the loaded baseline and judge, the safety parts in place, approvals, permissions, sending, spending, truth rules, one person's data from another's, and the plugin manager stay never Hax-editable in place. `haxjobs_self` lists the row each part falls under.
 
 ### Tools Hax makes for one person
 
