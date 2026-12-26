@@ -42,7 +42,7 @@ A question is asked only when all three hold:
 2. It changes what you do this week: a gate, the direction, or the one or two pieces of work you will lead with.
 3. It is about this person: quote their own line in the question.
 
-One question covers several fields where it can. "Who used the system you built at Vigilis, and is it still running?"
+One question covers several fields where it can. "Who used the system you built at Example Co, and is it still running?"
 settles `used_by`, `in_production`, and often sole or team, in one answer.
 
 Ask them one at a time, each following from the last answer; the app sends back a card with more than three.

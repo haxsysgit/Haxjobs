@@ -4,6 +4,7 @@
 // network of its own (campaign/bin/discover.mjs fetches, and probe takes the fetch it is given, so tests use a fake).
 // Nothing here names an employer, a city or a person: the sites are data in campaign/watch/careers-sites.json, and the
 // title and place rules are the person's own filters (campaign/watch/sources.json).
+import { inCountry } from '../../../hj/lib/countries.mjs'
 
 export const READERS = ['sitemap-jsonld', 'browser']
 
@@ -63,7 +64,7 @@ const isJobPosting = (o) => {
 
 const first = (x) => (Array.isArray(x) ? x[0] : x)
 const textOf = (x) => (x && typeof x === 'object' ? x.name ?? x['@id'] ?? null : x ?? null)
-// A field as one clean line: entities decoded, spaces collapsed, ends trimmed (OCS's title carries a trailing space).
+// A field as one clean line: entities decoded, spaces collapsed, ends trimmed (Example Co's title carries a trailing space).
 const str = (x) => (x == null ? null : plainText(x).replace(/\s+/g, ' '))
 
 const CURRENCY = { GBP: '£', EUR: '€', USD: '$' }
@@ -71,7 +72,7 @@ const money = (currency, n) => `${CURRENCY[String(currency ?? '').toUpperCase()]
 const PER = { HOUR: ' per hour', DAY: ' per day', WEEK: ' per week', MONTH: ' per month', YEAR: ' per year', ANNUM: ' per year' }
 const per = (unit) => PER[String(unit ?? '').toUpperCase()] ?? (unit ? ` per ${String(unit).toLowerCase()}` : '')
 
-/** The pay as written ("£13.07 per hour" from OCS's shape), or a number with its currency and unit, or null. */
+/** The pay as written ("£13.07 per hour" from Example Co's shape), or a number with its currency and unit, or null. */
 function payText(base) {
   if (base == null) return null
   if (typeof base === 'string') return base.trim() || null
@@ -178,15 +179,14 @@ export function checkSites(data) {
   return errs
 }
 
-/** Is this place in the United Kingdom? A page that gives no country is not refused on that ground (the place filter
- *  still has to pass); a country that is named and is not the UK has the role dropped. */
-export function inUk(place) {
+/** Is this place in the person's saved country? A page with no country is not refused on that ground (the place
+ *  filter still has to pass); a named country outside the person's country is dropped. */
+export function inPersonCountry(place, country) {
   const c = String(place?.country ?? '').trim()
-  if (!c) return true
-  return /\b(united kingdom|great britain|england|scotland|wales|northern ireland|uk|gb|gbr)\b/i.test(c)
+  return !c || !country || inCountry(c, country)
 }
 
-/** The place as the person's filter reads it: the town and region, not the country (every UK role names one). */
+/** The place as the person's filter reads it: the town and region, not the country. */
 export const placeText = (place) => [place?.locality, place?.region].filter(Boolean).join(', ')
 
 /**
@@ -194,9 +194,9 @@ export const placeText = (place) => [place?.locality, place?.region].filter(Bool
  * discover.mjs placeOk); `seen` is the set of addresses already fetched, `timeline` the timelineIndex lookup.
  * Returns { keep: true, location } or { keep: false, reason }.
  */
-export function keepPosting(posting, { title, place, seen, timeline } = {}) {
+export function keepPosting(posting, { title, place, seen, timeline, country = null } = {}) {
   if (!posting) return { keep: false, reason: 'no JobPosting' }
-  if (!inUk(posting.place)) return { keep: false, reason: `outside the United Kingdom (${posting.place?.country || 'no country'})` }
+  if (!inPersonCountry(posting.place, country)) return { keep: false, reason: `outside the person's country (${posting.place?.country || 'no country'})` }
   const location = placeText(posting.place)
   if (!place(location)) return { keep: false, reason: `outside the person's places (${location || 'no place given'})` }
   if (!title(posting.title)) return { keep: false, reason: `outside the person's titles (${posting.title || 'no title'})` }

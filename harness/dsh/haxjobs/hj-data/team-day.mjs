@@ -137,7 +137,7 @@ export function readTeamDay(root, { now = new Date(), found = null } = {}) {
 }
 
 /** What one chat used on a day, from its own log: the model, words in and out (in tokens) and how full the chat is. */
-export function chatUsage(events, day) {
+export function chatUsage(events, day, zone = 'UTC') {
   let model = null, room = null, full = null, read = 0, written = 0, replies = 0
   for (const e of Array.isArray(events) ? events : []) {
     if (e?.type === 'request/context') { model = e.data?.model ?? model; room = Number(e.data?.contextWindow) || room }
@@ -145,7 +145,7 @@ export function chatUsage(events, day) {
     if (!u) continue
     const into = (Number(u.inputTokens) || 0) + (Number(u.cacheReadTokens) || 0) + (Number(u.cacheWriteTokens) || 0), out = Number(u.outputTokens) || 0
     if (into) full = into + out
-    if (dayOf(e.time) !== day) continue
+    if (dayOf(e.time, zone) !== day) continue
     read += into; written += out; replies += 1
   }
   return { model, read, written, replies, full: full && room ? Math.min(100, Math.round((full / room) * 100)) : null }

@@ -22,7 +22,7 @@ function campaign() {
   // Plan 021: the site registry is shared code now, so a test gives siteSet its own copy and never edits the repo's.
   const registry = join(root, 'registry.json')
   writeFileSync(registry, JSON.stringify({ sites: [
-    { platform: 'eploy', kind: 'ats', hosts: ['jobs.example-site-5.test'], access: 'public', bot_sensitivity: 'low', watch: 'feed', apply: 'account_form', skills: ['site-eploy-apply'], evidence: 'OCS 2026-11-19' },
+    { platform: 'eploy', kind: 'ats', hosts: ['jobs.example-site-5.test'], access: 'public', bot_sensitivity: 'low', watch: 'feed', apply: 'account_form', skills: ['site-eploy-apply'], evidence: 'Example Co 2026-11-19' },
   ] }, null, 2) + '\n')
   writeFileSync(join(root, 'campaign', 'sites', 'employers.json'), JSON.stringify({ updated: '2026-11-05', employers: [
     { name: 'Exampleco26', kind: 'employer', platform: 'eploy', website: 'https://example-site-5.test', evidence: 'seen 2026-11-19' },
@@ -107,18 +107,18 @@ test('log: appends the entry to the day file, the index line, and a replication 
   mkdirSync(join(c.root, 'lab'))
   writeFileSync(join(c.root, 'lab', 'REPLICATION.md'), '# Replication\n\n## Part E. Session records\n')
   const r = logEntry(c.root, {
-    date: '2026-11-20', title: 'OCS 69155 sent', agent: 'Claude Code, claude-opus-5-5',
+    date: '2026-11-20', title: 'Example Co 69155 sent', agent: 'Claude Code, claude-opus-5-5',
     asked: 'the owner, "apply for the 2 new london roles"', done: ['Filled the form', 'Submitted; line 212'],
     files: ['campaign/timeline.jsonl'], check: 'hj timeline check', undo: 'nothing to undo; the timeline is append-only',
     notDone: 'nothing committed', replication: 'Eploy: the CV dialog sits in a same-site iframe.',
   })
   const day = readFileSync(join(c.root, 'worklog', '2026-11-20.md'), 'utf8')
   assert.match(day, /^# Work log, 2026-11-20\n/)
-  assert.match(day, /## 2026-11-20, OCS 69155 sent \(Claude Code, claude-opus-5-5\)\n\nAsked: the owner/)
+  assert.match(day, /## 2026-11-20, Example Co 69155 sent \(Claude Code, claude-opus-5-5\)\n\nAsked: the owner/)
   assert.match(day, /Done:\n1\. Filled the form\n2\. Submitted; line 212\n/)
   assert.match(day, /Files: campaign\/timeline.jsonl\nCheck: hj timeline check\nUndo: .*\nNot done: nothing committed\n/)
-  assert.match(readFileSync(join(c.root, 'WORKLOG.md'), 'utf8'), /\n- 2026-11-20, Claude Code \(claude-opus-5-5\): OCS 69155 sent\n$/)
-  assert.match(readFileSync(join(c.root, 'lab', 'REPLICATION.md'), 'utf8'), /\*\*2026-11-20, Claude Code \(claude-opus-5-5\), OCS 69155 sent\.\*\* Eploy: the CV dialog/)
+  assert.match(readFileSync(join(c.root, 'WORKLOG.md'), 'utf8'), /\n- 2026-11-20, Claude Code \(claude-opus-5-5\): Example Co 69155 sent\n$/)
+  assert.match(readFileSync(join(c.root, 'lab', 'REPLICATION.md'), 'utf8'), /\*\*2026-11-20, Claude Code \(claude-opus-5-5\), Example Co 69155 sent\.\*\* Eploy: the CV dialog/)
   assert.equal(r.files.length, 3)
   logEntry(c.root, { date: '2026-11-20', title: 'Second', agent: 'Hax', asked: 'x', done: ['y'] })
   assert.equal((readFileSync(join(c.root, 'worklog', '2026-11-20.md'), 'utf8').match(/^# Work log/gm) ?? []).length, 1)

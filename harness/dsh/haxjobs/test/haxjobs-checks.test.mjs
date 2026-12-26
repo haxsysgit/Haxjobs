@@ -258,3 +258,23 @@ test('033 check-new-jobs: the scheduler plans afterwards and before the 08:00 mo
   assert.ok(seen[0].some((k) => k.includes('/old')))
   assert.equal(seen[0].some((k) => k.includes('/new')), false)
 })
+
+test('056: the watch scheduler reads the morning slot in the saved time zone', async () => {
+  const root = fixture()
+  writeFileSync(join(root, 'campaign', 'settings.json'), JSON.stringify({
+    schema: 'hax.settings/1',
+    place: { time_zone: 'Pacific/Auckland', country: 'New Zealand', currency: 'NZD' },
+    waiting: { reply_days: 3 },
+    watch: { schedule: true, hours: [8, 20], checks_per_look: 1 },
+  }, null, 2) + '\n')
+  const order = []
+  const stop = startWatchScheduler({
+    root, watchAuto: true, now: () => new Date('2026-06-17T20:00:30Z'),
+    runSweep: async () => { order.push('sweep'); return { ok: true, found: 0 } },
+    build: async () => { order.push('morning'); return { id: '2026-06-18' } },
+    setTimer: () => ({ unref() {} }), clearTimer: () => {}, everyMs: 50, log: () => {},
+  })
+  await new Promise((r) => setTimeout(r, 40))
+  stop()
+  assert.deepEqual(order, ['sweep', 'morning'], '20:00 UTC is 08:00 in Auckland in June')
+})

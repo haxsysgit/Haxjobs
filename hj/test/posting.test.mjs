@@ -55,17 +55,17 @@ test('a careers page with job data is saved from it, the facts first (Eploy, Tea
 })
 
 test('a page without job data is saved from its text, navigation left out', async () => {
-  const html = `<html><head><title>Kitchen Porter | OCS</title></head><body><nav>Jobs Home Login</nav><h1>Kitchen Porter</h1><ul>${DUTIES}</ul><footer>Cookies</footer></body></html>`
+  const html = `<html><head><title>Kitchen Porter | Example Co</title></head><body><nav>Jobs Home Login</nav><h1>Kitchen Porter</h1><ul>${DUTIES}</ul><footer>Cookies</footer></body></html>`
   const r = await readPosting('https://jobs.example-site-5.test/vacancies/68947/kp.html', { fetchImpl: fakeFetch({ 'https://jobs.example-site-5.test/': html }) })
   assert.equal(r.how, "the page's text")
-  assert.ok(r.text.startsWith('Title: Kitchen Porter | OCS'))
+  assert.ok(r.text.startsWith('Title: Kitchen Porter | Example Co'))
   assert.ok(!r.text.includes('Login') && !r.text.includes('Cookies'))
 })
 
 test('save writes posting.md in the shape assess and the source check read, and keeps a saved copy', async () => withRoot(async (root, m) => {
   const html = `<html><body><h1>Kitchen Porter</h1><ul>${DUTIES}</ul></body></html>`
   const url = 'https://jobs.example-site-5.test/vacancies/68947/kp.html'
-  const app = '2026-11-26-ocs-kitchen-porter-68947'
+  const app = '2026-11-26-example-co-kitchen-porter-68947'
   const r = await savePosting(root, app, { url, fetchImpl: fakeFetch({ 'https://jobs.example-site-5.test/': html }), now: new Date('2026-11-26T21:00:00Z') })
   const text = readFileSync(r.file, 'utf8')
   assert.equal(postingUrl(text), url)

@@ -132,7 +132,7 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
   const metaOnly = value === undefined
   if (metaOnly && !status && !usage && !usageNote) return { ok: false, error: 'hj model set: give a value, or at least one of --status, --usage and --usage-note to correct only the meta' }
   const objMeta = metaOnly && !d ? OBJ_ID.exec(String(path ?? '')) : null
-  if (!m && !objMeta) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/mera.summary, person/contact.email or achievement/vigilis-operations-system#users.text, or an object id with --usage/--status/--usage-note for its default meta` }
+  if (!m && !objMeta) return { ok: false, error: `hj model set: "${path}" is not a field path such as experience/example-co.summary, person/contact.email or achievement/example-project#users.text, or an object id with --usage/--status/--usage-note for its default meta` }
   const [, type, name, fieldPath] = m ?? [null, objMeta[1], objMeta[2], null]
   const detailKey = d ? d[3] : null
   const id = `${type}/${name}`
@@ -219,7 +219,7 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
 export function modelHistory(root, { path, on, was, now, source = null, sourceId = null, sourceName = null, why, date = today(), dryRun = false } = {}) {
   const d = DETAIL_PATH.exec(String(path ?? ''))
   const m = d ? [null, d[1], d[2], `details.${d[3]}.${d[4]}`] : FIELD_PATH.exec(String(path ?? ''))
-  if (!m) return { ok: false, error: `hj model history: "${path}" is not a field path such as experience/mera.summary or person/contact.email` }
+  if (!m) return { ok: false, error: `hj model history: "${path}" is not a field path such as experience/example-co.summary or person/contact.email` }
   if (!why) return { ok: false, error: 'hj model history: --why is required (why the earlier change happened)' }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(on ?? ''))) return { ok: false, error: 'hj model history: --on is required as YYYY-MM-DD (the day the change happened)' }
   if (was === undefined || now === undefined) return { ok: false, error: 'hj model history: --was and --now are required (the old and current values)' }

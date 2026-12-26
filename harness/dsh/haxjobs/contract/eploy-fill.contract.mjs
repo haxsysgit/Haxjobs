@@ -1,5 +1,5 @@
-// Plan 024 slice 3 proof: Eploy's registration page, then the OCS form, filled to review by code through the plugin.
-// The registration page's Google click leads to the recorded OCS form (the recorded backend's next map); no real site
+// Plan 024 slice 3 proof: Eploy's registration page, then a synthetic form, filled to review by code through the plugin.
+// The registration page's Google click leads to the synthetic form (the recorded backend's next map); no real site
 // and no real account is touched.
 import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,14 +14,14 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const OCS = JSON.parse(readFileSync(join(PAGES, 'eploy', 'ocs-cleaner-dagenham.json'), 'utf8'))
-const REGISTER = JSON.parse(readFileSync(join(PAGES, 'eploy', 'registration.json'), 'utf8'))
+const FORM = JSON.parse(readFileSync(join(PAGES, 'synthetic', 'eploy-form-one.json'), 'utf8'))
+const REGISTER = JSON.parse(readFileSync(join(PAGES, 'synthetic', 'eploy-registration.json'), 'utf8'))
 const APP = '2026-11-19-example-job-12'
-const ANSWERS = Object.fromEntries(eploy.readForm(OCS.root).fields
+const ANSWERS = Object.fromEntries(eploy.readForm(FORM.root).fields
   .filter((f) => f.kind !== 'file')
   .map((f) => [f.label, f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'Prefer not to say' : 'Fixture answer']))
 
-test('024: Eploy registers with Google, then fills the OCS form and reads it back clean', { timeout: 300000 }, async (t) => {
+test('024: Eploy registers with Google, then fills a synthetic form and reads it back clean', { timeout: 300000 }, async (t) => {
   const base = mkdtempSync(join(tmpdir(), 'hj-eploy-contract-'))
   const made = makeOwner({ home: join(base, 'home') })
   const work = made.folder

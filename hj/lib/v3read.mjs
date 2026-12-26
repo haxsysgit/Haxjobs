@@ -43,7 +43,7 @@ const SOURCE_KIND = [
   [/^owner-/, 'You told Hax'], [/^cv-/, 'A CV'], [/^resume-/, 'A resume'], [/^form-/, 'A form'],
   [/^profile-json-/, 'Your profile'], [/^github-/, 'GitHub'], [/^career-graph-/, 'The career graph'],
   [/^decisions-/, 'A decision'], [/^fit-maps-/, 'Fit maps'], [/^old-cvs-/, 'Older CVs'],
-  [/^plan-010-migration-/, 'A model migration'], [/^weaver-repo-/, 'The Weaver repository'],
+  [/^plan-010-migration-/, 'A model migration'], [/^example-repo-/, 'The Example Project repository'],
 ]
 export function sourceWords(src) {
   if (!src) return 'Not recorded'

@@ -1,13 +1,13 @@
 {
  "employer": {
-  "name": "Humanoid",
+  "name": "Example AI",
   "domain": "thehumanoid.ai",
-  "board": "ashby:humanoid"
+  "board": "ashby:example-ai"
  },
  "title": "AI Data Collector",
  "duties": [
   {
-   "text": "Teleoperate humanoid robots with consistency, precision, and a strong sense of ownership over data quality.",
+   "text": "Teleoperate example-ai robots with consistency, precision, and a strong sense of ownership over data quality.",
    "type": "operate"
   },
   {

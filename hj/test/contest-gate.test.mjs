@@ -28,12 +28,12 @@ const ev = (event, app_id, ts, extra = {}) => ({ ts, event, app_id, campaign_id:
 function assessRole(root, appId, { gatesVerdict = 'fail', stoppedAt = 'place' } = {}) {
   const dir = join(root, 'campaign', 'applications', appId)
   mkdirSync(join(dir, 'assess'), { recursive: true })
-  writeFileSync(join(dir, 'posting.md'), `# Posting\n\nSource: https://jobs.ac.uk/job/${appId}\nFetched: 2026-12-13\n\n---\n\nData Engineer at Middlesex University. London.\n`)
+  writeFileSync(join(dir, 'posting.md'), `# Posting\n\nSource: https://jobs.ac.uk/job/${appId}\nFetched: 2026-12-13\n\n---\n\nData Engineer at Example University. London.\n`)
   const write = (name, data, ts = '2026-12-13T08:10:00Z') => writeFileSync(join(dir, 'assess', name), JSON.stringify({
     schema: 'hax.assess/1', app_id: appId, step: name.replace('.json', ''), ts, by: 'agent', model: 'deepseek-flash', data,
   }, null, 2) + '\n')
   write('facts.json', {
-    employer: { name: 'Middlesex University' }, title: 'Data Engineer',
+    employer: { name: 'Example University' }, title: 'Data Engineer',
     workplace: { kind: 'office', city: 'London' }, location: { city: 'London' }, place: { city: 'London', quote: 'Location: London' },
     pay: { quote: '£43,811', min: 43811, max: 43811, unit: 'year' }, hours: { quote: null, per_week: null },
     duties: [{ text: 'Build data pipelines', type: 'build' }], requirements: [], needs_second: [],
@@ -67,7 +67,7 @@ function fixture() {
   const FOLDER = '2026-12-12-folder-engineer'
   const lines = [
     ev('role/scored', STOPPED, '2026-12-13T08:00:00Z', {
-      company: 'Middlesex University', role: 'Data Engineer', url: 'https://jobs.ac.uk/job/1', first_seen_at: '2026-12-13',
+      company: 'Example University', role: 'Data Engineer', url: 'https://jobs.ac.uk/job/1', first_seen_at: '2026-12-13',
       verdict: 'SKIP', score: 20, profile: 'software', found_via: 'feed:greenhouse', city: 'London',
       class: 'career', parts: { E: 20 }, weights_version: 'test-weights', assess_sha: 'test-sha',
     }),
@@ -105,7 +105,7 @@ test('032 S4: contest_gate records the contested gate and the owner\'s line, and
   assert.equal(plan.kind, 'instant')
   assert.equal(plan.gate, 'place')
   assert.equal(plan.label, 'Place')
-  assert.match(plan.says, /place gate for Middlesex University, Data Engineer/)
+  assert.match(plan.says, /place gate for Example University, Data Engineer/)
 
   const out = runOp(root, 'contest_gate', { app_id: STOPPED, gate: 'place', words: 'The advert says London, so the place gate is wrong.' }, W)
   assert.equal(out.wrote, true)
@@ -174,7 +174,7 @@ test('032 S4: contest_gate works on a stopped chain that has no timeline line ye
   const lines = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events
   assert.equal(lines.at(-1).app_id, FOLDER)
   assert.equal(lines.at(-1).verdict, 'MAYBE')
-  assert.equal(lines.at(-1).company, 'Middlesex University')
+  assert.equal(lines.at(-1).company, 'Example University')
   assert.equal(lines.at(-1).role, 'Data Engineer')
   const d = jobDetail(root, FOLDER, { now: NOW })
   assert.equal(d.stage, 'checked')
@@ -283,7 +283,7 @@ test('032 S4: check_role is the assess-only task for an inbox role not yet in th
   // a folder-only role (not inbox, not timeline) resolves too
   const folderPlan = planOp(root, 'check_role', { app_id: '2026-12-12-folder-engineer' }, { now: NOW })
   assert.equal(folderPlan.kind, 'task')
-  assert.match(folderPlan.title, /Middlesex University, Data Engineer/)
+  assert.match(folderPlan.title, /Example University, Data Engineer/)
   // an id in neither the timeline nor a folder or inbox is still refused
   assert.throws(() => planOp(root, 'check_role', { app_id: '2026-12-05-nobody-here' }, { now: NOW }), /not in the timeline/)
 })

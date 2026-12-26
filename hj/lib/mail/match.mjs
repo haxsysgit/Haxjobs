@@ -36,7 +36,7 @@ export function postingKeys(url) {
 
 /**
  * The employer's job number: the one an app_id ends with (five or more digits, or letters then four or more, "va2895";
- * a year is not one), else an Eploy posting URL's /vacancies/<number>/ (OCS 69077).
+ * a year is not one), else an Eploy posting URL's /vacancies/<number>/ (Example Co 69077).
  */
 export function jobNumber(app_id, url) {
   const last = (app_id ?? '').split('-').at(-1)?.toLowerCase() ?? ''

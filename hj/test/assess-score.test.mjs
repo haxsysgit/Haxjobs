@@ -126,7 +126,7 @@ test('slice 9: stopgap R, T, H, W and K take every step', () => {
   assert.equal(k.items[0].id, 'held')
 })
 
-test('slice 9: Humanoid scores 23 SKIP with the paid-hours question', async () => {
+test('slice 9: Example AI scores 23 SKIP with the paid-hours question', async () => {
   const root = campaign()
   const id = '2026-12-09-example-job-29'
   const dir = join(root, 'campaign', 'applications', id)

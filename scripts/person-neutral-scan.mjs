@@ -7,6 +7,7 @@
 //   node scripts/person-neutral-scan.mjs --terms <file> [--root <dir>]
 //
 // Recorded public site pages under lab/fixtures/pages are public employer pages, not product copy, so they are skipped.
+// The synthetic own-page and synthetic Eploy fixtures are product test fixtures and are still scanned.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -36,7 +37,7 @@ if (!terms.length) {
 const termsHash = createHash('sha256').update(raw).digest('hex').slice(0, 12)
 const SKIP = [
   /^LICENSE$/,
-  /^lab\/fixtures\/pages\//,
+  /^lab\/fixtures\/pages\/(?!own-page\/|synthetic\/)/,
   /^hj\/model\/schema\//,
   /^harness\/browser\/compare\//,
   /^harness\/dsh\/haxjobs\/hj-shell\/node_modules\//,

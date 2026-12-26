@@ -46,7 +46,7 @@ const AI_TRACK = { id: 'ai-operations', values: { name: 'AI operations', aim: 'N
 test('034 S1: a sent career job opens a way in with its track agent and next step; other roles stay out', () => {
   const career = '2026-11-20-acme-data-engineer'
   const hands = '2026-11-20-exampleco15-cleaning-operative'
-  const rule29 = '2026-11-20-humanoid-ai-data-collector'
+  const rule29 = '2026-11-20-example-ai-ai-data-collector'
   const notSent = '2026-11-20-beta-analyst'
   const binned = '2026-11-20-gamma-engineer'
   const root = rootWith([
@@ -54,7 +54,7 @@ test('034 S1: a sent career job opens a way in with its track agent and next ste
     sent(career),
     scored(hands, 'Exampleco15', 'Cleaning Operative', { class: 'hands-on', profile: 'cleaning' }),
     sent(hands),
-    scored(rule29, 'Humanoid', 'AI Data Collector', { class: 'career', profile: 'llm-applications' }),
+    scored(rule29, 'Example AI', 'AI Data Collector', { class: 'career', profile: 'llm-applications' }),
     sent(rule29),
     scored(notSent, 'Beta', 'Analyst', { class: 'career', profile: 'analysis' }),
     scored(binned, 'Gamma', 'Software Engineer', { class: 'career' }),

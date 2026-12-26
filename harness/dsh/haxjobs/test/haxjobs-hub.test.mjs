@@ -52,7 +52,7 @@ test('033 hub: the opening line says nothing new, one change, many changes and a
       item({ at: '2026-12-16T10:30:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Best Connection', role: 'Cleaner', words: 'rejection' }),
       item({ at: '2026-12-16T10:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco8', role: 'Cleaner', words: 'rejection' }),
       item({ app_id: '2026-12-14-acme-ai', at: '2026-12-16T09:00:00Z', company: 'Acme', role: 'AI Engineer', words: 'MAYBE' }),
-      item({ app_id: '2026-12-14-ocs-cleaner', at: '2026-12-16T08:00:00Z', kind: 'staged', company: 'Exampleco26', role: 'Cleaner', words: 'staged' }),
+      item({ app_id: '2026-12-14-example-co-cleaner', at: '2026-12-16T08:00:00Z', kind: 'staged', company: 'Exampleco26', role: 'Cleaner', words: 'staged' }),
     ] },
     loaded: true, foryou: { needs: [{ id: 'n1', title: 'Call Acme back' }], updates: [], counts: { needs: 1, urgent: 1, updates_unread: 0 } },
     watch: { next_run_when: '20:00' }, lastSeen: YESTERDAY, now: NOW,
@@ -65,7 +65,7 @@ test('033 hub: the opening line says nothing new, one change, many changes and a
   assert.match(many.text, /One thing needs you/)
   const links = many.sentences.flat().map((s) => s.link).filter(Boolean)
   assert.ok(links.some((l) => l.type === 'jobs' && l.tab === 'back'), '3 employers said no opens Jobs on Heard back')
-  assert.ok(links.some((l) => l.type === 'job' && l.appId === '2026-12-14-ocs-cleaner'))
+  assert.ok(links.some((l) => l.type === 'job' && l.appId === '2026-12-14-example-co-cleaner'))
   assert.ok(links.some((l) => l.type === 'needs'))
 
   const failed = plain(openingLine({ hub: null, loaded: true, errors: { hub: 'no' }, foryou: foryouNone, watch: { next_run_when: '20:00' }, now: NOW }))
@@ -241,7 +241,7 @@ test('033 hub: a first look speaks of the last day, and the opening stays at mos
   const at = (h) => new Date(NOW - h * 3600e3).toISOString().replace(/\.\d{3}Z$/, 'Z')
   const items = [
     { at: at(1), kind: 'reply', words: 'reply', app_id: '2026-12-10-acme-analyst', company: 'Acme', role: 'Analyst', actor: 'Hax, from your mail' },
-    { at: at(2), kind: 'staged', words: 'staged', app_id: '2026-12-15-ocs-cleaner', company: 'OCS', role: 'Cleaner', actor: 'Hax' },
+    { at: at(2), kind: 'staged', words: 'staged', app_id: '2026-12-15-example-co-cleaner', company: 'Example Co', role: 'Cleaner', actor: 'Hax' },
     { at: at(3), kind: 'rejection', words: 'rejection', app_id: '2026-12-01-b-porter', company: 'B', role: 'Porter', actor: 'Hax, from your mail' },
     { at: at(3), kind: 'rejection', words: 'rejection', app_id: '2026-12-01-c-porter', company: 'C', role: 'Porter', actor: 'Hax, from your mail' },
     { at: at(5), kind: 'scored', words: 'SKIP', app_id: '2026-12-15-d-dev', company: 'D', role: 'Dev', actor: 'Hax' },

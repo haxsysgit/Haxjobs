@@ -117,12 +117,12 @@ const FLEET = ['37125', '37074', '37073', '36727']
 const fleetsupport = ({ times = true, replies = [] } = {}) => {
   const ev = []
   FLEET.forEach((n, i) => {
-    const app_id = `2025-11-20-fleetsupport-noonan-cleaning-operative-${n}`
+    const app_id = `2025-11-20-fleetsupport-example-ltd-cleaning-operative-${n}`
     ev.push(scored(app_id, 'FleetSupport', 'Cleaning Operative', `https://careers.fleetsupport.example/vacancies/${n}/cleaning-operative.html`, '2025-11-20T09:00:00Z'))
     // the lines were written together at 13:53:39; the send times are 21 seconds apart from 13:50:10
     ev.push({ ts: '2025-11-20T13:53:39Z', event: 'application/submitted', app_id, ...(times ? { submitted_time: new Date(Date.parse('2025-11-20T13:50:10Z') + i * 21e3).toISOString().replace('.000', '') } : {}) })
   })
-  for (const [n, kind, message_id] of replies) ev.push({ ts: '2025-11-20T16:00:00Z', event: 'response/received', app_id: `2025-11-20-fleetsupport-noonan-cleaning-operative-${n}`, kind, received_at: '2025-11-20', ...(message_id ? { message_id } : {}) })
+  for (const [n, kind, message_id] of replies) ev.push({ ts: '2025-11-20T16:00:00Z', event: 'response/received', app_id: `2025-11-20-fleetsupport-example-ltd-cleaning-operative-${n}`, kind, received_at: '2025-11-20', ...(message_id ? { message_id } : {}) })
   return applications(ev)
 }
 const ack = (date, extra = {}) => ({ ...mail('Your application for Cleaning - Cleaning Operative', 'Thank you for applying for the role of Cleaning Operative with FleetSupport.', { domain: 'fleetsupport.example', date }), ...extra })
@@ -131,7 +131,7 @@ const no = (date) => mail('Update on Your Application', 'Thank you for your rece
 test('an acknowledgement goes to the role sent just before it, among many of one title (FleetSupport)', () => {
   const r = match(ack('2025-11-20T13:50:35Z'), fleetsupport())
   assert.equal(r.status, 'matched')
-  assert.equal(r.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-37074')
+  assert.equal(r.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-37074')
   assert.equal(r.tie_break, 'sent_time')
   assert.ok(r.reasons.some((x) => /sent .* before|closest/.test(x)))
   assert.equal(r.among.length, 4)
@@ -139,7 +139,7 @@ test('an acknowledgement goes to the role sent just before it, among many of one
 
 test('an acknowledgement a little before the recorded send still goes to it (the clock of the log lags the click)', () => {
   const r = match(ack('2025-11-20T13:50:05Z'), fleetsupport())
-  assert.equal(r.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-37125')
+  assert.equal(r.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-37125')
 })
 
 test('without send times the lines written together tie, and the acknowledgement stays with the owner', () => {
@@ -152,10 +152,10 @@ test('without send times the lines written together tie, and the acknowledgement
 test('a role already acknowledged by another message is passed over; one with its own message still counts', () => {
   const apps = fleetsupport({ replies: [['37074', 'acknowledged', 'm-1']] })
   const r = match(ack('2025-11-20T13:50:35Z'), apps)
-  assert.notEqual(r.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-37074')
+  assert.notEqual(r.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-37074')
   // the same message matched again after its own line was written keeps its role
   const same = match(ack('2025-11-20T13:50:35Z', { message_id: 'm-1' }), apps)
-  assert.equal(same.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-37074')
+  assert.equal(same.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-37074')
 })
 
 test('an acknowledgement long after every send is not guessed', () => {
@@ -169,7 +169,7 @@ test('a rejection goes to the one role of the title still open, and stays with t
   assert.equal(several.among.length, 3) // the rejected one is not among them
   const one = match(no('2025-11-20T19:38:43Z'), fleetsupport({ replies: [['37125', 'rejection'], ['37074', 'rejection'], ['36727', 'offer']] }))
   assert.equal(one.status, 'matched')
-  assert.equal(one.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-37073')
+  assert.equal(one.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-37073')
   assert.equal(one.tie_break, 'only_open')
 })
 
@@ -177,7 +177,7 @@ test('a follow-up to an offer goes to the one role offered, not the open ones (B
   const offer = (extra = {}) => ({ ...mail('Offer Expiry Reminder for Cleaning Operative', 'Your offer from FleetSupport for Cleaning Operative expires soon.', { domain: 'fleetsupport.example', date: '2025-11-25T09:00:00Z', kind: 'offer' }), ...extra })
   const r = match(offer(), fleetsupport({ replies: [['36727', 'offer', 'm-offer']] }))
   assert.equal(r.status, 'matched')
-  assert.equal(r.app_id, '2025-11-20-fleetsupport-noonan-cleaning-operative-36727')
+  assert.equal(r.app_id, '2025-11-20-fleetsupport-example-ltd-cleaning-operative-36727')
   assert.equal(r.tie_break, 'same_stage')
   // with no role at that stage, or two, it stays with the owner
   assert.equal(match(offer(), fleetsupport()).status, 'ambiguous')

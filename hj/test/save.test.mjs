@@ -26,7 +26,7 @@ const NOW = new Date('2026-11-27T10:00:00Z')
 const WHO = { by: 'owner', model: 'owner' }
 
 const A = '2026-11-23-exampleco8-cleaner-1' // scored APPLY, past its 72 hours
-const B = '2026-11-23-ocs-host-2'      // scored APPLY, a form half filled
+const B = '2026-11-23-example-co-host-2'      // scored APPLY, a form half filled
 const S = '2026-11-23-exampleco8-host-3'    // sent
 const H = '2026-11-23-exampleco16-porter-4' // on hold
 
@@ -35,14 +35,14 @@ function campaign() {
   made.push(root)
   writePerson(root)
   const lines = [
-    scored(A, T, 'Exampleco8'), scored(B, T, 'OCS'), scored(S, T, 'Exampleco8'), scored(H, T, 'Exampleco16'),
+    scored(A, T, 'Exampleco8'), scored(B, T, 'Example Co'), scored(S, T, 'Exampleco8'), scored(H, T, 'Exampleco16'),
     base('application/submitted', S, T, { submitted_at: '2026-11-23', treatment: 'T1', source: 'exampleco8', first_seen_at: '2026-11-23' }),
     base('hold/set', H, T, { reason: 'held by the owner' }),
   ]
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
   const dir = join(root, 'campaign', 'applications', B)
   mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, 'fill.json'), JSON.stringify({ schema: 'hax.fill/1', app_id: B, url: 'https://jobs.ocs.test/apply/2', page_title: 'Apply', site: 'eploy', filled_at: '2026-11-24T09:00:00Z', fields: [{ label: 'Name', value: 'Test Person' }], timeline_event: 'role/scored' }))
+  writeFileSync(join(dir, 'fill.json'), JSON.stringify({ schema: 'hax.fill/1', app_id: B, url: 'https://jobs.example-co.test/apply/2', page_title: 'Apply', site: 'eploy', filled_at: '2026-11-24T09:00:00Z', fields: [{ label: 'Name', value: 'Test Person' }], timeline_event: 'role/scored' }))
   return root
 }
 const events = (root) => readTimeline(join(root, 'campaign', 'timeline.jsonl')).events
@@ -78,7 +78,7 @@ test('a role with a fill record is saved as mid_fill, and its step is the refill
   assert.equal(s.filled_at, '2026-11-24T09:00:00Z')
   const step = nextSteps(root, { now: NOW }).steps.find((x) => x.app_id === B)
   assert.equal(step.state, 'saved')
-  assert.match(step.step, /hj refill 2026-11-23-ocs-host-2/)
+  assert.match(step.step, /hj refill 2026-11-23-example-co-host-2/)
 })
 
 test('mid_fill without a fill record is refused', () => {

@@ -12,7 +12,7 @@ const ev = (type, data) => ({ type, seq: seq++, time: 1795600000000 + seq * 1000
 const EVENTS = [
   ev('turn/start', { turn: 1 }),
   ev('user/message', { content: [{ type: 'text', text: 'Work on 2026-11-20-example-job-13. hj next says: "reply: an interview". List your steps with todo_write before you start.' }], role: 'user' }),
-  ev('session/title', { title: 'Prepare the OCS interview' }),
+  ev('session/title', { title: 'Prepare the Example Co interview' }),
   ev('tool/call', { callId: 'c0', name: 'run_code', arguments: '{"code":"..."}' }),
   ev('tool/ptc-dispatch-start', { rootCallId: 'c0', subCallId: 'c0:ptc:1', name: 'read', arguments: { file_path: 'state/handoff.json' } }),
   ev('tool/ptc-dispatch', { rootCallId: 'c0', subCallId: 'c0:ptc:1', name: 'read', arguments: { file_path: 'state/handoff.json' }, isError: false }),
@@ -45,7 +45,7 @@ test('the plugin names itself and needs only the projection registry', () => {
 
 test('the task: its title, its item, and whether it runs', () => {
   const s = run(EVENTS)
-  assert.equal(s.title, 'Prepare the OCS interview')
+  assert.equal(s.title, 'Prepare the Example Co interview')
   assert.equal(s.item, '2026-11-20-example-job-13')
   assert.equal(s.running, false)
   assert.deepEqual(s.ended, { reason: 'completed' })

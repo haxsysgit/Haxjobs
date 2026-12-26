@@ -20,7 +20,7 @@ test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: tru
 const sha = (b) => createHash('sha256').update(b).digest('hex')
 
 /** A campaign with a saved posting, the role folder, and nothing else. */
-function campaign(posting = '# Posting\n\nAI Data Collector at Humanoid. Teleoperate robots and label data.\n') {
+function campaign(posting = '# Posting\n\nAI Data Collector at Example AI. Teleoperate robots and label data.\n') {
   const root = mkdtempSync(join(tmpdir(), 'hj-assess-records-'))
   made.push(root)
   writePerson(root)
@@ -34,7 +34,7 @@ const steps = (root) => readChain(root, APP).steps.map((s) => [s.step, s.state])
 
 /** Every record a role can have before its commit, in order. */
 function fullChain(root) {
-  writeRecord(root, APP, 'facts', { employer: { name: 'Humanoid' }, needs_second: [] }, at('2026-12-11T18:00:00Z'))
+  writeRecord(root, APP, 'facts', { employer: { name: 'Example AI' }, needs_second: [] }, at('2026-12-11T18:00:00Z'))
   writeRecord(root, APP, 'legitimacy', { rules: [] }, at('2026-12-11T18:01:00Z'))
   writeRecord(root, APP, 'class', { class: 'operator' }, at('2026-12-11T18:02:00Z'))
   writeRecord(root, APP, 'gates', { verdict: 'pass' }, at('2026-12-11T18:03:00Z'))
@@ -119,7 +119,7 @@ test('slice 2: re-running a step replaces its file and makes the later steps sta
   const root = campaign()
   fullChain(root)
   const before = readFileSync(join(root, 'campaign', 'applications', APP, 'assess', 'facts.json'), 'utf8')
-  const again = writeRecord(root, APP, 'facts', { employer: { name: 'Humanoid' }, needs_second: [] , more: true }, at('2026-12-11T18:10:00Z'))
+  const again = writeRecord(root, APP, 'facts', { employer: { name: 'Example AI' }, needs_second: [] , more: true }, at('2026-12-11T18:10:00Z'))
   assert.notEqual(readFileSync(again.file, 'utf8'), before)
   const s = Object.fromEntries(steps(root))
   assert.equal(s.facts, 'ok')

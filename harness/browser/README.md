@@ -95,7 +95,8 @@ Human mode (Plan 012.5, 2026-11-17). On the sites marked `bot_sensitivity: high`
 - `fill` clicks the field and types; page scripts, the console, styles, uploads and unlisted URLs are refused, and
   Send-like buttons are left to the owner;
 - every action waits a gap plus the reading time of the last snapshot; caps per hour and day, the hours (08:00 to
-  22:00 UK time) and a break after half an hour are counted in `~/.haxjobs/browser/human-<date>.json`;
+  22:00 in the person's saved time zone) and a break after half an hour are counted in
+  `~/.haxjobs/browser/human-<date>.json`;
 - a check, CAPTCHA, restriction or sign-in page stops that site for the day. `node harness/browser/bin/human.mjs
   status` shows the day; `clear <site>` is the owner's.
 

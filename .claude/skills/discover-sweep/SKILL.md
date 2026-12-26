@@ -55,7 +55,7 @@ never code; `probe` prints a suggested entry for a careers address, and writes n
 `traverse` reads each sitemap (following an index one level), keeps the addresses matching `job_url`, drops what is already
 in `careers-postings.json` or the timeline, and fetches the rest at most 4 at a time with 300 ms between starts, a 30 s
 timeout and 3 tries. It keeps a role when the title and place pass `campaign/watch/sources.json`'s filters and the place
-is in the United Kingdom, runs the posting check (`checkListing`) and writes the rest to the inbox with the pay, hours,
+is in the person's saved country, runs the posting check (`checkListing`) and writes the rest to the inbox with the pay, hours,
 contract and "found via traverse:<id>". It prints per site: job pages listed, new, fetched, kept, blocked or not. A site
 marked `browser` gets one line, "<employer>: read in the browser (<note>)". A blocked fetch stops that site for the run
 and says "blocked at <url>: read it in the browser".
@@ -91,7 +91,7 @@ role is PLAUSIBLE until its employer is checked (`hj source check`), as the asse
 ## Google site: searches feed it
 
 Google honours `site:` (Bing, DuckDuckGo and the search tool did not, 2026-11-27). In the built-in browser, at a
-person's pace, search for example `site:jobs.ashbyhq.com "AI engineer" London` with `&tbs=qdr:w` (the past week), save
+person's pace, search for example `site:jobs.ashbyhq.com "AI engineer" "<a place the person targets>"` with `&tbs=qdr:w` (the past week), save
 the result addresses to a file in the scratchpad, and run `boards --from <file>`. A bot check stops the searching for
 the day and goes to the owner (AGENTS.md, Stop rule). Part C turns these searches into data (`campaign/watch/queries.json`).
 

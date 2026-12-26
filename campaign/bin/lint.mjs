@@ -96,11 +96,11 @@ export function lint(text, { formAnswers = false, voice = false, cover = false, 
   for (const { token, kinds } of NEVER_REINTRODUCE) {
     for (const w of [token, ...kinds]) if (new RegExp(`\\b${w}\\b`, 'i').test(body)) errors.push(`never reintroduce: ${w}`)
   }
-  if (/\bvisa\b/i.test(body)) errors.push('visa: write "full right to work in the UK" (DECISIONS §2)')
+  if (/\bvisa\b/i.test(body)) errors.push('visa: write your right-to-work wording from the person rules (DECISIONS §2)')
   // The right-to-work end date is inner model information: only a form field that asks for it gets it. The date is
   // read from the person's model above, never hardcoded for one person.
   if (RTW_END_RE && RTW_END_RE.test(body)) {
-    (formAnswers ? warnings : errors).push('right-to-work end date: write "full right to work in the UK"; the date goes only into a field that asks for it (person rules, Right to work)')
+    (formAnswers ? warnings : errors).push('right-to-work end date: write your right-to-work wording; the date goes only into a field that asks for it (person rules, Right to work)')
   }
   for (const e of openerProblems(body)) errors.push(e)
   // "a, not b" (owner, 2026-11-07: "this kind of sentences is the kind that should be banned. it's a prime giveaway of ai
@@ -171,7 +171,7 @@ function selfTest() {
     assert.ok(bad.errors.some((e) => e.includes(want)), `missing error: ${want}`)
   }
   // A role file's owner section is not outgoing text, and both linters must agree on that.
-  const good = 'I built the whole system the pharmacy used, from 2024. <!-- claims: achievement/vigilis-operations-system#whole-system -->'
+  const good = 'I built the whole system the pharmacy used, from 2024. <!-- claims: achievement/example-project#whole-system -->'
   const role = `${good}\n\n## Questions for owner\n\n- Pay band £50k, score 72\n`
   assert.deepEqual(lint(outgoingText(role)).errors, [])
   assert.ok(lint(role).errors.some((e) => e.includes('salary')), 'without the cut the owner note trips the salary rule')
@@ -182,12 +182,12 @@ function selfTest() {
   assert.equal(isRoleFile('campaign/applications/2026-11-05-acme-role/cv.md'), true)
   assert.equal(isRoleFile('campaign/surfaces/linkedin/packs/a.md'), false)
   assert.deepEqual(lint(good).errors, [])
-  assert.deepEqual(lint('I built it. <!-- claims: vigilis.04 -->').errors, ['old claim id: vigilis.04 is now achievement/vigilis-operations-system#whole-system'])
-  assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now achievement/vigilis-operations-system#whole-system'])
-  assert.ok(lint('Expiry work. <!-- claims: achievement/vigilis-operations-system#expiry -->').warnings.length === 1)
-  assert.ok(lint('Built on Kubernetes. <!-- claims: achievement/vigilis-operations-system#whole-system -->').errors.some((e) => e.includes('Kubernetes')))
-  assert.ok(lint('Built on FastAPI. <!-- claims: achievement/vigilis-operations-system#core-stack -->').errors.length === 0)
-  assert.ok(lint('Pharmacy work. <!-- claims: project/pharmax -->').errors.some((e) => e.includes('history_only')))
+  assert.deepEqual(lint('I built it. <!-- claims: example.04 -->').errors, ['old claim id: example.04 is now achievement/example-project#whole-system'])
+  assert.deepEqual(lint('I built it. <!-- claims: v04 -->').errors, ['old claim id: v04 is now achievement/example-project#whole-system'])
+  assert.ok(lint('Expiry work. <!-- claims: achievement/example-project#expiry -->').warnings.length === 1)
+  assert.ok(lint('Built on Kubernetes. <!-- claims: achievement/example-project#whole-system -->').errors.some((e) => e.includes('Kubernetes')))
+  assert.ok(lint('Built on FastAPI. <!-- claims: achievement/example-project#core-stack -->').errors.length === 0)
+  assert.ok(lint('Pharmacy work. <!-- claims: project/example-project -->').errors.some((e) => e.includes('history_only')))
   assert.deepEqual(lint('Mobile. <!-- claims: person/contact.phone.type -->', { formAnswers: true }).errors, [])
   assert.ok(lint('Hi Sam, I was going through my connections and saw your work.').errors.some((e) => e.includes('how they were found')))
   assert.ok(lint('Hi Sam, I came across your profile and would love to connect. We are hiring.').errors.some((e) => e.includes('generic opener')))

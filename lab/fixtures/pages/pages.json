@@ -59,6 +59,18 @@
     {
       "match": "smartapply.indeed.com/beta/indeedapply/form/review",
       "file": "indeed/muji-review.json"
+    },
+    {
+      "match": "jobs.example.test/vacancies/*/*",
+      "file": "synthetic/eploy-form-one.json"
+    },
+    {
+      "match": "careers.example.test/vacancies/complete-form.aspx",
+      "file": "synthetic/eploy-form-two.json"
+    },
+    {
+      "match": "jobs.example.test/registration.aspx",
+      "file": "synthetic/eploy-registration.json"
     }
   ]
 }

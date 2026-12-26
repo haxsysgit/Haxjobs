@@ -99,13 +99,13 @@ test('Plan 015 A: sent roles are counted by how they were found; older lines are
     ev('2026-11-14T09:00:00Z', 'role/scored', 'o4', { url: u(6) }), // nowhere: not recorded
     ev('2026-11-14T09:05:00Z', 'application/submitted', 'o4', { submitted_at: '2026-11-14', treatment: 'T1', source: 'workday' }),
   ]
-  const inbox = new Map([[u(3), '2026-11-10.md'], [u(4), 'ocs-2026-11-19.md']])
+  const inbox = new Map([[u(3), '2026-11-10.md'], [u(4), 'example-co-2026-11-19.md']])
   const r = report(evs, { inbox })
   const g = Object.fromEntries(r.groups.found_via.map((x) => [x.value, { sent: x.sent, positive: x.positive, interviews: x.interviews }]))
   assert.deepEqual(g, {
     'traverse:exampleco8': { sent: 2, positive: 1, interviews: 1 },
     'feed:ashby': { sent: 1, positive: 0, interviews: 0 },
-    'traverse:ocs': { sent: 1, positive: 0, interviews: 0 },
+    'traverse:example-co': { sent: 1, positive: 0, interviews: 0 },
     'board:indeed': { sent: 1, positive: 0, interviews: 0 },
     'not recorded': { sent: 1, positive: 0, interviews: 0 },
   })
@@ -125,10 +125,10 @@ test('Plan 015 A: inboxIndex maps each url in the inbox files to the file that n
   const dir = mkdtempSync(join(tmpdir(), 'hj-inbox-'))
   mkdirSync(join(dir, 'inbox'))
   writeFileSync(join(dir, 'inbox', '2026-11-10.md'), '- [ ] Acme: AI Engineer | London | verified | https://jobs.ashbyhq.com/acme/1\n')
-  writeFileSync(join(dir, 'inbox', 'ocs-2026-11-19.md'), '- [ ] OCS: Cleaner | https://jobs.example-site-5.test/vacancies/2/cleaner.html (seen)\n- https://jobs.ashbyhq.com/acme/1\n')
+  writeFileSync(join(dir, 'inbox', 'example-co-2026-11-19.md'), '- [ ] Example Co: Cleaner | https://jobs.example-site-5.test/vacancies/2/cleaner.html (seen)\n- https://jobs.ashbyhq.com/acme/1\n')
   const idx = inboxIndex(join(dir, 'inbox'))
   assert.equal(idx.get('https://jobs.ashbyhq.com/acme/1'), '2026-11-10.md')
-  assert.equal(idx.get('https://jobs.example-site-5.test/vacancies/2/cleaner.html'), 'ocs-2026-11-19.md')
+  assert.equal(idx.get('https://jobs.example-site-5.test/vacancies/2/cleaner.html'), 'example-co-2026-11-19.md')
   assert.equal(inboxIndex(join(dir, 'missing')).size, 0)
 })
 

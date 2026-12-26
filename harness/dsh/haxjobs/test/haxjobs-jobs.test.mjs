@@ -424,8 +424,8 @@ test('032 S4: After lists events with their fields, people by name, story by dat
     { on: '2026-12-08', when: '8 Dec', text: 'Found by you' },
     { on: '2026-12-08', when: '8 Dec', text: 'Packed' },
   ])
-  assert.deepEqual(plain(personRows(['p1', 'p2', ''], [{ id: 'p1', name: 'Victoria Glypti', role: 'Supervisor', company: 'Humanoid' }])), [
-    { id: 'p1', name: 'Victoria Glypti', sub: 'Supervisor, Humanoid' },
+  assert.deepEqual(plain(personRows(['p1', 'p2', ''], [{ id: 'p1', name: 'Victoria Glypti', role: 'Supervisor', company: 'Example AI' }])), [
+    { id: 'p1', name: 'Victoria Glypti', sub: 'Supervisor, Example AI' },
     { id: 'p2', name: 'p2', sub: '' },
   ])
   assert.equal(safeUrl('https://example.com/job'), 'https://example.com/job')

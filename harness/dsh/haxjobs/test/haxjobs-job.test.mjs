@@ -61,7 +61,7 @@ test('033 S4 / 037: actions cover every stage: check, get ready, apply for me, a
 
 test('033 S4: the MDX-style failed check: place gate failed with detail, dispute offered; contested clears the alert', () => {
   const mdx = base({
-    app_id: '2026-12-12-middlesex-university-data-engineer', company: 'Middlesex University', role: 'Data Engineer', stage: 'checked', stage_n: 2, tab: 'worth',
+    app_id: '2026-12-12-example-university-university-data-engineer', company: 'Example University', role: 'Data Engineer', stage: 'checked', stage_n: 2, tab: 'worth',
     assess: { verdict: 'MAYBE', stopped_at: 'gates', steps: [
       passStep('posting', 'A real posting'), passStep('facts', 'The advert, read into facts'), passStep('second', 'Second reader'),
       passStep('legitimacy', 'Legitimacy'), passStep('class', 'Class of work'),
@@ -87,7 +87,7 @@ test('033 S4: the MDX-style failed check: place gate failed with detail, dispute
   assert.match(c.contested.words, /office in London/)
   assert.equal(c.steps.find((s) => s.step === 'gates').showDispute, false)
   const view = jobView(mdx)
-  assert.equal(view.company, 'Middlesex University')
+  assert.equal(view.company, 'Example University')
   assert.equal(view.pathName, 'Analysis and data')
   assert.equal(view.checks.alert.gate.id, 'place')
   assert.equal(view.stageLabel, 'Checked')

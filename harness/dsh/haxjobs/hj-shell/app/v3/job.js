@@ -6,7 +6,7 @@ import {
   stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText, jobPeopleStatus,
 } from '../jobs.js'
 import { mailJobRows } from './mailPlaces.js'
-import { currency, country } from '../place.js'
+import { currency, isSavedCountry } from '../place.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (v) => (Array.isArray(v) ? v : [])
@@ -62,9 +62,8 @@ export function shortStatus(answer) {
 
 /** A place in a few words: duplicates, empty parts and the person's saved country taken out. */
 export function shortPlace(place) {
-  const own = country()
   const parts = clean(place).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim())
-    .filter((p) => p && !(own && p.toLowerCase() === own.toLowerCase()))
+    .filter((p) => p && !isSavedCountry(p))
   const seen = new Set()
   return parts.filter((p) => { const k = p.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 2).join(', ')
 }

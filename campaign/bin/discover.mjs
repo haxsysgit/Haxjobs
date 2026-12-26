@@ -41,8 +41,10 @@ import { parseSitemap, jobPosting, blocked, checkSites, keepPosting, probe, prof
 import { releasesOf, noticeOf, noticeKey, matchQueries, placeOk as noticePlaceOk, checkNotices, noticeSection, awardedSince } from './lib/notices.mjs'
 import { checkRecon, plan as reconPlan, foundSoFar, runLine, nextStep } from './lib/recon.mjs'
 import { mergeWatchInbox } from '../../hj/lib/watchinbox.mjs'
+import { readPlace } from '../../hj/lib/place.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const personCountry = (() => { try { return readPlace(root).country } catch { return null } })()
 const dir = join(root, 'campaign/watch')
 // A temp folder holding recon.json and recon-runs.jsonl lets the record command be tested without touching the real
 // files; the real run leaves it unset.
@@ -360,7 +362,7 @@ async function traverse() {
       const postings = Object.entries(store).filter(([u]) => new RegExp(site.job_url).test(u)).map(([u, rec]) => fromRecord(u, rec))
       let kept = 0
       for (const p of postings) {
-        const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known })
+        const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known, country: personCountry })
         if (!k.keep) continue
         kept++
         rows.push(rowOf(p, k, site))
@@ -390,7 +392,7 @@ async function traverse() {
     if (!dry) for (const p of postings) store[p.url] ??= postingRecord(p, today)
     let kept = 0
     for (const p of postings) {
-      const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known })
+      const k = keepPosting(p, { title: wanted, place, seen: new Set(), timeline: known, country: personCountry })
       if (!k.keep) continue
       kept++
       rows.push(rowOf(p, k, site))
