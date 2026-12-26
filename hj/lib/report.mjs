@@ -40,18 +40,43 @@ export function inboxIndex(dir) {
 }
 
 /**
- * The base CV a variant was cut from. Lines staged before 2026-11-16 wrote how the CV was tailored into cv_variant
- * ("t_ai-base reordered toward backend", "t_ai (makers-ai-coach)"), which split one CV into many rows; the base is
- * the part that names a CV in the CV folder.
+ * The base CV a variant was cut from. Old lines wrote an old track id and some words about the tailoring
+ * ("t_old-base reordered toward backend"), which split one CV into many rows; the base is the CV file in the person's
+ * folder. The old track names come from the person's profiles (`from_tracks` and `cv`), never a fixed map in code.
  */
-// The base CVs were named after the old tracks until 2026-11-26 (t_analyst.md); they are named after their profiles now
-// (analysis.md). Old lines keep the old id, so the report reads both as the same CV.
-export const OLD_CV = { 't_ai-base': 'ai-agents', t_ai: 'ai-agents', t_backend: 'software', t_data_analyst: 'data-analysis', t_analyst: 'analysis', t_support: 'support', t_operations: 'hands-on' }
-export const baseVariant = (v) => {
+const sameWord = (a, b) => a === b || a.startsWith(b) || b.startsWith(a) || (a.length >= 4 && b.length >= 4 && a.slice(0, 4) === b.slice(0, 4))
+function cvForTrack(track, cvs, profileId) {
+  if (cvs.length === 1) return cvs[0]
+  const tokens = String(track).toLowerCase().replace(/^t_/, '').split(/[^a-z0-9]+/).filter(Boolean)
+  const score = (cv) => {
+    const words = String(cv).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+    return tokens.reduce((n, token) => n + (words.some((word) => sameWord(word, token)) ? 1 : 0), 0)
+  }
+  const ranked = cvs.map((cv) => ({ cv, score: score(cv) })).sort((a, b) => b.score - a.score)
+  if (ranked[0].score > ranked[1].score) return ranked[0].cv
+  return cvs.includes(profileId) ? profileId : cvs[0]
+}
+
+/** Old track id -> base CV name, from the person's profiles. */
+export function cvBaseAliases(loaded) {
+  const out = {}
+  for (const profile of Array.isArray(loaded?.profiles) ? loaded.profiles : []) {
+    const cvs = (Array.isArray(profile?.cv) ? profile.cv : []).map((file) => String(file).replace(/\.md$/i, '')).filter(Boolean)
+    if (!cvs.length) continue
+    for (const track of Array.isArray(profile?.from_tracks) ? profile.from_tracks : []) {
+      if (typeof track !== 'string' || !track) continue
+      out[track] = cvForTrack(track, cvs, String(profile.id ?? ''))
+    }
+  }
+  return out
+}
+
+export const baseVariant = (v, aliases = null) => {
   if (v == null) return v
   const s = String(v)
-  const old = Object.keys(OLD_CV).sort((a, b) => b.length - a.length).find((k) => s === k || s.startsWith(k + ' ') || s.startsWith(k + '-') || s.startsWith(k + '('))
-  return old ? OLD_CV[old] : s
+  if (!aliases || typeof aliases !== 'object') return s
+  const old = Object.keys(aliases).sort((a, b) => b.length - a.length).find((k) => s === k || s.startsWith(k + ' ') || s.startsWith(k + '-') || s.startsWith(k + '(') || s.startsWith(k + '_'))
+  return old ? aliases[old] : s
 }
 
 export const POSITIVE = new Set(['intro_call', 'screen', 'interview', 'task', 'offer'])
@@ -66,12 +91,12 @@ const weekOf = (date) => {
 }
 
 /** One row per sent application: what was chosen, and what came back. */
-export function sentRows(events, { profileOf = null, inbox = null, roleInfo = null } = {}) {
+export function sentRows(events, { profileOf = null, inbox = null, roleInfo = null, cvAliases = null } = {}) {
   const by = new Map()
   for (const e of effective(events)) {
     const r = by.get(e.app_id) ?? { app_id: e.app_id, replies: [] }
     if (e.event === 'role/scored') { r.track ??= e.track; r.profile = e.profile ?? r.profile; r.role ??= e.role; r.source_verdict = e.source_verdict ?? r.source_verdict; r.city = e.city ?? r.city; r.found_via = e.found_via ?? r.found_via; r.url ??= e.url; r.class = e.class ?? r.class; r.score = e.score ?? r.score }
-    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.profile = e.profile ?? r.profile; r.cv_variant = baseVariant(e.cv_variant) }
+    if (e.event === 'application/staged') { r.track = e.track ?? r.track; r.profile = e.profile ?? r.profile; r.cv_variant = baseVariant(e.cv_variant, cvAliases) }
     if (e.event === 'application/submitted') Object.assign(r, { sent: true, sent_at: e.submitted_at ?? e.ts.slice(0, 10), treatment: e.treatment, source: e.source })
     if (e.event === 'response/received') r.replies.push({ kind: e.kind, at: e.received_at ?? e.ts.slice(0, 10) })
     if (e.event === 'interview/scheduled') r.replies.push({ kind: 'interview', at: e.ts.slice(0, 10) })
@@ -117,8 +142,8 @@ function summarise(rows) {
 export const KEEP_OR_DROP_MIN = 8
 
 /** The report: the whole campaign, then each grouping. */
-export function report(events, { profileOf = null, inbox = null, roleInfo = null } = {}) {
-  const rows = sentRows(events, { profileOf, inbox, roleInfo }).map((r) => ({ ...r, kind_found_via: `${r.kind} / ${r.found_via}` }))
+export function report(events, { profileOf = null, inbox = null, roleInfo = null, cvAliases = null } = {}) {
+  const rows = sentRows(events, { profileOf, inbox, roleInfo, cvAliases }).map((r) => ({ ...r, kind_found_via: `${r.kind} / ${r.found_via}` }))
   const groups = {}
   for (const key of [...(profileOf ? ['kind', 'profile'] : []), 'class', 'score_band', 'track', 'treatment', 'source', 'cv_variant', 'source_verdict', 'city', 'found_via', 'lead_detail', 'piece_route', 'reader_verdict', 'cv_order', ...(profileOf ? ['kind_found_via'] : [])]) {
     const g = new Map()

@@ -3,7 +3,7 @@
 import { existsSync } from 'node:fs'
 import { display, paths } from './root.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
-import { POSITIVE, inboxIndex, sentRows } from './report.mjs'
+import { POSITIVE, inboxIndex, sentRows, cvBaseAliases } from './report.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 
 const normUrl = (u) => String(u ?? '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase()
@@ -111,7 +111,7 @@ export function marketData(root, { now = new Date() } = {}) {
 
   // `hj report`'s numbers, per profile: what was sent and what came back.
   const inbox = inboxIndex(p.watchInbox)
-  const sent = profiles ? sentRows(eff, { profileOf: (x) => profileOf(profiles, x), inbox }) : []
+  const sent = profiles ? sentRows(eff, { profileOf: (x) => profileOf(profiles, x), inbox, cvAliases: cvBaseAliases(profiles) }) : []
   const sentByProfile = new Map()
   for (const r of sent) {
     const key = r.profile ?? 'unknown'
@@ -170,5 +170,4 @@ export function asMarketText(r) {
   for (const x of r.titles.slice(0, 12)) L.push(`  ${x.title}: ${x.scored} scored, ${x.applied} applied, ${x.replies} replied, ${x.positive} positive, ${x.rejections} rejected`)
   return L.join('\n')
 }
-
 

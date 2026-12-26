@@ -27,7 +27,7 @@ import { claimJob, releaseJobClaim } from '../../../../hj/lib/jobclaim.mjs'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
@@ -1443,33 +1443,77 @@ export function buildQuestionAnswers(question, { text = '', selected = [] } = {}
     : { id: item.id, selected: [] }))
 }
 
-// Plan 017i slice 7: the base CVs, and the real PDFs that exist for three of them. Plan 041: the PDF names come from
-// the person's manifest (`person.file_stem`), never from the founder's name or a hard-coded CV file.
-export function cvPdfPath(root, name) {
-  let stem = null
-  try { stem = JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8').replace(/^\uFEFF/, ''))?.person?.file_stem ?? null } catch { stem = null }
-  if (typeof stem !== 'string' || !/^[A-Za-z0-9_-]+$/.test(stem)) return null
-  const rel = { 'hands-on': `send/${stem}_Cleaning_CV.pdf`, analysis: `send/analysis/${stem}_CV.pdf`, 'front-of-house': `send/front-of-house/${stem}_CV.pdf` }[name]
-  return rel ?? null
-}
+// Plan 017i slice 7: the base CVs, and the real PDFs that exist for some of them. Plan 041: the file names come from
+// the person's manifest (`person.file_stem`), never from the founder's name or a hard-coded CV file. Plan 056: the
+// labels and PDF paths are the person's own records: `campaign/cv/index.json` may name them, else a single profile
+// that uses the CV names it, else the file name in words; a PDF is found in `campaign/cv/send/<cv name>/` or named in
+// the index.
 const CV_NAME = /^[a-z0-9-]+$/
-const CV_LABEL = {
-  'ai-agents': 'AI engineering', analysis: 'Data analysis', 'data-analysis': 'Data analysis',
-  'front-of-house': 'Front of house', 'hands-on': 'Cleaning and warehouse', software: 'Software', support: 'Technical support',
+
+/** The person's optional CV index: `{ cvs: { "<name>": { label, pdf } } }` or the map itself. */
+function readCvIndex(root) {
+  try {
+    const doc = JSON.parse(readFileSync(join(root, 'campaign', 'cv', 'index.json'), 'utf8').replace(/^\uFEFF/, ''))
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) return {}
+    const cvs = doc.cvs && typeof doc.cvs === 'object' && !Array.isArray(doc.cvs) ? doc.cvs : doc
+    return cvs && typeof cvs === 'object' && !Array.isArray(cvs) ? cvs : {}
+  } catch { return {} }
 }
-const labelOf = (name) => CV_LABEL[name] ?? name.replace(/-/g, ' ')
+
+/** CV file name -> the names of the persons' profiles that use it, when there is exactly one clear name. */
+function profileCvLabels(root) {
+  const out = new Map()
+  try {
+    for (const profile of loadProfiles(root).profiles ?? []) {
+      for (const file of Array.isArray(profile.cv) ? profile.cv : []) {
+        const name = String(file).replace(/\.md$/i, '')
+        const list = out.get(name) ?? []
+        if (typeof profile.name === 'string' && profile.name.trim() && !list.includes(profile.name.trim())) list.push(profile.name.trim())
+        out.set(name, list)
+      }
+    }
+  } catch { /* no profiles yet: the file name is the label */ }
+  return out
+}
+
+const labelOf = (name, index = {}, profileLabels = new Map()) => {
+  const given = index?.[name]?.label
+  if (typeof given === 'string' && given.trim()) return given.trim()
+  const profiles = profileLabels.get(name) ?? []
+  if (profiles.length === 1) return profiles[0]
+  const words = String(name).replace(/[-_]+/g, ' ').trim()
+  return words ? words[0].toUpperCase() + words.slice(1) : String(name)
+}
+
+const safeCvPdf = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\.pdf$/i.test(value) && !value.split('/').includes('..')
+
+/** Where a base CV's PDF is, from the person's index or their `campaign/cv/send/<name>/` folder. */
+export function cvPdfPath(root, name, { index = null } = {}) {
+  const idx = index ?? readCvIndex(root)
+  const given = idx?.[name]?.pdf
+  if (safeCvPdf(given) && existsSync(join(root, 'campaign', 'cv', given))) return given
+  const send = join(root, 'campaign', 'cv', 'send')
+  try {
+    const files = readdirSync(join(send, name)).filter((f) => /\.pdf$/i.test(f)).sort()
+    if (files.length) return `send/${name}/${files[0]}`
+  } catch { /* no folder for this CV */ }
+  if (existsSync(join(send, `${name}.pdf`))) return `send/${name}.pdf`
+  return null
+}
 
 /** The base CVs as a list: name, label, and whether a real PDF exists for it. */
 export async function readDocuments({ root, readdir = fsReaddir, access = fsAccess } = {}) {
   const dir = join(root, 'campaign', 'cv')
   const files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort()
+  const index = readCvIndex(root)
+  const profileLabels = profileCvLabels(root)
   const items = []
   for (const f of files) {
     const name = f.replace(/\.md$/, '')
-    const pdf = cvPdfPath(root, name)
+    const pdf = cvPdfPath(root, name, { index })
     let hasPdf = false
     if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
-    items.push({ name, label: labelOf(name), pdf: hasPdf })
+    items.push({ name, label: labelOf(name, index, profileLabels), pdf: hasPdf })
   }
   return { items }
 }
@@ -1480,11 +1524,12 @@ export async function readCv({ root, name, readFile = (p) => fsReadFile(p, 'utf8
   const dir = join(root, 'campaign', 'cv')
   let markdown
   try { markdown = await readFile(join(dir, `${name}.md`)) } catch { throw Object.assign(new Error('no such CV'), { status: 404 }) }
-  const pdf = cvPdfPath(root, name)
+  const index = readCvIndex(root)
+  const pdf = cvPdfPath(root, name, { index })
   let hasPdf = false
   if (pdf) { try { await access(join(dir, pdf)); hasPdf = true } catch {} }
   const sha256 = createHash('sha256').update(markdown, 'utf8').digest('hex')
-  return { name, label: labelOf(name), markdown, sha256, bytes: Buffer.byteLength(markdown, 'utf8'), pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
+  return { name, label: labelOf(name, index, profileCvLabels(root)), markdown, sha256, bytes: Buffer.byteLength(markdown, 'utf8'), pdf: hasPdf, pdfUrl: hasPdf ? `${CV_ROUTE}?name=${encodeURIComponent(name)}` : null }
 }
 
 /** Read only the base CVs and kept material as a library, without reading every role's papers into the payload. */

@@ -186,7 +186,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { planRefill, verifyPage } from '../lib/refill.mjs'
 import { homedir, tmpdir } from 'node:os'
-import { report, asReportText, inboxIndex } from '../lib/report.mjs'
+import { report, asReportText, inboxIndex, cvBaseAliases } from '../lib/report.mjs'
 import { checkSource, asSourceText, checkSavedPosting, asPostingText, traceSavedPosting } from '../lib/source.mjs'
 import { asTraceText } from '../lib/trace.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -590,7 +590,7 @@ function timeline(sub, { pos, opt }) {
         cv_order: cv ? (cv.projects_first ? 'projects first' : 'experience first') : undefined,
       }
     }
-    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null, roleInfo })
+    const r = report(readTimeline(file).events, { profileOf: profiles ? (row) => profileOf(profiles, row) : null, inbox: person.watchInbox ? inboxIndex(person.watchInbox) : null, roleInfo, cvAliases: profiles ? cvBaseAliases(profiles) : null })
     console.log(opt.json ? JSON.stringify(r, null, 2) : asReportText(r))
     return
   }
