@@ -6,7 +6,7 @@
  "as_of": "2027-01-03",
  "about": "A made-up person for the schema tests (Plan 010 B4). Nothing here is about a real job seeker.",
  "themes": [
-  "ai-agents",
+  "llm-applications",
   "llm-applications",
   "evaluation",
   "retrieval",

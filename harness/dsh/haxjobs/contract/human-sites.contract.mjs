@@ -12,7 +12,7 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const INDEED = JSON.parse(readFileSync(join(PAGES, 'indeed', 'muji-form.json'), 'utf8'))
+const INDEED = JSON.parse(readFileSync(join(PAGES, 'indeed', 'exampleco2-form.json'), 'utf8'))
 const LINKEDIN = JSON.parse(readFileSync(join(PAGES, 'linkedin', 'easy-apply-form.json'), 'utf8'))
 
 function runSiteFill(t, { url, appId, answers }) {
@@ -73,7 +73,7 @@ function runSiteFill(t, { url, appId, answers }) {
 test('024: Indeed Apply fills to review, never uploads the CV and refuses Submit', { timeout: 300000 }, async (t) => {
   const rows = runSiteFill(t, {
     url: INDEED.url,
-    appId: '2026-11-22-muji-python-developer',
+    appId: '2026-11-22-example-job-15',
     answers: { 'First name': 'Sam', 'Last name': 'Okafor', 'Phone number': '07700 900000', expectedFields: 5, expectedSteps: 3 },
   })
   assert.ok(rows.some((row) => row.phase === 'next'), JSON.stringify(rows))
@@ -82,7 +82,7 @@ test('024: Indeed Apply fills to review, never uploads the CV and refuses Submit
 test('024: LinkedIn Easy Apply fills to review, never uploads the CV and refuses Submit', { timeout: 300000 }, async (t) => {
   const rows = runSiteFill(t, {
     url: LINKEDIN.url,
-    appId: '2026-11-02-ec1-agentic-ai-platform-engineer',
+    appId: '2026-11-02-example-job-4',
     answers: { 'Email address': 'sam.okafor@example.test', 'Mobile phone number': '07700 900000', 'Years of experience in Python': '3', expectedFields: 4, expectedSteps: 3 },
   })
   assert.ok(rows.some((row) => row.phase === 'next'), JSON.stringify(rows))

@@ -117,7 +117,7 @@ test('hj-policy decides the same for the same call on the new backend (proof 3)'
   backend.tabs.get(101).tree = page
   const server = createBrowserServer({ backend })
   const ours = (await server.call('take_snapshot', { pageId: 101 })).content
-  // The same page as chrome-devtools-mcp prints it (the shape saved from the Isembard page in slice 1).
+  // The same page as chrome-devtools-mcp prints it (the shape saved from the Exampleco24 page in slice 1).
   const theirs = [{ type: 'text', text: '## Latest page snapshot\nuid=1_0 RootWebArea "Apply" url="https://jobs.example.com/apply"\n  uid=1_1 textbox "Name*" required\n  uid=1_2 button "SUBMIT APPLICATION"\n  uid=1_3 button "Send message"\n  uid=1_4 button "Follow"\n  uid=1_5 radio "Prefer not to say"' }]
   const a = createPolicy(POLICY, { workspace: REPO }), b = createPolicy(POLICY, { workspace: REPO })
   a.learn('mcp__browser__take_snapshot', ours)

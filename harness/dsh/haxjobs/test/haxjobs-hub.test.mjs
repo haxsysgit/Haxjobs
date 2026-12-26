@@ -48,11 +48,11 @@ test('033 hub: the opening line says nothing new, one change, many changes and a
 
   const many = plain(openingLine({
     hub: { items: [
-      item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Sodexo', role: 'Cleaner', words: 'rejection' }),
+      item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco15', role: 'Cleaner', words: 'rejection' }),
       item({ at: '2026-12-16T10:30:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Best Connection', role: 'Cleaner', words: 'rejection' }),
-      item({ at: '2026-12-16T10:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Mitie', role: 'Cleaner', words: 'rejection' }),
+      item({ at: '2026-12-16T10:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco8', role: 'Cleaner', words: 'rejection' }),
       item({ app_id: '2026-12-14-acme-ai', at: '2026-12-16T09:00:00Z', company: 'Acme', role: 'AI Engineer', words: 'MAYBE' }),
-      item({ app_id: '2026-12-14-ocs-cleaner', at: '2026-12-16T08:00:00Z', kind: 'staged', company: 'OCS Group', role: 'Cleaner', words: 'staged' }),
+      item({ app_id: '2026-12-14-ocs-cleaner', at: '2026-12-16T08:00:00Z', kind: 'staged', company: 'Exampleco26', role: 'Cleaner', words: 'staged' }),
     ] },
     loaded: true, foryou: { needs: [{ id: 'n1', title: 'Call Acme back' }], updates: [], counts: { needs: 1, urgent: 1, updates_unread: 0 } },
     watch: { next_run_when: '20:00' }, lastSeen: YESTERDAY, now: NOW,
@@ -79,31 +79,31 @@ test('033 hub: the opening line says nothing new, one change, many changes and a
 test('033 hub: same-kind rows by the same actor within an hour fold into one row', () => {
   const { foldItems, rowView } = loadClient().shape
   const rows = plain(foldItems([
-    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Sodexo', role: 'Cleaner', words: 'rejection' }),
+    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco15', role: 'Cleaner', words: 'rejection' }),
     item({ at: '2026-12-16T10:40:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Best Connection', role: 'Cleaner', words: 'rejection' }),
-    item({ at: '2026-12-16T10:20:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Mitie', role: 'Cleaner', words: 'rejection' }),
+    item({ at: '2026-12-16T10:20:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco8', role: 'Cleaner', words: 'rejection' }),
     item({ at: '2026-12-16T09:00:00Z', kind: 'rejection', actor: 'Hax', company: 'Other Co', role: 'Cleaner', words: 'rejection' }),
     item({ at: '2026-12-16T08:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Late Co', role: 'Cleaner', words: 'rejection' }),
   ]))
   assert.equal(rows.length, 3, 'same kind, same actor, within the hour folds; another actor or later does not')
   const folded = plain(rowView(rows[0]))
   assert.equal(folded.title, '3 employers said no')
-  assert.equal(folded.detail, 'Sodexo, Best Connection, Mitie')
+  assert.equal(folded.detail, 'Exampleco15, Best Connection, Exampleco8')
   assert.equal(folded.actor, 'Hax, from your mail')
   assert.equal(rows[0].count, 3)
 })
 
 test('26 Dec: a line from an earlier application of the same hiring says so, and one from the current application does not', () => {
   const { foldItems, rowView } = loadClient().shape
-  const earlier = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Evening Cleaner VA1', earlier: true, words: 'rejection' })]))
+  const earlier = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco16', role: 'Evening Cleaner VA1', earlier: true, words: 'rejection' })]))
   assert.equal(plain(rowView(earlier[0])).detail, 'said no (earlier application)')
-  const current = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Cleaner VA2', earlier: false, words: 'rejection' })]))
+  const current = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco16', role: 'Cleaner VA2', earlier: false, words: 'rejection' })]))
   assert.equal(plain(rowView(current[0])).detail, 'said no')
   const grouped = plain(foldItems([
-    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Cleaner VA2', earlier: true, words: 'rejection' }),
-    item({ at: '2026-12-16T10:40:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Mitie', role: 'Cleaner', earlier: false, words: 'rejection' }),
+    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco16', role: 'Cleaner VA2', earlier: true, words: 'rejection' }),
+    item({ at: '2026-12-16T10:40:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Exampleco8', role: 'Cleaner', earlier: false, words: 'rejection' }),
   ]))
-  assert.equal(plain(rowView(grouped[0])).detail, 'Anabas, Mitie (earlier applications included)')
+  assert.equal(plain(rowView(grouped[0])).detail, 'Exampleco16, Exampleco8 (earlier applications included)')
 })
 
 test('033 hub: rows newer than the last visit are unread and sit above the quiet divider', () => {
@@ -144,16 +144,16 @@ test('033 hub: each row opens its thing, and the standing lines come from reads 
     item({ at: '2026-12-16T09:00:00Z', app_id: '2026-12-14-acme-ai', company: 'Acme', role: 'AI Engineer' }),
     item({ at: '2026-12-16T08:00:00Z', kind: 'contact_found', actor: 'Hax', contact_id: '2026-12-14-acme-priya', app_id: null, name: 'Priya Nair', company: 'Acme', role: 'Hiring Manager', words: 'hiring_manager' }),
     item({ at: '2026-12-15T18:00:00Z', kind: 'watch', actor: 'Hax', words: 'looked at 192 boards, nothing new', boards: 192 }),
-    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax', app_id: '2026-12-14-sodexo-cleaner', company: 'Sodexo', role: 'Cleaner', words: 'rejection' }),
+    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax', app_id: '2026-12-14-exampleco15-cleaner', company: 'Exampleco15', role: 'Cleaner', words: 'rejection' }),
   ]))
   const rowOf = (kind) => rows.find((r) => r.kind === kind)
   assert.deepEqual(plain(rowDestination(rowOf('scored'))), { type: 'job', appId: '2026-12-14-acme-ai' })
   assert.deepEqual(plain(rowDestination(rowOf('contact_found'))), { type: 'network' })
   assert.deepEqual(plain(rowDestination(rowOf('watch'))), { type: 'watch' })
-  assert.deepEqual(plain(rowDestination(rowOf('rejection'))), { type: 'job', appId: '2026-12-14-sodexo-cleaner' })
+  assert.deepEqual(plain(rowDestination(rowOf('rejection'))), { type: 'job', appId: '2026-12-14-exampleco15-cleaner' })
   const folder = plain(foldItems([
-    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax', company: 'Sodexo', role: 'Cleaner', words: 'rejection' }),
-    item({ at: '2026-12-16T10:30:00Z', kind: 'rejection', actor: 'Hax', company: 'Mitie', role: 'Cleaner', words: 'rejection' }),
+    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax', company: 'Exampleco15', role: 'Cleaner', words: 'rejection' }),
+    item({ at: '2026-12-16T10:30:00Z', kind: 'rejection', actor: 'Hax', company: 'Exampleco8', role: 'Cleaner', words: 'rejection' }),
   ]))[0]
   assert.deepEqual(plain(rowDestination(folder)), { type: 'jobs', tab: 'back' })
   const runRow = plain(foldItems([item({ at: '2026-12-16T09:00:00Z', kind: 'run', actor: 'Hax', session_id: 's1' })]))[0]
@@ -262,10 +262,10 @@ test('033 hub: a first look speaks of the last day, and the opening stays at mos
 
 test('UI-2 dashboard: greeting, pipeline rings, mail donut, watch and signals are real shapes', () => {
   const { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, shortDay } = loadClient().shape
-  const morning = plain(greetingLine(new Date('2026-12-17T08:00:00Z'), 'Arinze'))
-  assert.equal(morning.greeting, 'Good morning, Arinze')
+  const morning = plain(greetingLine(new Date('2026-12-17T08:00:00Z'), 'Ada'))
+  assert.equal(morning.greeting, 'Good morning, Ada')
   assert.equal(morning.day, 'Thursday 17 December')
-  assert.equal(plain(greetingLine(new Date('2026-12-17T22:00:00Z'), 'Arinze')).greeting, 'Good evening, Arinze')
+  assert.equal(plain(greetingLine(new Date('2026-12-17T22:00:00Z'), 'Ada')).greeting, 'Good evening, Ada')
   assert.equal(plain(greetingLine(new Date('2026-12-17T14:00:00Z'), '')).greeting, 'Good afternoon')
   assert.equal(shortDay('2026-12-16T21:29:11Z'), '16 Dec')
 
@@ -376,9 +376,9 @@ test('047: a Needs you card shows at most two answers, Hax\'s own first, and the
   assert.deepEqual(plain.main.map((a) => a.label), ['Help me reply', 'Open the email'])
   assert.deepEqual(plain.more.map((a) => a.menu), ['I have dealt with this'])
   assert.equal(plain.offer, true)
-  const framed = { ...mail, framed: { ask: 'Take the evening shift?', why: 'It clashes with Mitie on Tuesdays.', options: [{ label: 'Ask for other days', reply: 'Ask.' }, { label: 'Stay with Mitie', reply: 'Stay.' }] } }
-  assert.deepEqual(needWords(framed), { title: 'Take the evening shift?', say: 'It clashes with Mitie on Tuesdays.' })
-  assert.deepEqual(needActions(framed).main.map((a) => [a.label, a.primary]), [['Ask for other days', true], ['Stay with Mitie', false]])
+  const framed = { ...mail, framed: { ask: 'Take the evening shift?', why: 'It clashes with Exampleco8 on Tuesdays.', options: [{ label: 'Ask for other days', reply: 'Ask.' }, { label: 'Stay with Exampleco8', reply: 'Stay.' }] } }
+  assert.deepEqual(needWords(framed), { title: 'Take the evening shift?', say: 'It clashes with Exampleco8 on Tuesdays.' })
+  assert.deepEqual(needActions(framed).main.map((a) => [a.label, a.primary]), [['Ask for other days', true], ['Stay with Exampleco8', false]])
   assert.equal(needActions(framed).more.length, 3, 'nothing is lost')
   assert.equal(needActions({ title: 'x', answers: [{ label: 'Later', op: { name: 'later' }, primary: false }] }).main.length, 1, 'a card is never left without an answer')
   assert.equal(needActions({ title: 'x', answers: [] }).offer, false)

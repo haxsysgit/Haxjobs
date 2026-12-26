@@ -80,9 +80,9 @@ test('research notes: append-only with sources and validation', () => {
 test('job search paths: create from an active strategy, step updates and blockers, outcome, idempotent', () => {
   const r = root()
   proposeStrategy(r, sample(), { now: NOW })
-  assert.throws(() => createPath(r, '2026-12-16-anabas-cleaning-operative-va136', { strategy: 'test-cleaning', now: NOW }), /activate it before creating paths/)
+  assert.throws(() => createPath(r, '2026-12-16-example-job-30', { strategy: 'test-cleaning', now: NOW }), /activate it before creating paths/)
   activateStrategy(r, 'test-cleaning', { now: NOW })
-  const app = '2026-12-16-anabas-cleaning-operative-va136'
+  const app = '2026-12-16-example-job-30'
   const made1 = createPath(r, app, { strategy: 'test-cleaning', track: 'income-hands-on', now: NOW })
   assert.equal(made1.path.schema, 'hax.path/1')
   assert.equal(made1.path.owner_agent, 'hax-track-income-hands-on')

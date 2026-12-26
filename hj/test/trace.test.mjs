@@ -14,21 +14,21 @@ import { pack } from '../lib/pack.mjs'
 import { paths } from '../lib/root.mjs'
 
 const C = 'c1'
-const APP = '2026-11-27-distru-ai-product-engineer'
+const APP = '2026-11-27-example-job-21'
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
 const ev = (event, app, ts, fields) => ({ ts, event, app_id: app, campaign_id: C, model_revision: 18, by: 'agent', model: 'deepseek-flash', ...fields })
 const scored = (app = APP, ts = '2026-11-27T09:00:00Z', extra = {}) => ev('role/scored', app, ts, {
-  company: 'Distru', role: 'AI Product Engineer', url: 'https://news.ycombinator.com/item?id=1', first_seen_at: '2026-11-27',
-  verdict: 'APPLY', score: 70, source_verdict: 'plausible', profile: 'ai-agents', ...extra,
+  company: 'Exampleco9', role: 'AI Product Engineer', url: 'https://news.ycombinator.com/item?id=1', first_seen_at: '2026-11-27',
+  verdict: 'APPLY', score: 70, source_verdict: 'plausible', profile: 'llm-applications', ...extra,
 })
 const staged = (app = APP, ts = '2026-11-27T13:00:00Z') => ev('application/staged', app, ts, {
-  company: 'Distru', role: 'AI Product Engineer', url: 'https://jobs.lever.co/distru/x', cv_variant: 'ai-agents',
-  claim_states_used: ['user_reported'], profile: 'ai-agents',
+  company: 'Exampleco9', role: 'AI Product Engineer', url: 'https://jobs.lever.co/exampleco9/x', cv_variant: 'llm-applications',
+  claim_states_used: ['user_reported'], profile: 'llm-applications',
 })
 const traced = (app = APP, ts = '2026-11-27T12:00:00Z', status = 'open', changes = null) => ev('role/traced', app, ts, {
-  url: 'https://jobs.lever.co/distru/x', status, checked_at: ts, ...(changes ? { changes } : {}),
+  url: 'https://jobs.lever.co/exampleco9/x', status, checked_at: ts, ...(changes ? { changes } : {}),
 })
 
 function fakeFetch(routes) {
@@ -53,13 +53,13 @@ function campaign(lines = []) {
   return { root, file, m }
 }
 
-test('S5: the Distru case replayed: the employer lists only Senior and Staff, so the trace is changed and staging is refused', async () => {
+test('S5: the Exampleco9 case replayed: the employer lists only Senior and Staff, so the trace is changed and staging is refused', async () => {
   const c = campaign([scored()])
-  const fetchImpl = fakeFetch([['https://api.lever.co/v0/postings/distru', [
-    { id: 's1', text: 'Senior AI Product Engineer', categories: { location: 'Remote' }, hostedUrl: 'https://jobs.lever.co/distru/s1' },
-    { id: 's2', text: 'Staff AI Product Engineer', categories: { location: 'Remote' }, hostedUrl: 'https://jobs.lever.co/distru/s2' },
+  const fetchImpl = fakeFetch([['https://api.lever.co/v0/postings/exampleco9', [
+    { id: 's1', text: 'Senior AI Product Engineer', categories: { location: 'Remote' }, hostedUrl: 'https://jobs.lever.co/exampleco9/s1' },
+    { id: 's2', text: 'Staff AI Product Engineer', categories: { location: 'Remote' }, hostedUrl: 'https://jobs.lever.co/exampleco9/s2' },
   ]]])
-  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/distru', { fetchImpl, write: true, now: new Date('2026-11-27T12:00:00Z') })
+  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/exampleco9', { fetchImpl, write: true, now: new Date('2026-11-27T12:00:00Z') })
   assert.equal(r.status, 'changed')
   assert.match(r.changes, /Senior AI Product Engineer/)
   assert.equal(r.written, true)
@@ -69,11 +69,11 @@ test('S5: the Distru case replayed: the employer lists only Senior and Staff, so
 
 test('S5: a plain title still open wins over a senior sibling on the same board', async () => {
   const c = campaign([scored()])
-  const fetchImpl = fakeFetch([['https://api.lever.co/v0/postings/distru', [
-    { id: 'plain', text: 'AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/distru/plain' },
-    { id: 'senior', text: 'Senior AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/distru/senior' },
+  const fetchImpl = fakeFetch([['https://api.lever.co/v0/postings/exampleco9', [
+    { id: 'plain', text: 'AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/exampleco9/plain' },
+    { id: 'senior', text: 'Senior AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/exampleco9/senior' },
   ]]])
-  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/distru', { fetchImpl, now: new Date('2026-11-27T12:00:00Z') })
+  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/exampleco9', { fetchImpl, now: new Date('2026-11-27T12:00:00Z') })
   assert.equal(r.status, 'open')
   assert.equal(r.title, 'AI Product Engineer')
 })
@@ -81,17 +81,17 @@ test('S5: a plain title still open wins over a senior sibling on the same board'
 test('S5: an open trace written after the scoring lets staging through; one written before it does not', async () => {
   const c = campaign([scored()])
   const fetchImpl = fakeFetch([
-    ['https://api.lever.co/v0/postings/distru/x', { id: 'x', text: 'AI Product Engineer', categories: { location: 'London' }, descriptionPlain: 'Build agents. '.repeat(40) }],
-    ['https://api.lever.co/v0/postings/distru', [{ id: 'x', text: 'AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/distru/x' }]],
+    ['https://api.lever.co/v0/postings/exampleco9/x', { id: 'x', text: 'AI Product Engineer', categories: { location: 'London' }, descriptionPlain: 'Build agents. '.repeat(40) }],
+    ['https://api.lever.co/v0/postings/exampleco9', [{ id: 'x', text: 'AI Product Engineer', categories: { location: 'London' }, hostedUrl: 'https://jobs.lever.co/exampleco9/x' }]],
   ])
-  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/distru/x', { fetchImpl, write: true, now: new Date('2026-11-27T12:00:00Z') })
+  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/exampleco9/x', { fetchImpl, write: true, now: new Date('2026-11-27T12:00:00Z') })
   assert.equal(r.status, 'open')
   assert.equal(r.written, true)
   assert.equal(readTimeline(c.file).events.filter((e) => e.event === 'role/traced').length, 1)
   append(c.file, staged(APP, '2026-11-27T13:00:00Z'), { campaignId: C })
   assert.equal(readTimeline(c.file).events.at(-1).event, 'application/staged')
 
-  const old = '2026-11-27-distru-old-ai-product-engineer'
+  const old = '2026-11-27-exampleco9-old-ai-product-engineer'
   const c2 = campaign([traced(old, '2026-11-27T08:00:00Z', 'open'), scored(old, '2026-11-27T09:00:00Z')])
   assert.throws(() => append(c2.file, staged(old), { campaignId: C }), /not been traced|source posting/)
   assert.equal(readTimeline(c2.file).events.filter((e) => e.event === 'application/staged').length, 0)
@@ -100,10 +100,10 @@ test('S5: an open trace written after the scoring lets staging through; one writ
 test('S5: a place that differs is changed', async () => {
   const c = campaign([scored(APP, '2026-11-27T09:00:00Z', { city: 'London' })])
   const fetchImpl = fakeFetch([
-    ['https://api.lever.co/v0/postings/distru/x', { id: 'x', text: 'AI Product Engineer', categories: { location: 'Manchester' }, descriptionPlain: 'Build agents. '.repeat(40) }],
-    ['https://api.lever.co/v0/postings/distru', [{ id: 'x', text: 'AI Product Engineer', categories: { location: 'Manchester' }, hostedUrl: 'https://jobs.lever.co/distru/x' }]],
+    ['https://api.lever.co/v0/postings/exampleco9/x', { id: 'x', text: 'AI Product Engineer', categories: { location: 'Manchester' }, descriptionPlain: 'Build agents. '.repeat(40) }],
+    ['https://api.lever.co/v0/postings/exampleco9', [{ id: 'x', text: 'AI Product Engineer', categories: { location: 'Manchester' }, hostedUrl: 'https://jobs.lever.co/exampleco9/x' }]],
   ])
-  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/distru/x', { fetchImpl, now: new Date('2026-11-27T12:00:00Z') })
+  const r = await traceSavedPosting(paths(c.root), APP, 'https://jobs.lever.co/exampleco9/x', { fetchImpl, now: new Date('2026-11-27T12:00:00Z') })
   assert.equal(r.status, 'changed')
   assert.match(r.changes, /Manchester/)
   assert.match(r.changes, /London/)

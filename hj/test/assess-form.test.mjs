@@ -11,7 +11,7 @@ import { ashbyForm, readForm, isKnockout, formText, saveForm, saveSource } from 
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
-const APP = '2026-12-09-humanoid-ai-data-collector'
+const APP = '2026-12-09-example-job-29'
 const URL = 'https://jobs.ashbyhq.com/humanoid/5570dc3e-63cd-44f4-8ff2-b6979c25e868'
 const ashby = JSON.parse(readFileSync(join(HERE, 'fixtures', 'assess', 'responses', 'ashby-humanoid-form.json'), 'utf8'))
 const greenhouse = JSON.parse(readFileSync(join(HERE, 'fixtures', 'assess', 'responses', 'greenhouse-form.json'), 'utf8'))

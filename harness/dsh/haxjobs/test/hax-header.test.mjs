@@ -107,12 +107,12 @@ test('Plan 033 one Hax: the New session keyboard gesture is consumed before DSH\
 
 test('033 S7 header: the hero greets the person by first name, and falls back when the read is absent', () => {
   assert.equal(heroFirstName(null), '')
-  assert.equal(heroFirstName({ loaded: false, person: { first: 'Arinze' } }), '', 'not before the read arrives')
+  assert.equal(heroFirstName({ loaded: false, person: { first: 'Ada' } }), '', 'not before the read arrives')
   assert.equal(heroFirstName({ loaded: true, person: { first: 'You' } }), '', 'the placeholder is not a name')
   assert.equal(heroFirstName({ loaded: true, person: { first: '  ' } }), '')
-  assert.equal(heroFirstName({ loaded: true, person: { first: 'Arinze' } }), 'Arinze')
+  assert.equal(heroFirstName({ loaded: true, person: { first: 'Ada' } }), 'Ada')
   assert.equal(heroGreeting(''), '')
-  assert.equal(heroGreeting('Arinze'), "What's up next, Arinze?")
+  assert.equal(heroGreeting('Ada'), "What's up next, Ada?")
   assert.equal(heroGreeting('You'), '')
 
   const header = src('HaxHeader.jsx')

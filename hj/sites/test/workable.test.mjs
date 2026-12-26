@@ -1,4 +1,4 @@
-// Plan 024 slice 4: Workable's form from the Stalis fill record, every field with its kind.
+// Plan 024 slice 4: Workable's form from the Exampleco12 fill record, every field with its kind.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +7,7 @@ import * as workable from '../workable.mjs'
 import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'workable', 'stalis-graduate.json'), 'utf8'))
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'workable', 'exampleco12-graduate.json'), 'utf8'))
 const ANSWERS = {
   'First name': 'Sam',
   'Last name': 'Okafor',
@@ -21,7 +21,7 @@ const ANSWERS = {
   'Was there anything in this job description that gave you pause, or that you disagreed with?': 'No.',
 }
 
-test('024: Workable reads the Stalis form with every field', () => {
+test('024: Workable reads the Exampleco12 form with every field', () => {
   const form = workable.readForm(PAGE.root)
   assert.equal(form.page, 'form')
   assert.equal(form.fields.length, 10)

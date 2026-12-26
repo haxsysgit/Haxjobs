@@ -85,12 +85,12 @@ test('033 check-new-jobs: code puts aside rule 29 platforms, posting gate fails 
   // A flag, not a fail, goes to the check.
   assert.equal(cheapOutOf(root, { company: 'Acme', role: 'Analyst', note: 'We ask about unrestricted right to work' }, { now: NOW }), null)
   // Hands-on gates where the inbox gives the hours and hourly pay.
-  const underHours = cheapOutOf(root, { company: 'OCS Group', role: 'Cleaner', hours: 15, pay: '£15.00 per hour' }, { now: NOW })
+  const underHours = cheapOutOf(root, { company: 'Exampleco26', role: 'Cleaner', hours: 15, pay: '£15.00 per hour' }, { now: NOW })
   assert.equal(underHours.kind, 'profile_gate')
   assert.match(underHours.reason, /15 hours a week/)
-  const lowPay = cheapOutOf(root, { company: 'OCS Group', role: 'Cleaner', hours: 30, pay: '£10.00 per hour' }, { now: NOW })
+  const lowPay = cheapOutOf(root, { company: 'Exampleco26', role: 'Cleaner', hours: 30, pay: '£10.00 per hour' }, { now: NOW })
   assert.equal(lowPay.gate, 'rate')
-  assert.equal(cheapOutOf(root, { company: 'OCS Group', role: 'Cleaner', hours: 30, pay: '£15.00 per hour' }, { now: NOW }), null)
+  assert.equal(cheapOutOf(root, { company: 'Exampleco26', role: 'Cleaner', hours: 30, pay: '£15.00 per hour' }, { now: NOW }), null)
   assert.equal(cheapOutOf(root, { company: 'Acme', role: 'Data Analyst', hours: 5, pay: '£1.00 per hour' }, { now: NOW }), null, 'office roles have no hours or rate gate')
 })
 
@@ -103,7 +103,7 @@ test('033 check-new-jobs: Always puts aside what code rules out and queues up to
     old,
     role({ company: 'Outlier', role: 'AI Trainer', url: 'https://jobs.example/outlier' }),
     role({ company: 'Beta', role: 'Risk Analyst', url: 'https://jobs.example/beta', note: 'KNOCKOUT? Must have unrestricted right to work in the UK' }),
-    role({ company: 'OCS Group', role: 'Cleaner', url: 'https://jobs.example/ocs', hours: 15, pay: '£14.80 per hour' }),
+    role({ company: 'Exampleco26', role: 'Cleaner', url: 'https://jobs.example/ocs', hours: 15, pay: '£14.80 per hour' }),
     role({ company: 'Acme', role: 'Data Analyst', url: 'https://jobs.example/a' }),
     role({ company: 'Bravo', role: 'Data Analyst', url: 'https://jobs.example/b' }),
     role({ company: 'Charlie', role: 'Data Analyst', url: 'https://jobs.example/c' }),
@@ -120,7 +120,7 @@ test('033 check-new-jobs: Always puts aside what code rules out and queues up to
   const timeline = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.filter((e) => e.event === 'hold/set')
   assert.equal(timeline.length, 3)
   assert.match(timeline.find((e) => e.company === 'Outlier').reason, /AI-training gig platform/)
-  assert.match(timeline.find((e) => e.company === 'OCS Group').reason, /15 hours a week/)
+  assert.match(timeline.find((e) => e.company === 'Exampleco26').reason, /15 hours a week/)
   const jobsNew = readJobs(root, { tab: 'new', now: NOW }).rows
   assert.equal(jobsNew.length, 5, 'the old find stays; the three cheap outs left To decide; the four model checks stay')
   assert.ok(jobsNew.some((r) => r.company === 'Old Co'))

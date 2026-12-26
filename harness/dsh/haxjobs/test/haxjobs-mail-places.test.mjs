@@ -17,13 +17,13 @@ test('mail kinds and a job\'s mail: newest first, friendly kinds, name and domai
   assert.equal(mailKindLabel('intro_call'), 'Intro Call')
   assert.equal(kindsWords({ unknown: 20, task: 3 }), 'Task 3 · Not sorted yet 20')
   const rows = mailJobRows([
-    { id: 'a', on: '2026-11-23', when: '23 Nov', kind: 'acknowledged', kind_label: 'Acknowledged', subject: 'Thanks', from: { name: 'Mitie', domain: 'mitie.com' }, attachments: 0, open_url: 'https://mail.google.com/mail/u/0/#all/thread-f:1' },
-    { id: 'b', on: '2026-12-01', when: '1 Dec', kind: 'offer', kind_label: 'Offer', subject: 'Your offer', from: { name: 'Jane Smith', domain: 'mitie.com' }, attachments: 2, deadline: '2026-12-08', deadline_when: '8 Dec', open_url: 'javascript:alert(1)' },
+    { id: 'a', on: '2026-11-23', when: '23 Nov', kind: 'acknowledged', kind_label: 'Acknowledged', subject: 'Thanks', from: { name: 'Exampleco8', domain: 'example-site-3.test' }, attachments: 0, open_url: 'https://mail.google.com/mail/u/0/#all/thread-f:1' },
+    { id: 'b', on: '2026-12-01', when: '1 Dec', kind: 'offer', kind_label: 'Offer', subject: 'Your offer', from: { name: 'Jane Smith', domain: 'example-site-3.test' }, attachments: 2, deadline: '2026-12-08', deadline_when: '8 Dec', open_url: 'javascript:alert(1)' },
   ])
   assert.deepEqual(rows.map((r) => r.id), ['b', 'a'], 'newest first')
   assert.equal(rows[0].kindLabel, 'Offer')
   assert.equal(rows[0].fromName, 'Jane Smith')
-  assert.equal(rows[0].fromDomain, 'mitie.com')
+  assert.equal(rows[0].fromDomain, 'example-site-3.test')
   assert.equal(rows[0].attachments, 2)
   assert.equal(rows[0].deadlineWhen, '8 Dec')
   assert.equal(rows[0].url, null, 'a non-http link is never shown')
@@ -33,8 +33,8 @@ test('mail kinds and a job\'s mail: newest first, friendly kinds, name and domai
 
 test('A job carries its mail from the role read, so the Email section can show it', () => {
   const view = jobView({
-    app_id: '2026-11-23-mitie-cleaner', company: 'Mitie', role: 'Cleaner', stage: 'sent', stage_n: 5, tab: 'sent',
-    mail: [{ id: 'm1', when: '1 Dec', kind: 'offer', kind_label: 'Offer', subject: 'Your offer', from: { name: 'Jane Smith', domain: 'mitie.com' }, attachments: 0, open_url: 'https://mail.google.com/mail/u/0/#all/thread-f:1' }],
+    app_id: '2026-11-23-exampleco8-cleaner', company: 'Exampleco8', role: 'Cleaner', stage: 'sent', stage_n: 5, tab: 'sent',
+    mail: [{ id: 'm1', when: '1 Dec', kind: 'offer', kind_label: 'Offer', subject: 'Your offer', from: { name: 'Jane Smith', domain: 'example-site-3.test' }, attachments: 0, open_url: 'https://mail.google.com/mail/u/0/#all/thread-f:1' }],
   })
   assert.equal(view.mail.length, 1)
   assert.equal(view.mail[0].kindLabel, 'Offer')
@@ -44,15 +44,15 @@ test('A job carries its mail from the role read, so the Email section can show i
 
 test('Network mail senders: person only, initials, kinds, the jobs their mail is tied to', () => {
   const rows = mailPeopleRows([
-    { id: 'p1', name: 'Rehana Begum (Our Newham)', domain: 'newham.gov.uk', messages: 23, kinds: { unknown: 20, task: 3 }, last_on: '2026-12-16', last_when: '16 Dec', last_subject: 'Bank of England programme', apps: ['2026-12-03-serco-operational-support-officer'] },
+    { id: 'p1', name: 'Rehana Begum (Our Newham)', domain: 'newham.gov.uk', messages: 23, kinds: { unknown: 20, task: 3 }, last_on: '2026-12-16', last_when: '16 Dec', last_subject: 'Bank of England programme', apps: ['2026-12-03-example-job-26'] },
     { id: 'p2', name: 'Francesca Siniscalchi', domain: 'gitlab.com', messages: 1, kinds: { rejection: 1 }, last_on: '2026-12-16', last_when: '16 Dec', last_subject: 'Thanks', apps: [] },
-  ], { roles: { '2026-12-03-serco-operational-support-officer': { company: 'Serco', role: 'Operational Support Officer' } } })
+  ], { roles: { '2026-12-03-example-job-26': { company: 'Exampleco7', role: 'Operational Support Officer' } } })
   assert.deepEqual(rows.map((r) => r.name), ['Francesca Siniscalchi', 'Rehana Begum (Our Newham)'])
   const rehana = rows[1]
   assert.equal(rehana.initials, 'RB')
   assert.equal(rehana.messages, 23)
   assert.equal(rehana.kindsText, 'Task 3 · Not sorted yet 20')
-  assert.deepEqual(rehana.apps, [{ id: '2026-12-03-serco-operational-support-officer', label: 'Serco · Operational Support Officer' }])
+  assert.deepEqual(rehana.apps, [{ id: '2026-12-03-example-job-26', label: 'Exampleco7 · Operational Support Officer' }])
   assert.equal(rows[0].apps.length, 0)
   assert.equal(mailPeopleRows(null).length, 0)
 })

@@ -1,6 +1,6 @@
 // Plan 007 slice 3: the person manifest, hax.person.json. Written before the code.
 // hj never names the applicant: every path it needs comes from this file, and a made-up second
-// person (hj/test/fixtures/person-ada) proves the tools do not fall back to Arinze's names.
+// person (hj/test/fixtures/person-ada) proves the tools do not fall back to Ada's names.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -182,6 +182,6 @@ test('the engine names no person and no person file (Plan 021): a second person 
   for (const file of dirs.flatMap(walk)) {
     if (file.includes(join('model', 'test'))) continue
     const text = readFileSync(file, 'utf8')
-    assert.ok(!/Arinze|Elenasulu/.test(text), `${relative(join(import.meta.dirname, '..', '..'), file)} names the owner; a second person must need no code change`)
+    assert.ok(!/ada-example/.test(text), `${relative(join(import.meta.dirname, '..', '..'), file)} names the test person; a second person must need no code change`)
   }
 })

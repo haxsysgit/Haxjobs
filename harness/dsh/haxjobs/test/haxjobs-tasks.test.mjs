@@ -11,7 +11,7 @@ const ev = (type, data) => ({ type, seq: seq++, time: 1795600000000 + seq * 1000
 
 const EVENTS = [
   ev('turn/start', { turn: 1 }),
-  ev('user/message', { content: [{ type: 'text', text: 'Work on 2026-11-20-ocs-cleaning-operative-se-london-69155. hj next says: "reply: an interview". List your steps with todo_write before you start.' }], role: 'user' }),
+  ev('user/message', { content: [{ type: 'text', text: 'Work on 2026-11-20-example-job-13. hj next says: "reply: an interview". List your steps with todo_write before you start.' }], role: 'user' }),
   ev('session/title', { title: 'Prepare the OCS interview' }),
   ev('tool/call', { callId: 'c0', name: 'run_code', arguments: '{"code":"..."}' }),
   ev('tool/ptc-dispatch-start', { rootCallId: 'c0', subCallId: 'c0:ptc:1', name: 'read', arguments: { file_path: 'state/handoff.json' } }),
@@ -46,7 +46,7 @@ test('the plugin names itself and needs only the projection registry', () => {
 test('the task: its title, its item, and whether it runs', () => {
   const s = run(EVENTS)
   assert.equal(s.title, 'Prepare the OCS interview')
-  assert.equal(s.item, '2026-11-20-ocs-cleaning-operative-se-london-69155')
+  assert.equal(s.item, '2026-11-20-example-job-13')
   assert.equal(s.running, false)
   assert.deepEqual(s.ended, { reason: 'completed' })
   const mid = run(EVENTS.slice(0, 8))
@@ -108,7 +108,7 @@ test('actionOf: the verb table and the target', () => {
   assert.equal(actionOf('web_search', { query: 'Flo data team' }, 'x').verb, 'research')
   assert.equal(actionOf('subagent', { prompt: 'read the posting' }, 'x').verb, 'agent')
   assert.equal(actionOf('ask_user', { question: 'which time?' }, 'x').verb, 'ask')
-  assert.equal(actionOf('grep', { pattern: 'Mitie' }, 'x').verb, 'search')
+  assert.equal(actionOf('grep', { pattern: 'Exampleco8' }, 'x').verb, 'search')
   assert.equal(actionOf('edit', { file_path: 'a.md' }, 'x').verb, 'edit')
   assert.equal(actionOf('something_else', {}, 'x').verb, 'something_else')
   assert.equal(actionOf('run_code', {}, 'x'), null)
@@ -121,7 +121,7 @@ test('actionOf: the verb table and the target', () => {
 test('itemOf: an app_id, or a contact named the way Ask Hax names one', () => {
   assert.equal(itemOf('Work on 2026-11-24-acme-data-analyst. hj next says'), '2026-11-24-acme-data-analyst')
   assert.equal(itemOf('Work on the contact jane-doe (Jane Doe, Acme), at stage messaged.'), 'contact:jane-doe')
-  assert.equal(itemOf('find someone at Lendable'), null)
+  assert.equal(itemOf('find someone at Exampleco23'), null)
 })
 
 test('the schema accepts the state and refuses what is not one', () => {
@@ -157,7 +157,7 @@ test('017j: a receipt keeps each turn\'s successful hj writes, direct or from ru
   let s = receiptInit()
   const steps = [
     ev('turn/start', { turn: 1 }),
-    ev('tool/call', { callId: 'a', name: 'mcp__hj__timeline_add', arguments: JSON.stringify({ app_id: '2026-12-01-kroo-x', event: 'application/submitted', submitted_time: 'x' }) }),
+    ev('tool/call', { callId: 'a', name: 'mcp__hj__timeline_add', arguments: JSON.stringify({ app_id: '2026-12-01-exampleco1-x', event: 'application/submitted', submitted_time: 'x' }) }),
     ev('tool/result', { message: { toolCallId: 'a', isError: false } }),
     ev('tool/call', { callId: 'b', name: 'mcp__hj__timeline_status', arguments: '{}' }),
     ev('tool/result', { message: { toolCallId: 'b', isError: false } }),
@@ -175,7 +175,7 @@ test('017j: a receipt keeps each turn\'s successful hj writes, direct or from ru
   const v = receiptView(s)
   assert.deepEqual(Object.keys(v.turns), ['1'])
   assert.deepEqual(v.turns['1'].map((w) => w.tool), ['timeline_add', 'model_set'])
-  assert.deepEqual(v.turns['1'][0].args, { app_id: '2026-12-01-kroo-x', event: 'application/submitted' })
+  assert.deepEqual(v.turns['1'][0].args, { app_id: '2026-12-01-exampleco1-x', event: 'application/submitted' })
   assert.deepEqual(v.turns['1'][1].args, { path: 'preference/location', fields: ['home'] })
   assert.equal(receiptView(s), v, 'the same view object while nothing changed')
   assert.equal(receiptFold(s, ev('assistant/message', {})), s, 'an unrelated event changes nothing')

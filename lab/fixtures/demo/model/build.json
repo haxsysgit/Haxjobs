@@ -6,7 +6,7 @@
   "as_of": "2026-12-19",
   "about": "Everything an agent needs to know about Demo Person to look for work as them. One object per file under model/<type>/; the code's model README explains the types.",
   "themes": [
-    "ai-agents",
+    "llm-applications",
     "llm-applications",
     "evaluation",
     "retrieval",

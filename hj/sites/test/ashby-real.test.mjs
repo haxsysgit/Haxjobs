@@ -36,8 +36,8 @@ test('real Ashby (Trainline): each control is named by its question, and only Re
   assert.ok(!form.fields.some((x) => x.label === 'Yes' || x.label === 'No'), 'a Yes or No button is an option, not a field')
 })
 
-test('real Ashby (Masabi): the autofill upload is not the CV field', () => {
-  const form = ashby.readForm(page('ashby-masabi.json'))
+test('real Ashby (Exampleco13): the autofill upload is not the CV field', () => {
+  const form = ashby.readForm(page('ashby-exampleco13.json'))
   assert.deepEqual(form.fields.filter((x) => x.kind === 'file').map((x) => labelOf(x.label)), ['Resume'])
 })
 

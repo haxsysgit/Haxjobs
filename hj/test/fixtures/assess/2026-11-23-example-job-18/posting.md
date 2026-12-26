@@ -1,6 +1,6 @@
 # Posting
 
-Source: https://careers.mitie.com/jobs/vacancy/cleaning-and-waste-operative-106910/106929/description/
+Source: https://careers.example-site-3.test/jobs/vacancy/cleaning-and-waste-operative-106910/106929/description/
 Fetched: 2026-11-26 (public page, read by curl; text extracted, wording unchanged; not saved when the role was fitted on 2026-11-23)
 
 ---
@@ -24,8 +24,8 @@ Enlarge Map
  Vacancy Alerts
  Create an alert subscription based on this vacancy
 Create Alert Subscription
- Looking to move roles but not leaving the Mitie family?
- Why not share your experience with others about life at Mitie?
+ Looking to move roles but not leaving the Exampleco8 family?
+ Why not share your experience with others about life at Exampleco8?
  Better places, thriving communities.
  Salary: £14.13 / hour
 Hours: 8 hours/ day 

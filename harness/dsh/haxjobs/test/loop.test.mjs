@@ -107,7 +107,7 @@ test('upgrade loop: a composed tree is read as id, name and disablement, with th
   name: file:///srv/haxjobs/harness/dsh/haxjobs/hj-shell/index.js
   config:
     held:
-      - match: 2026-11-23-mitie-
+      - match: 2026-11-23-exampleco8-
         why: held
 # == @local/dsh-haxjobs
 - id: preset-hax

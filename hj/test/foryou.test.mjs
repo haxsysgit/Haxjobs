@@ -192,7 +192,7 @@ test('032 S2: the read gathers owner actions, agency calls, profile checks and m
     schema: 'hax.agencies/1',
     reminders: { on: true },
     branches: [{
-      id: 'blue-arrow-lewisham', agency: 'Blue Arrow', branch: 'Lewisham', desks: ['cleaning'],
+      id: 'exampleco28-lewisham', agency: 'Exampleco28', branch: 'Lewisham', desks: ['cleaning'],
       phone: '020 8852 7494', email: null, checked_at: '2026-12-01', checked_url: null,
       registration: { status: 'registered', account: null, step: null, documents_asked: [] },
       calls: [], put_forward: [],
@@ -242,12 +242,12 @@ test('032 S2: the read gathers owner actions, agency calls, profile checks and m
   assert.equal(later.group, 'later')
   assert.equal(later.urgent, false)
 
-  const agency = byId.get('agency:blue-arrow-lewisham')
+  const agency = byId.get('agency:exampleco28-lewisham')
   assert.ok(agency)
   assert.equal(agency.source, 'agency')
   assert.equal(agency.kind, 'errand')
   assert.match(agency.say, /registered and no call recorded/)
-  assert.match(agency.work, /Blue Arrow/)
+  assert.match(agency.work, /Exampleco28/)
   assert.match(agency.work, /Lewisham/)
   assert.equal(agency.app_id, null)
   assert.deepEqual(agency.go, { place: 'people' })

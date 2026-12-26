@@ -226,7 +226,7 @@ test('S0 P0-8: page-touching tools without their own handler are gated on high s
 
 test('S3: only listed URLs are opened directly; a search page is, and counts as a search', async () => {
   const s = setup()
-  const company = await s.call('navigate_page', { url: 'https://www.linkedin.com/company/harnham/people/' })
+  const company = await s.call('navigate_page', { url: 'https://www.linkedin.com/company/example-agency/people/' })
   assert.equal(company.isError, true)
   assert.match(company.text, /get there by clicking/)
   const search = await s.call('navigate_page', { url: 'https://www.linkedin.com/search/results/companies/?keywords=ai%20recruitment' })

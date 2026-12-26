@@ -22,7 +22,7 @@ const scored = (over = {}) => ({
   ts: NEW, event: 'role/scored', app_id: '2026-11-04-acme-ai-engineer', campaign_id: 'c1',
   model_revision: 18, by: 'agent', model: 'deepseek-flash',
   company: 'Acme', role: 'AI Engineer', url: 'https://jobs.example.com/acme/1',
-  first_seen_at: '2026-11-04', verdict: 'APPLY', score: 80, profile: 'ai-agents', ...over,
+  first_seen_at: '2026-11-04', verdict: 'APPLY', score: 80, profile: 'llm-applications', ...over,
 })
 
 function tempRoot(lines = []) {
@@ -56,7 +56,7 @@ test('validate: a second person has their own campaign id, and the old one is re
 })
 
 test('validate: lines written before 2026-11-03 are kept as written (legacy)', () => {
-  const old = { ts: '2026-11-01T17:42:36Z', event: 'role/scored', app_id: '2026-11-01-rwa-ai-product-engineer', campaign_id: 'c1', model_revision: 11, by: 'claude', note: 'x', verdict: 'APPLY' }
+  const old = { ts: '2026-11-01T17:42:36Z', event: 'role/scored', app_id: '2026-11-01-example-job-3', campaign_id: 'c1', model_revision: 11, by: 'claude', note: 'x', verdict: 'APPLY' }
   assert.deepEqual(v(old), [])
   assert.notDeepEqual(v({ ...old, ts: NEW }), [])
   assert.match(v({ ...old, event: 'nonsense' }).join(' '), /unknown event/) // structure still checked
@@ -132,7 +132,7 @@ test('CLI: hj timeline add fills ts, campaign_id and model_revision, and refuses
   // override is a valid post-cutover role/scored line without an assess chain; ts is stamped by the timeline.
   const out = run(['timeline', 'add', 'role/scored', '--app', '2026-11-04-acme-ai-engineer', '--by', 'owner', '--model', 'owner',
     '--field', 'company=Acme', '--field', 'role=AI Engineer', '--field', 'url=https://jobs.example.com/acme/1',
-    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=ai-agents', '--field', 'found_via=feed:ashby',
+    '--field', 'first_seen_at=2026-11-04', '--field', 'verdict=APPLY', '--field', 'score=80', '--field', 'profile=llm-applications', '--field', 'found_via=feed:ashby',
     '--field', 'assess_sha=test', '--field', 'owner_words=owner asked', '--fields', '{"override":true}'])
   assert.match(out, /added role\/scored/)
   const [e] = readTimeline(timeline).events
@@ -224,14 +224,14 @@ test('Plan 041 S0: CLI timeline add refuses caller fields that override the enve
 test('Plan 041 S0: a caller cannot backdate a new line, while historical legacy lines still read and audit', () => {
   const { root, timeline } = tempRoot()
   const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: root, env: { ...process.env, HJ_ROOT: '' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
-  const legacyArgs = ['timeline', 'add', 'role/scored', '--app', '2026-11-01-rwa-ai-product-engineer', '--by', 'agent', '--model', 'deepseek-flash', '--field', 'ts=2026-11-01T17:42:36Z', '--field', 'verdict=APPLY']
+  const legacyArgs = ['timeline', 'add', 'role/scored', '--app', '2026-11-01-example-job-3', '--by', 'agent', '--model', 'deepseek-flash', '--field', 'ts=2026-11-01T17:42:36Z', '--field', 'verdict=APPLY']
   assert.throws(() => run(legacyArgs), (err) => err.status === 1 && /protected envelope field/i.test(err.stderr) && /before 2026-11-03T00:00:00Z/.test(err.stderr))
   assert.equal(readTimeline(timeline).events.length, 0)
   // Direct append refuses a legacy timestamp too, so no path can create a new old line.
   assert.throws(() => append(timeline, scored({ ts: '2026-11-01T17:42:36Z', by: 'claude' }), { campaignId: CAMPAIGN }), /before 2026-11-03T00:00:00Z/)
   assert.equal(readTimeline(timeline).events.length, 0)
   // A line already in a file before the cutoff still validates and audits as legacy.
-  const old = { ts: '2026-11-01T17:42:36Z', event: 'role/scored', app_id: '2026-11-01-rwa-ai-product-engineer', campaign_id: 'c1', model_revision: 11, by: 'claude', note: 'x', verdict: 'APPLY' }
+  const old = { ts: '2026-11-01T17:42:36Z', event: 'role/scored', app_id: '2026-11-01-example-job-3', campaign_id: 'c1', model_revision: 11, by: 'claude', note: 'x', verdict: 'APPLY' }
   const legacyFile = join(root, 'legacy.jsonl')
   writeFileSync(legacyFile, JSON.stringify(old) + '\n')
   assert.deepEqual(validate(old, CAMPAIGN), [])
@@ -267,8 +267,8 @@ test('Plan 041 S0: effective() does not merge arbitrary or protected correction 
 
 // Owner, 23 Dec 2026: "fix the record linking between VA2895 and VA122". An employer can move the same hiring onto a new
 // posting (a new recruitment system, a repost), and the new application must say which earlier one it carries on.
-const OLD = '2026-11-23-anabas-evening-cleaning-operative-va2895'
-const NEWAPP = '2026-11-26-anabas-cleaning-operative-va122'
+const OLD = '2026-11-23-example-job-16'
+const NEWAPP = '2026-11-26-example-job-19'
 const linked = (over = {}) => ({
   ts: NEW, event: 'role/linked', app_id: NEWAPP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash',
   links_to: OLD, relation: 'continues', reason: 'Adri asked for the application to be resubmitted through VA122 after a system change', ...over,
@@ -284,16 +284,16 @@ test('role/linked: a link names the earlier application, how they relate and why
 })
 
 test('role/linked: both applications must already be in the timeline, and a link is written once', () => {
-  const oldScored = scored({ app_id: OLD, company: 'Anabas', role: 'Evening Cleaning Operative VA2895', url: 'https://example.com/2895' })
-  const newScored = scored({ app_id: NEWAPP, company: 'Anabas', role: 'Cleaning Operative VA122', url: 'https://example.com/122' })
+  const oldScored = scored({ app_id: OLD, company: 'Exampleco16', role: 'Evening Cleaning Operative VA2895', url: 'https://example.com/2895' })
+  const newScored = scored({ app_id: NEWAPP, company: 'Exampleco16', role: 'Cleaning Operative VA122', url: 'https://example.com/122' })
   {
     const { root, timeline } = tempRoot([newScored])
-    assert.throws(() => put(timeline, linked()), /no line for 2026-11-23-anabas-evening-cleaning-operative-va2895/)
+    assert.throws(() => put(timeline, linked()), /no line for 2026-11-23-example-job-16/)
     rmSync(root, { recursive: true, force: true })
   }
   {
     const { root, timeline } = tempRoot([oldScored])
-    assert.throws(() => put(timeline, linked()), /no line for 2026-11-26-anabas-cleaning-operative-va122/)
+    assert.throws(() => put(timeline, linked()), /no line for 2026-11-26-example-job-19/)
     rmSync(root, { recursive: true, force: true })
   }
   const { root, timeline } = tempRoot([oldScored, newScored])
@@ -314,8 +314,8 @@ test('role/linked: linksOf reads a link from both ends and leaves out a voided o
 })
 
 test('role/linked: timeline status for one role lists its links from either end', () => {
-  const oldScored = scored({ app_id: OLD, company: 'Anabas', role: 'Evening Cleaning Operative VA2895', url: 'https://example.com/2895' })
-  const newScored = scored({ app_id: NEWAPP, company: 'Anabas', role: 'Cleaning Operative VA122', url: 'https://example.com/122' })
+  const oldScored = scored({ app_id: OLD, company: 'Exampleco16', role: 'Evening Cleaning Operative VA2895', url: 'https://example.com/2895' })
+  const newScored = scored({ app_id: NEWAPP, company: 'Exampleco16', role: 'Cleaning Operative VA122', url: 'https://example.com/122' })
   const events = [oldScored, newScored, linked()]
   const one = roleStatus(events, { app_id: OLD }).roles[0]
   assert.deepEqual(one.links.map((l) => [l.app_id, l.direction]), [[NEWAPP, 'to']])
@@ -335,10 +335,10 @@ test('a line written under the campaign\'s old id can still be corrected through
   rmSync(root, { recursive: true, force: true })
 })
 
-// The owner, 23 December: Anabas rejected at 09:58 and offered at 12:20. The rejection was written down a day later, and the
+// The owner, 23 December: Exampleco16 rejected at 09:58 and offered at 12:20. The rejection was written down a day later, and the
 // offer left For you, because the last line written counted as the last thing heard.
 test('a reply counts from when it arrived, not from when it was written down', () => {
-  const app = '2026-11-23-anabas-cleaner'
+  const app = '2026-11-23-exampleco16-cleaner'
   const at = (ts, event, extra) => ({ ts, event, app_id: app, campaign_id: 'c1', model_revision: 1, by: 'agent', model: 'deepseek-flash', ...extra })
   const sent = at('2026-12-01T10:00:00Z', 'application/submitted', { submitted_at: '2026-12-01', treatment: 'T1', source: 'x', first_seen_at: '2026-12-01' })
   const offer = at('2026-12-22T15:50:00Z', 'response/received', { kind: 'offer', received_at: '2026-12-22' })

@@ -94,10 +94,10 @@ test('S5: hj posting gates --file --profile prints the seniority line', () => {
     const posting = join(root, 'posting.txt')
     writeFileSync(posting, 'Title: Senior AI Engineer\n\nWe need 6+ years of experience in Python.\n')
     mkdirSync(join(root, 'campaign', 'cv'), { recursive: true })
-    writeFileSync(join(root, 'campaign', 'cv', 'ai-agents.md'), '# CV\n')
+    writeFileSync(join(root, 'campaign', 'cv', 'llm-applications.md'), '# CV\n')
     writeFileSync(join(root, 'campaign', 'profiles.json'), JSON.stringify({
       schema: 'hax.profiles/1',
-      profiles: [{ id: 'career', name: 'Career', kind: 'office', covers: ['AI Engineer'], lead_with: ['experience/two'], cv: ['ai-agents.md'], why: 'test' }],
+      profiles: [{ id: 'career', name: 'Career', kind: 'office', covers: ['AI Engineer'], lead_with: ['experience/two'], cv: ['llm-applications.md'], why: 'test' }],
     }))
     const out = execFileSync('node', [HJ, 'posting', 'gates', '--file', posting, '--profile', 'career'], { env: { ...process.env, HJ_ROOT: root }, encoding: 'utf8' })
     assert.match(out, /^seniority: fail/m)

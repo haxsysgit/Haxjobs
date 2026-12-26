@@ -160,7 +160,7 @@ test('upload_file puts a campaign file in the file input; a file outside is refu
 })
 
 test('upload_file reaches a hidden file input far from its link when the page has only one; two are refused', async (t) => {
-  // Plan 013.5 K, first piece (2026-11-27): Mitie's full application form has an "Upload CV" link and a hidden file
+  // Plan 013.5 K, first piece (2026-11-27): Exampleco8's full application form has an "Upload CV" link and a hidden file
   // input elsewhere on the page, more than six levels away, so the upload failed with "no file input at or near".
   if (needsChrome(t)) return
   const deep = (inner, n) => (n ? `<div>${deep(inner, n - 1)}</div>` : inner)
@@ -181,7 +181,7 @@ test('upload_file reaches a hidden file input far from its link when the page ha
 })
 
 test('upload_file catches the file chooser a link opens with an input that exists only during the click', async (t) => {
-  // Plan 013.5 K (2026-11-27): Mitie's "Upload CV" link makes a file input, clicks it and removes it, so no input is
+  // Plan 013.5 K (2026-11-27): Exampleco8's "Upload CV" link makes a file input, clicks it and removes it, so no input is
   // ever on the page for upload_file to find. The chooser the click opens is caught instead, and never shown.
   if (needsChrome(t)) return
   writeFileSync(join(work, 'chooser.html'), `<!doctype html><title>Chooser</title><p id=got>none</p>
@@ -196,7 +196,7 @@ i.onchange = () => { document.getElementById('got').textContent = i.files[0].nam
 })
 
 test('upload_file with drop drops the file on a drop box, as a person drags a file onto it', async (t) => {
-  // 2026-11-27: Mitie's CV box takes a file dropped anywhere on it and posts it itself; its Upload CV button (AjaxUpload
+  // 2026-11-27: Exampleco8's CV box takes a file dropped anywhere on it and posts it itself; its Upload CV button (AjaxUpload
   // 3.1) defeated the input, the far input and the chooser catch. Its "Drop files here" line is hidden until a drag, so
   // the drop is aimed at something visible inside the box: the file already there. A real drop needs no input.
   if (needsChrome(t)) return
@@ -345,7 +345,7 @@ test('human mode: a quiet read sees the DOM, and the page sees nothing of it', a
   assert.equal(await value(page, 'typeof window.__readerMark'), 'undefined', 'the page cannot see what the read set')
 })
 
-// Plan 009 slice 8 (PolyAI rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
+// Plan 009 slice 8 (Exampleco18 rematch, 2026-11-14): two fills took 5.1 and 3.9 s with Chrome behind another
 // window, after the click fix. The helper log said only "fill 5071 ms". Each slow browser call is now kept, so
 // the log names the call that held a command up.
 test('a browser call over the threshold is kept with its method, and handed over once', async (t) => {
@@ -376,7 +376,7 @@ test('a tab outside the group is never listed or touched; another group is not o
 
 test('navigate, back, a new page in the same group, and close one', async (t) => {
   if (needsChrome(t)) return
-  // 2026-11-29: a filled Elm AI form left for the owner was lost when the same tab went on to BJAK. A page
+  // 2026-11-29: a filled Exampleco17 form left for the owner was lost when the same tab went on to EXAMPLECO4. A page
   // holding a filled form is not left unless the call says so; the next form opens with new_page.
   // As React does (Gem, 2026-11-29), the typed value is mirrored into defaultValue: still a filled form.
   await value(page, "(['name', 'why'].forEach((id) => { const e = document.getElementById(id); e.value = 'typed'; e.defaultValue = 'typed' }), true)")
@@ -465,14 +465,14 @@ test('on a new day a tab holding a filled form moves into the new day\'s group i
   const first = createCore({ browser: chrome.browser, now: () => day1 })
   const { pageId: form } = await first.newPage({ url: FORM })
   const { pageId: plain } = await first.newPage({ url: NEXT })
-  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Arinze'; document.getElementById('email').value = 'a@b.test' }" })
+  await first.evaluate(form, { fn: "() => { document.getElementById('name').value = 'Ada'; document.getElementById('email').value = 'a@b.test' }" })
   await first.detachAll()
   const second = createCore({ browser: chrome.browser, now: () => day2 })
   const listed = (await second.pages()).map((p) => p.pageId)
   assert.deepEqual(listed, [form], 'the filled form is kept and listed')
   assert.equal(chrome.groups.get(chrome.tabs.get(form).groupId).title, dayTitle(day2))
   assert.equal(chrome.tabs.has(plain), false, 'the empty tab is closed')
-  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Arinze', 'with what was typed')
+  assert.equal((await second.evaluate(form, { fn: "() => document.getElementById('name').value" })).value, 'Ada', 'with what was typed')
   await second.detachAll()
 })
 
@@ -483,7 +483,7 @@ test('a filled form whose page says it was submitted closes on a new day and can
   const first = createCore({ browser: chrome.browser, now: () => day1 })
   const { pageId: sent } = await first.newPage({ url: FORM })
   const { pageId: draft } = await first.newPage({ url: FORM })
-  const fill = "() => { document.getElementById('name').value = 'Arinze'; document.getElementById('email').value = 'a@b.test' }"
+  const fill = "() => { document.getElementById('name').value = 'Ada'; document.getElementById('email').value = 'a@b.test' }"
   await first.evaluate(sent, { fn: fill })
   await first.evaluate(draft, { fn: fill })
   // An instruction about pressing Submit is not a sending; a status line saying Submitted is.

@@ -30,7 +30,7 @@ const configFile = join(work, 'host.config.json')
 writeFileSync(configFile, JSON.stringify({ uploadRoots: [], logDir, extensionDir: extDir, credentialsFile: bankFile }))
 test.after(() => rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }))
 
-const entry = (over = {}) => ({ name: 'mitie', hosts: ['jobs.example.com'], login: 'owner@example.com', value: PASSWORD, made: 'owner_set', created_at: '2026-12-16T10:00:00Z', last_used_at: null, ...over })
+const entry = (over = {}) => ({ name: 'exampleco8', hosts: ['jobs.example.com'], login: 'owner@example.com', value: PASSWORD, made: 'owner_set', created_at: '2026-12-16T10:00:00Z', last_used_at: null, ...over })
 const bankWith = (...entries) => ({ schema: BANK_SCHEMA, entries: Object.fromEntries(entries.map((e) => [e.name, e])) })
 const text = (r) => r.content.filter((c) => c.type === 'text').map((c) => c.text).join('\n')
 const uidOf = (snap, label) => snap.match(new RegExp(`uid=(\\S+) \\S+ "${label.replace(/[*?]/g, '\\$&')}"`))?.[1]
@@ -95,20 +95,20 @@ test('the server lets a mask into a password field only, never a plain value the
   const { backend, call } = plainServer()
   const snap = (await call('take_snapshot', { pageId: 101 })).text
   const pw = uidOf(snap, 'Password'), name = uidOf(snap, 'Name*')
-  let r = await call('fill', { pageId: 101, uid: name, value: '{{cred:mitie}}' })
+  let r = await call('fill', { pageId: 101, uid: name, value: '{{cred:exampleco8}}' })
   assert.equal(r.isError, true)
   assert.match(r.text, /may only go into a password field/)
   r = await call('fill', { pageId: 101, uid: pw, value: 'a plain password' })
   assert.equal(r.isError, true)
   assert.match(r.text, /password field/)
-  r = await call('fill', { pageId: 101, uid: pw, value: '{{cred:Mitie}}' })
+  r = await call('fill', { pageId: 101, uid: pw, value: '{{cred:Exampleco8}}' })
   assert.equal(r.isError, true)
   assert.match(r.text, /exactly \{\{cred:name\}\}/)
-  r = await call('fill', { pageId: 101, uid: pw, value: '{{cred:mitie}}' })
+  r = await call('fill', { pageId: 101, uid: pw, value: '{{cred:exampleco8}}' })
   assert.equal(r.isError, false, r.text)
-  assert.match(r.text, /with \{\{cred:mitie\}\}/)
+  assert.match(r.text, /with \{\{cred:exampleco8\}\}/)
   assert.equal(backend.log.filter((l) => l[0] === 'fill').length, 1)
-  assert.equal(backend.log.find((l) => l[0] === 'fill')[3], '{{cred:mitie}}', 'the server never resolves the mask')
+  assert.equal(backend.log.find((l) => l[0] === 'fill')[3], '{{cred:exampleco8}}', 'the server never resolves the mask')
 })
 
 test('fill_form accepts a mask in a password field and refuses the whole form if one plain value touches one', async () => {
@@ -117,22 +117,22 @@ test('fill_form accepts a mask in a password field and refuses the whole form if
   let r = await call('fill_form', { pageId: 101, elements: [{ uid: uidOf(snap, 'Name*'), value: 'Ada' }, { uid: uidOf(snap, 'Password'), value: 'plain' }] })
   assert.equal(r.isError, true)
   assert.equal(backend.log.filter((l) => l[0] === 'fill').length, 0)
-  r = await call('fill_form', { pageId: 101, elements: [{ uid: uidOf(snap, 'Name*'), value: 'Ada' }, { uid: uidOf(snap, 'Password'), value: '{{cred:mitie}}' }] })
+  r = await call('fill_form', { pageId: 101, elements: [{ uid: uidOf(snap, 'Name*'), value: 'Ada' }, { uid: uidOf(snap, 'Password'), value: '{{cred:exampleco8}}' }] })
   assert.equal(r.isError, false, r.text)
-  assert.match(r.text, /"Password" with \{\{cred:mitie\}\}/)
-  assert.deepEqual(backend.log.filter((l) => l[0] === 'fill').map((l) => l[3]), ['Ada', '{{cred:mitie}}'])
+  assert.match(r.text, /"Password" with \{\{cred:exampleco8\}\}/)
+  assert.deepEqual(backend.log.filter((l) => l[0] === 'fill').map((l) => l[3]), ['Ada', '{{cred:exampleco8}}'])
 })
 
 test('type_text and compose refuse a mask; a batch is checked as a whole', async () => {
   const { backend, call } = plainServer()
   const snap = (await call('take_snapshot', { pageId: 101 })).text
-  let r = await call('type_text', { pageId: 101, text: '{{cred:mitie}}' })
+  let r = await call('type_text', { pageId: 101, text: '{{cred:exampleco8}}' })
   assert.equal(r.isError, true)
   assert.match(r.text, /use fill with the field uid/)
-  r = await call('compose', { pageId: 101, uid: uidOf(snap, 'Name*'), text: '{{cred:mitie}}' })
+  r = await call('compose', { pageId: 101, uid: uidOf(snap, 'Name*'), text: '{{cred:exampleco8}}' })
   assert.equal(r.isError, true)
   assert.match(r.text, /message box/)
-  r = await call('batch', { pageId: 101, actions: [{ tool: 'fill', uid: uidOf(snap, 'Name*'), value: '{{cred:mitie}}' }] })
+  r = await call('batch', { pageId: 101, actions: [{ tool: 'fill', uid: uidOf(snap, 'Name*'), value: '{{cred:exampleco8}}' }] })
   assert.equal(r.isError, true)
   assert.equal(backend.log.filter((l) => l[0] === 'fill').length, 0)
 })
@@ -140,7 +140,7 @@ test('type_text and compose refuse a mask; a batch is checked as a whole', async
 test('after a password fill a script, style read and batch are refused until the page navigates', async () => {
   const { backend, call } = plainServer()
   let snap = (await call('take_snapshot', { pageId: 101 })).text
-  const fill = await call('batch', { pageId: 101, actions: [{ tool: 'fill', uid: uidOf(snap, 'Password'), value: '{{cred:mitie}}' }] })
+  const fill = await call('batch', { pageId: 101, actions: [{ tool: 'fill', uid: uidOf(snap, 'Password'), value: '{{cred:exampleco8}}' }] })
   assert.equal(fill.isError, false, fill.text)
   for (const [name, args] of [
     ['evaluate_script', { pageId: 101, function: '() => document.getElementById("pw").value' }],
@@ -162,7 +162,7 @@ test('after a password fill a script, style read and batch are refused until the
 test('S0 P0-8: the post-password guard follows document identity, so a hash or SPA URL change does not clear it', async () => {
   const { backend, call } = plainServer()
   const snap = (await call('take_snapshot', { pageId: 101 })).text
-  let r = await call('fill', { pageId: 101, uid: uidOf(snap, 'Password'), value: '{{cred:mitie}}' })
+  let r = await call('fill', { pageId: 101, uid: uidOf(snap, 'Password'), value: '{{cred:exampleco8}}' })
   assert.equal(r.isError, false, r.text)
   // A hash navigation changes the URL but not the document.
   backend.tabs.get(101).url = 'https://jobs.example.com/fde/application#step-2'
@@ -192,9 +192,9 @@ test('a mask fill: the helper resolves it for the page host, the extension types
   const h = await startHost()
   try {
     let snap = (await h.call('take_snapshot', { pageId: 101 })).text
-    const r = await h.call('fill', { pageId: 101, uid: uidOf(snap, 'Password'), value: '{{cred:mitie}}' })
+    const r = await h.call('fill', { pageId: 101, uid: uidOf(snap, 'Password'), value: '{{cred:exampleco8}}' })
     assert.equal(r.isError, false, r.text)
-    assert.match(r.text, new RegExp(`with \\{\\{cred:mitie\\}\\} \\(${PASSWORD.length} characters\\)`))
+    assert.match(r.text, new RegExp(`with \\{\\{cred:exampleco8\\}\\} \\(${PASSWORD.length} characters\\)`))
     assert.equal(r.text.includes(PASSWORD), false, 'the fill result does not carry the value')
     const fill = h.seen.find((m) => m.cmd === 'fill')
     assert.equal(fill.args[2], PASSWORD, 'the helper hands the resolved value to the extension')
@@ -204,11 +204,11 @@ test('a mask fill: the helper resolves it for the page host, the extension types
     // The snapshot after the fill is scrubbed before it leaves the helper.
     snap = (await h.call('take_snapshot', { pageId: 101 })).text
     assert.equal(snap.includes(PASSWORD), false)
-    assert.equal(snap.includes('{{cred:mitie}}'), false, 'the password field value is left out of the snapshot')
+    assert.equal(snap.includes('{{cred:exampleco8}}'), false, 'the password field value is left out of the snapshot')
     assert.match(snap, /"Password" password/)
     const bank = readBank(bankFile)
-    assert.equal(bank.entries.mitie.value, PASSWORD)
-    assert.ok(bank.entries.mitie.last_used_at)
+    assert.equal(bank.entries.exampleco8.value, PASSWORD)
+    assert.ok(bank.entries.exampleco8.last_used_at)
     const logs = readdirSync(logDir).map((f) => readFileSync(join(logDir, f), 'utf8')).join('\n')
     assert.equal(logs.includes(PASSWORD), false, 'no host log line holds the password')
     assert.match(logs, /"kind":"credential_fill"/)
@@ -217,14 +217,14 @@ test('a mask fill: the helper resolves it for the page host, the extension types
 })
 
 test('the helper refuses a mask for another host, a denied site, a missing entry, and a raw driver with no host', async () => {
-  writeBank(bankWith(entry({ name: 'mitie', hosts: ['careers.mitie.com'] }), entry({ name: 'gh', hosts: ['github.com'] })), bankFile)
+  writeBank(bankWith(entry({ name: 'exampleco8', hosts: ['careers.example-site-3.test'] }), entry({ name: 'gh', hosts: ['github.com'] })), bankFile)
   const h = await startHost()
   try {
     let snap = (await h.call('take_snapshot', { pageId: 101 })).text
     const pw = uidOf(snap, 'Password')
-    let r = await h.call('fill', { pageId: 101, uid: pw, value: '{{cred:mitie}}' })
+    let r = await h.call('fill', { pageId: 101, uid: pw, value: '{{cred:exampleco8}}' })
     assert.equal(r.isError, true)
-    assert.match(r.text, /only for careers\.mitie\.com, not jobs\.example\.com/)
+    assert.match(r.text, /only for careers\.example-site-3\.test, not jobs\.example\.com/)
     assert.equal(h.seen.some((m) => m.cmd === 'fill'), false, 'nothing reached the page')
     r = await h.call('fill', { pageId: 101, uid: pw, value: '{{cred:nope}}' })
     assert.equal(r.isError, true)
@@ -251,7 +251,7 @@ test('the helper refuses a mask for another host, a denied site, a missing entry
     await new Promise((res) => s.on('connect', res))
     const token = readFileSync(tokenPathFor(raw.pipe), 'utf8').trim()
     s.write(JSON.stringify({ hello: 'raw', token }) + '\n'); await sleep(100)
-    s.write(JSON.stringify({ id: 1, cmd: 'fill', args: [101, 'pw', '{{cred:mitie}}'] }) + '\n')
+    s.write(JSON.stringify({ id: 1, cmd: 'fill', args: [101, 'pw', '{{cred:exampleco8}}'] }) + '\n')
     await sleep(250)
     const reply = lines.find((l) => l.id === 1)
     assert.match(reply.error, /no host was given/)
@@ -268,12 +268,12 @@ test('the helper scrubs a bank value from a page text and an error as well', asy
     let r = await h.call('page_text', { pageId: 101 })
     assert.equal(r.isError, false, r.text)
     assert.equal(r.text.includes(PASSWORD), false)
-    assert.match(r.text, /\{\{cred:mitie\}\}/)
+    assert.match(r.text, /\{\{cred:exampleco8\}\}/)
     h.browser.waitFor = async () => { throw new Error(`nothing appeared; check ${PASSWORD}`) }
     r = await h.call('wait_for', { pageId: 101, text: ['never'] })
     assert.equal(r.isError, true)
     assert.equal(r.text.includes(PASSWORD), false)
-    assert.match(r.text, /\{\{cred:mitie\}\}/)
+    assert.match(r.text, /\{\{cred:exampleco8\}\}/)
   } finally { await h.exit() }
 })
 
@@ -289,11 +289,11 @@ test('UI-4 prompt helpers: passwords are 20 characters with each class, symbols 
   assert.doesNotMatch(plain, /[!@#$%^&*\-_=+?]/)
   assert.match(plain, /[a-z]/); assert.match(plain, /[A-Z]/); assert.match(plain, /[0-9]/)
   assert.equal(makePassword({ rng: () => 0 }).length, 20)
-  assert.equal(markOf('mitie', 'careers.mitie.com'), 'MI')
-  assert.equal(markOf('ocs-group', 'careers.ocs.co.uk'), 'OG')
+  assert.equal(markOf('exampleco8', 'careers.example-site-3.test'), 'EX')
+  assert.equal(markOf('exampleco26', 'careers.ocs.co.uk'), 'EX')
   assert.equal(markOf('', 'careers.ocs.co.uk'), 'CA')
-  assert.equal(promptWords({ exists: false, host: 'careers.mitie.com', name: 'mitie' }).button, 'Save password')
-  assert.equal(promptWords({ exists: true, host: 'careers.mitie.com', name: 'mitie' }).title, 'Replace the saved password?')
+  assert.equal(promptWords({ exists: false, host: 'careers.example-site-3.test', name: 'exampleco8' }).button, 'Save password')
+  assert.equal(promptWords({ exists: true, host: 'careers.example-site-3.test', name: 'exampleco8' }).title, 'Replace the saved password?')
 })
 
 test('UI-4 server: credential_list is metadata only and credential_request asks the owner, refuses deny-listed sites and Claude Code', async () => {
@@ -301,29 +301,29 @@ test('UI-4 server: credential_list is metadata only and credential_request asks 
   const fake = fakeBrowser()
   const backend = {
     ...fake,
-    credentialList: async () => ({ entries: [{ name: 'mitie', hosts: ['careers.mitie.com'], login: 'owner@example.com', made: 'owner_set', created_at: '2026-12-17T09:00:00Z', last_used_at: null }] }),
+    credentialList: async () => ({ entries: [{ name: 'exampleco8', hosts: ['careers.example-site-3.test'], login: 'owner@example.com', made: 'owner_set', created_at: '2026-12-17T09:00:00Z', last_used_at: null }] }),
     credentialRequest: async (...args) => { calls.push(args); return { status: 'set', name: args[0], host: args[1], login: 'owner@example.com', replaced: false } },
   }
   const server = createBrowserServer({ backend, roots: [], driver: 'hax' })
   const call = async (name, args = {}) => { const r = await server.call(name, args); return { ...r, text: text(r) } }
   let r = await call('credential_list')
   assert.equal(r.isError, false, r.text)
-  assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login owner@example\.com\)/)
+  assert.match(r.text, /\{\{cred:exampleco8\}\}: careers\.example-site-3\.test \(login owner@example\.com\)/)
   assert.equal(/s3cret|password is/.test(r.text), false)
-  r = await call('credential_request', { name: 'mitie', host: 'https://www.careers.mitie.com/apply', login: 'owner@example.com' })
+  r = await call('credential_request', { name: 'exampleco8', host: 'https://www.careers.example-site-3.test/apply', login: 'owner@example.com' })
   assert.equal(r.isError, false, r.text)
-  assert.deepEqual(calls[0], ['mitie', 'careers.mitie.com', 'owner@example.com'])
-  assert.match(r.text, /saved a password for careers\.mitie\.com as \{\{cred:mitie\}\}/)
+  assert.deepEqual(calls[0], ['exampleco8', 'careers.example-site-3.test', 'owner@example.com'])
+  assert.match(r.text, /saved a password for careers\.example-site-3\.test as \{\{cred:exampleco8\}\}/)
   assert.match(r.text, /never reaches this chat/)
-  r = await call('credential_request', { name: 'mitie', host: 'www.linkedin.com' })
+  r = await call('credential_request', { name: 'exampleco8', host: 'www.linkedin.com' })
   assert.equal(r.isError, true)
   assert.match(r.text, /never signs in or signs up/)
   assert.equal(calls.length, 1, 'a denied site never opens a prompt')
-  r = await call('credential_request', { name: 'Bad Name', host: 'careers.mitie.com' })
+  r = await call('credential_request', { name: 'Bad Name', host: 'careers.example-site-3.test' })
   assert.equal(r.isError, true)
   assert.match(r.text, /lower-case letters, digits and hyphens/)
   const claude = createBrowserServer({ backend, roots: [], driver: 'claude-code' })
-  r = await claude.call('credential_request', { name: 'mitie', host: 'careers.mitie.com' })
+  r = await claude.call('credential_request', { name: 'exampleco8', host: 'careers.example-site-3.test' })
   assert.equal(r.isError, true)
   assert.match(text(r), /for Hax only/)
   const noTools = createBrowserServer({ backend: fakeBrowser(), roots: [] })
@@ -342,43 +342,43 @@ test('UI-4 helper: the prompt saves a typed password, replaces it with a generat
     let r = await h.call('credential_list')
     assert.equal(r.isError, false, r.text)
     assert.match(r.text, /No credentials are saved yet/)
-    r = await h.call('credential_request', { name: 'mitie', host: 'https://www.careers.mitie.com/apply', login: 'owner@example.com' })
+    r = await h.call('credential_request', { name: 'exampleco8', host: 'https://www.careers.example-site-3.test/apply', login: 'owner@example.com' })
     assert.equal(r.isError, false, r.text)
-    assert.match(r.text, /saved a password for careers\.mitie\.com as \{\{cred:mitie\}\}/)
+    assert.match(r.text, /saved a password for careers\.example-site-3\.test as \{\{cred:exampleco8\}\}/)
     assert.match(r.text, /o\*\*\*w@e\*\*\*e\.com/)
     assert.equal(r.text.includes('owner+new@example.com'), false, 'the model result masks the login')
     assert.equal(r.text.includes(PROMPT_PW), false, 'the tool result never carries the password')
     const first = h.prompts[0]
     assert.equal(first.cmd, 'credential_prompt')
     assert.equal(first.requestId.startsWith('cred_'), true)
-    assert.equal(first.name, 'mitie')
-    assert.equal(first.host, 'careers.mitie.com')
+    assert.equal(first.name, 'exampleco8')
+    assert.equal(first.host, 'careers.example-site-3.test')
     assert.equal(first.exists, false)
     assert.equal(h.seen.some((m) => JSON.stringify(m).includes(PROMPT_PW)), false, 'the extension never receives the value back')
     let bank = readBank(bankFile)
-    assert.equal(bank.entries.mitie.value, PROMPT_PW)
-    assert.deepEqual(bank.entries.mitie.hosts, ['careers.mitie.com'])
-    assert.equal(bank.entries.mitie.login, 'owner+new@example.com')
-    assert.equal(bank.entries.mitie.made, 'owner_set')
+    assert.equal(bank.entries.exampleco8.value, PROMPT_PW)
+    assert.deepEqual(bank.entries.exampleco8.hosts, ['careers.example-site-3.test'])
+    assert.equal(bank.entries.exampleco8.login, 'owner+new@example.com')
+    assert.equal(bank.entries.exampleco8.made, 'owner_set')
     assert.equal(statSync(bankFile).mode & 0o777, 0o600)
     r = await h.call('credential_list')
-    assert.match(r.text, /\{\{cred:mitie\}\}: careers\.mitie\.com \(login o\*\*\*w@e\*\*\*e\.com\)/)
+    assert.match(r.text, /\{\{cred:exampleco8\}\}: careers\.example-site-3\.test \(login o\*\*\*w@e\*\*\*e\.com\)/)
     assert.equal(r.text.includes(PROMPT_PW), false)
     // A second request replaces the saved password with a generated one and knows the entry already exists.
     answer = { action: 'generated', value: GENERATED_PW, login: 'owner+new@example.com' }
-    r = await h.call('credential_request', { name: 'mitie', host: 'careers.mitie.com', login: 'owner@example.com' })
+    r = await h.call('credential_request', { name: 'exampleco8', host: 'careers.example-site-3.test', login: 'owner@example.com' })
     assert.equal(r.isError, false, r.text)
     assert.match(r.text, /made and saved/)
     assert.equal(h.prompts[1].exists, true)
     bank = readBank(bankFile)
-    assert.equal(bank.entries.mitie.value, GENERATED_PW)
-    assert.equal(bank.entries.mitie.made, 'generated')
+    assert.equal(bank.entries.exampleco8.value, GENERATED_PW)
+    assert.equal(bank.entries.exampleco8.made, 'generated')
     // Cancel keeps the saved password.
     answer = { action: 'cancel' }
-    r = await h.call('credential_request', { name: 'mitie', host: 'careers.mitie.com' })
+    r = await h.call('credential_request', { name: 'exampleco8', host: 'careers.example-site-3.test' })
     assert.equal(r.isError, false, r.text)
-    assert.match(r.text, /did not save a password for careers\.mitie\.com/)
-    assert.equal(readBank(bankFile).entries.mitie.value, GENERATED_PW)
+    assert.match(r.text, /did not save a password for careers\.example-site-3\.test/)
+    assert.equal(readBank(bankFile).entries.exampleco8.value, GENERATED_PW)
     const logs = readdirSync(logDir).map((f) => readFileSync(join(logDir, f), 'utf8')).join('\n')
     assert.equal(logs.includes(PROMPT_PW), false, 'no host log line holds the typed password')
     assert.equal(logs.includes(GENERATED_PW), false, 'no host log line holds the generated password')

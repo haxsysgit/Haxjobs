@@ -20,7 +20,7 @@ const offeredHj = [...new Set([...HJ_MCP_SRC.matchAll(/name: '([a-z_]+)'/g)].map
 const offeredBrowser = [...new Set([...BROWSER_TOOLS_SRC.matchAll(/tool\('([a-z_]+)'/g)].map((m) => m[1]))]
 
 const sampleRole = {
-  app_id: '2026-11-20-ocs-cleaning-operative-se-london-69155',
+  app_id: '2026-11-20-example-job-13',
   company: 'OCS',
   role: 'Cleaning Operative',
 }
@@ -178,7 +178,7 @@ test('H2 words: the new mail tools, pack_tailor and other added tools have their
 })
 
 test('H2 words: roles resolve from an array or a map, and roleTitle is the fallback', () => {
-  assert.equal(roleTitle(sampleRole.app_id), 'Ocs cleaning operative se london')
+  assert.equal(roleTitle(sampleRole.app_id), 'Example job')
   assert.equal(roleTitle('2026-12-01-acme-data-analyst-12345'), 'Acme data analyst')
   assert.equal(roleTitle(''), '')
   assert.equal(roleTitle(null), '')
@@ -192,9 +192,9 @@ test('H2 words: roles resolve from an array or a map, and roleTitle is the fallb
   )
   assert.deepEqual(
     hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: [{ app_id: sampleRole.app_id, company: 'OCS' }] }),
-    { say: 'Saved the advert: Ocs cleaning operative se london', write: true },
+    { say: 'Saved the advert: Example job', write: true },
   )
-  assert.deepEqual(hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }), { say: 'Saved the advert: Ocs cleaning operative se london', write: true })
+  assert.deepEqual(hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }), { say: 'Saved the advert: Example job', write: true })
   assert.deepEqual(hjSay('mcp__hj__posting_save', {}), { say: 'Saved the advert', write: true })
   assert.deepEqual(hjSay('mcp__hj__brief', { app_id: sampleRole.app_id }), { say: 'Read the brief', write: false })
   assert.deepEqual(hjSay('mcp__hj__mystery_tool', { anything: true }), { say: 'Mystery tool', write: false })
@@ -229,10 +229,10 @@ test('H2 words: every browser tool has words and a toolview key, and toolTools c
 })
 
 test('H2 words: browserSay opens a host, names the page and falls back to a bare name', () => {
-  assert.deepEqual(browserSay('mcp__browser__new_page', { url: 'https://www.ocs.com/jobs/1' }), { say: 'Opened ocs.com', write: false })
-  assert.deepEqual(browserSay('mcp__browser__new_page', { url: 'ocs.com/jobs/1' }), { say: 'Opened ocs.com/jobs/1', write: false })
+  assert.deepEqual(browserSay('mcp__browser__new_page', { url: 'https://www.example-site-5.test/jobs/1' }), { say: 'Opened example-site-5.test', write: false })
+  assert.deepEqual(browserSay('mcp__browser__new_page', { url: 'example-site-5.test/jobs/1' }), { say: 'Opened example-site-5.test/jobs/1', write: false })
   assert.deepEqual(browserSay('mcp__browser__new_page', {}), { say: 'Opened a new page', write: false })
-  assert.deepEqual(browserSay('mcp__browser__navigate_page', { url: 'https://www.ocs.com/apply' }), { say: 'Went to ocs.com', write: false })
+  assert.deepEqual(browserSay('mcp__browser__navigate_page', { url: 'https://www.example-site-5.test/apply' }), { say: 'Went to example-site-5.test', write: false })
   assert.equal(browserSay('mcp__browser__navigate_page', { type: 'back' }).say, 'Went back')
   assert.equal(browserSay('mcp__browser__navigate_page', { type: 'forward' }).say, 'Went forward')
   assert.equal(browserSay('mcp__browser__navigate_page', { type: 'reload' }).say, 'Reloaded the page')
@@ -461,13 +461,13 @@ test('H2 run: runHeaderModel hides the lead talk, shows runs and links a job onl
   assert.equal(failed.canStop, false)
 
   const noRole = runHeaderModel({ task: { item: sampleRole.app_id, label: 'Run' }, status: {} })
-  assert.deepEqual(noRole.job, { app_id: sampleRole.app_id, label: 'Ocs cleaning operative se london' })
+  assert.deepEqual(noRole.job, { app_id: sampleRole.app_id, label: 'Example job' })
   const wrongRole = runHeaderModel({
     task: { item: sampleRole.app_id, label: 'Run' },
     status: {},
     role: { app_id: '2026-01-01-other-job', company: 'Other', role: 'Job' },
   })
-  assert.deepEqual(wrongRole.job, { app_id: sampleRole.app_id, label: 'Ocs cleaning operative se london' })
+  assert.deepEqual(wrongRole.job, { app_id: sampleRole.app_id, label: 'Example job' })
   assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: { [sampleRole.app_id]: sampleRole } }).job.label, 'OCS, Cleaning Operative')
   assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: [sampleRole] }).job.label, 'OCS, Cleaning Operative')
 
@@ -488,7 +488,7 @@ test('H2 words: no generated say string carries an em dash', () => {
     assert.ok(!out.say.includes('\u2014'), `${name} keeps clear of em dashes`)
   }
   for (const name of browserTools()) {
-    const out = browserSay(`mcp__browser__${name}`, { url: 'https://www.ocs.com/jobs', query: 'apply', key: 'Enter', text: ['Ready'] })
+    const out = browserSay(`mcp__browser__${name}`, { url: 'https://www.example-site-5.test/jobs', query: 'apply', key: 'Enter', text: ['Ready'] })
     assert.ok(!out.say.includes('\u2014'), `${name} keeps clear of em dashes`)
   }
 })
@@ -496,7 +496,7 @@ test('H2 words: no generated say string carries an em dash', () => {
 
 test('037 receipt: each turn shows only its own writes; an earlier application turn is not replayed under a later chat turn', () => {
   const turns = {
-    1: [{ tool: 'fill_record', args: { app_id: '2026-12-18-aecom-ai-solution-engineer', title: 'Form' } }, { tool: 'timeline_add', args: { app_id: '2026-12-18-aecom-ai-solution-engineer', event: 'application/submitted' } }],
+    1: [{ tool: 'fill_record', args: { app_id: '2026-12-18-example-job-31', title: 'Form' } }, { tool: 'timeline_add', args: { app_id: '2026-12-18-example-job-31', event: 'application/submitted' } }],
     2: [],
   }
   assert.deepEqual(receiptTurnWrites(turns, { turn: 2 }), [], 'a new chat turn with no writes shows no earlier changes')

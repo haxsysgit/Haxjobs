@@ -85,11 +85,11 @@ test('033 fences: parsers keep ids, days, titles and choices and turn empty or j
 test('033 fences: the reads give role titles, chips and the next days without inventing values', () => {
   const data = {
     today: { consultations: [{ app_id: 'role-a', title: 'GitLab, Associate Backend Engineer', due: '2026-12-17T00:00:00Z', when: 'Thursday' }] },
-    roles: { roles: { 'role-a': { company: 'GitLab', role: 'Associate Backend Engineer', verdict: 'APPLY', score: 74 }, 'role-b': { company: 'Mitie', role: 'Cleaner', verdict: 'MAYBE', score: 61 } } },
+    roles: { roles: { 'role-a': { company: 'GitLab', role: 'Associate Backend Engineer', verdict: 'APPLY', score: 74 }, 'role-b': { company: 'Exampleco8', role: 'Cleaner', verdict: 'MAYBE', score: 61 } } },
     next: { steps: [{ app_id: 'role-c', due: '2026-12-16T00:00:00Z' }, { app_id: 'role-a', due: '2026-12-17T00:00:00Z' }, { app_id: 'role-old', due: '2026-12-01T00:00:00Z' }] },
   }
   assert.equal(roleTitleFrom(data, 'role-a'), 'GitLab, Associate Backend Engineer')
-  assert.equal(roleTitleFrom(data, 'role-b'), 'Mitie, Cleaner')
+  assert.equal(roleTitleFrom(data, 'role-b'), 'Exampleco8, Cleaner')
   assert.equal(roleTitleFrom(data, 'unknown'), 'unknown')
   assert.equal(roleTitleFrom(null, 'unknown'), 'unknown')
   assert.deepEqual(roleChipsFrom(data, 'role-a'), ['Fits', 'Score 74'])
@@ -108,12 +108,12 @@ test('033 fences: the reads give role titles, chips and the next days without in
 test('033 fences: the schedule card shows a For you need due in the window, so it never says nothing is due', () => {
   const now = Date.parse('2026-12-16T13:30:00Z')
   const data = { foryou: { needs: [
-    { id: 'n1', title: 'Answer Maya Chen', app_id: 'lovable', due: '2026-12-16T23:59:00Z', when: 'Today 23:59' },
-    { id: 'n2', title: 'Anabas said she would get back', app_id: 'anabas', due: '2026-12-11T17:00:00Z', when: 'Overdue 5 days' },
-    { id: 'n3', title: 'Mitie check', app_id: 'mitie', due: '2026-12-29T18:00:00Z', when: '29 Dec' },
-  ] }, next: { steps: [{ app_id: 'lovable', due: '2026-12-17T09:00:00Z' }] } }
+    { id: 'n1', title: 'Answer Maya Chen', app_id: 'exampleco20', due: '2026-12-16T23:59:00Z', when: 'Today 23:59' },
+    { id: 'n2', title: 'Exampleco16 said she would get back', app_id: 'exampleco16', due: '2026-12-11T17:00:00Z', when: 'Overdue 5 days' },
+    { id: 'n3', title: 'Exampleco8 check', app_id: 'exampleco8', due: '2026-12-29T18:00:00Z', when: '29 Dec' },
+  ] }, next: { steps: [{ app_id: 'exampleco20', due: '2026-12-17T09:00:00Z' }] } }
   const rows = scheduleItems(data, 2, now)
-  assert.deepEqual(rows.map((r) => r.app_id), ['lovable'])
+  assert.deepEqual(rows.map((r) => r.app_id), ['exampleco20'])
   assert.equal(rows[0].title, 'Answer Maya Chen')
 })
 

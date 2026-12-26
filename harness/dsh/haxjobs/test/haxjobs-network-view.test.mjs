@@ -123,8 +123,8 @@ test('the subline, the company around a person, a story and the small words', ()
   assert.equal(sourceWords({ foundVia: 'public_source', jobs: [], events: [] }), 'Found in a public source')
   assert.equal(dueWords('2026-12-15', TODAY), 'today')
   assert.equal(dueWords('2026-12-14', TODAY), '1 day late')
-  assert.equal(titleFromAppId('2026-11-17-brio-logic-ai-recruiter', 'Brio Logic'), 'AI recruiter')
-  assert.equal(initials('Checkout.com'), 'CC')
+  assert.equal(titleFromAppId('2026-11-17-example-co-ai-recruiter', 'Example Co'), 'AI recruiter')
+  assert.equal(initials('Example Co'), 'EC')
   assert.equal(day('2026-11-23T18:59:29Z'), '23 Nov')
 })
 
@@ -198,7 +198,7 @@ test('033 owner day: a step more than a week late moves to its own folded sectio
 test('033 owner day: a person tied only to jobs with no open way in has no step due', async () => {
   const { shapePeople: shape } = await import('../hj-shell/app/v3/networkView.js')
   const network = { people: [
-    { id: 'h1', displayName: 'Dan Collector', stageKey: 'found', due: '2026-12-08', appIds: ['2026-12-09-humanoid-ai-data-collector'] },
+    { id: 'h1', displayName: 'Dan Collector', stageKey: 'found', due: '2026-12-08', appIds: ['2026-12-09-example-job-29'] },
     { id: 'k1', displayName: 'Kim Career', stageKey: 'found', due: '2026-12-14', appIds: ['2026-12-01-acme-engineer'] },
   ], jobsById: {}, events: [] }
   const ways = [{ app_id: '2026-12-01-acme-engineer', state: 'open', people: [] }]

@@ -12,7 +12,7 @@ Skip to main content
 BETA
 Your feedback(opens in a new tab) will help us to improve this service.
 
-London Ambulance Service NHS Trust
+Exampleco33
 
 Assistant Digital Support Analyst
 
@@ -22,7 +22,7 @@ Apply for this job
 
 Job summary
 
-This is an exciting opportunity to join the London Ambulance Service NHS Trust Digital & Data Directorate as an Assistant Digital Support Analyst, providing IT support to colleagues delivering and supporting ambulance services across London.
+This is an exciting opportunity to join the Exampleco33 Digital & Data Directorate as an Assistant Digital Support Analyst, providing IT support to colleagues delivering and supporting ambulance services across London.
 
 Working primarily on the Digital Support Desk, you will be a first point of contact for IT incidents and requests, providing friendly and professional support by telephone, online and in person. You will assess and diagnose technical problems, resolve issues at first contact wherever possible and ensure incidents requiring further investigation are passed to the appropriate specialist teams.
 
@@ -183,7 +183,7 @@ Employer details
 
 Employer name
 
-London Ambulance Service NHS Trust
+Exampleco33
 
 Address
 
@@ -207,7 +207,7 @@ Employer details
 
 Employer name
 
-London Ambulance Service NHS Trust
+Exampleco33
 
 Address
 
@@ -285,4 +285,4 @@ Supporting documents
 
 Privacy notice
 
-London Ambulance Service NHS Trust's privacy notice (opens in a new tab)
+Exampleco33's privacy notice (opens in a new tab)

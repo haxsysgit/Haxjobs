@@ -25,8 +25,8 @@ function loadClient(extra = {}, globals = {}) {
 const source = (f) => readFileSync(join(DIR, 'app', f), 'utf8')
 
 const ROLE_ROW = {
-  app_id: '2026-12-08-london-ambulance-assistant-digital-support-analyst',
-  company: 'London Ambulance Service NHS Trust', role: 'Assistant Digital Support Analyst',
+  app_id: '2026-12-08-example-job-28',
+  company: 'Exampleco33', role: 'Assistant Digital Support Analyst',
   place: 'London, Waterloo', pay: '£34,186 to £37,389, Band 4',
   closes: '2026-12-16T23:59:00Z', closes_when: 'Closes 16 Dec',
   stage: 'packed', stage_label: 'Packed', stage_n: 4, tab: 'ready',
@@ -285,7 +285,7 @@ test('032 S4: the SEND.md table names each field, its answer, and who answers it
     '',
     '| Field | What goes in | Autonomy |',
     '| --- | --- | --- |',
-    '| Name | Arinze | agent fills |',
+    '| Name | Ada | agent fills |',
     '| References | two referees | owner only |',
     '| Convictions | No | owner confirms |',
     '',
@@ -295,7 +295,7 @@ test('032 S4: the SEND.md table names each field, its answer, and who answers it
   ].join('\n')
   const rows = parseSendFields(send)
   assert.deepEqual(plain(rows.map((r) => [r.field, r.answer, r.who])), [
-    ['Name', 'Arinze', 'Hax'],
+    ['Name', 'Ada', 'Hax'],
     ['References', 'two referees', 'only you'],
     ['Convictions', 'No', 'you confirm'],
   ])
@@ -311,17 +311,17 @@ test('032 S4: where each claim comes from counts the claim tags of the outgoing 
   const { claimCounts } = loadClient().shape
   const role = {
     papers: [
-      { name: 'cv.md', text: 'A <!-- claims: experience/wework.summary project/weaver --> and <!-- claims: experience/wework.summary -->' },
-      { name: 'cover.md', text: 'B <!-- claims: skill/python experience/wework.summary -->' },
+      { name: 'cv.md', text: 'A <!-- claims: experience/example-role.summary project/example-project --> and <!-- claims: experience/example-role.summary -->' },
+      { name: 'cover.md', text: 'B <!-- claims: skill/python experience/example-role.summary -->' },
       { name: 'posting.md', text: 'advert <!-- claims: not/outgoing -->' },
-      { name: 'SEND.md', text: '<!-- claims: project/weaver -->' },
+      { name: 'SEND.md', text: '<!-- claims: project/example-project -->' },
       { name: 'answers.md', text: 'no tags' },
     ],
   }
   const claims = plain(claimCounts(role))
   assert.deepEqual(claims, [
-    { path: 'experience/wework.summary', count: 3 },
-    { path: 'project/weaver', count: 2 },
+    { path: 'experience/example-role.summary', count: 3 },
+    { path: 'project/example-project', count: 2 },
     { path: 'skill/python', count: 1 },
   ])
   assert.equal(claims.some((c) => c.path === 'not/outgoing'), false, 'a tag in the advert is not a claim in what goes out')

@@ -1,6 +1,6 @@
 # Posting
 
-Source: https://jobs.ashbyhq.com/ElevenLabs/84447286-6ea6-4c13-a7f2-4857baf11b48
+Source: https://jobs.ashbyhq.com/Exampleco27/84447286-6ea6-4c13-a7f2-4857baf11b48
 Fetched: 2026-12-08 (Ashby posting API; wording unchanged)
 
 ---
@@ -10,9 +10,9 @@ Location: United States
 Workplace: Remote
 Employment type: FullTime
 
-ABOUT ELEVENLABS
+ABOUT EXAMPLECO27
 
-ElevenLabs is an AI research and product company transforming how we interact with technology.
+Exampleco27 is an AI research and product company transforming how we interact with technology.
 
 We launched in January 2023 with the first human-like AI voice model. Today, we serve millions of users and thousands of businesses - from fast-growing startups to large enterprises like Deutsche Telekom and Meta. Our investors are some of the world's most prominent, including Andreessen Horowitz, ICONIQ Growth and Sequoia. We've raised $781M in funding and our last valuation was $22B - multiples of 11, always.
 
@@ -48,9 +48,9 @@ WHAT WE OFFER
 
  - Innovative culture: You’ll be part of a generational opportunity to define the trajectory of AI, surrounded by a team pushing the boundaries of what’s possible.
 
- - Growth paths: Joining ElevenLabs means joining a dynamic team with countless opportunities to drive impact - beyond your immediate role and responsibilities.
+ - Growth paths: Joining Exampleco27 means joining a dynamic team with countless opportunities to drive impact - beyond your immediate role and responsibilities.
 
- - Learning & development: ElevenLabs proactively supports professional development through an annual discretionary stipend.
+ - Learning & development: Exampleco27 proactively supports professional development through an annual discretionary stipend.
 
  - Social travel: We also provide an annual discretionary stipend to meet up with colleagues each year, however you choose.
 
@@ -61,7 +61,7 @@ WHAT WE OFFER
 
 ABOUT THE ROLE 
 
-Productions is the 'done for you' managed services wing of ElevenLabs made for creators and media businesses. We bring together our AI audio tools and human experts to unlock human-edited dubs, audiobooks, and more in 15+ languages directly on the ElevenLabs platform. 
+Productions is the 'done for you' managed services wing of Exampleco27 made for creators and media businesses. We bring together our AI audio tools and human experts to unlock human-edited dubs, audiobooks, and more in 15+ languages directly on the Exampleco27 platform. 
 
  
 
@@ -71,9 +71,9 @@ Here are a few recent projects Productions has helped bring to life:
 
  - Audiobook production for leading publishers and digital storytelling platforms 
 
- - Voice creation, sound design, and other audio engineering services for ElevenLabs' largest customers
+ - Voice creation, sound design, and other audio engineering services for Exampleco27' largest customers
 
- - You can learn more about Productions here: https://elevenlabs.io/productions
+ - You can learn more about Productions here: https://exampleco27.io/productions
 
  
 
@@ -117,4 +117,4 @@ This role is remote and can be executed globally. If you prefer, you can work fr
 
 We are an equal opportunity employer and do not discriminate on the basis of race, religion, national origin, gender, sexual orientation, age, veteran status, disability or other legally protected statuses.
 
-To find out how we use and protect your personal data during the hiring process, please see our Candidate Privacy Notice https://elevenlabs.io/assets/pdf/candidate-privacy-notice.pdf.
+To find out how we use and protect your personal data during the hiring process, please see our Candidate Privacy Notice https://exampleco27.io/assets/pdf/candidate-privacy-notice.pdf.

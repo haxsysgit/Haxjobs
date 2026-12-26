@@ -13,7 +13,7 @@ import { modelRevision } from '../lib/root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
-const APP = '2026-12-09-humanoid-ai-data-collector'
+const APP = '2026-12-09-example-job-29'
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 

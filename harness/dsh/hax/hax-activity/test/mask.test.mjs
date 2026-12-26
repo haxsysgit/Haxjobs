@@ -45,7 +45,7 @@ test('mask: several secrets in one line are all replaced', () => {
 
 test('shortInput: picks the field a person would read first', () => {
   assert.equal(shortInput({ command: 'git status --short' }), 'git status --short')
-  assert.equal(shortInput({ url: 'https://jobs.ashbyhq.com/lendable/a', other: 'x' }), 'https://jobs.ashbyhq.com/lendable/a')
+  assert.equal(shortInput({ url: 'https://jobs.ashbyhq.com/exampleco23/a', other: 'x' }), 'https://jobs.ashbyhq.com/exampleco23/a')
   assert.equal(shortInput({ file_path: 'AGENTS.md', content: 'long body' }), 'AGENTS.md')
 })
 

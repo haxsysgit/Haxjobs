@@ -26,7 +26,7 @@ test('the briefing: tasks and invitations by deadline first, 48 hours marked, in
     writeRecord(mail, { id: 'q1', account: 'apply', date: '2026-11-15T09:00:00Z', subject: 's', from: { domain: 'x.com' }, recognised: { kind: 'unknown' }, match: { status: 'none' } })
     const b = brief(root, { now: new Date('2026-11-16T09:00:00Z') })
     // Tidy (2026-12-01): the deadlines come from hj next, the one place they are worked out, so the two never disagree
-    // (United Media, 2026-12-01: rejected, yet the brief still showed its task as due). Only the next 48 hours.
+    // (Exampleco29, 2026-12-01: rejected, yet the brief still showed its task as due). Only the next 48 hours.
     assert.deepEqual(b.urgent.map((d) => d.app_id), ['2026-11-05-acme-ai-engineer'])
     assert.equal(b.mail.due, undefined)
     assert.equal(b.mail.to_decide, 1)
@@ -40,7 +40,7 @@ test('the briefing: tasks and invitations by deadline first, 48 hours marked, in
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('an employer\'s reply with a deadline comes before roles whose 72 hours run out sooner (Anabas, 2026-12-01)', () => {
+test('an employer\'s reply with a deadline comes before roles whose 72 hours run out sooner (Exampleco16, 2026-12-01)', () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mail-'))
   try {
     writePerson(root)
@@ -52,7 +52,7 @@ test('an employer\'s reply with a deadline comes before roles whose 72 hours run
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('a role rejected after its task is no longer due (United Media, 2026-12-01)', () => {
+test('a role rejected after its task is no longer due (Exampleco29, 2026-12-01)', () => {
   const root = mkdtempSync(join(tmpdir(), 'hj-mail-'))
   try {
     writePerson(root)

@@ -50,7 +50,7 @@ function writeAgencyCalls(root, calls) {
     schema: 'hax.agencies/1',
     reminders: { on: true },
     branches: [{
-      id: 'blue-arrow-lewisham', agency: 'Blue Arrow', branch: 'Lewisham', desks: ['cleaning'],
+      id: 'exampleco28-lewisham', agency: 'Exampleco28', branch: 'Lewisham', desks: ['cleaning'],
       phone: '020 8852 7494', email: null, checked_at: '2026-12-01', checked_url: null,
       registration: { status: 'registered', account: null, step: null, documents_asked: [] },
       calls, put_forward: [],
@@ -335,12 +335,12 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   writeAgencyCalls(root, [])
   buildMorning(root, { at: AT })
   let r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  const need = r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')
+  const need = r.needs.find((n) => n.id === 'agency:exampleco28-lewisham')
   assert.ok(need && need.state === 'open')
   writeAgencyCalls(root, [{ date: '2026-12-13', answered_by: null, said: 'Called before the morning', next_step: null }])
   r = readMorning(root, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
-    id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:exampleco28-lewisham')), {
+    id: 'agency:exampleco28-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: SETTLED_WITHOUT_TIME,
   })
 
   // A date-only call on the build's day uses the day boundary (end of that UTC day) as the time, worded by its day.
@@ -349,8 +349,8 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   buildMorning(root2, { at: AT })
   writeAgencyCalls(root2, [{ date: '2026-12-14', answered_by: null, said: 'Called today', next_step: null }])
   r = readMorning(root2, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
-    id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '14 Dec',
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:exampleco28-lewisham')), {
+    id: 'agency:exampleco28-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '14 Dec',
   })
 
   // A timed call after the build gives its time.
@@ -359,8 +359,8 @@ test('032 S3: an agency need uses only a call dated or timed after the build', (
   buildMorning(root3, { at: AT })
   writeAgencyCalls(root3, [{ date: '2026-12-14', ts: '2026-12-14T09:30:00Z', answered_by: null, said: 'Called later', next_step: null }])
   r = readMorning(root3, { id: '2026-12-14', now: new Date('2026-12-14T10:00:00Z') })
-  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:blue-arrow-lewisham')), {
-    id: 'agency:blue-arrow-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '09:30',
+  assert.deepEqual(bareNeed(r.needs.find((n) => n.id === 'agency:exampleco28-lewisham')), {
+    id: 'agency:exampleco28-lewisham', title: need.title, state: 'settled', settled_by: 'you', settled_when: '09:30',
   })
 })
 

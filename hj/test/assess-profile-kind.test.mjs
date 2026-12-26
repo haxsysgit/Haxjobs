@@ -41,7 +41,7 @@ function campaign(profiles = [OFFICE, CLEANING]) {
     'experience/officework': obj('experience/officework', { title: 'AI Engineer', employer: 'Acme' }),
     'experience/cleaning': obj('experience/cleaning', { title: 'Cleaner', employer: 'Acme Facilities' }),
     'achievement/officework': obj('achievement/officework', { of: 'experience/officework', details: [
-      { key: 'agent', text: 'Built an LLM agent used in production.', themes: ['ai-agents', 'production'], skills: [] },
+      { key: 'agent', text: 'Built an LLM agent used in production.', themes: ['llm-applications', 'production'], skills: [] },
     ] }),
     'achievement/cleaning': obj('achievement/cleaning', { of: 'experience/cleaning', details: [
       { key: 'dbs', text: 'Holds a DBS check for cleaning work.', themes: [], skills: [] },

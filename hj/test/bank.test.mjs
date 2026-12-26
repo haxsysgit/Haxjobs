@@ -14,7 +14,7 @@ import { recordFill } from '../lib/fill.mjs'
 import { recordSeen } from '../lib/bank.mjs'
 import { writePerson } from './helpers.mjs'
 
-const APP = '2026-11-14-faculty-ml-engineer'
+const APP = '2026-11-14-example-job-8'
 const URL = 'https://jobs.ashbyhq.com/faculty/1d3f/application'
 const NOW = new Date('2026-11-14T02:17:00Z')
 const SPONSOR = 'Do you require visa sponsorship either now, or at any point in the future, to work in the UK?'

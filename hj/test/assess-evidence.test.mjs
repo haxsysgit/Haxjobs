@@ -33,7 +33,7 @@ function campaign() {
       { key: 'old', text: 'An old report nobody uses.', themes: ['data'], skills: [] },
     ] }, { 'details.old': { usage: 'history_only' } }),
     'achievement/aiwork': obj('achievement/aiwork', { of: 'experience/aiwork', details: [
-      { key: 'agent', text: 'Built an agent that ran in production.', themes: ['ai-agents', 'production'], skills: ['skill/python'] },
+      { key: 'agent', text: 'Built an agent that ran in production.', themes: ['llm-applications', 'production'], skills: ['skill/python'] },
     ] }),
     'skill/sql': obj('skill/sql', { name: 'SQL', kind: 'language' }),
     'skill/python': obj('skill/python', { name: 'Python', kind: 'language' }),
@@ -44,7 +44,7 @@ function campaign() {
   writeFileSync(join(root, 'campaign', 'profiles.json'), JSON.stringify({
     schema: 'hax.profiles/1', gates: {}, out_of_scope: [],
     profiles: [
-      { id: 'ai-agents', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/aiwork'], cv: ['office.md'], strong_signals: ['agent', 'llm'] },
+      { id: 'llm-applications', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/aiwork'], cv: ['office.md'], strong_signals: ['agent', 'llm'] },
       { id: 'analysis', name: 'Analysis', kind: 'office', covers: ['Reporting Analyst', 'Data Analyst'], themes: [], lead_with: ['experience/reporting'], cv: ['office.md'], signals: ['reporting', 'data'] },
     ],
     assess,
@@ -122,14 +122,14 @@ test('slice 8: "comfortable using computers" is floor, "experience with SQL" is 
   assert.equal(isFloor('Build tables with Python and FastAPI', model), false)
 })
 
-test('slice 8: coverage picks analysis over ai-agents when the evidence is all reporting', () => {
+test('slice 8: coverage picks analysis over llm-applications when the evidence is all reporting', () => {
   const root = campaign()
   const id = role(root)
   const r = checkEvidence(root, id, evidenceInput())
   assert.deepEqual(r.problems, [])
   assert.equal(r.data.profile, 'analysis')
   assert.equal(r.data.coverage.analysis, 1)
-  assert.equal(r.data.coverage['ai-agents'], 0)
+  assert.equal(r.data.coverage['llm-applications'], 0)
 })
 
 test('slice 8: the word route only breaks a coverage tie', () => {
@@ -140,8 +140,8 @@ test('slice 8: the word route only breaks a coverage tie', () => {
   const r = checkEvidence(root, id, input)
   assert.deepEqual(r.problems, [])
   assert.equal(r.data.coverage.analysis, 1)
-  assert.equal(r.data.coverage['ai-agents'], 1)
-  assert.equal(r.data.profile, 'ai-agents', 'the route ranks AI Engineer first')
+  assert.equal(r.data.coverage['llm-applications'], 1)
+  assert.equal(r.data.profile, 'llm-applications', 'the route ranks AI Engineer first')
 })
 
 test('slice 8: saveEvidence writes evidence.json and fit.json, and a dry run writes neither', () => {

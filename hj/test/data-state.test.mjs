@@ -191,7 +191,7 @@ test('role states: an offer after a rejection is heard back, not closed; contact
   const rejectAfter = [...offerAfter, { ts: '2026-11-24T10:00:00Z', event: 'response/received', app_id: app, campaign_id: 'c1', by: 'agent', model: 'm', kind: 'rejection', received_at: '2026-11-24' }]
   assert.equal(roleStates(rejectAfter, NOW2)[0].state, 'closed', 'a later rejection closes it again')
   // A known contact's own hold line is not a role.
-  const contact = '2026-11-23-elexon-roxanne-fitzpatrick'
+  const contact = '2026-11-23-example-job-17'
   const withContact = [...base, { ts: '2026-11-23T09:00:00Z', event: 'hold/set', app_id: contact, campaign_id: 'c1', by: 'owner', model: 'owner', reason: 'not now' }]
   assert.equal(roleStates(withContact, NOW2).length, 2, 'without the contact set the pure function sees two ids')
   const rows = roleStates(withContact, NOW2, { contactIds: new Set([contact]) })
@@ -258,7 +258,7 @@ test('snapshot and restore: verified tree, refuses non-empty target, catches tam
   for (const name of ['home', 'people', 'campaign']) {
     const bad = join(out, name); mkdirSync(bad, { recursive: true })
     if (name === 'home') writeFileSync(join(bad, 'haxjobs.json'), '{}\n')
-    if (name === 'people') mkdirSync(join(bad, 'arinze'), { recursive: true })
+    if (name === 'people') mkdirSync(join(bad, 'ada'), { recursive: true })
     if (name === 'campaign') writeFileSync(join(bad, 'hax.person.json'), '{}\n')
     assert.throws(() => restoreSnapshot(snap.dir, bad), /looks like a campaign, app home or people folder/, name)
   }

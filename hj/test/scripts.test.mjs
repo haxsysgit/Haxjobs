@@ -24,8 +24,8 @@ test('an inline script that writes a campaign file is a one-off edit, named with
   assert.deepEqual(r.files, ['campaign/sites/employers.json'])
   assert.equal(r.covered_by, 'hj site set')
   assert.equal(classify(bash(`cat >> worklog/2026-11-20.md <<'EOF'\n## entry\nEOF`)).covered_by, 'hj log')
-  assert.equal(classify(bash(`python3 - <<'EOF'\np='Arinze_Answer_Bank.json'\nopen(p,'w').write('x')\nEOF`)).covered_by, 'hj bank add or hj bank set')
-  assert.equal(classify(bash(`sed -i 's/a/b/' model/experience/wework.json`)).kind, 'one_off_edit')
+  assert.equal(classify(bash(`python3 - <<'EOF'\np='Ada_Answer_Bank.json'\nopen(p,'w').write('x')\nEOF`)).covered_by, 'hj bank add or hj bank set')
+  assert.equal(classify(bash(`sed -i 's/a/b/' model/experience/example-role.json`)).kind, 'one_off_edit')
 })
 
 test('an inline script that changes code is a code edit, and one that only reads is a one-off read', () => {
@@ -36,7 +36,7 @@ test('an inline script that changes code is a code edit, and one that only reads
 
 test('commands and plain shell are not scripts', () => {
   assert.equal(classify(bash('node hj/bin/hj.mjs next')).kind, 'command')
-  assert.equal(classify(bash('node campaign/bin/watch.mjs --only jobs.ocs.com 2>&1 | tail -40')).kind, 'command')
+  assert.equal(classify(bash('node campaign/bin/watch.mjs --only jobs.example-site-5.test 2>&1 | tail -40')).kind, 'command')
   assert.equal(classify(bash('git status --short')).kind, 'shell')
   assert.equal(classify(bash(`python3 - <<'EOF'\nopen('/tmp/p.patch','w').write(d)\nEOF\ngit apply --cached /tmp/p.patch && git commit -q -m x campaign/person-rules.md`)).kind, 'shell')
   assert.equal(classify({ tool: 'Read', input: {} }), null)

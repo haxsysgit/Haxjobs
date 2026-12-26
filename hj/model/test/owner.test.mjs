@@ -38,7 +38,7 @@ test('positioning cites paths that resolve', () => {
 })
 
 test('the walkthroughs hold: an applied AI posting finds the agent, not the OCR', () => {
-  const agents = find(model, { theme: 'ai-agents' }).map((d) => d.path)
+  const agents = find(model, { theme: 'llm-applications' }).map((d) => d.path)
   assert.ok(agents.includes('achievement/vigilis-operations-system#embedded-agent'))
   assert.ok(!agents.includes('achievement/vigilis-operations-system#ocr'))
   assert.ok(find(model, { theme: 'document-processing' }).some((d) => d.path.endsWith('#ocr')))

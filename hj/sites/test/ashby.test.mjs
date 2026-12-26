@@ -1,5 +1,5 @@
 // Plan 024 slice 2: the adapter contract and Ashby, pure over recorded accessibility trees.
-// Two recorded Ashby forms (Juro and Lendable) stand in for the owner's Chrome; no browser and no real answer leaves
+// Two recorded Ashby forms (Exampleco3 and Exampleco23) stand in for the owner's Chrome; no browser and no real answer leaves
 // this file. The values are fictional.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -11,11 +11,11 @@ import { boxes, isSubmitLike, parseSnapshot, planFill } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
 const load = (name) => JSON.parse(readFileSync(join(PAGES, name), 'utf8'))
-const JURO = load('ashby/juro-ai-engineer.json')
-const LENDABLE = load('ashby/lendable-strategy-analyst.json')
+const EXAMPLECO3 = load('ashby/exampleco3-ai-engineer.json')
+const EXAMPLECO23 = load('ashby/exampleco23-strategy-analyst.json')
 const tree = (page) => page.root
 
-const JURO_ANSWERS = {
+const EXAMPLECO3_ANSWERS = {
   'Name': 'Sam Okafor',
   'Preferred first name': 'Sam',
   'Email': 'sam.okafor@example.test',
@@ -29,7 +29,7 @@ const JURO_ANSWERS = {
   'Link we can look at:': 'https://example.test/booking',
   'Anything else you want us to know?': 'Happy to work shifts.',
 }
-const LENDABLE_ANSWERS = {
+const EXAMPLECO23_ANSWERS = {
   'Name': 'Sam Okafor',
   'Email': 'sam.okafor@example.test',
   'LinkedIn': 'https://www.linkedin.com/in/sam-okafor',
@@ -39,7 +39,7 @@ const LENDABLE_ANSWERS = {
   'What is your notice period?': 'One month',
   'Are you able to be in the office 3 days per week?': 'Yes',
   'Do you have a loan/credit card/auto loan with us? If yes - which product?': 'No',
-  'By applying for this position, you understand that your data will be processed as per Lendable\'s privacy policy': 'I agree',
+  'By applying for this position, you understand that your data will be processed as per Exampleco23\'s privacy policy': 'I agree',
 }
 
 const find = (node, ref) => {
@@ -64,10 +64,10 @@ const applySteps = (root, steps) => {
 }
 
 test('024: Ashby reads both recorded forms, every field with its kind', () => {
-  const juro = ashby.readForm(tree(JURO))
-  assert.equal(juro.page, 'form')
-  assert.equal(juro.fields.length, 12)
-  const byLabel = new Map(juro.fields.map((f) => [f.label, f]))
+  const exampleco3 = ashby.readForm(tree(EXAMPLECO3))
+  assert.equal(exampleco3.page, 'form')
+  assert.equal(exampleco3.fields.length, 12)
+  const byLabel = new Map(exampleco3.fields.map((f) => [f.label, f]))
   assert.equal(byLabel.get('Name').kind, 'text')
   assert.equal(byLabel.get('Resume').kind, 'file')
   assert.equal(byLabel.get('Preferred pronouns').kind, 'choice')
@@ -75,14 +75,14 @@ test('024: Ashby reads both recorded forms, every field with its kind', () => {
   assert.deepEqual(byLabel.get('Do you have the right to work long-term without visa sponsorship in the UK?').options.map((o) => o.label), ['Yes', 'No'])
   assert.equal(byLabel.get('Tell us about an AI or agent system you built and shipped at a company.').kind, 'textarea')
 
-  const lendable = ashby.readForm(tree(LENDABLE))
-  assert.equal(lendable.page, 'form')
-  assert.equal(lendable.fields.length, 10)
-  assert.ok(lendable.fields.some((f) => f.label === 'Resume' && f.kind === 'file'))
+  const exampleco23 = ashby.readForm(tree(EXAMPLECO23))
+  assert.equal(exampleco23.page, 'form')
+  assert.equal(exampleco23.fields.length, 10)
+  assert.ok(exampleco23.fields.some((f) => f.label === 'Resume' && f.kind === 'file'))
 })
 
 test('024: a plan with an answer for every field has no questions and no submit click', () => {
-  for (const [page, answers] of [[JURO, JURO_ANSWERS], [LENDABLE, LENDABLE_ANSWERS]]) {
+  for (const [page, answers] of [[EXAMPLECO3, EXAMPLECO3_ANSWERS], [EXAMPLECO23, EXAMPLECO23_ANSWERS]]) {
     const root = tree(page)
     const { fields } = ashby.readForm(root)
     const plan = ashby.planFill(fields, answers)
@@ -100,9 +100,9 @@ test('024: a plan with an answer for every field has no questions and no submit 
 
 test('024: a required question the bank cannot answer comes back, and the rest is filled', () => {
   // The page generated from a fill record has no required flags; the real form marks this one, so the test does too.
-  const root = structuredClone(tree(JURO))
+  const root = structuredClone(tree(EXAMPLECO3))
   find(root, 'f10').props.required = true
-  const answers = { ...JURO_ANSWERS }
+  const answers = { ...EXAMPLECO3_ANSWERS }
   delete answers['Link we can look at:']
   const plan = ashby.planFill(ashby.readForm(root).fields, answers)
   assert.deepEqual(plan.questions, ['Link we can look at:'])
@@ -110,9 +110,9 @@ test('024: a required question the bank cannot answer comes back, and the rest i
 })
 
 test('024: the read-back reports a reformatted value as a mismatch, with both texts', () => {
-  const fields = ashby.readForm(tree(JURO)).fields
+  const fields = ashby.readForm(tree(EXAMPLECO3)).fields
   const phone = { ref: 'f6', action: 'fill', value: '07700 900000', label: 'Phone' }
-  const root = structuredClone(tree(JURO))
+  const root = structuredClone(tree(EXAMPLECO3))
   find(root, 'f6').props.value = '+44 7700 900000'
   const back = ashby.readBack(root, [{ ...phone, typed: '07700 900000' }])
   assert.equal(back[0].ok, false)
@@ -130,7 +130,7 @@ test('024: an unknown, a review and a success page are told apart', () => {
 
 test('024: only Submit is submit-like on every node of both recorded pages', () => {
   const walk = (node, out = []) => { out.push(node); for (const c of node.children ?? []) walk(c, out); return out }
-  for (const page of [JURO, LENDABLE]) {
+  for (const page of [EXAMPLECO3, EXAMPLECO23]) {
     const hits = walk(tree(page)).filter((node) => isSubmitLike(node)).map((node) => node.name)
     assert.deepEqual(hits, ['Submit'], page.url)
   }
@@ -157,7 +157,7 @@ test('024: the privacy and terms boxes are ticked, binding consents go to the pe
 })
 
 test('024: a snapshot parsed back from the browser text reads the same fields', () => {
-  const { text } = render(1, tree(JURO))
+  const { text } = render(1, tree(EXAMPLECO3))
   const parsed = parseSnapshot(text)
   const got = ashby.readForm(parsed.root)
   assert.equal(got.page, 'form')
