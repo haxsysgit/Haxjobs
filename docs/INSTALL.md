@@ -103,9 +103,11 @@ It runs every 10 minutes and does the update in the background:
 - it fetches `origin/main` and moves this checkout forward only when it is on `main` with no uncommitted changes. If a
   work branch is using the checkout or it has uncommitted changes, it waits and does nothing;
 - it installs the `hj` or UI shell packages again if their lockfile changed;
-- when app code changed since the newest version, it runs the version tests and cuts a new numbered version. Commits
-  that only change docs or workflows do not make a version;
-- it switches the live app to the new version only when the live app is closed and the background worker is not
+- when app code changed since the newest version, it waits until the live app is closed, the background worker is not
+  running a job, and the change has been on `main` for 10 minutes, so a work lane can cut its own version first. If no
+  version exists by then, it runs the version tests and cuts one. If a version appears or `main` moves while the tests
+  run, it makes nothing and tries again later. Commits that only change docs or workflows do not make a version;
+- it switches the live app to the newest version only when the live app is closed and the background worker is not
   running a job. The next start of the app then uses the new version. It waits rather than interrupt a run or an
   application.
 

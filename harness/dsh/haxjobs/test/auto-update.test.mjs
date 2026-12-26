@@ -5,8 +5,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { cut } from '../../bin/release.mjs'
 import {
   INSTALL_DIRS,
+  SETTLE_MS,
   UNIT_SERVICE,
   UNIT_TIMER,
   installDirsForLockChanges,
@@ -14,6 +16,7 @@ import {
   productChanged,
   safeToSwitch,
   saysFor,
+  settlingMs,
   unitTexts,
 } from '../../bin/auto-update.mjs'
 
@@ -112,4 +115,41 @@ test('the service has a status command and a timer name that matches its unit', 
   const { service, timer } = unitTexts({ repo: '/tmp/checkout', home: '/tmp/home', node: '/usr/bin/node' })
   assert.equal(service.includes(UNIT_SERVICE), false, 'the service does not name itself')
   assert.ok(timer.includes(UNIT_SERVICE))
+})
+
+test('a new main commit settles for ten minutes before the updater cuts a version', () => {
+  const now = Date.UTC(2026, 11, 26, 13, 0, 0)
+  assert.equal(SETTLE_MS, 10 * 60 * 1000)
+  assert.equal(settlingMs(now - 4 * 60 * 1000, now), 6 * 60 * 1000)
+  assert.equal(settlingMs(now - 10 * 60 * 1000, now), 0)
+  assert.equal(settlingMs(now - 30 * 60 * 1000, now), 0)
+})
+
+test('a guard stops a version after the tests pass but before anything is written', async () => {
+  const root = temporary()
+  try {
+    const repo = join(root, 'repo')
+    const env = { ...process.env, HAXJOBS_RUNTIME: join(root, 'runtime') }
+    mkdirSync(join(root, 'runtime', 'dsh', '0.3.0-rc.1_2.0.27-next'), { recursive: true })
+    mkdirSync(repo, { recursive: true })
+    git(repo, ['init', '--quiet'])
+    commit(repo, 'An app change', {
+      'harness/dsh/proven-dsh.json': JSON.stringify({ dsh: '0.3.0-rc.1', app: '2.0.27-next' }) + '\n',
+    })
+    let ran = false
+    await assert.rejects(
+      cut({
+        repo,
+        says: ['A test change'],
+        env,
+        home: root,
+        test: async () => ({ passed: 1, failed: [] }),
+        guard: async () => { ran = true; throw Object.assign(new Error('main moved while the tests ran'), { code: 'auto_abort' }) },
+      }),
+      /main moved while the tests ran/,
+    )
+    assert.equal(ran, true)
+    const versions = await import('../../bin/release.mjs').then((m) => m.versions({ env, home: root }))
+    assert.deepEqual(versions, [])
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })
