@@ -1,7 +1,7 @@
 // Plan 011 slice 8: the feedback numbers from the timeline.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { report, sentRows, asReportText, baseVariant } from '../lib/report.mjs'
+import { report, sentRows, asReportText, baseVariant, cvBaseAliases } from '../lib/report.mjs'
 
 const ev = (ts, event, app_id, f) => ({ ts, event, app_id, ...f })
 const EVENTS = [
@@ -55,13 +55,17 @@ test('a correction is applied before counting', () => {
 })
 
 test('a tailored CV counts under the base it was cut from', () => {
-  assert.equal(baseVariant('t_ai-base reordered toward backend'), 'ai-agents')
-  assert.equal(baseVariant('t_ai (makers-ai-coach)'), 'ai-agents')
-  assert.equal(baseVariant('t_backend'), 'software')
-  assert.equal(baseVariant('t_data_analyst'), 'data-analysis', 'the old ids are read as the CVs named after their profiles (2026-11-26)')
-  assert.equal(baseVariant('analysis'), 'analysis')
-  assert.equal(baseVariant('something else'), 'something else')
-  assert.equal(baseVariant(undefined), undefined)
+  const aliases = cvBaseAliases({ profiles: [
+    { id: 'zebra', cv: ['zebra-cv.md'], from_tracks: ['t_zebra'] },
+    { id: 'kiwi', cv: ['kiwi-cv.md', 'kiwi-analysis.md'], from_tracks: ['t_kiwi', 't_kiwi_analysis'] },
+  ] })
+  assert.equal(baseVariant('t_zebra reordered toward backend', aliases), 'zebra-cv')
+  assert.equal(baseVariant('t_zebra (old label)', aliases), 'zebra-cv')
+  assert.equal(baseVariant('t_kiwi_analysis', aliases), 'kiwi-analysis', 'the closest CV file in the profile is the base')
+  assert.equal(baseVariant('zebra-cv', aliases), 'zebra-cv')
+  assert.equal(baseVariant('something else', aliases), 'something else')
+  assert.equal(baseVariant(undefined, aliases), undefined)
+  assert.equal(baseVariant('t_zebra old', null), 't_zebra old', 'without profiles no old id is guessed')
 })
 
 test('Plan 012: sent roles are grouped by the posting check and the city from role/scored; older roles say not checked', () => {
