@@ -49,6 +49,6 @@
     "@lexical/utils": "0.49.0",
     "clsx": "2.1.1",
     "esbuild": "0.28.2",
-    "lexical": "0.49.0"
+    "lexical": "0.54.0"
   }
 }
