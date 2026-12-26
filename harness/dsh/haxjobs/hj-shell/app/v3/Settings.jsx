@@ -254,9 +254,9 @@ function PersonSection({ state, navigate }) {
       <Row id="person-data" title="Where your search lives" desc="Your record, CVs, documents, mail and decisions stay here." badge="Local only" />
       <Row id="person-place" title="Your place and money" desc="The country, time zone and currency Hax uses for dates, times, pay and right-to-work words.">
         <div className="hjs-ctlrow">
-          <label className="hjs-check"><span>Country</span><input type="text" className="hjs-num" aria-label="Country" placeholder="Country" value={placeCountry} onChange={(e) => setPlaceCountry(e.target.value)} /></label>
-          <label className="hjs-check"><span>Time zone</span><input type="text" className="hjs-num" aria-label="Time zone" placeholder="Your time zone" value={placeZone} onChange={(e) => setPlaceZone(e.target.value)} /></label>
-          <label className="hjs-check"><span>Currency</span><input type="text" className="hjs-num" aria-label="Currency" placeholder="Three-letter code" value={placeCurrency} onChange={(e) => setPlaceCurrency(e.target.value)} /></label>
+          <label className="hjs-check"><span>Country</span><input type="text" className="hjs-text" aria-label="Country" placeholder="Country" value={placeCountry} onChange={(e) => setPlaceCountry(e.target.value)} /></label>
+          <label className="hjs-check"><span>Time zone</span><input type="text" className="hjs-text" aria-label="Time zone" placeholder="Your time zone" value={placeZone} onChange={(e) => setPlaceZone(e.target.value)} /></label>
+          <label className="hjs-check"><span>Currency</span><input type="text" className="hjs-text" aria-label="Currency" placeholder="Three-letter code" value={placeCurrency} onChange={(e) => setPlaceCurrency(e.target.value)} /></label>
           <button type="button" className="hjs-btn" onClick={savePlace}>Save</button>
         </div>
         {placeErr ? <span className="hjs-hint" role="alert">{placeErr}</span> : null}

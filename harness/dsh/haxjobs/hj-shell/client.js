@@ -13102,7 +13102,367 @@ var require_compose = __commonJS({
 // app/v3/settings.css
 var require_settings = __commonJS({
   "app/v3/settings.css"(exports, module2) {
-    module2.exports = "/* Plan 041 S1/S2: HaxJobs Settings, approval cards and the read-only reach mapping. Warm HaxJobs ink surfaces, brand\n   type and meaningful motion that shows what a setting means (short copy, no walls of explanation). Everything\n   still respects reduced motion. Scoped under .hjs-scrim (also .hj3 so embedded connectors and credentials keep tokens). */\n.hjs-scrim {\n  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;\n  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;\n  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;\n  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px;\n  background: var(--scrim); font-family: var(--font-ui); font-size: 14px; line-height: 1.45;\n  -webkit-font-smoothing: antialiased;\n}\n.hjs-scrim[data-theme='light'] { color: var(--ink); }\n.hjs-scrim.hj3 { background: var(--scrim); color: var(--ink); overflow: hidden; padding: 24px; }\n.hjs-scrim *, .hjs-scrim *::before, .hjs-scrim *::after { box-sizing: border-box; }\n.hjs-scrim button, .hjs-scrim input, .hjs-scrim select, .hjs-scrim textarea { font: inherit; color: inherit; }\n.hjs-scrim button { cursor: pointer; }\n.hjs-scrim button:focus-visible, .hjs-scrim a:focus-visible, .hjs-scrim input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjs-scrim.hj3 .hjs-modal:focus, .hjs-scrim.hj3 .hjs-modal:focus-visible { outline: none !important; }\n.hjs-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }\n\n/* The modal: warm HaxJobs paper, brand mark and person context, a reach map rather than a coding-harness console. */\n.hjs-modal {\n  width: min(1080px, 100%); height: min(770px, 90vh); display: grid; grid-template-columns: 242px minmax(0, 1fr);\n  background: var(--paper); border: 1px solid var(--rule-2); border-radius: 16px; overflow: hidden;\n  box-shadow: 0 26px 80px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .3); color: var(--ink);\n  animation: hjs-modal-in .22s cubic-bezier(.2, .7, .2, 1) both;\n}\n.hjs-side { display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 8px; background: linear-gradient(180deg, color-mix(in srgb, #fff 2.5%, transparent), transparent 38%), var(--paper-2); border-right: 1px solid var(--rule); }\n.hjs-brand { display: flex; align-items: center; gap: 8px; padding: 0 10px 10px; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: .01em; color: var(--ink); }\n.hjs-brand-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--paper-3); color: var(--blue); }\n.hjs-side-head { padding: 10px 10px 10px; border-top: 1px solid var(--rule); }\n.hjs-side-head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.01em; }\n.hjs-context { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--ink-3); font-size: 12px; }\n.hjs-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; animation: hjs-breathe 2.8s ease-in-out infinite; }\n.hjs-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink-3); transition: border-color .16s ease, box-shadow .16s ease; }\n.hjs-search:focus-within { border-color: var(--rule-2); box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 8%, transparent); }\n.hjs-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }\n.hjs-search input::placeholder { color: var(--ink-3); }\n.hjs-search-clear { border: 0; background: transparent; color: var(--ink-3); padding: 2px; display: grid; place-items: center; border-radius: 4px; }\n.hjs-search-clear:hover { color: var(--ink); background: var(--wash); }\n.hjs-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px 8px; scrollbar-width: thin; }\n.hjs-nav-group + .hjs-nav-group { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--rule); }\n.hjs-group-label { padding: 2px 10px 4px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; letter-spacing: .01em; }\n.hjs-nav-btn { position: relative; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); text-align: left; font-size: 13.5px; font-weight: 400; transition: background-color .16s ease, color .16s ease; }\n.hjs-nav-btn::before { content: ''; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--action); transform: scaleY(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }\n.hjs-nav-btn:hover { background: var(--wash); color: var(--ink); }\n.hjs-nav-btn.on { background: var(--selected); color: var(--ink); font-weight: 550; }\n.hjs-nav-btn.on::before { transform: scaleY(1); opacity: 1; }\n.hjs-nav-btn svg { flex: none; color: var(--ink-3); transition: color .16s ease; }\n.hjs-nav-btn.on svg { color: var(--blue); }\n.hjs-side-foot { display: flex; align-items: center; gap: 7px; padding: 8px 10px 0; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 11.5px; }\n.hjs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }\n.hjs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 26px 38px 16px; }\n.hjs-head h1 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }\n.hjs-head p { margin: 5px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; max-width: 62ch; }\n.hjs-close { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); margin-top: -3px; margin-right: -10px; transition: background-color .16s ease, color .16s ease; }\n.hjs-close:hover { color: var(--ink); background: var(--wash); }\n.hjs-content { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 38px 44px; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }\n.hjs-content > * { max-width: 760px; }\n.hjs-content::-webkit-scrollbar { width: 10px; }\n.hjs-content::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 5px; border: 3px solid var(--paper); }\n.hjs-panel { animation: hjs-panel-in .24s cubic-bezier(.2, .7, .2, 1) both; }\n.hjs-panel > .hjs-row, .hjs-panel > .hjs-rows > .hjs-row, .hjs-panel > .hjs-links > .hjs-linkbtn, .hjs-panel > .hjs-sec-head { animation: hjs-rise .28s cubic-bezier(.2, .7, .2, 1) both; }\n.hjs-panel > .hjs-rows > .hjs-row:nth-child(1) { animation-delay: .02s; }\n.hjs-panel > .hjs-rows > .hjs-row:nth-child(2) { animation-delay: .04s; }\n.hjs-panel > .hjs-rows > .hjs-row:nth-child(3) { animation-delay: .06s; }\n.hjs-panel > .hjs-rows > .hjs-row:nth-child(4) { animation-delay: .08s; }\n.hjs-panel > .hjs-rows > .hjs-row:nth-child(5) { animation-delay: .1s; }\n.hjs-card { padding: 0; border: 0; border-radius: 0; background: transparent; }\n.hjs-card + .hjs-card, .hjs-card-gap { margin-top: 14px; }\n.hjs-card-label { display: none; }\n.hjs-card-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }\n.hjs-label-gap { margin-top: 22px; }\n.hjs-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 13px 10px; margin: 0 -10px; border-radius: 10px; border-bottom: 1px solid var(--rule); transition: background-color .16s ease; }\n.hjs-row:hover { background: color-mix(in srgb, var(--wash) 72%, transparent); }\n.hjs-rows > .hjs-row:last-child, .hjs-row:last-child { border-bottom: 0; }\n.hjs-row-main { min-width: 0; flex: 1; }\n.hjs-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.hjs-row-title b { font-size: 14px; font-weight: 550; color: var(--ink); }\n.hjs-named { display: inline-flex; align-items: center; gap: 8px; }\n.hjs-row-main p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 58ch; }\n.hjs-row-control { flex: none; display: flex; align-items: center; gap: 8px; }\n.hjs-value { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }\n.hjs-tag { color: var(--ink-3); font-size: 11px; }\n.hjs-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 0; border-radius: 6px; color: var(--ink-2); font-size: 11px; font-weight: 400; white-space: nowrap; background: var(--paper-3); }\n.hjs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; padding: 5px 11px; border: 1px solid transparent; border-radius: 9px; background: var(--paper-3); color: var(--ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color .16s ease, transform .12s ease; }\n.hjs-btn:hover { background: var(--wash); }\n.hjs-btn:active { transform: scale(.98); }\n.hjs-btn.pri { background: var(--action); color: var(--on-action); }\n.hjs-btn:disabled { opacity: .45; cursor: not-allowed; }\n.hjs-btn.danger { background: var(--danger); color: var(--on-fill); }\n.hjs-btn.danger:hover { filter: brightness(1.07); }\n.hjs-switch { width: 34px; height: 20px; padding: 2px; border: 0; border-radius: 999px; background: var(--rule-2); display: inline-flex; align-items: center; justify-content: flex-start; flex: none; transition: background-color .18s ease; }\n.hjs-switch i { width: 16px; height: 16px; border-radius: 50%; background: var(--on-fill); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.3, .7, .2, 1); }\n.hjs-switch.on { background: var(--action); justify-content: flex-end; }\n.hjs-switch:disabled { opacity: .5; }\n.hjs-seg { display: inline-flex; flex: none; flex-wrap: wrap; gap: 1px; padding: 2px; border: 0; border-radius: 9px; background: var(--paper-2); }\n.hjs-seg button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; border-radius: 7px; padding: 5px 9px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-weight: 400; transition: background-color .18s ease, color .18s ease, transform .12s ease; }\n.hjs-seg button::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex: none; background: currentColor; opacity: .55; transition: transform .18s ease, opacity .18s ease, background-color .18s ease; }\n.hjs-seg button.hjs-opt-always::before { background: var(--green); }\n.hjs-seg button.hjs-opt-ask::before { background: var(--amber); }\n.hjs-seg button.hjs-opt-never::before { background: var(--red); opacity: .65; }\n.hjs-seg button:hover { color: var(--ink); }\n.hjs-seg button.on { background: var(--selected); color: var(--ink); font-weight: 550; box-shadow: inset 0 0 0 1px var(--rule-2); }\n.hjs-seg button.on::before { opacity: 1; transform: scale(1.25); }\n.hjs-seg button:disabled { opacity: .55; cursor: default; }\n.hjs-locked { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }\n.hjs-note { margin: 10px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }\n.hjs-error { margin: 8px 0 0; color: var(--red); font-size: 12.5px; }\n.hjs-empty { margin: 14px 0; color: var(--ink-3); font-size: 13px; }\n.hjs-sec-head { margin: 26px 0 2px; }\n.hjs-sec-head:first-child { margin-top: 4px; }\n.hjs-sec-head h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -.005em; }\n.hjs-sec-head p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 62ch; }\n.hjs-rows { margin-top: 4px; }\n.hjs-list-head { margin: 26px 0 2px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; }\n.hjs-person { display: flex; align-items: center; gap: 12px; padding: 4px 0 14px; border-bottom: 1px solid var(--rule); }\n.hjs-avatar { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(145deg, var(--action), color-mix(in srgb, var(--action) 75%, #000)); color: var(--on-action); display: grid; place-items: center; font-family: var(--font-display); font-size: 16px; font-weight: 700; flex: none; }\n.hjs-person b { display: block; font-family: var(--font-display); font-size: 15.5px; font-weight: 600; }\n.hjs-person div span { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 1px; }\n.hjs-links { display: flex; flex-direction: column; }\n.hjs-gap-top { margin-top: 16px; }\n.hjs-linkbtn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 10px; margin: 0 -10px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 9px; background: transparent; color: var(--ink); text-align: left; font-size: 13.5px; font-weight: 400; transition: background-color .16s ease, color .16s ease; }\n.hjs-linkbtn:last-child { border-bottom: 0; }\n.hjs-linkbtn:hover { color: var(--blue-ink); background: color-mix(in srgb, var(--wash) 72%, transparent); }\n.hjs-linkbtn span { flex: 1; }\n.hjs-linkbtn svg { color: var(--ink-3); }\n.hjs-result { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 8px; margin: 0 -8px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); text-align: left; transition: background-color .16s ease; }\n.hjs-result:hover { background: var(--wash); }\n.hjs-result:last-child { border-bottom: 0; }\n.hjs-result-ic { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--paper-3); color: var(--ink-2); flex: none; }\n.hjs-result-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.hjs-result-main b { font-size: 13.5px; font-weight: 550; }\n.hjs-result-main span { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hjs-history { margin-top: 4px; }\n.hjs-history-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); }\n.hjs-history-row:last-child { border-bottom: 0; }\n.hjs-history-row span:last-child { color: var(--ink-3); white-space: nowrap; }\n.hjs-embed { margin: 0 -4px; }\n.hjs-embed .pane-head { display: none; }\n.hjs-embed .plan-sec, .hjs-embed .cred-page { max-width: none; padding-left: 4px; padding-right: 4px; }\n\n/* Full access confirmation inside Settings. */\n.hjs-confirm-scrim { position: fixed; inset: 0; z-index: 2147483200; display: grid; place-items: center; padding: 24px; background: var(--scrim); animation: hjs-fade-in .16s ease both; }\n.hjs-confirm { width: min(440px, 100%); padding: 20px 20px 16px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 22px 60px rgba(0, 0, 0, .55); animation: hjs-confirm-in .18s cubic-bezier(.2, .7, .2, 1) both; }\n.hjs-confirm h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.015em; }\n.hjs-confirm p { margin: 0 0 9px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; }\n.hjs-confirm-check { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 4px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }\n.hjs-confirm-check input { margin-top: 2px; accent-color: var(--action); }\n.hjs-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }\n\n/* Approval cards: shared by the global gate and Needs you. Settings never shows live approval actions. */\n.hjs-approval { border: 1px solid var(--rule-2); border-radius: 13px; background: var(--card); overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, .38); }\n.hjs-approval-top { display: flex; align-items: center; gap: 8px; padding: 13px 16px 0; color: var(--ink-3); font-size: 11.5px; font-weight: 500; }\n.hjs-approval-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex: none; }\n.hjs-approval-dot.red { background: var(--red); }\n.hjs-approval-body { padding: 5px 16px 6px; }\n.hjs-approval-body h3 { margin: 3px 0 4px; font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }\n.hjs-approval-sub { margin: 0 0 11px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }\n.hjs-approval-quote { margin: 0 0 11px; padding: 9px 11px; border-left: 2px solid var(--amber); border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }\n.hjs-approval-quote.neutral { border-left-color: var(--action); }\n.hjs-approval-rows { margin: 0 0 11px; padding: 0; }\n.hjs-approval-rows > div { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--rule); }\n.hjs-approval-rows > div:last-child { border-bottom: 0; }\n.hjs-approval-rows dt { width: 104px; flex: none; color: var(--ink-3); font-size: 12px; }\n.hjs-approval-rows dd { margin: 0; color: var(--ink); font-size: 12.5px; word-break: break-word; }\n.hjs-approval-check { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }\n.hjs-approval-check input { margin-top: 3px; accent-color: var(--action); }\n.hjs-approval-cred { display: flex; flex-direction: column; gap: 5px; margin: 0 0 11px; padding: 10px 11px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); }\n.hjs-approval-cred label { color: var(--ink-2); font-size: 11.5px; font-weight: 600; }\n.hjs-approval-cred label span { color: var(--ink-3); font-weight: 400; }\n.hjs-approval-cred input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }\n.hjs-approval-cred input:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hjs-approval-cred-row { display: flex; gap: 6px; align-items: center; }\n.hjs-approval-cred-row input { flex: 1; }\n.hjs-approval-cred-row .hjs-btn { flex: none; white-space: nowrap; }\n.hjs-approval-cred-hint { color: var(--ink-3); font-size: 11px; }\n.hjs-approval-cred-hint code { font-family: 'Public Sans', system-ui, sans-serif; color: var(--ink-2); }\n.hjs-ctlrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }\n.hjs-check { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 12px; font-weight: 500; }\n.hjs-check input { accent-color: var(--action); }\n.hjs-time, .hjs-select, .hjs-num { height: 30px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; }\n.hjs-num { width: 64px; }\n.hjs-num.hjs-wide { width: 92px; }\n.hjs-to { color: var(--ink-3); font-size: 12px; }\n.hjs-approval-note { margin: 0 0 10px; color: var(--ink-3); font-size: 11.5px; line-height: 1.5; }\n.hjs-approval-error { margin: 0 0 10px; color: var(--red); font-size: 12px; }\n.hjs-approval-foot { display: flex; align-items: center; gap: 8px; padding: 11px 16px 14px; border-top: 1px solid var(--rule); }\n.hjs-approval-sp { flex: 1; }\n.hjs-approval-result { padding: 20px 16px; text-align: center; }\n.hjs-approval-result b { display: block; font-size: 15px; font-weight: 600; margin-bottom: 3px; }\n.hjs-approval-result.ok b { color: var(--green); }\n.hjs-approval-result.no b { color: var(--red); }\n.hjs-approval-result span { color: var(--ink-3); font-size: 12.5px; }\n\n/* The approval gate: Hax's question over the current place (never inside Settings). */\n.hjs-gate { z-index: 2147483100; }\n.hjs-gate-box { width: min(560px, 100%); }\n.hjs-gate-box.compact { width: min(390px, 100%); }\n.hjs-approval.compact .hjs-approval-top { padding-top: 11px; }\n.hjs-approval.compact .hjs-approval-body { padding: 3px 16px 10px; }\n.hjs-approval.compact .hjs-approval-body h3 { margin: 2px 0 3px; font-size: 17px; }\n.hjs-approval.compact .hjs-approval-sub { margin: 0 0 10px; font-size: 12.5px; }\n.hjs-approval.compact .hjs-approval-cred { margin: 0 0 10px; padding: 9px 10px; gap: 4px; }\n.hjs-approval.compact .hjs-approval-foot { padding: 10px 16px 12px; }\n.hjs-gate-count { margin: 0 0 8px; color: var(--ink); font-size: 12px; text-align: center; }\n.hjs-gate-note { margin: 10px 0 0; color: var(--ink); font-size: 12px; line-height: 1.5; text-align: center; }\n.hjs-gate-note b { font-weight: 600; }\n.needs-side .ny-approval-list { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 12px; }\n.needs-side .hjs-approval { box-shadow: none; }\n.needs-side .hjs-approval-body h3 { font-size: 15px; }\n.needs-side .hjs-approval-rows dt { width: 82px; }\n.needs-side .hjs-approval-foot { padding: 10px 12px 12px; }\n.needs-side .hjs-approval-body { padding: 4px 12px 4px; }\n.needs-side .hjs-approval-top { padding: 11px 12px 0; }\n\n@keyframes hjs-modal-in { from { opacity: 0; transform: translateY(10px) scale(.988); } }\n@keyframes hjs-fade-in { from { opacity: 0; } }\n@keyframes hjs-panel-in { from { opacity: 0; transform: translateY(5px); } }\n@keyframes hjs-rise { from { opacity: 0; transform: translateY(6px); } }\n@keyframes hjs-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }\n@keyframes hjs-breathe { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 35%, transparent); } 50% { opacity: .7; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 0%, transparent); } }\n@media (prefers-reduced-motion: reduce) {\n  .hjs-modal, .hjs-panel, .hjs-panel > *, .hjs-confirm-scrim, .hjs-confirm, .hjs-live-dot { animation: none !important; transition: none !important; }\n}\n@media (max-width: 860px) {\n  .hjs-scrim { padding: 0; }\n  .hjs-modal { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }\n  .hjs-side { display: block; padding: 10px 12px 8px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: hidden; }\n  .hjs-brand { padding: 0 4px 8px; }\n  .hjs-side-head { padding: 8px 4px 6px; border-top: 0; display: flex; align-items: baseline; gap: 8px; }\n  .hjs-side-head h2 { font-size: 17px; }\n  .hjs-context { margin-top: 0; }\n  .hjs-search { margin: 0 0 8px; }\n  .hjs-nav { display: flex; gap: 4px; overflow-x: auto; padding: 0 0 2px; }\n  .hjs-nav-group { display: contents; }\n  .hjs-nav-group + .hjs-nav-group { margin: 0; padding: 0; border: 0; }\n  .hjs-group-label, .hjs-side-foot { display: none; }\n  .hjs-nav-btn { width: auto; flex: none; padding: 7px 10px; white-space: nowrap; font-size: 12.5px; }\n  .hjs-nav-btn::before { display: none; }\n  .hjs-head { padding: 14px 18px 10px; }\n  .hjs-head h1 { font-size: 20px; }\n  .hjs-content { padding: 4px 18px 30px; }\n  .hjs-row { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 8px; }\n  .hjs-approval-rows dt { width: 88px; }\n  .hjs-gate { padding: 14px; }\n}\n\n/* Plan 041: Settings follows the four HaxJobs themes. The dialog is portalled to the body, so it carries its own\n   token set for each; the app root and DSH aliases follow from themes.js at the same time. Plan 046: the block below is\n   written from themes.js, and every rule in this file reads its colours from it. */\n/* themes:start. Written from v3/themes.js by `node tokens/check-palettes.mjs --write`. Do not edit by hand. */\n.hjs-scrim {\n  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18; --ink: #F3EEE4; --ink-2: #CFC7BA;\n  --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;\n  --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;\n  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);\n}\n.hjs-scrim[data-theme='light'] {\n  --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;\n  --ink-3: #766C5E; --rule: #DBD2C2; --rule-2: #C4B9A5; --wash: #E8E1D3; --selected: #DDE5E2; --action: #0B6EA8;\n  --action-hover: #095D8F; --on-action: #FFFFFF; --blue: #1C9CE5; --blue-ink: #075B8A; --blue-wash: #E2EEF2;\n  --red: #B33A2E; --green: #2F6E48; --amber: #94601B; --danger: #A8392E; --scrim: rgba(31, 27, 22, .42);\n}\n.hjs-scrim[data-hj-theme='hax'] {\n  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18; --ink: #F3EEE4; --ink-2: #CFC7BA;\n  --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;\n  --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;\n  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);\n}\n.hjs-scrim[data-hj-theme='editorial'] {\n  --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;\n  --ink-3: #766C5E; --rule: #DBD2C2; --rule-2: #C4B9A5; --wash: #E8E1D3; --selected: #DDE5E2; --action: #0B6EA8;\n  --action-hover: #095D8F; --on-action: #FFFFFF; --blue: #1C9CE5; --blue-ink: #075B8A; --blue-wash: #E2EEF2;\n  --red: #B33A2E; --green: #2F6E48; --amber: #94601B; --danger: #A8392E; --scrim: rgba(31, 27, 22, .42);\n}\n.hjs-scrim[data-hj-theme='paper'] {\n  --paper: #F6F0E4; --paper-2: #EFE7D8; --paper-3: #E6DAC6; --card: #FFFCF6; --ink: #241E18; --ink-2: #514639;\n  --ink-3: #7C6D5B; --rule: #E2D5C0; --rule-2: #CCB99D; --wash: #EDE4D4; --selected: #F0E2D6; --action: #A94E28;\n  --action-hover: #8F3F1E; --on-action: #FFF9F2; --blue: #C2603A; --blue-ink: #9C4524; --blue-wash: #F8E9DF;\n  --red: #B33A2E; --green: #3E7048; --amber: #94601B; --danger: #A8392E; --scrim: rgba(36, 30, 24, .42);\n}\n.hjs-scrim[data-hj-theme='slate'] {\n  --paper: #101318; --paper-2: #161A21; --paper-3: #1E242E; --card: #161A21; --ink: #E8ECF2; --ink-2: #C1C8D4;\n  --ink-3: #8E97A6; --rule: #252C37; --rule-2: #374252; --wash: #1C222C; --selected: #222A36; --action: #7C8DF0;\n  --action-hover: #95A4FF; --on-action: #0C1020; --blue: #8CA8FF; --blue-ink: #B4C2FF; --blue-wash: #1F2740;\n  --red: #FF8A80; --green: #7DDC9F; --amber: #E7B86A; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);\n}\n.hjs-scrim[data-hj-theme='contrast'] {\n  --paper: #FFFFFF; --paper-2: #F4F4F4; --paper-3: #E8E8E8; --card: #FFFFFF; --ink: #000000; --ink-2: #1A1A1A;\n  --ink-3: #404040; --rule: #8A8A8A; --rule-2: #5A5A5A; --wash: #EFEFEF; --selected: #DCE7FA; --action: #0047B3;\n  --action-hover: #003A94; --on-action: #FFFFFF; --blue: #003D99; --blue-ink: #003D99; --blue-wash: #E5EEFC;\n  --red: #8F0000; --green: #08501D; --amber: #5C3800; --danger: #8F0000; --scrim: rgba(0, 0, 0, .6);\n}\n/* themes:end */\n.hjs-scrim[data-hj-theme='editorial'] .hjs-modal, .hjs-scrim[data-hj-theme='paper'] .hjs-modal, .hjs-scrim[data-hj-theme='contrast'] .hjs-modal { box-shadow: 0 24px 64px rgba(36, 30, 24, .22), 0 2px 8px rgba(36, 30, 24, .1); }\n.hjs-scrim[data-hj-theme='paper'] .hjs-btn.danger, .hjs-scrim[data-hj-theme='paper'] .hjs-confirm .hjs-btn.danger { background: var(--danger); }\n\n/* Appearance: a small preview card for each theme instead of a single dark/light switch. */\n.hjs-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 4px; }\n.hjs-theme-card { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, transform .16s ease; }\n.hjs-theme-card:hover { border-color: var(--rule-2); transform: translateY(-1px); }\n.hjs-theme-card:active { transform: translateY(0); }\n.hjs-theme-card[aria-checked='true'] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }\n.hjs-theme-card:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjs-theme-prev { position: relative; display: flex; gap: 5px; height: 50px; padding: 6px; border-radius: 8px; background: var(--sw-bg); overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sw-ink) 12%, transparent); }\n.hjs-theme-prev i { display: block; border-radius: 4px; background: var(--sw-surface); }\n.hjs-theme-prev i:first-child { width: 24%; height: 100%; background: color-mix(in srgb, var(--sw-surface) 76%, var(--sw-bg)); }\n.hjs-theme-prev i:nth-child(2) { flex: 1; height: 100%; background: var(--sw-surface); }\n.hjs-theme-prev i:last-child { position: absolute; right: 13px; bottom: 13px; width: 42%; height: 8px; border-radius: 4px; background: var(--sw-accent); }\n.hjs-theme-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }\n.hjs-theme-name svg { color: var(--action); opacity: 0; transform: scale(.7); transition: opacity .16s ease, transform .18s cubic-bezier(.3, .7, .2, 1); }\n.hjs-theme-card[aria-checked='true'] .hjs-theme-name svg { opacity: 1; transform: scale(1); }\n.hjs-theme-note { color: var(--ink-3); font-size: 11.5px; line-height: 1.35; }\n.hjs-theme-block { margin-top: 26px; }\n.hjs-theme-block .hjs-sec-head { margin-top: 0; }\n@media (max-width: 520px) { .hjs-themes { grid-template-columns: 1fr; } }\n@media (prefers-reduced-motion: reduce) { .hjs-theme-card, .hjs-theme-name svg { transition: none; } .hjs-theme-card:hover { transform: none; } }\n\n/* Chat: a small turn that follows the choices under it. */\n.hjs-chat-seg button::before { display: none; }\n.hjs-chat-demo { border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); margin: 2px 0 12px; overflow: hidden; }\n.hjs-chat-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--rule); }\n.hjs-chat-tabs button { border: 0; background: transparent; border-radius: 7px; padding: 4px 9px; font-size: 12px; color: var(--ink-3); }\n.hjs-chat-tabs button.on { background: var(--wash); color: var(--ink); }\n.hjs-chat-tabs button:focus-visible, .hjs-chat-seg button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hjs-chat-turn { min-height: 178px; padding: 12px 16px 14px; }\n.hjs-chat-turn p { margin: 0 0 7px; font-size: 13px; line-height: 1.5; color: var(--ink); }\n.hjs-chat-turn .is-past { color: var(--ink-2); }\n.hjs-chat-who { display: flex; align-items: center; gap: 7px; }\n.hjs-chat-who span { color: var(--ink-3); font-size: 12px; }\n.hjs-chat-turn .hjs-chat-step { color: var(--ink-3); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--rule); }\n.hjs-chat-turn .hjs-chat-used { color: var(--ink-3); font-size: 12px; }\n.hjs-chat-step span { display: block; opacity: .8; }\n.hjs-chat-turn .hjs-chat-live { color: var(--ink-3); display: flex; align-items: center; gap: 4px; }\n.hjs-chat-live i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); }\n.hjs-chat-live i:last-of-type { margin-right: 6px; }\n\n/* Plan 054: Parts of HaxJobs. How it is now, then each part that is not working, then every kind, folded. */\n.hjs-parts-now { padding: 13px 14px; border-radius: 10px; background: var(--wash); }\n.hjs-parts-now.limited { background: var(--amber-wash); }\n.hjs-parts-now b { font-size: 14.5px; font-weight: 600; color: var(--ink); }\n.hjs-parts-now p { margin: 4px 0 0; max-width: 62ch; font-size: 13px; line-height: 1.5; color: var(--ink-2); }\n.hjs-parts-said { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }\n.hjs-parts-said:empty { display: none; }\n.hjs-parts { margin-top: 14px; }\n.hjs-parts-kind > button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }\n.hjs-parts-kind > button > span:first-child { flex: 1; min-width: 0; }\n.hjs-parts-kind b { display: block; font-size: 13.5px; font-weight: 550; }\n.hjs-parts-kind b + span { display: block; margin-top: 2px; max-width: 62ch; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }\n.hjs-parts-kind .n { flex: none; font-size: 12.5px; color: var(--ink-2); }\n.hjs-parts-kind svg { flex: none; color: var(--ink-3); transition: transform .16s ease; }\n.hjs-parts-kind svg.is-up { transform: rotate(180deg); }\n.hjs-parts-kind ul { margin: 0; padding: 8px 0 12px; list-style: none; columns: 2; column-gap: 24px; font-size: 13px; line-height: 1.8; color: var(--ink-2); }\n.hjs-parts-kind li { break-inside: avoid; }\n.hjs-parts-kind li em { margin-left: 8px; font-style: normal; color: var(--amber); }\n@media (prefers-reduced-motion: reduce) { .hjs-parts-kind svg { transition: none; } }\n";
+    module2.exports = `/* Plan 041 S1/S2: HaxJobs Settings, approval cards and the read-only reach mapping. Warm HaxJobs ink surfaces, brand
+   type and meaningful motion that shows what a setting means (short copy, no walls of explanation). Everything
+   still respects reduced motion. Scoped under .hjs-scrim (also .hj3 so embedded connectors and credentials keep tokens). */
+.hjs-scrim {
+  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px;
+  background: var(--scrim); font-family: var(--font-ui); font-size: 14px; line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+.hjs-scrim[data-theme='light'] { color: var(--ink); }
+.hjs-scrim.hj3 { background: var(--scrim); color: var(--ink); overflow: hidden; padding: 24px; }
+.hjs-scrim *, .hjs-scrim *::before, .hjs-scrim *::after { box-sizing: border-box; }
+.hjs-scrim button, .hjs-scrim input, .hjs-scrim select, .hjs-scrim textarea { font: inherit; color: inherit; }
+.hjs-scrim button { cursor: pointer; }
+.hjs-scrim button:focus-visible, .hjs-scrim a:focus-visible, .hjs-scrim input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hjs-scrim.hj3 .hjs-modal:focus, .hjs-scrim.hj3 .hjs-modal:focus-visible { outline: none !important; }
+.hjs-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* The modal: warm HaxJobs paper, brand mark and person context, a reach map rather than a coding-harness console. */
+.hjs-modal {
+  width: min(1080px, 100%); height: min(770px, 90vh); display: grid; grid-template-columns: 242px minmax(0, 1fr);
+  background: var(--paper); border: 1px solid var(--rule-2); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .3); color: var(--ink);
+  animation: hjs-modal-in .22s cubic-bezier(.2, .7, .2, 1) both;
+}
+.hjs-side { display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 8px; background: linear-gradient(180deg, color-mix(in srgb, #fff 2.5%, transparent), transparent 38%), var(--paper-2); border-right: 1px solid var(--rule); }
+.hjs-brand { display: flex; align-items: center; gap: 8px; padding: 0 10px 10px; font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: .01em; color: var(--ink); }
+.hjs-brand-mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--paper-3); color: var(--blue); }
+.hjs-side-head { padding: 10px 10px 10px; border-top: 1px solid var(--rule); }
+.hjs-side-head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+.hjs-context { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--ink-3); font-size: 12px; }
+.hjs-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; animation: hjs-breathe 2.8s ease-in-out infinite; }
+.hjs-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink-3); transition: border-color .16s ease, box-shadow .16s ease; }
+.hjs-search:focus-within { border-color: var(--rule-2); box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 8%, transparent); }
+.hjs-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
+.hjs-search input::placeholder { color: var(--ink-3); }
+.hjs-search-clear { border: 0; background: transparent; color: var(--ink-3); padding: 2px; display: grid; place-items: center; border-radius: 4px; }
+.hjs-search-clear:hover { color: var(--ink); background: var(--wash); }
+.hjs-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px 8px; scrollbar-width: thin; }
+.hjs-nav-group + .hjs-nav-group { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--rule); }
+.hjs-group-label { padding: 2px 10px 4px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; letter-spacing: .01em; }
+.hjs-nav-btn { position: relative; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); text-align: left; font-size: 13.5px; font-weight: 400; transition: background-color .16s ease, color .16s ease; }
+.hjs-nav-btn::before { content: ''; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--action); transform: scaleY(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }
+.hjs-nav-btn:hover { background: var(--wash); color: var(--ink); }
+.hjs-nav-btn.on { background: var(--selected); color: var(--ink); font-weight: 550; }
+.hjs-nav-btn.on::before { transform: scaleY(1); opacity: 1; }
+.hjs-nav-btn svg { flex: none; color: var(--ink-3); transition: color .16s ease; }
+.hjs-nav-btn.on svg { color: var(--blue); }
+.hjs-side-foot { display: flex; align-items: center; gap: 7px; padding: 8px 10px 0; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 11.5px; }
+.hjs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
+.hjs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 26px 38px 16px; }
+.hjs-head h1 { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+.hjs-head p { margin: 5px 0 0; color: var(--ink-3); font-size: 13px; line-height: 1.5; max-width: 62ch; }
+.hjs-close { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); margin-top: -3px; margin-right: -10px; transition: background-color .16s ease, color .16s ease; }
+.hjs-close:hover { color: var(--ink); background: var(--wash); }
+.hjs-content { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 38px 44px; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; }
+.hjs-content > * { max-width: 760px; }
+.hjs-content::-webkit-scrollbar { width: 10px; }
+.hjs-content::-webkit-scrollbar-thumb { background: var(--rule-2); border-radius: 5px; border: 3px solid var(--paper); }
+.hjs-panel { animation: hjs-panel-in .24s cubic-bezier(.2, .7, .2, 1) both; }
+.hjs-panel > .hjs-row, .hjs-panel > .hjs-rows > .hjs-row, .hjs-panel > .hjs-links > .hjs-linkbtn, .hjs-panel > .hjs-sec-head { animation: hjs-rise .28s cubic-bezier(.2, .7, .2, 1) both; }
+.hjs-panel > .hjs-rows > .hjs-row:nth-child(1) { animation-delay: .02s; }
+.hjs-panel > .hjs-rows > .hjs-row:nth-child(2) { animation-delay: .04s; }
+.hjs-panel > .hjs-rows > .hjs-row:nth-child(3) { animation-delay: .06s; }
+.hjs-panel > .hjs-rows > .hjs-row:nth-child(4) { animation-delay: .08s; }
+.hjs-panel > .hjs-rows > .hjs-row:nth-child(5) { animation-delay: .1s; }
+.hjs-card { padding: 0; border: 0; border-radius: 0; background: transparent; }
+.hjs-card + .hjs-card, .hjs-card-gap { margin-top: 14px; }
+.hjs-card-label { display: none; }
+.hjs-card-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
+.hjs-label-gap { margin-top: 22px; }
+.hjs-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 13px 10px; margin: 0 -10px; border-radius: 10px; border-bottom: 1px solid var(--rule); transition: background-color .16s ease; }
+.hjs-row:hover { background: color-mix(in srgb, var(--wash) 72%, transparent); }
+.hjs-rows > .hjs-row:last-child, .hjs-row:last-child { border-bottom: 0; }
+.hjs-row-main { min-width: 0; flex: 1; }
+.hjs-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.hjs-row-title b { font-size: 14px; font-weight: 550; color: var(--ink); }
+.hjs-named { display: inline-flex; align-items: center; gap: 8px; }
+.hjs-row-main p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 58ch; }
+.hjs-row-control { flex: none; display: flex; align-items: center; gap: 8px; }
+.hjs-row[data-setting="person-place"] { flex-direction: column; align-items: stretch; gap: 10px; }
+.hjs-row[data-setting="person-place"] .hjs-row-control { flex-wrap: wrap; }
+.hjs-value { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
+.hjs-tag { color: var(--ink-3); font-size: 11px; }
+.hjs-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 0; border-radius: 6px; color: var(--ink-2); font-size: 11px; font-weight: 400; white-space: nowrap; background: var(--paper-3); }
+.hjs-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; padding: 5px 11px; border: 1px solid transparent; border-radius: 9px; background: var(--paper-3); color: var(--ink); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color .16s ease, transform .12s ease; }
+.hjs-btn:hover { background: var(--wash); }
+.hjs-btn:active { transform: scale(.98); }
+.hjs-btn.pri { background: var(--action); color: var(--on-action); }
+.hjs-btn:disabled { opacity: .45; cursor: not-allowed; }
+.hjs-btn.danger { background: var(--danger); color: var(--on-fill); }
+.hjs-btn.danger:hover { filter: brightness(1.07); }
+.hjs-switch { width: 34px; height: 20px; padding: 2px; border: 0; border-radius: 999px; background: var(--rule-2); display: inline-flex; align-items: center; justify-content: flex-start; flex: none; transition: background-color .18s ease; }
+.hjs-switch i { width: 16px; height: 16px; border-radius: 50%; background: var(--on-fill); box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .18s cubic-bezier(.3, .7, .2, 1); }
+.hjs-switch.on { background: var(--action); justify-content: flex-end; }
+.hjs-switch:disabled { opacity: .5; }
+.hjs-seg { display: inline-flex; flex: none; flex-wrap: wrap; gap: 1px; padding: 2px; border: 0; border-radius: 9px; background: var(--paper-2); }
+.hjs-seg button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; border-radius: 7px; padding: 5px 9px; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; font-weight: 400; transition: background-color .18s ease, color .18s ease, transform .12s ease; }
+.hjs-seg button::before { content: ''; width: 5px; height: 5px; border-radius: 50%; flex: none; background: currentColor; opacity: .55; transition: transform .18s ease, opacity .18s ease, background-color .18s ease; }
+.hjs-seg button.hjs-opt-always::before { background: var(--green); }
+.hjs-seg button.hjs-opt-ask::before { background: var(--amber); }
+.hjs-seg button.hjs-opt-never::before { background: var(--red); opacity: .65; }
+.hjs-seg button:hover { color: var(--ink); }
+.hjs-seg button.on { background: var(--selected); color: var(--ink); font-weight: 550; box-shadow: inset 0 0 0 1px var(--rule-2); }
+.hjs-seg button.on::before { opacity: 1; transform: scale(1.25); }
+.hjs-seg button:disabled { opacity: .55; cursor: default; }
+.hjs-locked { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.hjs-note { margin: 10px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
+.hjs-error { margin: 8px 0 0; color: var(--red); font-size: 12.5px; }
+.hjs-empty { margin: 14px 0; color: var(--ink-3); font-size: 13px; }
+.hjs-sec-head { margin: 26px 0 2px; }
+.hjs-sec-head:first-child { margin-top: 4px; }
+.hjs-sec-head h2 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 600; letter-spacing: -.005em; }
+.hjs-sec-head p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 62ch; }
+.hjs-rows { margin-top: 4px; }
+.hjs-list-head { margin: 26px 0 2px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; }
+.hjs-person { display: flex; align-items: center; gap: 12px; padding: 4px 0 14px; border-bottom: 1px solid var(--rule); }
+.hjs-avatar { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(145deg, var(--action), color-mix(in srgb, var(--action) 75%, #000)); color: var(--on-action); display: grid; place-items: center; font-family: var(--font-display); font-size: 16px; font-weight: 700; flex: none; }
+.hjs-person b { display: block; font-family: var(--font-display); font-size: 15.5px; font-weight: 600; }
+.hjs-person div span { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 1px; }
+.hjs-links { display: flex; flex-direction: column; }
+.hjs-gap-top { margin-top: 16px; }
+.hjs-linkbtn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 10px; margin: 0 -10px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 9px; background: transparent; color: var(--ink); text-align: left; font-size: 13.5px; font-weight: 400; transition: background-color .16s ease, color .16s ease; }
+.hjs-linkbtn:last-child { border-bottom: 0; }
+.hjs-linkbtn:hover { color: var(--blue-ink); background: color-mix(in srgb, var(--wash) 72%, transparent); }
+.hjs-linkbtn span { flex: 1; }
+.hjs-linkbtn svg { color: var(--ink-3); }
+.hjs-result { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 8px; margin: 0 -8px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 8px; background: transparent; color: var(--ink); text-align: left; transition: background-color .16s ease; }
+.hjs-result:hover { background: var(--wash); }
+.hjs-result:last-child { border-bottom: 0; }
+.hjs-result-ic { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--paper-3); color: var(--ink-2); flex: none; }
+.hjs-result-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hjs-result-main b { font-size: 13.5px; font-weight: 550; }
+.hjs-result-main span { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hjs-history { margin-top: 4px; }
+.hjs-history-row { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--rule); font-size: 12.5px; color: var(--ink-2); }
+.hjs-history-row:last-child { border-bottom: 0; }
+.hjs-history-row span:last-child { color: var(--ink-3); white-space: nowrap; }
+.hjs-embed { margin: 0 -4px; }
+.hjs-embed .pane-head { display: none; }
+.hjs-embed .plan-sec, .hjs-embed .cred-page { max-width: none; padding-left: 4px; padding-right: 4px; }
+
+/* Full access confirmation inside Settings. */
+.hjs-confirm-scrim { position: fixed; inset: 0; z-index: 2147483200; display: grid; place-items: center; padding: 24px; background: var(--scrim); animation: hjs-fade-in .16s ease both; }
+.hjs-confirm { width: min(440px, 100%); padding: 20px 20px 16px; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 22px 60px rgba(0, 0, 0, .55); animation: hjs-confirm-in .18s cubic-bezier(.2, .7, .2, 1) both; }
+.hjs-confirm h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+.hjs-confirm p { margin: 0 0 9px; color: var(--ink-2); font-size: 12.5px; line-height: 1.55; }
+.hjs-confirm-check { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0 4px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.hjs-confirm-check input { margin-top: 2px; accent-color: var(--action); }
+.hjs-confirm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+/* Approval cards: shared by the global gate and Needs you. Settings never shows live approval actions. */
+.hjs-approval { border: 1px solid var(--rule-2); border-radius: 13px; background: var(--card); overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, .38); }
+.hjs-approval-top { display: flex; align-items: center; gap: 8px; padding: 13px 16px 0; color: var(--ink-3); font-size: 11.5px; font-weight: 500; }
+.hjs-approval-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); flex: none; }
+.hjs-approval-dot.red { background: var(--red); }
+.hjs-approval-body { padding: 5px 16px 6px; }
+.hjs-approval-body h3 { margin: 3px 0 4px; font-family: var(--font-display); font-size: 18px; font-weight: 650; letter-spacing: -.015em; line-height: 1.25; }
+.hjs-approval-sub { margin: 0 0 11px; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.hjs-approval-quote { margin: 0 0 11px; padding: 9px 11px; border-left: 2px solid var(--amber); border-radius: 4px; background: var(--paper-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; }
+.hjs-approval-quote.neutral { border-left-color: var(--action); }
+.hjs-approval-rows { margin: 0 0 11px; padding: 0; }
+.hjs-approval-rows > div { display: flex; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.hjs-approval-rows > div:last-child { border-bottom: 0; }
+.hjs-approval-rows dt { width: 104px; flex: none; color: var(--ink-3); font-size: 12px; }
+.hjs-approval-rows dd { margin: 0; color: var(--ink); font-size: 12.5px; word-break: break-word; }
+.hjs-approval-check { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.hjs-approval-check input { margin-top: 3px; accent-color: var(--action); }
+.hjs-approval-cred { display: flex; flex-direction: column; gap: 5px; margin: 0 0 11px; padding: 10px 11px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper-2); }
+.hjs-approval-cred label { color: var(--ink-2); font-size: 11.5px; font-weight: 600; }
+.hjs-approval-cred label span { color: var(--ink-3); font-weight: 400; }
+.hjs-approval-cred input { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
+.hjs-approval-cred input:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.hjs-approval-cred-row { display: flex; gap: 6px; align-items: center; }
+.hjs-approval-cred-row input { flex: 1; }
+.hjs-approval-cred-row .hjs-btn { flex: none; white-space: nowrap; }
+.hjs-approval-cred-hint { color: var(--ink-3); font-size: 11px; }
+.hjs-approval-cred-hint code { font-family: 'Public Sans', system-ui, sans-serif; color: var(--ink-2); }
+.hjs-ctlrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hjs-check { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 12px; font-weight: 500; }
+.hjs-check input { accent-color: var(--action); }
+.hjs-time, .hjs-select, .hjs-num, .hjs-text { height: 30px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; }
+.hjs-num { width: 64px; }
+.hjs-text { width: 148px; }
+.hjs-num.hjs-wide { width: 92px; }
+.hjs-to { color: var(--ink-3); font-size: 12px; }
+.hjs-approval-note { margin: 0 0 10px; color: var(--ink-3); font-size: 11.5px; line-height: 1.5; }
+.hjs-approval-error { margin: 0 0 10px; color: var(--red); font-size: 12px; }
+.hjs-approval-foot { display: flex; align-items: center; gap: 8px; padding: 11px 16px 14px; border-top: 1px solid var(--rule); }
+.hjs-approval-sp { flex: 1; }
+.hjs-approval-result { padding: 20px 16px; text-align: center; }
+.hjs-approval-result b { display: block; font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+.hjs-approval-result.ok b { color: var(--green); }
+.hjs-approval-result.no b { color: var(--red); }
+.hjs-approval-result span { color: var(--ink-3); font-size: 12.5px; }
+
+/* The approval gate: Hax's question over the current place (never inside Settings). */
+.hjs-gate { z-index: 2147483100; }
+.hjs-gate-box { width: min(560px, 100%); }
+.hjs-gate-box.compact { width: min(390px, 100%); }
+.hjs-approval.compact .hjs-approval-top { padding-top: 11px; }
+.hjs-approval.compact .hjs-approval-body { padding: 3px 16px 10px; }
+.hjs-approval.compact .hjs-approval-body h3 { margin: 2px 0 3px; font-size: 17px; }
+.hjs-approval.compact .hjs-approval-sub { margin: 0 0 10px; font-size: 12.5px; }
+.hjs-approval.compact .hjs-approval-cred { margin: 0 0 10px; padding: 9px 10px; gap: 4px; }
+.hjs-approval.compact .hjs-approval-foot { padding: 10px 16px 12px; }
+.hjs-gate-count { margin: 0 0 8px; color: var(--ink); font-size: 12px; text-align: center; }
+.hjs-gate-note { margin: 10px 0 0; color: var(--ink); font-size: 12px; line-height: 1.5; text-align: center; }
+.hjs-gate-note b { font-weight: 600; }
+.needs-side .ny-approval-list { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 12px; }
+.needs-side .hjs-approval { box-shadow: none; }
+.needs-side .hjs-approval-body h3 { font-size: 15px; }
+.needs-side .hjs-approval-rows dt { width: 82px; }
+.needs-side .hjs-approval-foot { padding: 10px 12px 12px; }
+.needs-side .hjs-approval-body { padding: 4px 12px 4px; }
+.needs-side .hjs-approval-top { padding: 11px 12px 0; }
+
+@keyframes hjs-modal-in { from { opacity: 0; transform: translateY(10px) scale(.988); } }
+@keyframes hjs-fade-in { from { opacity: 0; } }
+@keyframes hjs-panel-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes hjs-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes hjs-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+@keyframes hjs-breathe { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 35%, transparent); } 50% { opacity: .7; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 0%, transparent); } }
+@media (prefers-reduced-motion: reduce) {
+  .hjs-modal, .hjs-panel, .hjs-panel > *, .hjs-confirm-scrim, .hjs-confirm, .hjs-live-dot { animation: none !important; transition: none !important; }
+}
+@media (max-width: 860px) {
+  .hjs-scrim { padding: 0; }
+  .hjs-modal { width: 100%; height: 100%; max-height: none; border-radius: 0; border: 0; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .hjs-side { display: block; padding: 10px 12px 8px; border-right: 0; border-bottom: 1px solid var(--rule); overflow: hidden; }
+  .hjs-brand { padding: 0 4px 8px; }
+  .hjs-side-head { padding: 8px 4px 6px; border-top: 0; display: flex; align-items: baseline; gap: 8px; }
+  .hjs-side-head h2 { font-size: 17px; }
+  .hjs-context { margin-top: 0; }
+  .hjs-search { margin: 0 0 8px; }
+  .hjs-nav { display: flex; gap: 4px; overflow-x: auto; padding: 0 0 2px; }
+  .hjs-nav-group { display: contents; }
+  .hjs-nav-group + .hjs-nav-group { margin: 0; padding: 0; border: 0; }
+  .hjs-group-label, .hjs-side-foot { display: none; }
+  .hjs-nav-btn { width: auto; flex: none; padding: 7px 10px; white-space: nowrap; font-size: 12.5px; }
+  .hjs-nav-btn::before { display: none; }
+  .hjs-head { padding: 14px 18px 10px; }
+  .hjs-head h1 { font-size: 20px; }
+  .hjs-content { padding: 4px 18px 30px; }
+  .hjs-row { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 8px; }
+  .hjs-approval-rows dt { width: 88px; }
+  .hjs-gate { padding: 14px; }
+}
+
+/* Plan 041: Settings follows the four HaxJobs themes. The dialog is portalled to the body, so it carries its own
+   token set for each; the app root and DSH aliases follow from themes.js at the same time. Plan 046: the block below is
+   written from themes.js, and every rule in this file reads its colours from it. */
+/* themes:start. Written from v3/themes.js by \`node tokens/check-palettes.mjs --write\`. Do not edit by hand. */
+.hjs-scrim {
+  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18; --ink: #F3EEE4; --ink-2: #CFC7BA;
+  --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;
+  --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;
+  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);
+}
+.hjs-scrim[data-theme='light'] {
+  --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;
+  --ink-3: #766C5E; --rule: #DBD2C2; --rule-2: #C4B9A5; --wash: #E8E1D3; --selected: #DDE5E2; --action: #0B6EA8;
+  --action-hover: #095D8F; --on-action: #FFFFFF; --blue: #1C9CE5; --blue-ink: #075B8A; --blue-wash: #E2EEF2;
+  --red: #B33A2E; --green: #2F6E48; --amber: #94601B; --danger: #A8392E; --scrim: rgba(31, 27, 22, .42);
+}
+.hjs-scrim[data-hj-theme='hax'] {
+  --paper: #171512; --paper-2: #1E1B18; --paper-3: #27231F; --card: #1E1B18; --ink: #F3EEE4; --ink-2: #CFC7BA;
+  --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;
+  --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;
+  --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);
+}
+.hjs-scrim[data-hj-theme='editorial'] {
+  --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;
+  --ink-3: #766C5E; --rule: #DBD2C2; --rule-2: #C4B9A5; --wash: #E8E1D3; --selected: #DDE5E2; --action: #0B6EA8;
+  --action-hover: #095D8F; --on-action: #FFFFFF; --blue: #1C9CE5; --blue-ink: #075B8A; --blue-wash: #E2EEF2;
+  --red: #B33A2E; --green: #2F6E48; --amber: #94601B; --danger: #A8392E; --scrim: rgba(31, 27, 22, .42);
+}
+.hjs-scrim[data-hj-theme='paper'] {
+  --paper: #F6F0E4; --paper-2: #EFE7D8; --paper-3: #E6DAC6; --card: #FFFCF6; --ink: #241E18; --ink-2: #514639;
+  --ink-3: #7C6D5B; --rule: #E2D5C0; --rule-2: #CCB99D; --wash: #EDE4D4; --selected: #F0E2D6; --action: #A94E28;
+  --action-hover: #8F3F1E; --on-action: #FFF9F2; --blue: #C2603A; --blue-ink: #9C4524; --blue-wash: #F8E9DF;
+  --red: #B33A2E; --green: #3E7048; --amber: #94601B; --danger: #A8392E; --scrim: rgba(36, 30, 24, .42);
+}
+.hjs-scrim[data-hj-theme='slate'] {
+  --paper: #101318; --paper-2: #161A21; --paper-3: #1E242E; --card: #161A21; --ink: #E8ECF2; --ink-2: #C1C8D4;
+  --ink-3: #8E97A6; --rule: #252C37; --rule-2: #374252; --wash: #1C222C; --selected: #222A36; --action: #7C8DF0;
+  --action-hover: #95A4FF; --on-action: #0C1020; --blue: #8CA8FF; --blue-ink: #B4C2FF; --blue-wash: #1F2740;
+  --red: #FF8A80; --green: #7DDC9F; --amber: #E7B86A; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);
+}
+.hjs-scrim[data-hj-theme='contrast'] {
+  --paper: #FFFFFF; --paper-2: #F4F4F4; --paper-3: #E8E8E8; --card: #FFFFFF; --ink: #000000; --ink-2: #1A1A1A;
+  --ink-3: #404040; --rule: #8A8A8A; --rule-2: #5A5A5A; --wash: #EFEFEF; --selected: #DCE7FA; --action: #0047B3;
+  --action-hover: #003A94; --on-action: #FFFFFF; --blue: #003D99; --blue-ink: #003D99; --blue-wash: #E5EEFC;
+  --red: #8F0000; --green: #08501D; --amber: #5C3800; --danger: #8F0000; --scrim: rgba(0, 0, 0, .6);
+}
+/* themes:end */
+.hjs-scrim[data-hj-theme='editorial'] .hjs-modal, .hjs-scrim[data-hj-theme='paper'] .hjs-modal, .hjs-scrim[data-hj-theme='contrast'] .hjs-modal { box-shadow: 0 24px 64px rgba(36, 30, 24, .22), 0 2px 8px rgba(36, 30, 24, .1); }
+.hjs-scrim[data-hj-theme='paper'] .hjs-btn.danger, .hjs-scrim[data-hj-theme='paper'] .hjs-confirm .hjs-btn.danger { background: var(--danger); }
+
+/* Appearance: a small preview card for each theme instead of a single dark/light switch. */
+.hjs-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0 4px; }
+.hjs-theme-card { display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .18s ease, background-color .18s ease, transform .16s ease; }
+.hjs-theme-card:hover { border-color: var(--rule-2); transform: translateY(-1px); }
+.hjs-theme-card:active { transform: translateY(0); }
+.hjs-theme-card[aria-checked='true'] { border-color: var(--action); box-shadow: 0 0 0 1px var(--action); }
+.hjs-theme-card:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hjs-theme-prev { position: relative; display: flex; gap: 5px; height: 50px; padding: 6px; border-radius: 8px; background: var(--sw-bg); overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sw-ink) 12%, transparent); }
+.hjs-theme-prev i { display: block; border-radius: 4px; background: var(--sw-surface); }
+.hjs-theme-prev i:first-child { width: 24%; height: 100%; background: color-mix(in srgb, var(--sw-surface) 76%, var(--sw-bg)); }
+.hjs-theme-prev i:nth-child(2) { flex: 1; height: 100%; background: var(--sw-surface); }
+.hjs-theme-prev i:last-child { position: absolute; right: 13px; bottom: 13px; width: 42%; height: 8px; border-radius: 4px; background: var(--sw-accent); }
+.hjs-theme-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+.hjs-theme-name svg { color: var(--action); opacity: 0; transform: scale(.7); transition: opacity .16s ease, transform .18s cubic-bezier(.3, .7, .2, 1); }
+.hjs-theme-card[aria-checked='true'] .hjs-theme-name svg { opacity: 1; transform: scale(1); }
+.hjs-theme-note { color: var(--ink-3); font-size: 11.5px; line-height: 1.35; }
+.hjs-theme-block { margin-top: 26px; }
+.hjs-theme-block .hjs-sec-head { margin-top: 0; }
+@media (max-width: 520px) { .hjs-themes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .hjs-theme-card, .hjs-theme-name svg { transition: none; } .hjs-theme-card:hover { transform: none; } }
+
+/* Chat: a small turn that follows the choices under it. */
+.hjs-chat-seg button::before { display: none; }
+.hjs-chat-demo { border: 1px solid var(--rule); border-radius: 14px; background: var(--paper); margin: 2px 0 12px; overflow: hidden; }
+.hjs-chat-tabs { display: flex; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
+.hjs-chat-tabs button { border: 0; background: transparent; border-radius: 7px; padding: 4px 9px; font-size: 12px; color: var(--ink-3); }
+.hjs-chat-tabs button.on { background: var(--wash); color: var(--ink); }
+.hjs-chat-tabs button:focus-visible, .hjs-chat-seg button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.hjs-chat-turn { min-height: 178px; padding: 12px 16px 14px; }
+.hjs-chat-turn p { margin: 0 0 7px; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.hjs-chat-turn .is-past { color: var(--ink-2); }
+.hjs-chat-who { display: flex; align-items: center; gap: 7px; }
+.hjs-chat-who span { color: var(--ink-3); font-size: 12px; }
+.hjs-chat-turn .hjs-chat-step { color: var(--ink-3); font-size: 12px; padding-left: 10px; border-left: 1px solid var(--rule); }
+.hjs-chat-turn .hjs-chat-used { color: var(--ink-3); font-size: 12px; }
+.hjs-chat-step span { display: block; opacity: .8; }
+.hjs-chat-turn .hjs-chat-live { color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
+.hjs-chat-live i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); }
+.hjs-chat-live i:last-of-type { margin-right: 6px; }
+
+/* Plan 054: Parts of HaxJobs. How it is now, then each part that is not working, then every kind, folded. */
+.hjs-parts-now { padding: 13px 14px; border-radius: 10px; background: var(--wash); }
+.hjs-parts-now.limited { background: var(--amber-wash); }
+.hjs-parts-now b { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.hjs-parts-now p { margin: 4px 0 0; max-width: 62ch; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.hjs-parts-said { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.hjs-parts-said:empty { display: none; }
+.hjs-parts { margin-top: 14px; }
+.hjs-parts-kind > button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.hjs-parts-kind > button > span:first-child { flex: 1; min-width: 0; }
+.hjs-parts-kind b { display: block; font-size: 13.5px; font-weight: 550; }
+.hjs-parts-kind b + span { display: block; margin-top: 2px; max-width: 62ch; font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.hjs-parts-kind .n { flex: none; font-size: 12.5px; color: var(--ink-2); }
+.hjs-parts-kind svg { flex: none; color: var(--ink-3); transition: transform .16s ease; }
+.hjs-parts-kind svg.is-up { transform: rotate(180deg); }
+.hjs-parts-kind ul { margin: 0; padding: 8px 0 12px; list-style: none; columns: 2; column-gap: 24px; font-size: 13px; line-height: 1.8; color: var(--ink-2); }
+.hjs-parts-kind li { break-inside: avoid; }
+.hjs-parts-kind li em { margin-left: 8px; font-style: normal; color: var(--amber); }
+@media (prefers-reduced-motion: reduce) { .hjs-parts-kind svg { transition: none; } }
+`;
   }
 });
 
@@ -79417,7 +79777,7 @@ function PersonSection({ state: state4, navigate: navigate2 }) {
     }
   };
   const initial = String(name).trim()[0]?.toUpperCase() || "Y";
-  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-person" }, /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-avatar", "aria-hidden": "true" }, initial), /* @__PURE__ */ import_react56.default.createElement("div", null, /* @__PURE__ */ import_react56.default.createElement("b", null, name), /* @__PURE__ */ import_react56.default.createElement("span", null, "One search on this computer."))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-profile", title: "Your profile and record", desc: "Your experience, evidence and preferences." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openYouTab("model") }, "Open You")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-data", title: "Where your search lives", desc: "Your record, CVs, documents, mail and decisions stay here.", badge: "Local only" }), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-place", title: "Your place and money", desc: "The country, time zone and currency Hax uses for dates, times, pay and right-to-work words." }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Country"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Country", placeholder: "Country", value: placeCountry, onChange: (e) => setPlaceCountry(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Time zone"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Time zone", placeholder: "Your time zone", value: placeZone, onChange: (e) => setPlaceZone(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Currency"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Currency", placeholder: "Three-letter code", value: placeCurrency, onChange: (e) => setPlaceCurrency(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: savePlace }, "Save")), placeErr ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-hint", role: "alert" }, placeErr) : null), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-people", title: "People on this computer", desc: about ? `${about.people.filter((x) => x.open).map((x) => x.name).join("") || name} is open. Switching takes effect next time HaxJobs starts.` : "Your search lives in this person folder." }, about && about.people.length > 1 ? about.people.filter((x) => !x.open).map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.id, type: "button", className: "hjs-btn", onClick: async () => {
+  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-person" }, /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-avatar", "aria-hidden": "true" }, initial), /* @__PURE__ */ import_react56.default.createElement("div", null, /* @__PURE__ */ import_react56.default.createElement("b", null, name), /* @__PURE__ */ import_react56.default.createElement("span", null, "One search on this computer."))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-profile", title: "Your profile and record", desc: "Your experience, evidence and preferences." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openYouTab("model") }, "Open You")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-data", title: "Where your search lives", desc: "Your record, CVs, documents, mail and decisions stay here.", badge: "Local only" }), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-place", title: "Your place and money", desc: "The country, time zone and currency Hax uses for dates, times, pay and right-to-work words." }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Country"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-text", "aria-label": "Country", placeholder: "Country", value: placeCountry, onChange: (e) => setPlaceCountry(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Time zone"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-text", "aria-label": "Time zone", placeholder: "Your time zone", value: placeZone, onChange: (e) => setPlaceZone(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Currency"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-text", "aria-label": "Currency", placeholder: "Three-letter code", value: placeCurrency, onChange: (e) => setPlaceCurrency(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: savePlace }, "Save")), placeErr ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-hint", role: "alert" }, placeErr) : null), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-people", title: "People on this computer", desc: about ? `${about.people.filter((x) => x.open).map((x) => x.name).join("") || name} is open. Switching takes effect next time HaxJobs starts.` : "Your search lives in this person folder." }, about && about.people.length > 1 ? about.people.filter((x) => !x.open).map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.id, type: "button", className: "hjs-btn", onClick: async () => {
     try {
       const out = await appOwner({ action: "switch_person", id: x.id });
       if (out?.restart_required) showUndo({ text: `Next start: ${x.name}. Close and reopen HaxJobs to switch.` });
