@@ -30,8 +30,8 @@ const PACKAGES = ['hj/node_modules']
 /** Installed packages the tests need as well. */
 const TEST_PACKAGES = [...PACKAGES, 'harness/dsh/haxjobs/hj-shell/node_modules', 'harness/dsh/hj-conversation/node_modules', 'harness/dsh/hj-conversation/.vendor', 'harness/dsh/hj-sidebar/node_modules', 'harness/dsh/hj-sidebar/.vendor']
 const TESTS = [
-  ['hj/test', 'hj/sites/test', 'hj/model/test'],
-  ['harness/dsh/haxjobs/test'],
+  ['hj/test', 'hj/sites/test', 'hj/model/test', 'lab/fixtures/test'],
+  ['harness/dsh/haxjobs/test', 'harness/browser/test'],
   ['harness/dsh/hj-policy/test', 'harness/dsh/hax/test', 'campaign/test/feeds.test.mjs'],
 ]
 const WORKER = 'haxjobs-worker.service'
@@ -122,14 +122,24 @@ async function trialHome(code) {
   return home
 }
 
+/** The test files that exist in a checkout. A public checkout has fewer folders than the full workspace, so absent ones are skipped. */
+export function testGroups(dir, tests = TESTS) {
+  return tests.map((group) => group.flatMap((at) => {
+    const path = join(dir, at)
+    if (!existsSync(path)) return []
+    return at.endsWith('.mjs') ? [at] : readdirSync(path).filter((f) => f.endsWith('.test.mjs')).map((f) => `${at}/${f}`)
+  })).filter((files) => files.length)
+}
+
 /** Runs every test on the code in `dir`, all at once, with a DSH home of its own. */
 export async function runTests({ dir, env: extra = {} }) {
   const env = { ...process.env }
   for (const name of Object.keys(env)) if (/^(HJ_|HAXJOBS_|NODE_TEST|DSH_)/.test(name)) delete env[name]
   const dshHome = await trialHome(dir)
   Object.assign(env, extra, { DSH_HOME: dshHome, HAXJOBS_DSH_HOME: dshHome })
-  const results = await Promise.all(TESTS.map((group) => new Promise((done, fail) => {
-    const files = group.flatMap((at) => (at.endsWith('.mjs') ? [at] : readdirSync(join(dir, at)).filter((f) => f.endsWith('.test.mjs')).map((f) => `${at}/${f}`)))
+  const groups = testGroups(dir)
+  if (!groups.length) throw new Error('release: no test files were found in this checkout')
+  const results = await Promise.all(groups.map((files) => new Promise((done, fail) => {
     const child = spawn(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd: dir, env, stdio: ['ignore', 'pipe', 'ignore'] })
     let text = ''
     child.stdout.on('data', (c) => { text += c })
