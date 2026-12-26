@@ -80,6 +80,8 @@
 .hjs-named { display: inline-flex; align-items: center; gap: 8px; }
 .hjs-row-main p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 58ch; }
 .hjs-row-control { flex: none; display: flex; align-items: center; gap: 8px; }
+.hjs-row[data-setting="person-place"] { flex-direction: column; align-items: stretch; gap: 10px; }
+.hjs-row[data-setting="person-place"] .hjs-row-control { flex-wrap: wrap; }
 .hjs-value { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
 .hjs-tag { color: var(--ink-3); font-size: 11px; }
 .hjs-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 0; border-radius: 6px; color: var(--ink-2); font-size: 11px; font-weight: 400; white-space: nowrap; background: var(--paper-3); }
@@ -179,8 +181,9 @@
 .hjs-ctlrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .hjs-check { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 12px; font-weight: 500; }
 .hjs-check input { accent-color: var(--action); }
-.hjs-time, .hjs-select, .hjs-num { height: 30px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; }
+.hjs-time, .hjs-select, .hjs-num, .hjs-text { height: 30px; padding: 0 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; }
 .hjs-num { width: 64px; }
+.hjs-text { width: 148px; }
 .hjs-num.hjs-wide { width: 92px; }
 .hjs-to { color: var(--ink-3); font-size: 12px; }
 .hjs-approval-note { margin: 0 0 10px; color: var(--ink-3); font-size: 11.5px; line-height: 1.5; }
