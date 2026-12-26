@@ -1,7 +1,6 @@
 // Plan 042 S5: which For you needs are real owner decisions and which are Hax working state, settled, put away or
 // snoozed. Pure: it reads shapes and returns lists; it never writes or changes a source file.
 export const TRUTH_SCHEMA = 'hax.needsTruth/1'
-export const STALE_REPLY_DAYS = 14
 export const UPDATES_SOURCES = Object.freeze(['surface'])
 const DAY = 864e5
 
@@ -14,12 +13,13 @@ const timeMs = (v) => { const ms = Date.parse(String(v ?? '')); return Number.is
  * Snoozed items stay hidden until `snoozed_until`; put-away and done items are hidden.
  * Old replies (source mail, older than staleReplyDays) stop asking.
  */
-export function truthOfNeeds(items, { now = new Date(), acceptedOffers = [], staleReplyDays = STALE_REPLY_DAYS } = {}) {
+export function truthOfNeeds(items, { now = new Date(), acceptedOffers = [], staleReplyDays = null } = {}) {
   if (!Array.isArray(items)) throw new Error('needs truth: items must be a list')
   const at = now instanceof Date ? now : new Date(now)
   const nowMs = at.getTime()
   if (!Number.isFinite(nowMs)) throw new Error('needs truth: now must be a valid time')
-  const days = Number.isFinite(Number(staleReplyDays)) && Number(staleReplyDays) >= 0 ? Number(staleReplyDays) : STALE_REPLY_DAYS
+  const days = staleReplyDays === null || staleReplyDays === undefined ? null : Number(staleReplyDays)
+  if (days !== null && (!Number.isFinite(days) || days < 0)) throw new Error('needs truth: staleReplyDays must be a number of days, or null')
   const accepted = new Set((Array.isArray(acceptedOffers) ? acceptedOffers : []).map(String))
   const needs = [], updates = [], hidden = []
   for (const item of items) {
@@ -37,7 +37,7 @@ export function truthOfNeeds(items, { now = new Date(), acceptedOffers = [], sta
     if (item.app_id && accepted.has(String(item.app_id))) { reason('accepted offer'); continue }
     if (source === 'mail') {
       const when = timeMs(item.at) ?? timeMs(item.due)
-      if (when !== null && nowMs - when > days * DAY) { reason('stale reply'); continue }
+      if (days !== null && when !== null && nowMs - when > days * DAY) { reason('stale reply'); continue }
     }
     if (UPDATES_SOURCES.includes(source)) { updates.push(item); continue }
     if (source === 'track') { updates.push(item); continue }

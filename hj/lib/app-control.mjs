@@ -23,6 +23,9 @@ const WHOLE = { takes: 'a whole number', ok: Number.isInteger }
 export const HAX_SETTINGS = Object.freeze({
   'watch.schedule': { name: 'Watch schedule', place: 'Search and watch', ...YES_NO },
   'watch.hours': { name: 'Look times', place: 'Search and watch', takes: 'one to four whole hours, such as [8, 20]', ok: Array.isArray, say: (v) => v.map(time).join(' and ') },
+  'watch.checks_per_look': { name: 'Checks after a look', place: 'Search and watch', takes: 'a whole number from 0 to 50', ok: (v) => Number.isInteger(v) && v >= 0 && v <= 50, say: (v) => `${v} a look` },
+  'waiting.reply_days': { name: 'Follow up after no reply', place: 'Search and watch', takes: 'a whole number of days from 0 to 365', ok: (v) => Number.isInteger(v) && v >= 0 && v <= 365, say: (v) => `${v} day${v === 1 ? '' : 's'}` },
+  'agency.questions': { name: 'Agency call questions', place: 'Person', takes: 'the questions to ask, at most 1000 characters', ok: (v) => typeof v === 'string' && v.trim().length > 0 && v.length <= 1000, say: (v) => String(v ?? '') },
   'notifications.quiet_hours': { name: 'Quiet hours', place: 'Notifications', takes: '{enabled, start, end}, times as HH:MM', ok: (v) => v !== null && typeof v === 'object' && !Array.isArray(v), say: (v) => (v.enabled ? `${v.start} to ${v.end}` : 'Off') },
   'notifications.digest': { name: 'Day list', place: 'Notifications', takes: DIGESTS.join(', '), ok: (v) => DIGESTS.includes(v), say: (v) => ({ morning: 'Morning', evening: 'Evening', off: 'Off' })[v] },
   'notifications.daily_budget': { name: 'Daily notice budget', place: 'Notifications', ...WHOLE, say: count('a day') },
@@ -32,6 +35,9 @@ export const HAX_SETTINGS = Object.freeze({
   'spending.enabled': { name: 'Spending ceiling', place: 'Search and watch', ...YES_NO },
   'spending.daily_tokens': { name: 'Spending ceiling for a day', place: 'Search and watch', ...WHOLE, say: count('tokens') },
   'spending.monthly_tokens': { name: 'Spending ceiling for a month', place: 'Search and watch', ...WHOLE, say: count('tokens') },
+  'place.country': { name: 'Country', place: 'Person', takes: 'a country name', ok: (v) => typeof v === 'string' && v.trim().length > 0, say: (v) => String(v ?? '') },
+  'place.time_zone': { name: 'Time zone', place: 'Person', takes: 'a time zone such as Europe/Paris', ok: (v) => { if (typeof v !== 'string' || !v.trim()) return false; try { new Intl.DateTimeFormat('en-GB', { timeZone: v }); return true } catch { return false } }, say: (v) => String(v ?? '') },
+  'place.currency': { name: 'Currency', place: 'Person', takes: 'a three-letter code such as EUR', ok: (v) => typeof v === 'string' && /^[A-Z]{3}$/.test(v), say: (v) => String(v ?? '') },
   'permissions.notes': {
     name: 'Send connection notes', place: 'Permissions', takes: PERMISSION_VALUES.join(', '), ok: (v) => PERMISSION_VALUES.includes(v), say: (v) => LEVERS[v],
     card: notesCard,

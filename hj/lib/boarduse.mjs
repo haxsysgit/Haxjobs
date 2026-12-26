@@ -6,6 +6,7 @@ import { isLook, nextSlot, runStrategyLook } from './strategyclock.mjs'
 import { daysWords } from './daywords.mjs'
 import { readRecipes } from './watchrecipes.mjs'
 import { watchSources } from './watchstate.mjs'
+import { zoneFor } from './place.mjs'
 
 const looksOf = (strategy) => stepsOf(strategy).filter(isLook)
 
@@ -29,7 +30,8 @@ export function generalLook(root) {
 
 /** Whether this person has a Watchtower at all, and for which strategies. A draft or paused strategy brings none. */
 export function boardUse(root, { now = new Date() } = {}) {
-  const looks = agreedStrategies(root).flatMap((s) => looksOf(s).map((x) => ({ strategy: s.id, title: s.title, step: x.id, label: x.label, at: x.starts.at, when: `${daysWords(x.starts.days)} at ${x.starts.at}`, next: nextSlot(x.starts, now) })))
+  const zone = zoneFor(root)
+  const looks = agreedStrategies(root).flatMap((s) => looksOf(s).map((x) => ({ strategy: s.id, title: s.title, step: x.id, label: x.label, at: x.starts.at, when: `${daysWords(x.starts.days)} at ${x.starts.at}`, next: nextSlot(x.starts, now, zone) })))
   const general = generalLook(root) !== null
   return { in_use: general || looks.length > 0, general, looks, next: looks.map((l) => l.next).filter(Boolean).sort()[0] ?? null }
 }
@@ -46,6 +48,7 @@ export async function runStrategyLooks(root, options = {}) {
 /** What the agreed strategies do next at their set times, soonest first, for the person to see. */
 export function nextPlanned(root, { now = new Date(), limit = 3 } = {}) {
   const agreed = agreedStrategies(root)
-  const next = agreed.flatMap((s) => stepsOf(s).filter((x) => x.starts.on === 'time').map((x) => ({ strategy: s.id, title: s.title, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', at: nextSlot(x.starts, now) }))).filter((x) => x.at)
+  const zone = zoneFor(root)
+  const next = agreed.flatMap((s) => stepsOf(s).filter((x) => x.starts.on === 'time').map((x) => ({ strategy: s.id, title: s.title, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', at: nextSlot(x.starts, now, zone) }))).filter((x) => x.at)
   return { agreed: agreed.map((s) => ({ id: s.id, title: s.title })), next: next.sort((a, b) => a.at.localeCompare(b.at)).slice(0, limit) }
 }

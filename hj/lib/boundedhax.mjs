@@ -9,14 +9,15 @@ import { readRecipes } from './watchrecipes.mjs'
 import { readWatchInbox } from './watchinbox.mjs'
 import { readApprovals } from './approvals.mjs'
 import { listAgents } from './agents.mjs'
+import { zoneFor, dayIn } from './place.mjs'
 
 export const BOUNDED_RUN_SCHEMA = 'hax.boundedRun/1'
-const dayOf = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
 const clean = (v) => (typeof v === 'string' ? v.trim() : '')
 
 /** A fixed, plain brief for one bounded run. It carries state counts only; never secrets or page text. */
 export function buildBoundedBrief(root, { now = new Date(), brief = DEFAULT_BRIEF, budget = null } = {}) {
   const at = now instanceof Date ? now : new Date(now)
+  const dayOf = (d) => dayIn(zoneFor(root), d)
   const b = budget ?? runBudget(root)
   const agents = (() => { try { return listAgents(root, { state: 'active' }) } catch { return [] } })()
   const record = (() => { try { return readRecord(root, { limit: 5 }) } catch { return [] } })()
@@ -81,6 +82,7 @@ export async function runBoundedHax(root, {
   model = 'deepseek-flash',
 } = {}) {
   const at = now instanceof Date ? now : new Date(now)
+  const dayOf = (d) => dayIn(zoneFor(root), d)
   const base = runBudget(root)
   const budget = {
     ...base,

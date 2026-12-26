@@ -16,6 +16,8 @@ import { loadModel } from './model.mjs'
 import { resolve, mayGoOut } from '../model/lib/objects.mjs'
 import { filled } from './gaps.mjs'
 import { withLock } from './lock.mjs'
+import { currencyFor } from './place.mjs'
+import { moneyIn } from './place-format.mjs'
 
 export const SCHEMA = 'hax.profiles/1'
 
@@ -172,7 +174,7 @@ export function showProfile(root, id) {
     const v = resolve(model, path).value ?? {}
     return { path, title: v.title ?? v.name ?? null, employer: v.employer ?? null }
   })
-  return { ...x, lead_with, steps: KINDS[x.kind], gates: KINDS[x.kind].gates ? loaded.gates.hands_on : null }
+  return { ...x, lead_with, steps: KINDS[x.kind], gates: KINDS[x.kind].gates ? loaded.gates.hands_on : null, currency: currencyFor(root) }
 }
 
 // ---- A2: routing (Plan 013.5). A posting goes to the profile its own words fit, the title first: a job title the
@@ -242,17 +244,17 @@ export function asRouteText(r) {
 }
 
 const KIND_WORD = { office: 'office', hands_on: 'hands-on' }
-const money = (n) => `£${Number(n).toFixed(2)}`
+const money = (n, currency = null) => moneyIn(Number(n), currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 export const asListText = (list) => list.map((x) => `${x.id.padEnd(12)} ${KIND_WORD[x.kind].padEnd(9)} ${x.name}\n  ${x.covers.join(', ')}`).join('\n')
 
-export function asShowText(s) {
+export function asShowText(s, currency = s?.currency ?? null) {
   const steps = s.people === false ? 'the person wants nobody contacted for this work' : s.steps.outreach ? 'hiring manager, outreach and follow-ups, unless the agreed strategy does without' : 'the gates, then the application; people are contacted only when the agreed strategy uses them'
   const lines = [`${s.name} (${s.id}), ${KIND_WORD[s.kind]}: ${steps}`, `covers: ${s.covers.join(', ')}`]
   if (s.gates) {
     const g = s.gates
-    const long = g.long_hours_min_hours_per_week !== undefined ? `; ${money(g.long_hours_min_hourly_rate_gbp)} from ${g.long_hours_min_hours_per_week} hours` : ''
-    lines.push(`gates: ${g.min_hours_per_week} hours a week or more; ${money(g.min_hourly_rate_gbp)} or more an hour${long}; zero-hour contract: ${g.zero_hour_contract}; a licence the model lacks: ${g.licence === 'skip' ? 'skip' : 'named, not skipped'}`)
+    const long = g.long_hours_min_hours_per_week !== undefined ? `; ${money(g.long_hours_min_hourly_rate_gbp, currency)} from ${g.long_hours_min_hours_per_week} hours` : ''
+    lines.push(`gates: ${g.min_hours_per_week} hours a week or more; ${money(g.min_hourly_rate_gbp, currency)} or more an hour${long}; zero-hour contract: ${g.zero_hour_contract}; a licence the model lacks: ${g.licence === 'skip' ? 'skip' : 'named, not skipped'}`)
   }
   lines.push(`leads with: ${s.lead_with.map((l) => `${l.path}${l.title ? ` (${l.title}${l.employer ? `, ${l.employer}` : ''})` : ''}`).join('; ')}`)
   lines.push(`CV: ${s.cv.join(', ')}`)
@@ -273,11 +275,11 @@ const ZERO_HOUR = /\bzero[\s\-\u2010-\u2014]*hours?\b|\bzhc\b|\b0[\s\-\u2010-\u2
 const NO_SET_HOURS = /\bno\s+(?:guaranteed|minimum|fixed|set|contracted)\s+hours\b|\bas[\s\-\u2010-\u2014]+and[\s\-\u2010-\u2014]+when\b|\bhours\b[^.;]{0,30}\bas[\s\-\u2010-\u2014]required\s+basis\b|^\W*casual\b[^.;]*\bas[\s\-\u2010-\u2014]required\b/i
 const LICENCE_GENERIC = new Set(['full', 'uk', 'valid', 'clean', 'current', 'licence', 'license', 'licensed', 'ticket', 'card', 'certificate', 'holder', 'required', 'essential', 'a', 'an', 'the', 'with', 'and', 'or', 'of'])
 
-/** A number, or a range "a-b" / "a to b" with £ and commas allowed: { lo, hi }. Throws on anything else. */
+/** A number, or a range "a-b" / "a to b" with a currency sign and commas allowed: { lo, hi }. Throws on anything else. */
 export function amount(v, name) {
   if (v === undefined || v === null || v === '') return null
   if (typeof v === 'number' && Number.isFinite(v)) return { lo: v, hi: v }
-  const nums = String(v).replace(/[£,]/g, '').match(/\d+(?:\.\d+)?/g)
+  const nums = String(v).replace(/[£$€¥,]/g, '').match(/\d+(?:\.\d+)?/g)
   if (!nums || nums.length > 2 || /[a-z]{4,}/i.test(String(v).replace(/\bto\b|\bper\b|\bhours?\b|\ba week\b|\bweek\b|\bhour\b|\bph\b/gi, ''))) {
     throw new Error(`hj: ${name} must be a number or a range such as 16-25, got ${JSON.stringify(v)}`)
   }
@@ -302,6 +304,7 @@ function licenceGate(root, licence) {
 
 /** The gates of one profile for one posting's facts: { profile, kind, verdict, gates: [{ gate, result, detail, rule, why }] }. */
 export function gate(root, id, facts = {}) {
+  const currency = currencyFor(root)
   const loaded = loadProfiles(root)
   const x = loaded.profiles.find((p) => p.id === id)
   if (!x) throw new Error(`hj: no profile "${id}"; the profiles are ${loaded.profiles.map((p) => p.id).join(', ')}`)
@@ -325,13 +328,13 @@ export function gate(root, id, facts = {}) {
     out.push({ gate: 'hours', result: ok ? 'pass' : 'fail', detail: `${shown} hours a week${hours.lo !== hours.hi && ok && hours.lo < g.min_hours_per_week ? ' (the range reaches the minimum)' : ''}`, rule: hoursRule, why })
   }
 
-  const rateRule = `${money(g.min_hourly_rate_gbp)} or more an hour`
+  const rateRule = `${money(g.min_hourly_rate_gbp, currency)} or more an hour`
   let hourly = rate?.lo ?? null
   let appliedLine = null
-  let detail = rate ? `${rate.lo === rate.hi ? money(rate.lo) : `${money(rate.lo)} to ${money(rate.hi)}, counted from ${money(rate.lo)}`} an hour` : null
+  let detail = rate ? `${rate.lo === rate.hi ? money(rate.lo, currency) : `${money(rate.lo, currency)} to ${money(rate.hi, currency)}, counted from ${money(rate.lo, currency)}`} an hour` : null
   if (hourly === null && salary) {
-    if (hours) { hourly = salary.lo / (hours.hi * WEEKS_A_YEAR); detail = `${money(salary.lo)} a year over ${hours.hi} hours a week is ${money(hourly)} an hour` }
-    else detail = `${money(salary.lo)} a year, but with no hours a week there is no hourly rate`
+    if (hours) { hourly = salary.lo / (hours.hi * WEEKS_A_YEAR); detail = `${money(salary.lo, currency)} a year over ${hours.hi} hours a week is ${money(hourly, currency)} an hour` }
+    else detail = `${money(salary.lo, currency)} a year, but with no hours a week there is no hourly rate`
   }
   const hourlyOut = hourly === null ? null : Math.round(hourly * 100) / 100
   if (hourly === null) out.push({ gate: 'rate', result: 'unknown', detail: detail ?? 'the posting gives no pay', rule: rateRule, why })
@@ -342,9 +345,9 @@ export function gate(root, id, facts = {}) {
     const longRate = g.long_hours_min_hourly_rate_gbp
     const longPass = longHours !== undefined && longRate !== undefined && hours && hours.hi >= longHours && r >= longRate
     if (r >= g.min_hourly_rate_gbp) { appliedLine = g.min_hourly_rate_gbp; out.push({ gate: 'rate', result: 'pass', detail, rule: rateRule, why }) }
-    else if (longPass) { appliedLine = longRate; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, and ${hours.hi} hours a week clears ${money(longRate)} from ${longHours} hours (person rules 16)`, rule: `${rateRule}, or ${money(longRate)} from ${longHours} hours a week`, why }) }
-    else if (officeLine !== undefined && r >= officeLine) { appliedLine = officeLine; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine)} or more at an office`, why }) }
-    else { appliedLine = officeLine ?? g.min_hourly_rate_gbp; out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine)} or more at an office` : rateRule, why }) }
+    else if (longPass) { appliedLine = longRate; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, and ${hours.hi} hours a week clears ${money(longRate, currency)} from ${longHours} hours (person rules 16)`, rule: `${rateRule}, or ${money(longRate, currency)} from ${longHours} hours a week`, why }) }
+    else if (officeLine !== undefined && r >= officeLine) { appliedLine = officeLine; out.push({ gate: 'rate', result: 'pass', detail: `${detail}, under the line but an office site passes from ${money(officeLine, currency)} (person rules 23)`, rule: `${rateRule}, or ${money(officeLine, currency)} or more at an office`, why }) }
+    else { appliedLine = officeLine ?? g.min_hourly_rate_gbp; out.push({ gate: 'rate', result: 'fail', detail, rule: officeLine !== undefined ? `${rateRule}, or ${money(officeLine, currency)} or more at an office` : rateRule, why }) }
   }
 
   const contractRule = g.zero_hour_contract === 'refuse' ? 'never a zero-hour contract' : 'zero-hour contracts allowed'
@@ -515,7 +518,7 @@ export function setCovers(root, { id, remove = [], why, dryRun = false } = {}) {
 /** The numbers a hands-on profile's gates need, on the person's word. */
 export function setGates(root, { minHours, minRate, zeroHour, licence, officeRate = null, why, dryRun = false } = {}) {
   if (!Number.isFinite(minHours) || minHours < 0) throw new Error('profile gates: --min-hours is the fewest hours a week the person will take')
-  if (!Number.isFinite(minRate) || minRate < 0) throw new Error('profile gates: --min-rate is the lowest hourly rate, in pounds')
+  if (!Number.isFinite(minRate) || minRate < 0) throw new Error('profile gates: --min-rate is the lowest hourly rate, in the person\'s saved currency')
   if (!['refuse', 'allow'].includes(zeroHour)) throw new Error('profile gates: --zero-hour must be refuse or allow')
   if (!['name_missing', 'skip'].includes(licence)) throw new Error('profile gates: --licence must be name_missing or skip')
   if (typeof why !== 'string' || !why.trim()) throw new Error('profile gates: --why is the person\'s own words')

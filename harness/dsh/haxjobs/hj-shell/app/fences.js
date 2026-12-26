@@ -185,7 +185,7 @@ export function roleChipsFrom(data, id) {
 }
 
 const dayFormat = () => {
-  try { return dateFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' }) } catch { return null }
+  try { return dateFormat('en-GB', { day: 'numeric', month: 'short' }) } catch { return null }
 }
 
 /** A short date for a due timestamp, or the reads' own `when` word; never a guess. */

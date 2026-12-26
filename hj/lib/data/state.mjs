@@ -18,6 +18,7 @@ import { modelAudit } from '../modelaudit.mjs'
 import { withLock } from '../lock.mjs'
 import { STATE_SCHEMA, countsFromRoles, stateDigest, stateChecksum, validateState, APP_ID } from './schema.mjs'
 import { withDataLease } from './lease.mjs'
+import { zoneFor, dayIn } from '../place.mjs'
 
 export const STATE_FILE = 'state/campaign-state.json'
 export const stateFile = (root) => join(root, STATE_FILE)
@@ -35,9 +36,7 @@ const walk = (dir, base = dir) => {
   }
   return out
 }
-const inLondon = (at) => {
-  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at) } catch { return at.toISOString().slice(0, 10) }
-}
+const inZone = (at, zone) => dayIn(zone, at)
 const shaFile = async (file) => {
   const { createHash } = await import('node:crypto')
   return createHash('sha256').update(readFileSync(file)).digest('hex')
@@ -46,6 +45,7 @@ const shaFile = async (file) => {
 /** The expensive model audit is optional for quick callers; include it by default so the state records its findings. */
 export async function buildCanonicalState(root, { at = new Date(), modelAudit: withModelAudit = true } = {}) {
   const atDate = at instanceof Date ? at : new Date(at)
+  const zone = zoneFor(root)
   const atIso = noMs(atDate)
   const p = paths(root)
   const manifest = loadPerson(root)
@@ -96,7 +96,7 @@ export async function buildCanonicalState(root, { at = new Date(), modelAudit: w
   const agencies = loadAgencies(root)
   const eventsRead = readEvents(root)
   const holds = listHolds(root, { now: atDate })
-  const today = inLondon(atDate)
+  const today = inZone(atDate, zone)
   let networkCounts
   try {
     const { networkSummary } = await import('../network-view.mjs')
@@ -217,4 +217,3 @@ export async function rebuildCanonicalState(root, { check = false, at = null, mo
     return { ok: true, check: false, file: STATE_FILE, at: state.at, checksum: state.checksum, digest: state.digest, state }
   })
 }
-

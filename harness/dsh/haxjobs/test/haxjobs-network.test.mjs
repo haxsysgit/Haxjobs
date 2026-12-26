@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   STAGES, WAY_STEPS, KIND_LABELS, KIND_FILTERS, FOUND_VIA_LABELS, REG_LABELS,
-  stageOf, kindGroup, kindLabel, scrubText, safeUrl, formatDue, jobLabel, shapeNetwork, todayInLondon,
+  stageOf, kindGroup, kindLabel, scrubText, safeUrl, formatDue, jobLabel, shapeNetwork, todayInZone,
 } from '../hj-shell/app/v3/network.js'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
@@ -195,7 +195,7 @@ test('scrubText folds text to one line and keeps it whole; safeUrl, jobLabel and
   assert.deepEqual(formatDue('2026-12-15', '2026-12-15'), { label: 'Due 15 Dec', overdue: false })
   assert.deepEqual(formatDue('2026-12-20', '2026-12-15'), { label: 'Due 20 Dec', overdue: false })
   assert.deepEqual(formatDue(null, '2026-12-15'), { label: '', overdue: false })
-  assert.match(todayInLondon(new Date('2026-12-15T12:00:00Z')), /^\d{4}-\d{2}-\d{2}$/)
+  assert.match(todayInZone(new Date('2026-12-15T12:00:00Z'), 'Europe/London'), /^\d{4}-\d{2}-\d{2}$/)
 })
 
 test('shapeNetwork joins roles, keeps unknown apps without inventing a title and maps people', () => {

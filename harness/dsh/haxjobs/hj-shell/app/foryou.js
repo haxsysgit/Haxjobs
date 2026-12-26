@@ -24,23 +24,23 @@ const timeOf = (value) => {
   const time = Date.parse(value)
   return Number.isFinite(time) ? time : null
 }
-const londonDayKey = (date) => {
+const dayKey = (date) => {
   try {
-    return dateFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+    return dateFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
   } catch {
     return date.toISOString().slice(0, 10)
   }
 }
-const londonTime = (date) => {
+const clockOf = (date) => {
   try {
-    return dateFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
+    return dateFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date)
   } catch {
     return date.toISOString().slice(11, 16)
   }
 }
 const dayLabel = (key, nowKey) => {
   const nowDate = new Date(`${nowKey}T12:00:00Z`)
-  const yesterday = londonDayKey(new Date(nowDate.getTime() - DAY))
+  const yesterday = dayKey(new Date(nowDate.getTime() - DAY))
   if (key === nowKey) return 'Today'
   if (key === yesterday) return 'Yesterday'
   const date = new Date(`${key}T12:00:00Z`)
@@ -130,7 +130,7 @@ export function shapeBoard(read, { items = null, sources = null, now = new Date(
   const allItems = asList(items ?? (Array.isArray(src.items) ? src.items : fallbackItems(src)))
   const nowMs = now && typeof now.getTime === 'function' ? now.getTime() : (now ? Date.parse(String(now)) : NaN)
   const nowDate = Number.isFinite(nowMs) ? new Date(nowMs) : new Date()
-  const nowKey = londonDayKey(nowDate)
+  const nowKey = dayKey(nowDate)
   const rows = allItems
     .filter((item) => item && typeof item === 'object' && typeof item.id === 'string' && item.id)
     .map((item) => {
@@ -138,7 +138,7 @@ export function shapeBoard(read, { items = null, sources = null, now = new Date(
       const finished = item.finished === true
       const waiting = item.needs_you === true && !finished
       const atMs = timeOf(item.at)
-      const time = Number.isFinite(atMs) ? londonTime(new Date(atMs)) : (typeof item.when === 'string' ? item.when : '')
+      const time = atMs !== null ? clockOf(new Date(atMs)) : (typeof item.when === 'string' ? item.when : '')
       return { ...item, source_id: item.source, source_meta: source, source_word: source.word, source_icon: source.icon, group: source.group, finished, waiting, time }
     })
     .sort((a, b) => {
@@ -158,7 +158,7 @@ export function shapeBoard(read, { items = null, sources = null, now = new Date(
   const dayByKey = new Map()
   for (const row of rows) {
     const ms = timeOf(row.at)
-    const key = Number.isFinite(ms) ? londonDayKey(new Date(ms)) : 'unknown'
+    const key = Number.isFinite(ms) ? dayKey(new Date(ms)) : 'unknown'
     let day = dayByKey.get(key)
     if (!day) {
       day = { key, label: key === 'unknown' ? 'Earlier' : dayLabel(key, nowKey), rows: [] }

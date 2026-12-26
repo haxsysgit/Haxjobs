@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { writePerson } from './helpers.mjs'
 import { loadAgencies, checkAgencies, addBranch, recordCall, setRegistration, dueCalls, branchScript } from '../lib/agency.mjs'
 import { nextSteps, asNextText } from '../lib/next.mjs'
+import { setUserSettings } from '../lib/user-settings.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -27,6 +28,7 @@ function campaign({ branches = [branch()], lines = [], file = true } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'hj-agency-'))
   made.push(root)
   writePerson(root)
+  setUserSettings(root, { agency: { questions: 'Which shifts are open now? Is there work that is not advertised? What do you need from me to put me forward this week?' } })
   const dir = join(root, 'campaign', 'network')
   mkdirSync(dir, { recursive: true })
   if (file) writeFileSync(join(dir, 'agencies.json'), JSON.stringify({ schema: SCHEMA, reminders: { on: true }, branches }, null, 2) + '\n')
@@ -36,13 +38,13 @@ function campaign({ branches = [branch()], lines = [], file = true } = {}) {
 
 const event = (e) => ({ campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', ...e })
 
-test('S2: checkAgencies refuses a branch without a phone, a bad id, an unknown desk and a bad date', () => {
+test('S2: checkAgencies refuses a branch without a phone, a bad id, an empty desk and a bad date', () => {
   assert.deepEqual(checkAgencies({ schema: SCHEMA, branches: [branch()] }), [])
   const problems = (b) => checkAgencies({ schema: SCHEMA, branches: [b] }).join('; ')
   assert.match(problems(branch({ phone: '' })), /phone/)
   assert.match(problems(branch({ id: 'Blue Arrow Lewisham' })), /id/)
   assert.match(problems(branch({ id: 'blue-arrow-london' })), /id/) // an id that is not this agency and branch
-  assert.match(problems(branch({ desks: ['kitchen'] })), /desk/)
+  assert.match(problems(branch({ desks: [''] })), /desk/)
   assert.match(problems(branch({ checked_at: '30/11/2026' })), /checked_at/)
   assert.match(problems(branch({ checked_at: '2026-02-30' })), /checked_at/)
   assert.match(problems(branch({ calls: [{ date: 'soon', answered_by: null, said: 'x', next_step: null }] })), /date/)
@@ -99,7 +101,7 @@ test('S2: dueCalls counts working days, not calendar days, and never calls a wee
   assert.deepEqual(none, [], '13 November is not yet 10 working days on 26 November')
 })
 
-test('S2: a registered branch with no call is due, and the script names the registration and the three questions', () => {
+test('S2: a registered branch with no call is due, and the script names the registration and the person\'s questions', () => {
   const b = branch({ registration: { status: 'started', account: 'MyAdecco (owner@example.test)', step: 'Step 3 of 6, blocked on the expected hourly rate and annual salary', documents_asked: [] } })
   const c = campaign({ branches: [b] })
   const due = dueCalls(loadAgencies(c.root), { now: new Date('2026-11-30T12:00:00Z') })
@@ -107,7 +109,7 @@ test('S2: a registered branch with no call is due, and the script names the regi
   assert.match(due[0].reason, /no call/)
   assert.match(due[0].script, /started registering with Blue Arrow Lewisham under MyAdecco/)
   assert.match(due[0].script, /Step 3 of 6/)
-  assert.match(due[0].script, /Which contracts are you recruiting for now\?/)
+  assert.match(due[0].script, /Which shifts are open now\?/)
   assert.match(due[0].script, /Is there work that is not advertised\?/)
   assert.match(due[0].script, /What do you need from me to put me forward this week\?/)
 })
@@ -173,5 +175,5 @@ test('S2: the agency command writes, lists, shows, records and reports due, and 
 test('047: what the script says about starting comes from the record, and is left out when nobody has said', () => {
   const words = (b, p) => branchScript(b, p)
   assert.doesNotMatch(words(branch(), { full_name: 'Ada Sample' }), /short notice|full time or part time/)
-  assert.match(words(branch(), { full_name: 'Ada Sample', starts: 'Two weeks after an offer.' }), /When I can start: two weeks after an offer\.\n/)
+  assert.match(words(branch(), { full_name: 'Ada Sample', starts: 'Two weeks after an offer.' }), /When I can start: two weeks after an offer\./)
 })

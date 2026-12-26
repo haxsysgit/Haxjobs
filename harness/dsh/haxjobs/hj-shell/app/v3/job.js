@@ -6,6 +6,7 @@ import {
   stepLabel, stepMeta, stepResult, storyLines, trackSteps, whenText, jobPeopleStatus,
 } from '../jobs.js'
 import { mailJobRows } from './mailPlaces.js'
+import { currency, country } from '../place.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (v) => (Array.isArray(v) ? v : [])
@@ -59,19 +60,25 @@ export function shortStatus(answer) {
   return first.length <= 26 ? first : ''
 }
 
-/** A place in a few words: duplicates, empty parts and the country (every role here is in the UK) taken out. */
+/** A place in a few words: duplicates, empty parts and the person's saved country taken out. */
 export function shortPlace(place) {
+  const own = country()
   const parts = clean(place).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim())
-    .filter((p) => p && !/^(united kingdom|uk|england|gb|great britain)$/i.test(p))
+    .filter((p) => p && !(own && p.toLowerCase() === own.toLowerCase()))
   const seen = new Set()
   return parts.filter((p) => { const k = p.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true }).slice(0, 2).join(', ')
 }
 
-/** Pay as written, with a bare number read as an hourly rate in pounds (the watch keeps hands-on rates as numbers). */
+/** Pay as written, with a bare number read as an hourly rate in the person's currency. */
 export function shortPay(pay) {
   // "£14.8 an hour" is how a number comes out of a record; money has two figures after the point.
-  const p = clean(String(pay ?? '')).replace(/£(\d+)\.(\d)(?!\d)/g, '£$1.$20')
-  if (/^\d+(\.\d+)?$/.test(p)) { const n = Number(p); return n < 100 ? `£${n.toFixed(2)} an hour` : `£${n.toLocaleString('en-GB')}` }
+  const p = clean(String(pay ?? '')).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, '$1$2.$30')
+  if (/^\d+(\.\d+)?$/.test(p)) {
+    const n = Number(p), c = currency()
+    if (!c) return n < 100 ? `${n.toFixed(2)} an hour` : n.toLocaleString('en-GB')
+    const shown = new Intl.NumberFormat('en-GB', { style: 'currency', currency: c, minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 }).format(n)
+    return n < 100 ? `${shown} an hour` : shown
+  }
   return p
 }
 
@@ -318,7 +325,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     .map((f) => (/^found$/i.test(String(f.label ?? '')) ? { ...f, value: foundFact(f.value) } : f))
     // About this job labels the closing date itself, so a value from the jobs row ("Closes 16 Dec") keeps the date only.
     .map((f) => (/^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? '')) ? { ...f, value: clean(f.value).replace(/^(?:closes|closed)\s+/i, '') } : f))
-    // 033 owner day: a place the feed repeated ("London, United Kingdom / London, United Kingdom") reads once.
+    // 033 owner day: a place the feed repeated ("Exampletown, Exampleland / Exampletown, Exampleland") reads once.
     .map((f) => (/^(where|place)$/i.test(String(f.label ?? '')) && /[\/|;]/.test(String(f.value ?? '')) ? { ...f, value: shortPlace(f.value) || f.value } : f))
     .map((f) => (/^(pay|salary)$/i.test(String(f.label ?? '')) ? { ...f, value: shortPay(f.value) } : f))
     .filter((f) => {
@@ -436,7 +443,7 @@ export function checkCount(view) {
 export function unscored(text) {
   const t = clean(text)
     .replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, '')
-    .replace(/£(\d+)\.(\d)(?!\d)/g, '£$1.$20')
+    .replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, '$1$2.$30')
   const said = t.replace(/,?\s+so [A-Z] is unknown\b/g, '').replace(/\bthe model (records|shows|has)\b/gi, (_, v) => `your record ${v === 'records' ? 'has' : v}`)
   const parts = said.split(/(?:,\s+|;\s+)(?=(?:but|so|scoring|and|which|rather)\b)|;\s+/)
   const kept = parts.filter((p) => !/\bscor(?:e|es|ed|ing)\b|\bpoints\b|\bfull marks\b|\bgate\b|\b\d+ of \d+\b(?! (?:requirements|dated|duties))/i.test(p))
@@ -465,7 +472,7 @@ export function fitFromChecks(role) {
   const good = [], worry = [], unknown = []
   const rate = gate('rate')
   if (rate?.result === 'pass' && clean(rate.detail)) {
-    const line = /£\d+(?:\.\d+)?/.exec(clean(rate.rule))?.[0]
+    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean(rate.rule))?.[0]
     good.push(`${shortPay(rate.detail)}${line ? `, over your ${line} line` : ''}`)
   }
   const hours = gate('hours')

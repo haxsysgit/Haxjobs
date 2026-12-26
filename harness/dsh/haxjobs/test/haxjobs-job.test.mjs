@@ -335,6 +335,8 @@ test('the row words are short and the age is a mark (owner, 2026-12-15: too much
 })
 
 test('a row\'s place and pay are short: no repeats, no country, a bare rate in pounds', async () => {
+  const { setPlace } = await import('../hj-shell/app/place.js')
+  setPlace({ country: 'United Kingdom', currency: 'GBP' })
   const { shortPlace, shortPay } = await import('../hj-shell/app/v3/job.js')
   assert.equal(shortPlace('London, United Kingdom / London, United Kingdom'), 'London')
   assert.equal(shortPlace('Melbourn, , United Kingdom'), 'Melbourn')

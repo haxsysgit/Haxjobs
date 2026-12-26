@@ -274,17 +274,20 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
   if (s === 'where') return (
     <>
       <h1>Where are you, {a.name || 'there'}?</h1>
-      <input className="ob2-input" placeholder={panels.find((q) => q.key === 'place')?.placeholder ?? 'Town or postcode area, like Barking'} value={a.place ?? ''} onChange={(e) => set('place', e.target.value)} autoFocus />
+      <input className="ob2-input" placeholder={panels.find((q) => q.key === 'place')?.placeholder ?? 'Town, city or postcode area'} value={a.place ?? ''} onChange={(e) => set('place', e.target.value)} autoFocus />
+      <input className="ob2-input" placeholder={panels.find((q) => q.key === 'country')?.placeholder ?? 'Country'} value={a.country ?? ''} onChange={(e) => set('country', e.target.value)} />
+      <input className="ob2-input" placeholder={panels.find((q) => q.key === 'time_zone')?.placeholder ?? 'Time zone'} value={a.time_zone ?? ''} onChange={(e) => set('time_zone', e.target.value)} />
+      <input className="ob2-input" placeholder={panels.find((q) => q.key === 'currency')?.placeholder ?? 'Three-letter currency code'} value={a.currency ?? ''} onChange={(e) => set('currency', e.target.value)} />
       <p className="ob2-q">How far will you travel?</p>
       <Choice options={panels.find((q) => q.key === 'travel')?.options ?? []} value={a.travel} onPick={(v) => set('travel', v)} />
-      <Next onClick={() => saveMany([['place', a.place], ['travel', a.travel]])} disabled={!a.place}>Next</Next>
+      <Next onClick={() => saveMany([['country', a.country], ['time_zone', a.time_zone], ['currency', a.currency], ['place', a.place], ['travel', a.travel]])} disabled={!a.place || !a.country || !a.time_zone || !a.currency || !a.travel}>Next</Next>
     </>
   )
   if (s === 'rtw') {
     const q = panels.find((x) => x.key === 'rtw')
     return (
       <>
-        <h1>{q?.question ?? 'Can you work in the UK without sponsorship?'}</h1>
+        <h1>{q?.question ?? 'Can you work without sponsorship?'}</h1>
         <p className="ob2-why">{q?.why ?? 'I ask because employers can only take some people on. It decides which roles I show you.'}</p>
         <Choice big options={(q?.options ?? []).map((o) => ({ id: o.id, title: o.name }))} value={a.rtw} onPick={pickThen('rtw')} />
       </>
@@ -330,13 +333,19 @@ function Screen({ s, a, set, save, saveOnly, saveMany, toggleWant, path, next, e
   if (s === 'when') {
     const when = panels.find((x) => x.key === 'when')
     const start = panels.find((x) => x.key === 'start')
+    const wait = panels.find((x) => x.key === 'wait_days')
+    const checks = panels.find((x) => x.key === 'checks_per_look')
     return (
       <>
         <h1>{copy.when?.title ?? 'When can you work?'}</h1>
         <Choice options={when?.options ?? []} value={a.when} onPick={(v) => set('when', v)} />
         <p className="ob2-q">{start?.question ?? 'When could you start?'}</p>
         <Choice options={start?.options ?? []} value={a.start} onPick={(v) => set('start', v)} />
-        <Next onClick={() => saveMany([['when', a.when], ['start', a.start]])} disabled={!a.when || !a.start}>Next</Next>
+        <p className="ob2-q">{wait?.question ?? 'After how many days without a reply should I follow up?'}</p>
+        <input className="ob2-input" placeholder={wait?.placeholder ?? 'Days'} value={a.wait_days ?? ''} onChange={(e) => set('wait_days', e.target.value)} />
+        <p className="ob2-q">{checks?.question ?? 'How many new jobs should I check after each look?'}</p>
+        <input className="ob2-input" placeholder={checks?.placeholder ?? 'Whole number'} value={a.checks_per_look ?? ''} onChange={(e) => set('checks_per_look', e.target.value)} />
+        <Next onClick={() => saveMany([['when', a.when], ['start', a.start], ['wait_days', a.wait_days], ['checks_per_look', a.checks_per_look]])} disabled={!a.when || !a.start || a.wait_days === undefined || a.wait_days === '' || a.checks_per_look === undefined || a.checks_per_look === ''}>Next</Next>
       </>
     )
   }

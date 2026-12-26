@@ -223,6 +223,24 @@ export function Switch({ on, onChange, label, disabled = false }) {
 function PersonSection({ state, navigate }) {
   const name = state.person.fullName || 'You'
   const about = state.data.about
+  const place = state.data.settings?.settings?.place ?? {}
+  const [placeCountry, setPlaceCountry] = useState(place.country ?? '')
+  const [placeZone, setPlaceZone] = useState(place.time_zone ?? '')
+  const [placeCurrency, setPlaceCurrency] = useState(place.currency ?? '')
+  const [placeErr, setPlaceErr] = useState(null)
+  useEffect(() => {
+    setPlaceCountry(place.country ?? '')
+    setPlaceZone(place.time_zone ?? '')
+    setPlaceCurrency(place.currency ?? '')
+  }, [place.country, place.time_zone, place.currency])
+  const savePlace = async () => {
+    setPlaceErr(null)
+    try {
+      await settingsOwner({ place: { country: placeCountry, time_zone: placeZone, currency: placeCurrency } })
+      await reloadV3(['settings', 'watch'])
+      showUndo({ text: 'Your place and money saved.' })
+    } catch (e) { setPlaceErr(String(e?.message ?? e)) }
+  }
   const initial = String(name).trim()[0]?.toUpperCase() || 'Y'
   return (
     <>
@@ -234,6 +252,15 @@ function PersonSection({ state, navigate }) {
         <button type="button" className="hjs-btn" onClick={() => openYouTab('model')}>Open You</button>
       </Row>
       <Row id="person-data" title="Where your search lives" desc="Your record, CVs, documents, mail and decisions stay here." badge="Local only" />
+      <Row id="person-place" title="Your place and money" desc="The country, time zone and currency Hax uses for dates, times, pay and right-to-work words.">
+        <div className="hjs-ctlrow">
+          <label className="hjs-check"><span>Country</span><input type="text" className="hjs-num" aria-label="Country" placeholder="Country" value={placeCountry} onChange={(e) => setPlaceCountry(e.target.value)} /></label>
+          <label className="hjs-check"><span>Time zone</span><input type="text" className="hjs-num" aria-label="Time zone" placeholder="Your time zone" value={placeZone} onChange={(e) => setPlaceZone(e.target.value)} /></label>
+          <label className="hjs-check"><span>Currency</span><input type="text" className="hjs-num" aria-label="Currency" placeholder="Three-letter code" value={placeCurrency} onChange={(e) => setPlaceCurrency(e.target.value)} /></label>
+          <button type="button" className="hjs-btn" onClick={savePlace}>Save</button>
+        </div>
+        {placeErr ? <span className="hjs-hint" role="alert">{placeErr}</span> : null}
+      </Row>
       <Row id="person-people" title="People on this computer" desc={about ? `${about.people.filter((x) => x.open).map((x) => x.name).join('') || name} is open. Switching takes effect next time HaxJobs starts.` : 'Your search lives in this person folder.'}>
         {about && about.people.length > 1 ? about.people.filter((x) => !x.open).map((x) => <button key={x.id} type="button" className="hjs-btn" onClick={async () => { try { const out = await appOwner({ action: 'switch_person', id: x.id }); if (out?.restart_required) showUndo({ text: `Next start: ${x.name}. Close and reopen HaxJobs to switch.` }); await reloadV3(['about']) } catch (e) { console.warn('haxjobs: switch person did not finish', e) } }}>Switch to {x.name}</button>) : <span className="hjs-hint">{about?.people.length === 1 ? 'One person on this computer.' : ''}</span>}
       </Row>
@@ -254,7 +281,11 @@ function PersonSection({ state, navigate }) {
 function SearchSection({ state, navigate }) {
   const settings = state.data.settings?.settings
   const watch = state.data.settings?.watch
+  const placeZone = settings?.place?.time_zone
+  const zoneWords = placeZone ? `your time zone (${placeZone})` : 'your time zone'
   const hours = settings?.watch?.hours ?? [8, 20]
+  const waitingDays = settings?.waiting?.reply_days
+  const checksPerLook = settings?.watch?.checks_per_look
   const schedule = settings?.watch?.schedule !== false
   const away = state.data.permissions?.rows?.find((r) => r.id === 'away')
   const [busy, setBusy] = useState(false)
@@ -262,6 +293,8 @@ function SearchSection({ state, navigate }) {
   const spending = settings?.spending ?? { enabled: true, daily_tokens: 10000000, monthly_tokens: 200000000 }
   const [spendDaily, setSpendDaily] = useState(String(spending.daily_tokens))
   const [spendMonthly, setSpendMonthly] = useState(String(spending.monthly_tokens))
+  const [waitInput, setWaitInput] = useState(waitingDays ?? '')
+  const [checksInput, setChecksInput] = useState(checksPerLook ?? '')
   const allowSites = Array.isArray(state.data.approvals?.signin_allow) ? state.data.approvals.signin_allow : []
   const [allowHost, setAllowHost] = useState('')
   const allowSignIn = async (action, host) => {
@@ -271,6 +304,7 @@ function SearchSection({ state, navigate }) {
     finally { setBusy(false) }
   }
   useEffect(() => { setSpendDaily(String(spending.daily_tokens)); setSpendMonthly(String(spending.monthly_tokens)) }, [spending.daily_tokens, spending.monthly_tokens])
+  useEffect(() => { setWaitInput(waitingDays ?? ''); setChecksInput(checksPerLook ?? '') }, [waitingDays, checksPerLook])
   const save = async (patch, note) => {
     setBusy(true); setErr(null)
     try { await settingsOwner(patch); await reloadV3(['settings', 'watch']); showUndo({ text: note }) }
@@ -297,12 +331,24 @@ function SearchSection({ state, navigate }) {
   const awayLine = away?.value === 'always' ? 'Hax keeps finding and preparing while you are away. Anything that leaves still asks.' : away?.value === 'never' ? 'Background work while you are away is off.' : 'Background work while you are away asks first.'
   return (
     <>
-      <Row id="search-watch" title={boards ? 'Watch schedule' : 'Morning and evening round'} desc={schedule ? `${boards ? 'Hax looks and reads new mail' : 'Hax reads new mail and tidies up'} at ${atTimes}, UK time.${boards ? '' : ' No plan of yours needs job boards, so none are read.'}` : boards ? 'Scheduled looks are off. Your watch sources stay ready.' : 'Off. New mail is read when you ask.'} badge={schedule ? 'On' : 'Off'}>
+      <Row id="search-watch" title={boards ? 'Watch schedule' : 'Morning and evening round'} desc={schedule ? `${boards ? 'Hax looks and reads new mail' : 'Hax reads new mail and tidies up'} at ${atTimes}, ${zoneWords}.${boards ? '' : ' No plan of yours needs job boards, so none are read.'}` : boards ? 'Scheduled looks are off. Your watch sources stay ready.' : 'Off. New mail is read when you ask.'} badge={schedule ? 'On' : 'Off'}>
         <Switch on={schedule} label={boards ? 'Watch schedule' : 'Morning and evening round'} disabled={busy} onChange={(on) => save({ watch: { schedule: on } }, `${boards ? 'Watch schedule' : 'The morning and evening round'} is ${on ? 'on' : 'off'}.`)} />
       </Row>
-      <Row id="search-watch-times" title={boards ? 'Look times' : 'Times of day'} desc="Whole hours, UK time. Up to four a day.">
+      <Row id="search-watch-times" title={boards ? 'Look times' : 'Times of day'} desc={`Whole hours in ${zoneWords}. Up to four a day.`}>
         <div className="hjs-ctlrow">
           {times.map((h) => <label key={h} className="hjs-check"><input type="checkbox" checked={hours.includes(h)} disabled={busy || !schedule} onChange={() => toggleHour(h)} /><span>{String(h).padStart(2, '0')}:00</span></label>)}
+        </div>
+      </Row>
+      <Row id="search-waiting" title="Follow up after no reply" desc={waitingDays === null || waitingDays === undefined ? 'Not set yet. Hax asks in Setup.' : `Hax waits ${waitingDays} day${waitingDays === 1 ? '' : 's'} before suggesting a follow-up.`}>
+        <div className="hjs-ctlrow">
+          <input className="hjs-num" type="number" min="0" max="365" aria-label="Days before a follow-up" value={waitInput} disabled={busy} onChange={(e) => setWaitInput(e.target.value)} />
+          <button type="button" className="hjs-btn" disabled={busy || waitInput === '' || !Number.isInteger(Number(waitInput)) || Number(waitInput) < 0 || Number(waitInput) > 365} onClick={() => save({ waiting: { reply_days: Number(waitInput) } }, 'Follow-up days saved.')}>Save</button>
+        </div>
+      </Row>
+      <Row id="search-checks" title="Checks after each look" desc={checksPerLook === null || checksPerLook === undefined ? 'Not set yet. Hax asks in Setup.' : `Hax checks up to ${checksPerLook} new role${checksPerLook === 1 ? '' : 's'} after each look, cheapest checks first.`}>
+        <div className="hjs-ctlrow">
+          <input className="hjs-num" type="number" min="0" max="50" aria-label="Checks per look" value={checksInput} disabled={busy} onChange={(e) => setChecksInput(e.target.value)} />
+          <button type="button" className="hjs-btn" disabled={busy || checksInput === '' || !Number.isInteger(Number(checksInput)) || Number(checksInput) < 0 || Number(checksInput) > 50} onClick={() => save({ watch: { checks_per_look: Number(checksInput) } }, 'Checks per look saved.')}>Save</button>
         </div>
       </Row>
       {boards ? <Row id="search-sources" title="Watch sources" desc={sourceLine}>
@@ -335,6 +381,8 @@ function SearchSection({ state, navigate }) {
 function NotificationsSection({ state, navigate }) {
   const pendingApprovals = state.data.approvals?.pending?.length ?? 0
   const settings = state.data.settings?.settings
+  const placeZone = settings?.place?.time_zone
+  const zoneWords = placeZone ? `your time zone (${placeZone})` : 'your time zone'
   const n = settings?.notifications
   const quiet = n?.quiet_hours ?? { enabled: false, start: '22:00', end: '07:00' }
   const digest = n?.digest ?? 'morning'
@@ -373,7 +421,7 @@ function NotificationsSection({ state, navigate }) {
       <Row id="notif-feed" title="Notifications" desc="Replies, interviews and Hax updates.">
         <button type="button" className="hjs-btn" onClick={openFeed}>Open notifications</button>
       </Row>
-      <Row id="notif-quiet" title="Quiet hours" desc={quiet.enabled ? `No email notices from ${quiet.start} to ${quiet.end}, UK time.` : 'Email notices can arrive at any hour.'} badge={quiet.enabled ? 'On' : 'Off'}>
+      <Row id="notif-quiet" title="Quiet hours" desc={quiet.enabled ? `No email notices from ${quiet.start} to ${quiet.end}, ${zoneWords}.` : 'Email notices can arrive at any hour.'} badge={quiet.enabled ? 'On' : 'Off'}>
         <div className="hjs-ctlrow">
           <Switch on={quiet.enabled} label="Quiet hours" disabled={busy} onChange={(on) => save({ notifications: { quiet_hours: { enabled: on } } }, on ? 'Quiet hours are on.' : 'Quiet hours are off.')} />
           <input className="hjs-time" type="time" aria-label="Quiet hours start" value={quiet.start} disabled={busy || !quiet.enabled} onChange={(e) => save({ notifications: { quiet_hours: { start: e.target.value } } }, 'Quiet hours saved.')} />

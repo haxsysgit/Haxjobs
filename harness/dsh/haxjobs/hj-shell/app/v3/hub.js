@@ -9,7 +9,6 @@ export const HUB_PER_PAGE = 12
 export const HUB_FOLD_MS = 60 * 60 * 1000
 export const SEEN_PREFIX = 'haxjobs.hub.seen.'
 export const LOCALE = 'en-GB'
-export const ZONE = 'Europe/London'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (value) => (Array.isArray(value) ? value : [])
@@ -77,7 +76,7 @@ function zoneParts(ms) {
   if (Number.isNaN(date.getTime())) return null
   try {
     const parts = dateFormat('en-CA', {
-      timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+      year: 'numeric', month: '2-digit', day: '2-digit',
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'long',
     }).formatToParts(date)
     const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
@@ -103,7 +102,7 @@ function daysBetween(fromKey, toKey) {
   return Number.isFinite(a) && Number.isFinite(b) ? b - a : null
 }
 
-/** "09:41" in London. */
+/** "09:41" in the person's saved zone. */
 export function timeLabel(ms) {
   const p = zoneParts(ms)
   if (p) return `${String(p.h).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`

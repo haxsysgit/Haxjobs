@@ -12,7 +12,8 @@ import { readRecord } from '../../../../hj/lib/teamrecord.mjs'
 import { foundJobs } from '../../../../hj/lib/team-life.mjs'
 import { senderOf } from '../../../../hj/lib/teamtalk.mjs'
 import { joinedEvents, readTimeline, roleStates } from '../../../../hj/lib/timeline.mjs'
-import { londonDayOf } from './rollover.mjs'
+import { dayOf } from './rollover.mjs'
+import { zoneFor } from '../../../../hj/lib/place.mjs'
 
 export const TEAM_DAY_SCHEMA = 'hax.teamday/2'
 /** The five parts every application goes through, in order; the page draws one line of the sheet for each. */
@@ -64,13 +65,13 @@ function kindOf(e) {
  * one thing, not eleven; today is told in sittings, so the morning and the afternoon stay apart. A job got ready and sent
  * on the same earlier day is only told as sent.
  */
-function storyOf(events, record, { owners, today, since, until }) {
+function storyOf(events, record, { owners, today, since, until, zone }) {
   const items = [], open = new Map()
   for (const e of events) {
     const arrived = e.event === 'response/received' && typeof e.arrived_at === 'string' && Number.isFinite(Date.parse(e.arrived_at)) ? e.arrived_at : null
     const kind = kindOf(e), at = kind === 'send' ? e.submitted_at ?? e.ts : (arrived ?? e.ts), t = Date.parse(at)
     if (!kind || !e.app_id || !(t >= since && t <= until)) continue
-    const day = londonDayOf(at), from = owners.of(e.app_id), key = `${day} ${from} ${kind}`, last = open.get(key)
+    const day = dayOf(at, zone), from = owners.of(e.app_id), key = `${day} ${from} ${kind}`, last = open.get(key)
     if (last && (day !== today || t - Date.parse(last.until) <= GAP)) {
       if (!last.jobs.includes(e.app_id)) last.jobs.push(e.app_id)
       if (at > last.until) last.until = at
@@ -85,14 +86,15 @@ function storyOf(events, record, { owners, today, since, until }) {
     pack.jobs = pack.jobs.filter((id) => !gone.has(id))
   }
   const talk = record.filter((e) => Date.parse(e.at) >= since && Date.parse(e.at) <= until).map((e) => ({
-    id: e.id, kind: e.kind === 'handover' ? 'hand' : e.marks.length ? 'msg' : 'note', day: londonDayOf(e.at), at: e.at, until: e.at, from: senderOf(e),
+    id: e.id, kind: e.kind === 'handover' ? 'hand' : e.marks.length ? 'msg' : 'note', day: dayOf(e.at, zone), at: e.at, until: e.at, from: senderOf(e),
     to: e.marks.map(agentName), text: e.text, jobs: e.about ? [e.about] : [], ...(e.data?.handover ? { how: e.data.handover } : {}),
   }))
   return [...items.filter((i) => i.jobs.length), ...talk].sort((a, b) => a.day.localeCompare(b.day) || a.until.localeCompare(b.until) || a.id.localeCompare(b.id))
 }
 
 export function readTeamDay(root, { now = new Date(), found = null } = {}) {
-  const today = londonDayOf(now), until = now.getTime(), since = until - STORY_DAYS * DAY
+  const zone = zoneFor(root)
+  const today = dayOf(now, zone), until = now.getTime(), since = until - STORY_DAYS * DAY
   // One hiring is one job: lines of an application carried on in a newer posting are told under the newer one.
   const events = joinedEvents(orNone(() => readTimeline(paths(root).timeline).events, []))
   const record = orNone(() => readRecord(root), [])
@@ -121,7 +123,7 @@ export function readTeamDay(root, { now = new Date(), found = null } = {}) {
   // Being worked on first, then what an employer has answered, then the newest.
   jobs.sort((a, b) => Number(b.working) - Number(a.working) || (a.group === 'wait' && b.group === 'wait' ? b.stage - a.stage : 0) || String(b.at ?? '').localeCompare(String(a.at ?? '')))
 
-  const story = storyOf(events, record, { owners, today, since, until })
+  const story = storyOf(events, record, { owners, today, since, until, zone })
   // Names for every job the story mentions, and what the last check of each made of it, so no line shows a file's name.
   const verdicts = new Map(events.filter((e) => e.event === 'role/scored').map((e) => [e.app_id, e])), named = {}
   const checked = new Set(story.filter((i) => i.kind === 'check').flatMap((i) => i.jobs))
@@ -143,7 +145,7 @@ export function chatUsage(events, day) {
     if (!u) continue
     const into = (Number(u.inputTokens) || 0) + (Number(u.cacheReadTokens) || 0) + (Number(u.cacheWriteTokens) || 0), out = Number(u.outputTokens) || 0
     if (into) full = into + out
-    if (londonDayOf(e.time) !== day) continue
+    if (dayOf(e.time) !== day) continue
     read += into; written += out; replies += 1
   }
   return { model, read, written, replies, full: full && room ? Math.min(100, Math.round((full / room) * 100)) : null }

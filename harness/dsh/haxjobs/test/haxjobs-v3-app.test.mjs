@@ -662,7 +662,7 @@ test('033 check-new-jobs: Jobs shows check state from the watch read, Hax\'s rep
   assert.match(report, /worth applying/)
   assert.match(report, /put aside without a check/)
   assert.match(team, /haxRuns/)
-  assert.match(data, /planChecksForLook\(root, \{ day: londonDay\(at\)/)
+  assert.match(data, /planChecksForLook\(root, \{ day: dayInZone\(root, at\)/)
   assert.match(data, /afterLook: afterWatchLook/)
   assert.match(data, /checks_start/)
   assert.match(data, /probeCheckSession/)

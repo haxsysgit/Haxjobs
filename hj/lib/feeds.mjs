@@ -224,7 +224,7 @@ export const ATS = {
 }
 
 // The watch tower's filters (sources.json "filters"). A location is split on "/" (our join) and ";" (Greenhouse's
-// list of places), not on "|" (Grafana writes "Central US | Remote"). One part is enough: a UK place, or a remote
+// list of places), not on "|" (Grafana writes "Central US | Remote"). One part is enough: a listed place, or a remote
 // part that names no other country or US state.
 export function matcher(f) {
   const rx = (s) => new RegExp(s, 'i')

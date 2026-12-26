@@ -1,5 +1,5 @@
 // Plan 033: the quiet rollover of Hax's DSH session. Hax has one person-facing thread; underneath, its session is
-// replaced at the first open of a new London day and whenever Hax's instructions change. The pure half lives here:
+// replaced at the first open of a new day in the person's zone and whenever Hax's instructions change. The pure half lives here:
 // the instruction stamp, the start metadata carried in a session event, the due test, the continuation context and
 // the lead-line list.
 import { createHash } from 'node:crypto'
@@ -24,12 +24,12 @@ export function haxInstructionsStamp(codeDir, { readFile = (p) => readFileSync(p
   return hash.digest('hex').slice(0, 16)
 }
 
-/** One instant's calendar day in Europe/London (YYYY-MM-DD), where the watch tower and the day rollover run. */
-export function londonDayOf(instant) {
+/** One instant's calendar day in the person's zone (YYYY-MM-DD), where the watch tower and the day rollover run. */
+export function dayOf(instant, zone = 'UTC') {
   const date = instant instanceof Date ? instant : new Date(instant)
   if (Number.isNaN(date.getTime())) return null
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(date)
   const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
   const year = part('year'), month = part('month'), day = part('day')
@@ -63,7 +63,7 @@ export function eventsTurnIsOpen(events = []) {
 }
 
 /**
- * Whether the session must roll over. A day mismatch uses the London day the session began; an instruction mismatch
+ * Whether the session must roll over. A day mismatch uses the day the session began in the person's zone; an instruction mismatch
  * compares the current stamp with the session's recorded start stamp, or with a browser-supplied baseline when the
  * session began before rollover carried its own metadata.
  */
@@ -156,7 +156,7 @@ export function rolloverNotesFile(workspace, home = homedir()) {
 }
 
 /** The lead-line session headers, oldest first: DSH-created person chats plus the current home. */
-export function listLeadSessions(records = [], { workspace, samePath = null, homeId = null, extraId = null } = {}) {
+export function listLeadSessions(records = [], { workspace, samePath = null, homeId = null, extraId = null, zone = 'UTC' } = {}) {
   const same = typeof samePath === 'function'
     ? samePath
     : (a, b) => String(a ?? '') === String(b ?? '')
@@ -172,7 +172,7 @@ export function listLeadSessions(records = [], { workspace, samePath = null, hom
     if (typeof preset === 'string' && preset && preset !== 'hax') continue
     if (!String(header.id).startsWith('session-') && !wanted.has(header.id)) continue
     const createdAt = Number(header.createdAt) || 0
-    out.push({ id: header.id, createdAt, day: createdAt ? londonDayOf(createdAt) : null })
+    out.push({ id: header.id, createdAt, day: createdAt ? dayOf(createdAt, zone) : null })
   }
   return out.sort((a, b) => a.createdAt - b.createdAt)
 }

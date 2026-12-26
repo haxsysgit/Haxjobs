@@ -15,18 +15,18 @@ export function shortDay(value) {
   return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}` : clean(value)
 }
 
-/** London date and hour of an instant, for the greeting and the "today" comparisons. */
-export function londonMoment(now = Date.now()) {
+/** The person's date and hour at an instant, for the greeting and the "today" comparisons. */
+export function momentOf(now = Date.now()) {
   const ms = now instanceof Date ? now.getTime() : Number(now)
   const date = new Date(Number.isFinite(ms) ? ms : Date.now())
   try {
     const parts = dateFormat('en-GB', {
-      timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', hourCycle: 'h23',
+      weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', hourCycle: 'h23',
     }).formatToParts(date)
     const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
     const hour = Number(p.hour)
     return {
-      dateKey: `${date.toLocaleDateString('en-CA', { timeZone: 'Europe/London' })}`,
+      dateKey: dateFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date),
       day: `${p.weekday} ${Number(p.day)} ${p.month}`,
       hour,
       greeting: hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening',
@@ -39,7 +39,7 @@ export function londonMoment(now = Date.now()) {
 
 /** "Good morning, Sam", or "Good morning" when the person read has no name. */
 export function greetingLine(now, firstName = '') {
-  const m = londonMoment(now)
+  const m = momentOf(now)
   const name = clean(firstName)
   return { greeting: name ? `${m.greeting}, ${name}` : m.greeting, day: m.day, dateKey: m.dateKey, hour: m.hour }
 }
@@ -96,7 +96,7 @@ export function mailCard(mailRead = null, activityRead = null) {
 
 /** The watch card: last look, next look, boards and new roles. */
 export function watchCard(watchRead = null, now = Date.now()) {
-  const today = londonMoment(now).dateKey
+  const today = momentOf(now).dateKey
   const lastDay = clean(watchRead?.last_day)
   const lastTime = clean(watchRead?.last_run_when)
   const lastWhen = watchRead?.last_run_when ? (lastDay && lastDay !== today ? `${shortDay(lastDay)} ${lastTime}` : lastTime) : null
@@ -121,7 +121,7 @@ export function signalTiles({ jobs = null, network = null, wayin = null, events 
   // callers that have no network read; Hub passes `network`.
   const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue)
   const peopleCount = num(network?.people ?? contacts)
-  const today = londonMoment(now).dateKey
+  const today = momentOf(now).dateKey
   const upcoming = asList(events?.events).filter((e) => e && typeof e === 'object' && clean(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)))
   const nextEvent = upcoming[0] || null
   return [
@@ -201,7 +201,7 @@ export function followUps(rows = []) {
  * next, in the next seven days, soonest first. A need up to a week late comes first and says when it was due.
  */
 export function comingUp({ events = null, needs = [], jobs = [], plan = null, now = Date.now(), limit = 4 } = {}) {
-  const today = londonMoment(now).dateKey
+  const today = momentOf(now).dateKey
   const end = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 86400000).toISOString().slice(0, 10)
   const dayOf = (iso) => { const d = new Date(`${iso}T12:00:00Z`); return Number.isNaN(d.getTime()) ? '' : WEEKDAYS[d.getUTCDay()] }
   const shift = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
@@ -225,9 +225,9 @@ export function comingUp({ events = null, needs = [], jobs = [], plan = null, no
   for (const step of asList(plan?.next)) {
     const at = new Date(step?.at ?? '')
     if (Number.isNaN(at.getTime())) continue
-    const { dateKey: date } = londonMoment(at.getTime())
+    const { dateKey: date } = momentOf(at.getTime())
     if (date < today || date > end) continue
-    const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+    const time = dateFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
     rows.push({ key: `plan:${clean(step.strategy)}:${clean(step.label)}`, date, time, day: date === today ? 'Today' : dayOf(date), title: clean(step.label), detail: `${time}, ${step.who === 'you' ? 'yours to do' : 'Hax does this'}`, link: { type: 'plan', id: clean(step.strategy) }, soon: false })
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
@@ -240,7 +240,7 @@ export function comingUp({ events = null, needs = [], jobs = [], plan = null, no
  * and one bar per day of work done. Nothing is estimated; a day with no events is an empty bar.
  */
 export function weekMovement(items = [], now = Date.now()) {
-  const today = londonMoment(now).dateKey
+  const today = momentOf(now).dateKey
   const dayMs = 86400000
   const base = Date.parse(`${today}T00:00:00Z`)
   const keyOf = (offset) => new Date(base - offset * dayMs).toISOString().slice(0, 10)

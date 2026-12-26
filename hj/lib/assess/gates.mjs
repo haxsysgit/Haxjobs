@@ -27,8 +27,17 @@ export function labelledContract(text) {
 import { seniorityCheck } from '../seniority.mjs'
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
+import { countryFor } from '../place.mjs'
 
-const UK = /\b(uk|united kingdom|england|scotland|wales|northern ireland|london|manchester|leeds|glasgow|birmingham|liverpool|sheffield|bristol|edinburgh|cardiff|belfast|reading)\b/i
+const countryAliases = (country) => {
+  const words = String(country ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  return [...new Set([country.toLowerCase(), words.map((w) => w[0]).join('').toLowerCase()])].filter((x) => x.length >= 2)
+}
+const inCountry = (text, country) => {
+  const t = String(text ?? '').toLowerCase()
+  return countryAliases(country).some((a) => new RegExp(`(^|[^a-z])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(t))
+}
 
 const range = (v) => v === null || v === undefined ? undefined : typeof v === 'number' ? String(v) : v.lo === v.hi ? String(v.lo) : v.lo + '-' + v.hi
 // Plan 032 S4: the facts shape grew a workplace kind (office, public, industrial, hybrid, remote) and a location city;
@@ -48,16 +57,16 @@ function cityOf(facts) {
   return facts?.location?.city ?? facts?.place?.city ?? facts?.workplace?.city ?? null
 }
 
-// A listed place matches the city exactly, or is a place word inside a fuller city ("London, Waterloo" includes London).
+// A listed place matches the city exactly, or is a place word inside a fuller city ("Exampletown, Old Town" includes Exampletown).
 const isListed = (places, city) => Boolean(city) && places.some((p) => {
   const a = normalise(p), b = normalise(city)
   return Boolean(a) && (a === b || b.includes(a))
 })
-const isUk = (facts) => UK.test([
+const locationText = (facts) => [
   facts?.location?.city, facts?.location?.quote,
   facts?.place?.city, facts?.place?.quote,
   facts?.workplace?.city, facts?.workplace?.quote,
-].filter(Boolean).join(' '))
+].filter(Boolean).join(' ')
 
 function licenceOf(facts) {
   const texts = [...(facts.requirements ?? []), ...(facts.duties ?? [])].map((x) => x.text ?? '')
@@ -119,10 +128,12 @@ export function gatesOf(root, appId, { resolutions = [], today = new Date().toIS
   if (!stopped_at) {
     const city = cityOf(facts)
     const wp = workplaceOf(facts)
-    const ok = ((wp === 'on-site' || wp === 'hybrid') && isListed(places, city)) || (wp === 'remote' && isUk(facts))
-    if (ok) add('place', 'pass', (wp === 'remote' ? 'remote in the UK' : wp + ' in ' + city + ', a listed place'))
+    const country = countryFor(root)
+    const remoteOk = wp === 'remote' && (inCountry(locationText(facts), country) || places.some((p) => isListed([p], city)))
+    const ok = ((wp === 'on-site' || wp === 'hybrid') && isListed(places, city)) || remoteOk
+    if (ok) add('place', 'pass', (wp === 'remote' ? `remote in ${country || 'your country'}` : wp + ' in ' + city + ', a listed place'))
     else if (!wp || (!city && wp !== 'remote')) { add('place', 'fail', `the facts do not say ${!wp ? 'whether this is on-site, hybrid or remote (workplace.value)' : 'which town or city it is in (place.city)'}; add it from the advert with assess_facts, then run the gates again`); stopped_at = 'place' }
-    else { add('place', 'fail', wp + (city ? ' in ' + city : '') + ' is not one of the person\'s places (' + places.join(', ') + ') and is not remote in the UK'); stopped_at = 'place' }
+    else { add('place', 'fail', wp + (city ? ' in ' + city : '') + ' is not one of the person\'s places (' + places.join(', ') + ') and is not remote in ' + (country || 'the country')); stopped_at = 'place' }
   }
 
   let seniority = null

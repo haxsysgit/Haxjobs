@@ -33,7 +33,7 @@ import { chatSettings, subscribeV3, bindScheme, bindNav, setYouTab, rememberedPl
 import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel } from './v3/hub.js'
 import { connectorStatus, overviewTools, permissionGroups, lastReadLabel } from './v3/connectors.js'
 import { mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView } from './v3/mailPlaces.js'
-import { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, londonMoment, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './v3/dashboard.js'
+import { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, momentOf, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './v3/dashboard.js'
 import { generatePassword, suggestCredentialName, siteMark, primaryHost, credDay } from './v3/cred.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
@@ -345,7 +345,7 @@ export function apply(ctx, config = {}) {
     inject: () => ({ select }),
   }, HaxHeaderLayer)))
   // Plan 033: one thread on screen. Earlier sessions of the lead line sit above today inside the conversation's one
-  // scrollport, oldest first, each London day behind a quiet divider; earlier days load as the person scrolls up.
+  // scrollport, oldest first, each day behind a quiet divider; earlier days load as the person scrolls up.
   ctx.effect(() => ctx.slots.inject('conversation.history.before', () => ctx.slots.register({
     name: 'conversation.history.before', priority: OURS,
     inject: () => ({ workspace, retain }),
@@ -457,7 +457,7 @@ export const shape = {
   openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
   mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
-  greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, londonMoment, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement,
+  greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, momentOf, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement,
   generatePassword, suggestCredentialName, siteMark, primaryHost, credDay,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,

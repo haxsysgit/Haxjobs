@@ -52,6 +52,7 @@ import * as teamLife from '../../../../hj/lib/team-life.mjs'
 import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
 import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
+import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
 import { chatUsage, readTeamDay } from './team-day.mjs'
 import { createReadCache } from './read-cache.mjs'
@@ -59,7 +60,7 @@ import { withLooks } from '../../../../hj/lib/agent-looks.mjs'
 import { readCase as readHiringCase, readAudit as readCaseAudit, readCritic as readCaseCritic, caseReady as caseReadiness } from '../../../../hj/lib/case.mjs'
 import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
 import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
-import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, londonParts, digestHour } from '../../../../hj/lib/watchstate.mjs'
+import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, zoneParts, digestHour } from '../../../../hj/lib/watchstate.mjs'
 import { readUserSettings, setUserSettings } from '../../../../hj/lib/user-settings.mjs'
 import { lookDone, saveSetting, settingFromCard, takeLook } from '../../../../hj/lib/app-control.mjs'
 import { allowSigninSite, revokeSigninSite, listSigninSites } from '../../../../hj/lib/signin-rules.mjs'
@@ -93,14 +94,14 @@ import { readControlActions } from '../../../../harness/browser/lib/control.mjs'
 import { sessionWorkspaceRefusal as serveSessionWorkspaceRefusal } from '../../bin/serve.mjs'
 import { effective } from '../../../../hj/lib/timeline.mjs'
 import {
-  haxInstructionsStamp, londonDayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
+  haxInstructionsStamp, dayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions, carryFromEvents, personHasSpoken,
 } from './rollover.mjs'
 import { summariseConversation, withSummary } from './handoff.mjs'
 
 export {
   readModel, readBank, readRules,
-  haxInstructionsStamp, londonDayOf, rolloverSourceOf, rolloverDecision,
+  haxInstructionsStamp, dayOf, rolloverSourceOf, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions,
 }
 
@@ -465,14 +466,10 @@ export function validMorningId(id) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
-/** The morning id for one instant: its calendar day in Europe/London, where the watch tower runs. */
-export function morningIdFor(now = new Date()) {
+/** The morning id for one instant: its calendar day in the person's zone, where the watch tower runs. */
+export function morningIdFor(now = new Date(), zone = 'UTC') {
   const date = now instanceof Date ? now : new Date(now)
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(date)
-  const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
-  return `${part('year')}-${part('month')}-${part('day')}`
+  return dayOf(date, zone)
 }
 
 /** The hj arguments for one read, or null when the name is not one of the reads. */
@@ -873,7 +870,7 @@ export async function readForyou({
   const joined = joinForyou(hjRead, questions, state)
   // Plan 042 S5: the truth view keeps real owner decisions and moves Hax working or settled items aside.
   let truth = null
-  try { truth = truthOfNeeds(joined.needs, { now: new Date(), acceptedOffers: (() => { try { return acceptedOfferIds(root) } catch { return [] } })() }) } catch { truth = null }
+  try { truth = truthOfNeeds(joined.needs, { now: new Date(), acceptedOffers: (() => { try { return acceptedOfferIds(root) } catch { return [] } })(), staleReplyDays: readUserSettings(root).waiting?.reply_days ?? null }) } catch { truth = null }
   return { ...joined, ...(truth ? { truth } : {}) }
 }
 
@@ -1047,7 +1044,7 @@ export function createMorningKeeper({
   async function attempt(reason) {
     if (!enabled) return { appended: false, reason: 'disabled' }
     if (disposed) return { appended: false, reason: 'disposed' }
-    const id = morningIdFor(now())
+    const id = morningIdFor(now(), zoneFor(root))
     let exists = false
     try { exists = await morningFileExists(root, id, { access }) } catch (error) {
       log(`hj-data: could not check the morning file ${id}`, error)
@@ -1201,10 +1198,10 @@ async function sessionHeaderOf(sessionId, { sessions = null, sessionQuery = null
 }
 
 /**
- * One session's rollover facts: the London day it began, the Hax instruction stamp it began on, and whether it is
+ * One session's rollover facts: the day it began in the person's zone, the Hax instruction stamp it began on, and whether it is
  * running or has an open turn. Live sessions are read from the store; cold ones through the read-only session query.
  */
-export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null, notes = null, workspace = null } = {}) {
+export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQuery = null, agents = null, notes = null, workspace = null, zone = 'UTC' } = {}) {
   if (typeof sessionId !== 'string' || !SESSION_ID.test(sessionId)) return null
   const found = await sessionHeaderOf(sessionId, { sessions, sessionQuery })
   const header = found?.header
@@ -1216,7 +1213,7 @@ export async function sessionRolloverInfo(sessionId, { sessions = null, sessionQ
   // The notes file first; older rolled sessions carried the facts in a (now retired) context event.
   const source = notes?.get?.(sessionId) ?? rolloverSourceOf(events ?? [])
   const createdAt = Number(header.createdAt) || null
-  const day = source?.day ?? (createdAt ? londonDayOf(createdAt) : null)
+  const day = source?.day ?? (createdAt ? dayOf(createdAt, zone) : null)
   const instructions = source?.instructions ?? null
   const agent = agents?.get?.(sessionId) ?? null
   const running = agent?.status === 'running' || live?.running === true
@@ -1269,13 +1266,13 @@ export function makeSide({ port, side }) {
 }
 
 /**
- * /haxjobs/rollover, a Node handler: GET reads the current London day, the Hax instruction stamp, the target session's
+ * /haxjobs/rollover, a Node handler: GET reads the current day in the person's zone, the Hax instruction stamp, the target session's
  * start facts, whether a rollover is due, and the lead line's session list. POST performs the quiet rollover: it
  * refuses a running turn, creates a fresh `session-*` lead with the continuation context as non-user context, and
  * notes it as home. Guarded like the other routes.
  */
 export function makeRolloverRoute({
-  port, keeper = null, workspace = null, code = null, now = () => new Date(),
+  port, keeper = null, workspace = null, code = null, now = () => new Date(), zone = () => 'UTC',
   sessions = null, sessionQuery = null, agents = null, create = null, notes = null, readCodeFile = undefined, llm = null,
   log = (message, error) => { try { console.warn(message, error ?? '') } catch {} },
 } = {}) {
@@ -1290,13 +1287,13 @@ export function makeRolloverRoute({
     const queryService = typeof sessionQuery === 'function' ? sessionQuery() : sessionQuery
     const sessionService = typeof sessions === 'function' ? sessions() : sessions
     const dateNow = typeof now === 'function' ? now() : now
-    const today = londonDayOf(dateNow instanceof Date ? dateNow : new Date(dateNow))
+    const today = dayOf(dateNow instanceof Date ? dateNow : new Date(dateNow), zone())
     const readLead = async (extraId) => {
       if (!queryService || typeof queryService.listSessions !== 'function') return []
       let records = []
       try { records = await queryService.listSessions() } catch { records = [] }
       return listLeadSessions(records, {
-        workspace, samePath, homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null, extraId,
+        workspace, samePath, homeId: typeof keeper?.homeId === 'string' ? keeper.homeId : null, extraId, zone: zone(),
       })
     }
     if (req.method === 'GET') {
@@ -1307,7 +1304,7 @@ export function makeRolloverRoute({
       const rawSince = params.get('since')
       const since = typeof rawSince === 'string' && /^[a-f0-9]{4,64}$/i.test(rawSince) ? rawSince : null
       const session = asked
-        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace })
+        ? await sessionRolloverInfo(asked, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace, zone: zone() })
         : null
       const decision = rolloverDecision({ today, instructions, session, since })
       return sendNode(res, 200, {
@@ -1332,7 +1329,7 @@ export function makeRolloverRoute({
     const sessionId = typeof body?.sessionId === 'string' ? body.sessionId.trim() : (typeof keeper?.homeId === 'string' ? keeper.homeId : '')
     if (!SESSION_ID.test(sessionId)) return sendNode(res, 400, { ok: false, error: 'sessionId is not a session id' })
     const since = typeof body?.since === 'string' && /^[a-f0-9]{4,64}$/i.test(body.since) ? body.since : null
-    const infoOf = (id) => sessionRolloverInfo(id, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace })
+    const infoOf = (id) => sessionRolloverInfo(id, { sessions: sessionService, sessionQuery: queryService, agents: agentService, notes, workspace, zone: zone() })
     // Plan 047: a window can still be on a session that has since been replaced. It is sent on to the newest one, and
     // a refresh there carries the newest talk; replacing the old one again would skip everything said since.
     const newerId = notes?.latestAfter?.(sessionId) ?? null
@@ -3044,7 +3041,7 @@ export function makeBrowserStatus({ port, root }) {
 // Plan 033 S6: the watch tower run. The app's own sweep runs the campaign's board check (the same script the watch
 // tower's Find step runs), which writes its inbox; the host returns counts, never the role lines, so the page reads
 // them from the inbox read. The scheduled slot builds the morning too at 08:00. Nothing is sent or submitted.
-const londonDay = (now = new Date()) => { const p = londonParts(now); return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}` }
+const dayInZone = (root, now = new Date()) => dayOf(now, zoneFor(root))
 
 /** Run the watch's board check for this person folder. Returns counts and whether it finished. */
 async function binOverdueRoles(root, now) {
@@ -3087,9 +3084,9 @@ export async function runWatchSweep({ root, code = root, timeout = 300000, now =
     try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
     const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
     const failed = looks.length > 0 && looks.every((l) => !l.ok)
-    const roles = looks.length ? readWatchInbox(root, { day: londonDay(now) })?.roles ?? [] : []
+    const roles = looks.length ? readWatchInbox(root, { day: dayInZone(root, now) })?.roles ?? [] : []
     const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
-    return { ok: !failed, source: looks.length ? 'strategies' : 'none', ...(failed ? { read_nothing: true, error: LOOK_FAILED_MESSAGE } : {}), day: londonDay(now), boards: looks.length, found: looks.length ? fresh : null, matching: looks.length ? roles.length : null, binned, mail, took_ms: Date.now() - started }
+    return { ok: !failed, source: looks.length ? 'strategies' : 'none', ...(failed ? { read_nothing: true, error: LOOK_FAILED_MESSAGE } : {}), day: dayInZone(root, now), boards: looks.length, found: looks.length ? fresh : null, matching: looks.length ? roles.length : null, binned, mail, took_ms: Date.now() - started }
   }
   // Plan 042 S6: saved recipes are the watch, with the inbox, the overdue bin and the mail read after it.
   let recipes = []
@@ -3102,26 +3099,26 @@ export async function runWatchSweep({ root, code = root, timeout = 300000, now =
       const out = await runWatch(root, { fetchText: fetcher, dryRun: false, now, recipes, by: 'hax', model: mailModel })
       if (lookFailed(out)) {
         const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-        return { ok: false, read_nothing: true, source: 'recipes', error: LOOK_FAILED_MESSAGE, exit: null, day: londonDay(now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
+        return { ok: false, read_nothing: true, source: 'recipes', error: LOOK_FAILED_MESSAGE, exit: null, day: dayInZone(root, now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
       }
       writeWatchInbox(root, out.candidates, { now, run: 'scheduled' })
-      const rec = readWatchInbox(root, { day: londonDay(now) }) ?? readWatchInbox(root)
+      const rec = readWatchInbox(root, { day: dayInZone(root, now) }) ?? readWatchInbox(root)
       const roles = rec?.roles ?? []
       const fresh = roles.filter((r) => !/^already in the timeline/.test(String(r.note ?? ''))).length
       let binned = 0
       try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
       const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-      return { ok: true, source: 'recipes', recipes: recipes.length, errors: out.errors.length, day: rec?.day ?? londonDay(now), boards: recipes.length, found: fresh, matching: roles.length, binned, mail, took_ms: Date.now() - started }
+      return { ok: true, source: 'recipes', recipes: recipes.length, errors: out.errors.length, day: rec?.day ?? dayInZone(root, now), boards: recipes.length, found: fresh, matching: roles.length, binned, mail, took_ms: Date.now() - started }
     } catch (error) {
       const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-      return { ok: false, source: 'recipes', error: String(error?.message ?? error).slice(0, 300), exit: null, day: londonDay(now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
+      return { ok: false, source: 'recipes', error: String(error?.message ?? error).slice(0, 300), exit: null, day: dayInZone(root, now), boards: recipes.length, found: 0, matching: 0, binned: 0, mail, took_ms: Date.now() - started }
     }
   }
   // A list from before saved boards is not read any more: say so, and still do the rest.
   let binned = 0
   try { binned = (await binOverdueRoles(root, now)).held.length } catch (error) { console.warn('hj-data: overdue roles were not binned', error?.message ?? error) }
   const mail = await runMailForWatch({ root, model: mailModel, now, mailRun })
-  return { ok: false, read_nothing: true, source: 'lists', error: OLD_LISTS_MESSAGE, exit: null, day: londonDay(now), boards: 0, found: 0, matching: 0, binned, mail, took_ms: Date.now() - started }
+  return { ok: false, read_nothing: true, source: 'lists', error: OLD_LISTS_MESSAGE, exit: null, day: dayInZone(root, now), boards: 0, found: 0, matching: 0, binned, mail, took_ms: Date.now() - started }
 }
 
 /** POST /haxjobs/watch: run the watch now (one run at a time). Guarded like the op route. */
@@ -3152,13 +3149,13 @@ export async function watchView(root, { now = new Date(), auto = false, hours = 
   const state = await readWatchState(root, { now, auto, hours })
   const use = boardUse(root, { now })
   const next = on ? [use.general ? state.next_run : null, use.next].filter(Boolean).sort()[0] ?? null : null
-  return { ...state, in_use: use.in_use, general: use.general, looks: use.looks, next_run: next, next_run_when: next ? lookWhen(next, now) : null }
+  return { ...state, in_use: use.in_use, general: use.general, looks: use.looks, next_run: next, next_run_when: next ? lookWhen(next, now, zoneFor(root)) : null }
 }
 /** "08:00" for the next look today or tomorrow morning, else its day too: "Monday 08:00". */
-function lookWhen(next, now) {
+function lookWhen(next, now, zone) {
   const at = new Date(next)
-  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
-  return at - now < 86400000 ? clock : `${new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long' }).format(at)} ${clock}`
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
+  return at - now < 86400000 ? clock : `${new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', weekday: 'long' }).format(at)} ${clock}`
 }
 
 /** The Team screen's list: agreed strategies first, then the older library's, less any that have moved across. */
@@ -3171,7 +3168,7 @@ export function strategyView(root) {
 }
 
 /**
- * Plan 033 S6: the app's own watch clock. Every tick it asks whether the London 08:00 or 20:00 slot is due and not yet
+ * Plan 033 S6: the app's own watch clock. Every tick it asks whether the person's 08:00 or 20:00 slot is due and not yet
  * run (state in campaign/watch/app-schedule.json); if so it runs the sweep and, for 08:00, builds the morning. The
  * first few minutes of the hour count so a late start still runs once. Disabled unless the profile sets watchSchedule.
  */
@@ -3248,7 +3245,7 @@ export function startWatchScheduler({
         if (typeof afterLook === 'function') { try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after the scheduled watch failed', error) } }
         const slots = Array.isArray(wake.payload?.missed_due) ? wake.payload.missed_due.map(String).filter((s) => Number.isFinite(Date.parse(s))) : []
         const doneDue = slots.length ? slots.sort().at(-1) : wake.due_at
-        const doneHour = due?.hour ?? (doneDue ? londonParts(new Date(doneDue)).hour : null)
+        const doneHour = due?.hour ?? (doneDue ? zoneParts(zoneFor(root), new Date(doneDue)).hour : null)
         let morning = null
         // The morning build never depends on the boards: it still happens on the first try of a look that failed.
         const failed = out?.read_nothing === true
@@ -3539,10 +3536,10 @@ export function apply(ctx, config = {}) {
       team: () => ({ schema: 'hax.team/1', ...teamView(root), tracks: (() => { try { return readTracks(root) } catch { return null } })(), record: (() => { try { return readTeamRecord(root, { limit: 30 }) } catch { return [] } })(), inbox: (() => { try { return readTeamInbox(root, { agent: 'hax' }) } catch { return { count: 0, wakes: [] } } })(), counts: (() => { try { return teamInboxCounts(root) } catch { return null } })() }),
       teamDay: () => answers.keep('team_day', async () => readTeamDay(root, { found: await foundNow() })),
       teamUsage: async () => {
-        const day = londonDayOf(new Date()), agents = {}
+        const day = dayOf(new Date(), zoneFor(root)), agents = {}
         const chats = { ...teamMail.chats(), ...(keeper.homeId ? { hax: keeper.homeId } : {}) }
         await Promise.all(Object.entries(chats).map(async ([id, sessionId]) => {
-          const info = await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents }).catch(() => null)
+          const info = await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents, zone: zoneFor(root) }).catch(() => null)
           if (info) agents[id] = chatUsage(info.events, day)
         }))
         return { schema: 'hax.teamusage/1', day, agents }
@@ -3610,10 +3607,11 @@ export function apply(ctx, config = {}) {
       sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'),
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: HOME_ROUTE, handler: homeNote }))
-    // Plan 033: the quiet rollover of Hax's DSH session by London day or changed instructions.
+    // Plan 033: the quiet rollover of Hax's DSH session by the person's day or changed instructions.
     const rollover = makeRolloverRoute({
       port: () => ctx.webServer.port, keeper, workspace: config.workspace ?? root, code,
       now: config.now ? () => new Date(config.now) : () => new Date(),
+      zone: () => zoneFor(root),
       sessions, sessionQuery: () => serviceOf(ctx, 'sessionQuery'), agents: () => ctx.agents, create,
       // Plan 047: DSH's model service, when present, for HaxJobs' own handoff summary (optional: absent, the plain handoff).
       llm: () => serviceOf(ctx, 'llm'),
@@ -3659,7 +3657,7 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: RUNTIME_ROUTE, handler: runtimeRoute }))
     // Plan 017k: the operations, which live in hj. Plan 033 S5: a track answer also starts its hax-track-<id> agent.
     const trackPreset = (track) => ensureTrackPreset(ctx.agentPresets, track)
-    const eventsOfChat = async (sessionId) => (await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents }))?.events ?? []
+    const eventsOfChat = async (sessionId) => (await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents, zone: zoneFor(root) }))?.events ?? []
     // Plan 047: the team's messages wake the one they are for, each agent in its own chat for the day.
     const teamMail = createTeamMail({
       root,
@@ -3676,6 +3674,7 @@ export function apply(ctx, config = {}) {
     // Plan 047 S4: a question asked beside a page has its own chat, and Hax's own is told what came of it.
     const sideChats = createSideChats({
       file: sideChatFile(root),
+      zone: () => zoneFor(root),
       openChat: async (sessionId) => ctx.agents.get(sessionId) ?? resolveAgent(sessionId).catch(() => undefined),
       startChat: async (label) => create({ title: `Beside: ${label}`, id: sideChatId() }),
       readChat: eventsOfChat,
@@ -3743,7 +3742,7 @@ export function apply(ctx, config = {}) {
     const afterWatchLook = async (out, { beforeKeys = null, now = new Date(), run = 'watch' } = {}) => {
       if (!out?.ok) return null
       const at = now instanceof Date ? now : new Date(now)
-      const plan = planChecksForLook(root, { day: londonDay(at), run, now: at, beforeKeys, by: 'agent', model: 'haxjobs-app' })
+      const plan = planChecksForLook(root, { day: dayInZone(root, at), run, now: at, beforeKeys, by: 'agent', model: 'haxjobs-app' })
       await checkRunner.kick()
       return { mode: plan.mode, found: plan.found, queued: plan.queued.length, aside: plan.aside.length, left: plan.left, ask: plan.ask, carried: plan.carried }
     }

@@ -14,9 +14,9 @@ import { join, dirname } from 'node:path'
 import { paths, display } from './root.mjs'
 import { readTimeline } from './timeline.mjs'
 import { withLock } from './lock.mjs'
+import { readUserSettings } from './user-settings.mjs'
 
 export const SCHEMA = 'hax.agencies/1'
-export const DESKS = ['catering', 'cleaning', 'industrial', 'office', 'education', 'facilities']
 export const STATUSES = ['none', 'started', 'registered']
 const BRANCH_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -30,7 +30,6 @@ const reminderGaps = (data) => {
   if (!r || r.on !== true) return null
   return { call: Number.isInteger(r.call_after_working_days) ? r.call_after_working_days : CALL_AFTER_WORKING_DAYS, reply: Number.isInteger(r.reply_after_working_days) ? r.reply_after_working_days : REPLY_AFTER_WORKING_DAYS }
 }
-const QUESTIONS = 'Which contracts are you recruiting for now? Is there work that is not advertised? What do you need from me to put me forward this week?'
 
 const isText = (v) => typeof v === 'string' && v.trim() !== ''
 const clean = (v) => (isText(v) ? v.trim() : null)
@@ -118,7 +117,7 @@ export function checkAgencies(data) {
     }
     const desks = b?.desks
     if (!Array.isArray(desks)) out.push(`${at}: desks must be a list`)
-    else for (const d of desks) if (!DESKS.includes(d)) out.push(`${at}: desk "${d}" is not one of ${DESKS.join(', ')}`)
+    else for (const d of desks) if (typeof d !== 'string' || !d.trim()) out.push(`${at}: each desk must be a word or phrase`)
     if (!isText(b?.phone)) out.push(`${at}: phone is required (the branch's number, read on the agency's own page)`)
     if (b?.email !== null && b?.email !== undefined && !isText(b.email)) out.push(`${at}: email must be text or null`)
     if (!isDate(b?.checked_at)) out.push(`${at}: checked_at must be a real date, YYYY-MM-DD`)
@@ -154,7 +153,8 @@ function startsOf(root) {
 export function loadAgencies(root) {
   const file = agenciesPath(root)
   const shown = display(root, file)
-  const person = { ...paths(root).person, starts: startsOf(root) }
+  const questions = readUserSettings(root).agency?.questions ?? null
+  const person = { ...paths(root).person, starts: startsOf(root), questions }
   if (!existsSync(file)) return { file: shown, path: file, schema: SCHEMA, branches: [], person, root }
   let data
   try { data = readJson(file) } catch (err) { throw new Error(`hj agency: ${shown} is not valid JSON: ${err.message}`) }
@@ -285,7 +285,8 @@ export function branchScript(b, person = {}) {
   const work = b.desks?.length ? `I'm looking for ${b.desks.join(', ')} work` : 'I\'m looking for work'
   // Only what they have said themselves: a start day they never gave is not put in their mouth.
   const starts = isText(person.starts) ? `\nWhen I can start: ${person.starts[0].toLowerCase()}${person.starts.slice(1).replace(/\.$/, '')}.` : ''
-  return `${hi} ${how} ${work}.${starts}\n${QUESTIONS}`
+  const questions = isText(person.questions) ? person.questions.trim() : ''
+  return `${hi} ${how} ${work}.${starts}${questions ? `\n${questions}` : ''}`
 }
 
 /**

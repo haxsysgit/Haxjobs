@@ -595,10 +595,10 @@ export function detailOf({ row, events = [], trackName = null, rawTrail = false,
 
 // 033 distill: the watch row on Under the desk and the watch sheet say when it last looked in the same words.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const londonToday = () => { try { return dateFormat('en-CA', { timeZone: 'Europe/London' }).format(new Date()) } catch { return '' } }
+const todayKey = () => { try { return dateFormat('en-CA').format(new Date()) } catch { return '' } }
 
 /** When the watch last looked, in words: the time today, else "14 Dec 20:00". */
-export function watchClock(w, today = londonToday()) {
+export function watchClock(w, today = todayKey()) {
   if (!w || !w.last_run) return ''
   const day = String(w.last_day ?? '')
   const time = String(w.last_run_when ?? '')

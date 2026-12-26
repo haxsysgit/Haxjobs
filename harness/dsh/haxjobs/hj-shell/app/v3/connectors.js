@@ -7,12 +7,12 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
 const asList = (value) => (Array.isArray(value) ? value : [])
 
-/** "16 Dec 13:31" in London, from an ISO time; null when there is none. */
+/** "16 Dec 13:31" in the person's zone, from an ISO time; null when there is none. */
 export function lastReadLabel(iso) {
   const ms = Date.parse(String(iso ?? ''))
   if (!Number.isFinite(ms)) return null
   try {
-    const parts = dateFormat('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms))
+    const parts = dateFormat('en-GB', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ms))
     const p = Object.fromEntries(parts.map((x) => [x.type, x.value]))
     return `${Number(p.day)} ${MONTHS[Number(p.month) - 1]} ${p.hour}:${p.minute}`
   } catch {

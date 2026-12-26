@@ -1,6 +1,7 @@
 // Shared Network shaping: pure, node-importable ESM (no React, no CSS). Raw people, roles, agencies and events reads
 // in; the people, companies, jobs, agencies, events and summary the three Network designs draw come out. Every string
 // is scrubbed and folded to one line, so raw fixture data with an email or phone number cannot leak through.
+import { dayIn } from './place-format.mjs'
 
 export const STAGES = Object.freeze([
   Object.freeze({ id: 'reach', label: 'To reach' }),
@@ -141,14 +142,9 @@ const titleWords = (value) => clean(value).split(/[_\s-]+/).filter(Boolean).map(
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** The London calendar day for an instant, as YYYY-MM-DD (falls back to UTC when Intl is unavailable). */
-export function todayInLondon(now = new Date()) {
-  const date = now instanceof Date ? now : new Date(now)
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
-  } catch {
-    return (Number.isNaN(date.getTime()) ? new Date() : date).toISOString().slice(0, 10)
-  }
+/** The calendar day for an instant in the person's saved zone, or UTC when none is saved, as YYYY-MM-DD. */
+export function todayInZone(now = new Date(), zone = 'UTC') {
+  return dayIn(zone, now)
 }
 
 function addDays(date, days) {
@@ -477,7 +473,7 @@ function eventMentionsPerson(event, person) {
  * and one line, and no mark, judgement or profile link is ever copied.
  */
 export function shapeNetwork({ people, roles, agencies, events, wayins, today } = {}) {
-  const day = validDate(today) || todayInLondon()
+  const day = validDate(today) || todayInZone()
   const rolesById = roleMapOf(roles)
 
   const persons = contactList(people).map((contact) => shapePerson(contact, rolesById, day)).filter(Boolean)

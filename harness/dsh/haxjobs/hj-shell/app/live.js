@@ -188,7 +188,7 @@ export async function noteHome(sessionId) {
   return json(r)
 }
 
-/** Plan 033: the rollover facts for the lead session (London day, Hax instruction stamp, start facts, lead list). */
+/** Plan 033: the rollover facts for the lead session (the person's day, Hax instruction stamp, start facts, lead list). */
 export async function loadRollover(sessionId, since = null) {
   const params = new URLSearchParams()
   if (typeof sessionId === 'string' && sessionId) params.set('session', sessionId)

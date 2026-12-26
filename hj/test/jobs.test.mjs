@@ -374,7 +374,7 @@ test('032 S4: nextRun is 08:00 or 20:00 Europe/London, across midnight and Briti
   assert.equal(nextRun(new Date('2026-12-14T06:00:00Z')).iso, '2026-12-14T08:00:00Z')
   assert.equal(nextRun(new Date('2026-12-14T09:20:00Z')).iso, '2026-12-14T20:00:00Z')
   assert.equal(nextRun(new Date('2026-12-14T21:00:00Z')).iso, '2026-12-15T08:00:00Z')
-  const summer = nextRun(new Date('2026-07-01T09:00:00Z'))
+  const summer = nextRun(new Date('2026-07-01T09:00:00Z'), 'Europe/London')
   assert.equal(summer.iso, '2026-07-01T19:00:00Z')
   assert.equal(summer.when, '20:00')
 })

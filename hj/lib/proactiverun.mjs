@@ -18,6 +18,7 @@ import { readRecipeRuns } from './watchrecipes.mjs'
 import { readQueue } from './wakequeue.mjs'
 import { foryou } from './foryou.mjs'
 import { listAgents } from './agents.mjs'
+import { zoneFor, dayIn } from './place.mjs'
 
 export const RUN_SCHEMA = 'hax.run/1'
 export const REPORT_DIR = 'campaign/reports'
@@ -25,8 +26,7 @@ export const DEFAULT_BRIEF = 'Look at what changed since the last run. Read the 
 export const BUDGET_STOP_OUTCOME = 'budget_stop'
 
 const iso = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z')
-const dayOf = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
-const stampOf = (d) => `${dayOf(d).replace(/-/g, '')}-${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}${String(d.getUTCSeconds()).padStart(2, '0')}`
+const stampOf = (d, zone) => `${dayIn(zone, d).replace(/-/g, '')}-${String(d.getUTCHours()).padStart(2, '0')}${String(d.getUTCMinutes()).padStart(2, '0')}${String(d.getUTCSeconds()).padStart(2, '0')}`
 
 /** Budgets from the person's settings, with optional caller overrides (never above a caller's own caps). */
 export function runBudget(root, { tokenBudget, timeBudgetMin } = {}) {
@@ -44,6 +44,8 @@ function plainList(lines) { return lines.filter(Boolean).join('\n') }
 /** Read the current state into the plain report. No network and no write. */
 export function buildRunReport(root, { now = new Date(), brief = DEFAULT_BRIEF, budget = null, usage = null } = {}) {
   const at = now instanceof Date ? now : new Date(now)
+  const zone = zoneFor(root)
+  const dayOf = (d) => dayIn(zone, d)
   const user = (() => { try { return readUserSettings(root) } catch { return null } })()
   const active = (() => { try { return listAgents(root, { state: 'active' }) } catch { return [] } })()
   const paused = (() => { try { return listAgents(root, { state: 'paused' }) } catch { return [] } })()
@@ -64,7 +66,7 @@ export function buildRunReport(root, { now = new Date(), brief = DEFAULT_BRIEF, 
   // Plan 042 S5: the owner decisions are the truth-filtered For you needs (not every raw need, and not a field that the
   // old read never set). Pending approvals from the host are added on top.
   let needsForPerson = []
-  try { needsForPerson = truthOfNeeds(needsItems, { now: at, acceptedOffers: acceptedOfferIds(root) }).needs ?? [] } catch { needsForPerson = [] }
+  try { needsForPerson = truthOfNeeds(needsItems, { now: at, acceptedOffers: acceptedOfferIds(root), staleReplyDays: readUserSettings(root).waiting?.reply_days ?? null }).needs ?? [] } catch { needsForPerson = [] }
   const ownerDecisionCount = needsForPerson.length + pendingApprovals.length
   let measures = null
   try {
@@ -138,7 +140,7 @@ export function buildRunReport(root, { now = new Date(), brief = DEFAULT_BRIEF, 
 /** Write the report to campaign/reports/<run>.md; returns the path and the text. */
 export function writeRunReport(root, report, { runId } = {}) {
   const at = new Date(report.at)
-  const id = runId ?? `run-${stampOf(at)}`
+  const id = runId ?? `run-${stampOf(at, zoneFor(root))}`
   const file = join(paths(root).root, ...REPORT_DIR.split('/'), `${id}.md`)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, report.text, 'utf8')
@@ -161,6 +163,8 @@ export function runProactive(root, {
   reportId = null,
 } = {}) {
   const at = now instanceof Date ? now : new Date(now)
+  const zone = zoneFor(root)
+  const dayOf = (d) => dayIn(zone, d)
   const budget = budgetOverride ?? runBudget(root)
   const tokens = Math.max(0, Number(inputTokens) || 0) + Math.max(0, Number(outputTokens) || 0)
   const elapsed = Math.max(0, Number(ms) || 0)
@@ -180,7 +184,7 @@ export function runProactive(root, {
   const status = outcome === BUDGET_STOP_OUTCOME || overTokens || overTime || overSpending ? BUDGET_STOP_OUTCOME : 'ok'
   const usage = { input_tokens: Math.max(0, Number(inputTokens) || 0), output_tokens: Math.max(0, Number(outputTokens) || 0), ms: elapsed, outcome: status }
   const report = buildRunReport(root, { now: at, brief, budget, usage })
-  const runId = reportId ?? `run-${stampOf(at)}`
+  const runId = reportId ?? `run-${stampOf(at, zone)}`
   if (dryRun) return { ok: true, dry_run: true, status, budget, usage, report, run: { id: runId, file: null, path: null }, recorded: false }
   // A real model run starts the person's first-month clock. A zero-token report or worker tick does not.
   let first = null

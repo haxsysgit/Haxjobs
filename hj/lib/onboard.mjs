@@ -17,6 +17,7 @@ import { mayGoOut, resolve } from '../model/lib/objects.mjs'
 import { CODE_ROOT } from './code.mjs'
 import { modelAdd, modelSet } from './modelset.mjs'
 import { PERMISSIONS_FILE, PERMISSIONS_SCHEMA, readPermissions, writePermissions as writePermissionsFile } from './permissions.mjs'
+import { readUserSettings, setUserSettings } from './user-settings.mjs'
 
 export const FILE = 'onboarding.json'
 export const SCHEMA = 'haxjobs.onboarding/1'
@@ -539,6 +540,24 @@ export function cleanAnswer(key, value, { q }, state) {
   if (/[\u0000-\u001f]/.test(v)) throw new Error('onboard answer: "' + name + '" holds a control character')
   if (q.kind === 'email' && !EMAIL.test(v)) throw new Error('onboard answer: "' + name + '" needs an email address, got ' + JSON.stringify(v))
   if (key === 'linkedin' && !/linkedin\.com\//i.test(v)) throw new Error('onboard answer: "' + name + '" needs a LinkedIn link (linkedin.com/...)')
+  if (key === 'country' && v.length > 80) throw new Error('onboard answer: "' + name + '" is longer than 80 characters')
+  if (key === 'time_zone') {
+    try { new Intl.DateTimeFormat('en-GB', { timeZone: v }) } catch { throw new Error('onboard answer: "' + name + '" needs a time zone name such as America/New_York, got ' + JSON.stringify(v)) }
+  }
+  if (key === 'currency') {
+    if (!/^[A-Za-z]{3}$/.test(v)) throw new Error('onboard answer: "' + name + '" needs a three-letter currency code such as EUR, got ' + JSON.stringify(v))
+    return v.toUpperCase()
+  }
+  if (key === 'wait_days') {
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 0 || n > 365) throw new Error('onboard answer: "' + name + '" needs a whole number of days from 0 to 365')
+    return String(n)
+  }
+  if (key === 'checks_per_look') {
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 0 || n > 50) throw new Error('onboard answer: "' + name + '" needs a whole number from 0 to 50')
+    return String(n)
+  }
   return v
 }
 
@@ -724,15 +743,36 @@ export function answer(root, { key, value, by = 'owner', model = 'haxjobs', now 
       travel: () => {
         const name = OPTION_NAME(found.q, v)
         const out = { commute_ok: [name === 'Remote only' ? 'Remote only' : 'Up to ' + name] }
-        if (v === 'remote-only') out.places = ['Remote UK']
+        if (v === 'remote-only') { const country = readUserSettings(root).place.country; out.places = [country ? `Remote ${country}` : 'Remote'] }
         return put(root, 'preference/location', out, { w })
       },
+      country: () => {
+        setUserSettings(root, { place: { country: v } }, { now: w.now, by: 'owner', dryRun: w.dryRun })
+        return put(root, 'person/contact', { country: v }, { w })
+      },
+      time_zone: () => {
+        setUserSettings(root, { place: { time_zone: v } }, { now: w.now, by: 'owner', dryRun: w.dryRun })
+        return []
+      },
+      currency: () => {
+        setUserSettings(root, { place: { currency: v } }, { now: w.now, by: 'owner', dryRun: w.dryRun })
+        return []
+      },
+      wait_days: () => {
+        setUserSettings(root, { waiting: { reply_days: Number(v) } }, { now: w.now, by: 'owner', dryRun: w.dryRun })
+        return []
+      },
+      checks_per_look: () => {
+        setUserSettings(root, { watch: { checks_per_look: Number(v) } }, { now: w.now, by: 'owner', dryRun: w.dryRun })
+        return []
+      },
       rtw: () => {
+        const country = readUserSettings(root).place.country || 'your country'
         const values = v === 'no'
-          ? { public_wording: 'Needs sponsorship to work in the UK', sponsorship_now: true, sponsorship_later: true }
+          ? { public_wording: `Needs sponsorship to work in ${country}`, sponsorship_now: true, sponsorship_later: true }
           : v === 'limits'
-            ? { public_wording: 'Right to work in the UK, with limits', sponsorship_now: false }
-            : { public_wording: 'Full right to work in the UK', sponsorship_now: false }
+            ? { public_wording: `Right to work in ${country}, with limits`, sponsorship_now: false }
+            : { public_wording: `Full right to work in ${country}`, sponsorship_now: false }
         // The object is form-only (Plan 016); only the public wording goes into outgoing text.
         const wording = values.public_wording
         delete values.public_wording
@@ -800,6 +840,7 @@ export function nextScreen(state, table = pathTable()) {
   if (!state.path) return Object.keys(a).length ? 'path' : 'hello'
   if (!has('name')) return 'name'
   if (!has('place')) return 'where'
+  if (!has('country') || !has('time_zone') || !has('currency')) return 'where'
   if (!has('rtw')) return 'rtw'
   const chosen = table.paths.find((p) => p.id === state.path)
   for (const q of chosen?.questions ?? []) {
@@ -810,6 +851,7 @@ export function nextScreen(state, table = pathTable()) {
   if (!has('cv') && !has('last_role') && !has('linkedin')) return 'done'
   if (!has('want')) return 'want'
   if (!has('when')) return 'when'
+  if (!has('wait_days') || !has('checks_per_look')) return 'when'
   if (!has('understood')) return a.doors !== undefined || a.never !== undefined ? 'understood' : 'doors'
   if (!has('may')) return 'may'
   return 'deck'

@@ -16,13 +16,19 @@ import { readJobs, inboxAppId } from './jobs.mjs'
 import { readPermissions } from './permissions.mjs'
 import { loadProfiles, route, gate } from './profile.mjs'
 import { teamTracks } from './jobteam.mjs'
+import { zoneFor } from './place.mjs'
+import { dayIn } from './place-format.mjs'
+import { readUserSettings } from './user-settings.mjs'
 import { trackForRole, rule29Platform } from './wayin.mjs'
 import { readAutomation } from './automation.mjs'
 
 export const CHECKS_FILE = 'campaign/watch/checks.json'
 export const CHECKS_SCHEMA = 'hax.watch-checks/1'
-/** Model checks allowed for one watch look. Two looks a day are the watch's clock. */
-export const CHECK_PER_LOOK = 3
+/** Model checks allowed for one watch look, from the person's settings; null until Setup or Settings sets it. */
+export function checksPerLook(root) {
+  const n = readUserSettings(root).watch?.checks_per_look
+  return Number.isInteger(n) ? n : null
+}
 /** Checks that may run at the same time; the rest wait their turn, one or two at a time, never a burst. */
 export const CHECK_CONCURRENCY = 2
 const LOOKS_KEPT = 60
@@ -33,13 +39,7 @@ const pad = (n) => String(n).padStart(2, '0')
 const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)
 const normalize = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')
 
-function londonDayOf(now = new Date()) {
-  try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
-  } catch {
-    return now.toISOString().slice(0, 10)
-  }
-}
+const checksDayOf = (root, now = new Date()) => dayIn(zoneFor(root), now)
 
 const checksFile = (root) => join(paths(root).root, CHECKS_FILE)
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) } catch { return null } }
@@ -81,7 +81,7 @@ function normaliseLook(raw) {
     at: text(raw.at),
     run: text(raw.run) || 'watch',
     mode: ['always', 'ask', 'never'].includes(raw.mode) ? raw.mode : 'always',
-    limit: Number.isFinite(Number(raw.limit)) ? Number(raw.limit) : CHECK_PER_LOOK,
+    limit: Number.isFinite(Number(raw.limit)) ? Number(raw.limit) : null,
     found: Number.isFinite(Number(raw.found)) ? Number(raw.found) : 0,
     items: (Array.isArray(raw.items) ? raw.items : []).map(normaliseItem).filter(Boolean),
     ...(text(raw.ask_started_at) ? { ask_started_at: text(raw.ask_started_at) } : {}),
@@ -134,7 +134,7 @@ function hourlyRateOf(pay) {
   const s = clean(String(pay ?? ''))
   if (!s) return null
   if (/^\d+(?:\.\d+)?$/.test(s)) { const n = Number(s); return n > 0 && n < 200 ? n : null }
-  const m = /£\s*(\d+(?:\.\d+)?)/.exec(s)
+  const m = /[£$€¥]\s*(\d+(?:\.\d+)?)/.exec(s)
   if (!m) return null
   if (!/hour|hr|p\/h|a week|per week/i.test(s)) return null
   if (/year|annual|annum/i.test(s)) return null
@@ -273,7 +273,7 @@ function countsOfLook(look) {
 /** The checks summary the watch read, Jobs rows and Hax's report share. Read-only. */
 export function readChecksSummary(root, { now = new Date() } = {}) {
   const state = readChecks(root)
-  const day = londonDayOf(now)
+  const day = checksDayOf(root, now)
   const active = {}
   const pending = new Set()
   const today = blankCounts(day)
@@ -297,7 +297,7 @@ export function readChecksSummary(root, { now = new Date() } = {}) {
   }
   const lastBase = lastLook ? countsOfLook(lastLook) : null
   return {
-    limit: CHECK_PER_LOOK,
+    limit: checksPerLook(root),
     concurrency: CHECK_CONCURRENCY,
     active,
     active_count: Object.keys(active).length,
@@ -325,7 +325,7 @@ export function pendingAsk(root) {
 /**
  * Plan the checks for one watch look. New inbox roles (not in beforeKeys, not already in the timeline) that are in
  * Jobs To decide become this look's finds. The person's setting decides: always puts aside what code can rule out and
- * queues up to CHECK_PER_LOOK model checks; ask marks them waiting for the For you need; never leaves them alone.
+ * queues up to the person's checks-per-look number; ask marks them waiting for the For you need; never leaves them alone.
  */
 export function planChecksForLook(root, {
   day = null, run = 'watch', now = new Date(), beforeKeys = null,
@@ -333,9 +333,10 @@ export function planChecksForLook(root, {
   by = 'agent', model = 'haxjobs-app', dryRun = false,
 } = {}) {
   const at = now instanceof Date ? now : new Date(now)
-  const lookDay = day ?? londonDayOf(at)
+  const lookDay = day ?? checksDayOf(root, at)
   const perms = permissions ?? readPermissions(root, { now: at })
   const mode = perms?.values?.find ?? 'always'
+  const limit = checksPerLook(root)
   const state = readChecks(root)
   const before = beforeKeys === null || beforeKeys === undefined ? null : beforeKeys instanceof Set ? beforeKeys : new Set(beforeKeys)
   let activeTracks = tracks
@@ -432,12 +433,12 @@ export function planChecksForLook(root, {
         const item = addItem(c, { decision: 'aside', state: 'aside', cheap: true, reason: cheap.reason })
         if (!dryRun) holdInboxRole(root, item, { reason: cheap.reason, by, model, now: at })
         aside.push(item.app_id)
-      } else if (checking < CHECK_PER_LOOK) {
+      } else if (limit !== null && checking < limit) {
         checking += 1
         const item = addItem(c, { decision: 'check', state: 'queued' })
         queued.push(item.app_id)
       } else {
-        addItem(c, { decision: 'leave', state: 'left', reason: 'Over this look\'s limit of checks.' })
+        addItem(c, { decision: 'leave', state: 'left', reason: limit === null ? 'No number of checks per look is set; the person sets it in Setup or Settings.' : 'Over this look\'s limit of checks.' })
         left += 1
       }
     }
@@ -461,7 +462,7 @@ export function planChecksForLook(root, {
       while (state.looks.some((l) => l.id === `${id}-${n}`)) n += 1
       id = `${id}-${n}`
     }
-    look = { id, day: lookDay, at: noMs(at), run, mode, limit: CHECK_PER_LOOK, found: fresh.length, items }
+    look = { id, day: lookDay, at: noMs(at), run, mode, limit, found: fresh.length, items }
     state.looks = [...state.looks, look]
     dirty = true
   }
@@ -549,5 +550,3 @@ export function activeCheckItems(root) {
   }
   return out
 }
-
-export { londonDayOf }

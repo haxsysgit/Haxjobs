@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson, writeAutomation } from './helpers.mjs'
 import {
-  CHECK_PER_LOOK, CHECKS_FILE, cheapOutOf, inboxKeys, planChecksForLook, pendingAsk,
+  checksPerLook, CHECKS_FILE, cheapOutOf, inboxKeys, planChecksForLook, pendingAsk,
   readChecks, readChecksSummary, startPendingChecks, activeCheckItems, markCheckRunning, finishCheck,
 } from '../lib/checks.mjs'
 import { foryou } from '../lib/foryou.mjs'
@@ -114,7 +114,7 @@ test('033 check-new-jobs: Always puts aside what code rules out and queues up to
   assert.equal(plan.mode, 'always')
   assert.equal(plan.found, 7, 'the old find is not counted')
   assert.equal(plan.aside.length, 3)
-  assert.equal(plan.queued.length, CHECK_PER_LOOK)
+  assert.equal(plan.queued.length, checksPerLook(root))
   assert.equal(plan.left, 1)
   assert.equal(plan.look.found, 7)
   const timeline = readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.filter((e) => e.event === 'hold/set')

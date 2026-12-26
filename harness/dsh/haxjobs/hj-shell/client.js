@@ -63875,12 +63875,26 @@ function warnDue(pending3, now = /* @__PURE__ */ new Date(), warned2 = /* @__PUR
   return (Array.isArray(pending3) ? pending3 : []).filter((r) => (r.type === "submit" || r.type === "declaration") && !warned2.has(r.id) && waitingWhen(r.expires_at, now).soon).map((r) => ({ id: r.id, text: `${who(r.payload)} runs out at ${clock(r.expires_at)}.` }));
 }
 
+// app/place.js
+var saved = { timeZone: null, country: null, currency: null };
+function setPlace(next = {}) {
+  saved = {
+    timeZone: typeof next.timeZone === "string" && next.timeZone.trim() ? next.timeZone.trim() : null,
+    country: typeof next.country === "string" && next.country.trim() ? next.country.trim() : null,
+    currency: typeof next.currency === "string" && next.currency.trim() ? next.currency.trim().toUpperCase() : null
+  };
+}
+var timeZone = () => saved.timeZone;
+var country = () => saved.country;
+var currency = () => saved.currency;
+
 // app/when.js
 var made = /* @__PURE__ */ new Map();
 function dateFormat(locale, options) {
-  const key = `${locale}${JSON.stringify(options)}`;
+  const resolved = options && options.timeZone ? options : { ...options, ...timeZone() ? { timeZone: timeZone() } : {} };
+  const key = `${locale}${JSON.stringify(resolved)}`;
   let format = made.get(key);
-  if (!format) made.set(key, format = new Intl.DateTimeFormat(locale, options));
+  if (!format) made.set(key, format = new Intl.DateTimeFormat(locale, resolved));
   return format;
 }
 
@@ -63912,23 +63926,23 @@ var timeOf = (value) => {
   const time = Date.parse(value);
   return Number.isFinite(time) ? time : null;
 };
-var londonDayKey = (date) => {
+var dayKey2 = (date) => {
   try {
-    return dateFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    return dateFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
   } catch {
     return date.toISOString().slice(0, 10);
   }
 };
-var londonTime = (date) => {
+var clockOf = (date) => {
   try {
-    return dateFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    return dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
   } catch {
     return date.toISOString().slice(11, 16);
   }
 };
 var dayLabel = (key, nowKey) => {
   const nowDate = /* @__PURE__ */ new Date(`${nowKey}T12:00:00Z`);
-  const yesterday = londonDayKey(new Date(nowDate.getTime() - DAY));
+  const yesterday = dayKey2(new Date(nowDate.getTime() - DAY));
   if (key === nowKey) return "Today";
   if (key === yesterday) return "Yesterday";
   const date = /* @__PURE__ */ new Date(`${key}T12:00:00Z`);
@@ -64009,13 +64023,13 @@ function shapeBoard(read5, { items = null, sources = null, now = /* @__PURE__ */
   const allItems = asList(items ?? (Array.isArray(src.items) ? src.items : fallbackItems(src)));
   const nowMs = now && typeof now.getTime === "function" ? now.getTime() : now ? Date.parse(String(now)) : NaN;
   const nowDate = Number.isFinite(nowMs) ? new Date(nowMs) : /* @__PURE__ */ new Date();
-  const nowKey = londonDayKey(nowDate);
+  const nowKey = dayKey2(nowDate);
   const rows = allItems.filter((item) => item && typeof item === "object" && typeof item.id === "string" && item.id).map((item) => {
     const source = sourceMetaOf(item, registry);
     const finished = item.finished === true;
     const waiting = item.needs_you === true && !finished;
     const atMs = timeOf(item.at);
-    const time = Number.isFinite(atMs) ? londonTime(new Date(atMs)) : typeof item.when === "string" ? item.when : "";
+    const time = atMs !== null ? clockOf(new Date(atMs)) : typeof item.when === "string" ? item.when : "";
     return { ...item, source_id: item.source, source_meta: source, source_word: source.word, source_icon: source.icon, group: source.group, finished, waiting, time };
   }).sort((a, b) => {
     const ta = timeOf(a.at) ?? -Infinity;
@@ -64034,7 +64048,7 @@ function shapeBoard(read5, { items = null, sources = null, now = /* @__PURE__ */
   const dayByKey = /* @__PURE__ */ new Map();
   for (const row of rows) {
     const ms = timeOf(row.at);
-    const key = Number.isFinite(ms) ? londonDayKey(new Date(ms)) : "unknown";
+    const key = Number.isFinite(ms) ? dayKey2(new Date(ms)) : "unknown";
     let day3 = dayByKey.get(key);
     if (!day3) {
       day3 = { key, label: key === "unknown" ? "Earlier" : dayLabel(key, nowKey), rows: [] };
@@ -65314,10 +65328,10 @@ function Screen({ s, a, set: set3, save: save3, saveOnly, saveMany, toggleWant, 
   if (s === "hello") return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, copy.hello?.title ?? "Hi, I'm Hax."), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-lead" }, copy.hello?.lead ?? "I find jobs that fit you, check them, and get them ready to send. A few questions, then I start your search."), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: next }, copy.hello?.cta ?? "Let's start"));
   if (s === "path") return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, copy.path?.title ?? "Which sounds most like you right now?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { big: true, options: paths2, value: a.path, onPick: pickThen("path") }), error2 ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-why", role: "alert" }, error2) : null);
   if (s === "name") return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, copy.name?.title ?? "What should I call you?"), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "name")?.placeholder ?? "First name", value: a.name ?? "", onChange: (e) => set3("name", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "email")?.placeholder ?? "Email", value: a.email ?? "", onChange: (e) => set3("email", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: () => saveMany([["name", a.name], ["email", a.email]]), disabled: !a.name }, "Next"));
-  if (s === "where") return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town or postcode area, like Barking", value: a.place ?? "", onChange: (e) => set3("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set3("travel", v) }), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: () => saveMany([["place", a.place], ["travel", a.travel]]), disabled: !a.place }, "Next"));
+  if (s === "where") return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, "Where are you, ", a.name || "there", "?"), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "place")?.placeholder ?? "Town, city or postcode area", value: a.place ?? "", onChange: (e) => set3("place", e.target.value), autoFocus: true }), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "country")?.placeholder ?? "Country", value: a.country ?? "", onChange: (e) => set3("country", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "time_zone")?.placeholder ?? "Time zone", value: a.time_zone ?? "", onChange: (e) => set3("time_zone", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: panels.find((q2) => q2.key === "currency")?.placeholder ?? "Three-letter currency code", value: a.currency ?? "", onChange: (e) => set3("currency", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, "How far will you travel?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: panels.find((q2) => q2.key === "travel")?.options ?? [], value: a.travel, onPick: (v) => set3("travel", v) }), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: () => saveMany([["country", a.country], ["time_zone", a.time_zone], ["currency", a.currency], ["place", a.place], ["travel", a.travel]]), disabled: !a.place || !a.country || !a.time_zone || !a.currency || !a.travel }, "Next"));
   if (s === "rtw") {
     const q2 = panels.find((x) => x.key === "rtw");
-    return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, q2?.question ?? "Can you work in the UK without sponsorship?"), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react14.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
+    return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, q2?.question ?? "Can you work without sponsorship?"), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-why" }, q2?.why ?? "I ask because employers can only take some people on. It decides which roles I show you."), /* @__PURE__ */ import_react14.default.createElement(Choice, { big: true, options: (q2?.options ?? []).map((o) => ({ id: o.id, title: o.name })), value: a.rtw, onPick: pickThen("rtw") }));
   }
   const q = (path?.qs ?? []).find((x) => x.key === s);
   if (q) {
@@ -65332,7 +65346,9 @@ function Screen({ s, a, set: set3, save: save3, saveOnly, saveMany, toggleWant, 
   if (s === "when") {
     const when = panels.find((x) => x.key === "when");
     const start = panels.find((x) => x.key === "start");
-    return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set3("when", v) }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set3("start", v) }), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start]]), disabled: !a.when || !a.start }, "Next"));
+    const wait = panels.find((x) => x.key === "wait_days");
+    const checks = panels.find((x) => x.key === "checks_per_look");
+    return /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("h1", null, copy.when?.title ?? "When can you work?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: when?.options ?? [], value: a.when, onPick: (v) => set3("when", v) }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, start?.question ?? "When could you start?"), /* @__PURE__ */ import_react14.default.createElement(Choice, { options: start?.options ?? [], value: a.start, onPick: (v) => set3("start", v) }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, wait?.question ?? "After how many days without a reply should I follow up?"), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: wait?.placeholder ?? "Days", value: a.wait_days ?? "", onChange: (e) => set3("wait_days", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement("p", { className: "ob2-q" }, checks?.question ?? "How many new jobs should I check after each look?"), /* @__PURE__ */ import_react14.default.createElement("input", { className: "ob2-input", placeholder: checks?.placeholder ?? "Whole number", value: a.checks_per_look ?? "", onChange: (e) => set3("checks_per_look", e.target.value) }), /* @__PURE__ */ import_react14.default.createElement(Next, { onClick: () => saveMany([["when", a.when], ["start", a.start], ["wait_days", a.wait_days], ["checks_per_look", a.checks_per_look]]), disabled: !a.when || !a.start || a.wait_days === void 0 || a.wait_days === "" || a.checks_per_look === void 0 || a.checks_per_look === "" }, "Next"));
   }
   if (s === "doors") {
     const opts = flow.doors ?? [];
@@ -65459,8 +65475,8 @@ var CHAT_CHOICES = Object.freeze({
 var CHAT_DEFAULTS = Object.freeze({ updates: "normal", work: "short", fold: "done", keep: "answer", usage: "hidden", busy: "wait" });
 
 // app/chat-view.js
-function chatView(saved) {
-  return Object.fromEntries(Object.entries(CHAT_CHOICES).map(([k, choices]) => [k, Object.hasOwn(choices, String(saved?.[k])) ? saved[k] : CHAT_DEFAULTS[k]]));
+function chatView(saved2) {
+  return Object.fromEntries(Object.entries(CHAT_CHOICES).map(([k, choices]) => [k, Object.hasOwn(choices, String(saved2?.[k])) ? saved2[k] : CHAT_DEFAULTS[k]]));
 }
 var WORK = Object.freeze({ hidden: "compact", short: "standard", detailed: "detailed", everything: "verbose" });
 function dshForms(view) {
@@ -65880,13 +65896,18 @@ var READ_ARGS = {
   // Plan 047 S4: read by the You page only.
   you: ["you", ""]
 };
-var londonDay = () => {
+var dayKey3 = () => {
   try {
-    return dateFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(/* @__PURE__ */ new Date());
+    return dateFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(/* @__PURE__ */ new Date());
   } catch {
     return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   }
 };
+function applyPlace(value) {
+  const s = value?.settings ?? value;
+  const p = s?.place ?? {};
+  setPlace({ timeZone: p.time_zone, country: p.country, currency: p.currency });
+}
 var v3 = {
   loaded: false,
   loading: false,
@@ -65987,8 +66008,8 @@ var readChat = () => {
   }
 };
 function chatSettings() {
-  const saved = chatSaves ? chatNow : v3.data.settings?.settings?.chat ?? chatNow ?? readChat();
-  const next = chatView(saved);
+  const saved2 = chatSaves ? chatNow : v3.data.settings?.settings?.chat ?? chatNow ?? readChat();
+  const next = chatView(saved2);
   if (!chatNow || Object.keys(next).some((k) => next[k] !== chatNow[k])) chatNow = next;
   const text2 = JSON.stringify(chatNow);
   if (!chatSaves && text2 !== chatKept) {
@@ -66226,11 +66247,12 @@ async function readOne(key) {
   const before = v3.data[key], had = v3.errors[key], saves = lookSaves;
   try {
     const args = READ_ARGS[key];
-    const value = args ? await read2(args[0], args[0] === "morning" ? `&id=${londonDay()}&optional=1` : args[1]) : await read2(key);
+    const value = args ? await read2(args[0], args[0] === "morning" ? `&id=${dayKey3()}&optional=1` : args[1]) : await read2(key);
     delete v3.errors[key];
     if (key === "settings" && saves !== lookSaves) return false;
     if (before != null && JSON.stringify(before) === JSON.stringify(value)) return had !== void 0;
     v3.data[key] = value;
+    if (key === "settings") applyPlace(value);
     return true;
   } catch (error2) {
     v3.errors[key] = String(error2?.message ?? error2);
@@ -66255,7 +66277,11 @@ async function loadV3({ force = false } = {}) {
   emit2();
   try {
     const keys = force ? KEYS : KEYS.filter((k) => v3.data[k] == null && !v3.errors[k]);
-    await Promise.all(keys.map((k) => readOne(k).then(() => {
+    if (keys.includes("settings")) {
+      await readOne("settings").then(() => emitSoon());
+      applyPlace(v3.data.settings);
+    }
+    await Promise.all(keys.filter((k) => k !== "settings").map((k) => readOne(k).then(() => {
       if (k === "brief") setPerson(v3.data);
       emitSoon();
     })));
@@ -66982,7 +67008,7 @@ function dayWords2(value, now = /* @__PURE__ */ new Date()) {
   const at2 = new Date(String(value ?? "").length === 10 ? `${value}T12:00:00Z` : value);
   if (!value || Number.isNaN(at2.getTime())) return "";
   const year = at2.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: "numeric" };
-  return dateFormat("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London", ...year }).format(at2);
+  return dateFormat("en-GB", { day: "numeric", month: "long", ...year }).format(at2);
 }
 function expectWords(expect) {
   if (!expect) return "";
@@ -69576,7 +69602,7 @@ function timeOf2(ms) {
     return "";
   }
 }
-function dayKey2(ms) {
+function dayKey4(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -69622,7 +69648,7 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
     updatedAt,
     startedAt,
     time: timeOf2(updatedAt),
-    day: dayKey2(updatedAt),
+    day: dayKey4(updatedAt),
     current: (summary?.retainedBy?.mainView ?? 0) > 0,
     trackName,
     agentName: agentName ?? (worker.kind === "hax" ? "Hax" : trackName ? `${trackName} agent` : `${titleCase(worker.trackId ?? "track")} agent`),
@@ -69793,8 +69819,8 @@ function teamRoster({ rows = [], tracks: tracks2 = [], leadId = null, ways = [],
 }
 function runsByDay({ rows = [], leadId = null, now = Date.now() } = {}) {
   const sessions = Array.isArray(rows) ? rows : [];
-  const today2 = dayKey2(now);
-  const yesterday = dayKey2(now - 24 * 60 * 60 * 1e3);
+  const today2 = dayKey4(now);
+  const yesterday = dayKey4(now - 24 * 60 * 60 * 1e3);
   const buckets = { today: [], yesterday: [], earlier: [] };
   for (const r of sessions) {
     if (r.id === leadId) continue;
@@ -70032,14 +70058,14 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
   };
 }
 var MONTHS2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var londonToday = () => {
+var todayKey = () => {
   try {
-    return dateFormat("en-CA", { timeZone: "Europe/London" }).format(/* @__PURE__ */ new Date());
+    return dateFormat("en-CA").format(/* @__PURE__ */ new Date());
   } catch {
     return "";
   }
 };
-function watchClock(w, today2 = londonToday()) {
+function watchClock(w, today2 = todayKey()) {
   if (!w || !w.last_run) return "";
   const day3 = String(w.last_day ?? "");
   const time = String(w.last_run_when ?? "");
@@ -72551,11 +72577,10 @@ var import_react45 = __toESM(require("react"), 1);
 
 // app/history.js
 var samePath2 = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
-function londonDayKey2(instant) {
+function dayKey5(instant) {
   const date = instant instanceof Date ? instant : new Date(instant);
   if (Number.isNaN(date.getTime())) return null;
   const parts2 = dateFormat("en-CA", {
-    timeZone: "Europe/London",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
@@ -72578,7 +72603,6 @@ function leadLineIds({ list: list2 = null, workspaces = null, workspace = null, 
 var HUB_PER_PAGE = 12;
 var HUB_FOLD_MS = 60 * 60 * 1e3;
 var SEEN_PREFIX = "haxjobs.hub.seen.";
-var ZONE = "Europe/London";
 var clean6 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var asList3 = (value) => Array.isArray(value) ? value : [];
 var msOf = (value) => {
@@ -72641,7 +72665,6 @@ function zoneParts(ms) {
   if (Number.isNaN(date.getTime())) return null;
   try {
     const parts2 = dateFormat("en-CA", {
-      timeZone: ZONE,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -72656,7 +72679,7 @@ function zoneParts(ms) {
     return null;
   }
 }
-function dayKey3(ms) {
+function dayKey6(ms) {
   const p = zoneParts(ms);
   if (p) return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
   const d = new Date(ms);
@@ -72692,7 +72715,7 @@ function weekdayLabel(ms) {
 function dayLabel2(at2, now = Date.now()) {
   const ms = isoOf(at2);
   if (ms === null) return "";
-  const diff = daysBetween(dayKey3(ms), dayKey3(msOf(now)));
+  const diff = daysBetween(dayKey6(ms), dayKey6(msOf(now)));
   if (diff === 0) return "Today";
   if (diff === 1) return "Yesterday";
   if (diff !== null && diff > 1 && diff < 7) return weekdayLabel(ms);
@@ -72701,7 +72724,7 @@ function dayLabel2(at2, now = Date.now()) {
 function lastSeenLabel(lastSeen, now = Date.now()) {
   const last = Number(lastSeen);
   if (!Number.isFinite(last) || last <= 0) return "First look";
-  const diff = daysBetween(dayKey3(last), dayKey3(msOf(now)));
+  const diff = daysBetween(dayKey6(last), dayKey6(msOf(now)));
   const time = timeLabel(last);
   if (diff === 0) return `Today ${time}`;
   if (diff === 1) return `Yesterday ${time}`;
@@ -72711,7 +72734,7 @@ function lastSeenLabel(lastSeen, now = Date.now()) {
 function periodLabel(lastSeen, now = Date.now()) {
   const last = Number(lastSeen);
   if (!Number.isFinite(last) || last <= 0) return "";
-  const diff = daysBetween(dayKey3(last), dayKey3(msOf(now)));
+  const diff = daysBetween(dayKey6(last), dayKey6(msOf(now)));
   if (diff === 0) {
     const p = zoneParts(last);
     const h = p ? p.h : new Date(last).getUTCHours();
@@ -73190,7 +73213,7 @@ function mailLine(mail2, errors) {
   const accounts2 = asList3(mail2.accounts).filter((a) => a && typeof a === "object");
   if (accounts2.some((a) => a.needs_reconnect === true)) {
     const lastRead = accounts2.filter((a) => typeof a.synced_at === "string" && a.synced_at).map((a) => isoOf(a.synced_at)).filter((n) => Number.isFinite(n)).sort((a, b) => b - a)[0];
-    const when2 = lastRead === void 0 ? "" : ` \xB7 Hax last read it ${dayKey3(lastRead) === dayKey3(Date.now()) ? "at " + timeLabel(lastRead) : dateLabel(lastRead)}`;
+    const when2 = lastRead === void 0 ? "" : ` \xB7 Hax last read it ${dayKey6(lastRead) === dayKey6(Date.now()) ? "at " + timeLabel(lastRead) : dateLabel(lastRead)}`;
     return { error: false, segments: [seg(`Sign-in needed${when2}`, connectorLink())] };
   }
   const connected = accounts2.filter((a) => a.needs_reconnect !== true && (a.connected === true || a.password_set === true));
@@ -73248,7 +73271,7 @@ function shapeStanding({ jobs: jobs2 = null, wayin = null, events = null, mail: 
   if (errors?.events || !events || !Array.isArray(events.events)) {
     lines2.push({ key: "events", label: "Events", error: true, segments: [seg("Could not read Events.")] });
   } else {
-    const today2 = dayKey3(nowMs);
+    const today2 = dayKey6(nowMs);
     const end = new Date((dayNumber(today2) + 14) * 864e5).toISOString().slice(0, 10);
     const soon2 = events.events.filter((e) => e && typeof e.date === "string" && e.date >= today2 && e.date <= end);
     if (!soon2.length) {
@@ -73265,7 +73288,7 @@ function shapeStanding({ jobs: jobs2 = null, wayin = null, events = null, mail: 
   } else if (errors?.watch || !watch || typeof watch !== "object") {
     lines2.push({ key: "watch", label: "The watch", error: true, segments: [seg("Could not read the watch.")] });
   } else {
-    const last = watch.last_run ? watch.last_day === dayKey3(nowMs) ? watch.last_run_when || "today" : [dateLabel(isoOf(`${watch.last_day ?? ""}T12:00:00Z`) ?? nowMs), watch.last_run_when].filter(Boolean).join(" ") : "";
+    const last = watch.last_run ? watch.last_day === dayKey6(nowMs) ? watch.last_run_when || "today" : [dateLabel(isoOf(`${watch.last_day ?? ""}T12:00:00Z`) ?? nowMs), watch.last_run_when].filter(Boolean).join(" ") : "";
     const lastText = last ? `Last look ${last}` : "Not looked yet";
     const found = Number(watch.last_found);
     const foundText2 = Number.isFinite(found) ? found > 0 ? `found ${found} new` : "found nothing new" : "";
@@ -73306,10 +73329,10 @@ function parts(key) {
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return { y: Number(m[1]), d, ms: d.getTime() };
 }
-function dayLineLabel(dayKey4, todayKey) {
-  const p = parts(dayKey4);
-  if (!p) return String(dayKey4 ?? "");
-  const t = parts(todayKey);
+function dayLineLabel(dayKey7, todayKey2) {
+  const p = parts(dayKey7);
+  if (!p) return String(dayKey7 ?? "");
+  const t = parts(todayKey2);
   const base = `${DAY_NAMES[p.d.getUTCDay()]} ${p.d.getUTCDate()} ${MONTHS4[p.d.getUTCMonth()]}${t && t.y !== p.y ? ` ${p.y}` : ""}`;
   if (!t) return base;
   const diff = Math.round((t.ms - p.ms) / 864e5);
@@ -73317,9 +73340,9 @@ function dayLineLabel(dayKey4, todayKey) {
   if (diff === 1) return `Yesterday, ${base}`;
   return base;
 }
-function sinceWords(prevDayKey, todayKey) {
+function sinceWords(prevDayKey, todayKey2) {
   const p = parts(prevDayKey);
-  const t = parts(todayKey);
+  const t = parts(todayKey2);
   if (!p || !t) return "Since we last spoke";
   const diff = Math.round((t.ms - p.ms) / 864e5);
   if (diff <= 1) return "Since yesterday";
@@ -73429,7 +73452,7 @@ function nodeDaysFromEvents(events = []) {
   for (const event of Array.isArray(events) ? events : []) {
     const time = Number(event?.time);
     if (!Number.isFinite(time)) continue;
-    const day3 = londonDayKey2(time);
+    const day3 = dayKey5(time);
     if (!day3) continue;
     if (event.type === "user/message") {
       const id = event.data?.id;
@@ -73451,7 +73474,7 @@ function nodeDaysFromChatSnapshot(snapshot) {
     if (node.kind !== "user" && node.kind !== "steering" && node.kind !== "assistant-step" && node.kind !== "turn-trigger") continue;
     const time = Number(node.data?.time);
     if (!Number.isFinite(time) || typeof node.key !== "string" || !node.key) continue;
-    const day3 = londonDayKey2(time);
+    const day3 = dayKey5(time);
     if (day3) days.set(node.key, day3);
   }
   return days;
@@ -73496,7 +73519,7 @@ function dayOfRow(row) {
   }
   return currentDays.get(key) ?? null;
 }
-function decorateDayDividers(doc = typeof document !== "undefined" ? document : null, { today: today2 = londonDayKey2(Date.now()) } = {}) {
+function decorateDayDividers(doc = typeof document !== "undefined" ? document : null, { today: today2 = dayKey5(Date.now()) } = {}) {
   if (!doc || typeof doc.querySelectorAll !== "function") return;
   const hax = doc.documentElement?.classList?.contains?.("hax-conversation") ?? true;
   const allDividers = () => Array.from(doc.querySelectorAll("[data-hj-day-divider]"));
@@ -73731,7 +73754,7 @@ function roleTitleFrom(data, id) {
 }
 var dayFormat = () => {
   try {
-    return dateFormat("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
+    return dateFormat("en-GB", { day: "numeric", month: "short" });
   } catch {
     return null;
   }
@@ -74428,6 +74451,16 @@ function safeUrl(url) {
   return /^https?:\/\/[^\s]+$/i.test(value) ? value : "";
 }
 
+// ../../../../hj/lib/place-format.mjs
+function dayIn(zone, at2 = /* @__PURE__ */ new Date()) {
+  const date = at2 instanceof Date ? at2 : new Date(at2);
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: zone || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  } catch {
+    return (Number.isNaN(date.getTime()) ? /* @__PURE__ */ new Date() : date).toISOString().slice(0, 10);
+  }
+}
+
 // ../../../../hj/lib/network-shape.mjs
 var STAGES = Object.freeze([
   Object.freeze({ id: "reach", label: "To reach" }),
@@ -74549,13 +74582,8 @@ var validDate = (value) => {
 var normKey = (value) => String(value ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 var slugKey2 = (value) => normKey(value).replace(/\s+/g, "-");
 var titleWords = (value) => clean7(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
-function todayInLondon(now = /* @__PURE__ */ new Date()) {
-  const date = now instanceof Date ? now : new Date(now);
-  try {
-    return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
-  } catch {
-    return (Number.isNaN(date.getTime()) ? /* @__PURE__ */ new Date() : date).toISOString().slice(0, 10);
-  }
+function todayInZone(now = /* @__PURE__ */ new Date(), zone = "UTC") {
+  return dayIn(zone, now);
 }
 function addDays(date, days) {
   const base = validDate(date);
@@ -74836,7 +74864,7 @@ function eventMentionsPerson(event, person2) {
   return false;
 }
 function shapeNetwork({ people: people2, roles: roles2, agencies, events, wayins, today: today2 } = {}) {
-  const day3 = validDate(today2) || todayInLondon();
+  const day3 = validDate(today2) || todayInZone();
   const rolesById = roleMapOf2(roles2);
   const persons = contactList(people2).map((contact) => shapePerson(contact, rolesById, day3)).filter(Boolean);
   persons.sort((a, b) => a.displayName.localeCompare(b.displayName, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id));
@@ -75384,7 +75412,8 @@ function shortStatus(answer2) {
   return first2.length <= 26 ? first2 : "";
 }
 function shortPlace(place3) {
-  const parts2 = clean9(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !/^(united kingdom|uk|england|gb|great britain)$/i.test(p));
+  const own2 = country();
+  const parts2 = clean9(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !(own2 && p.toLowerCase() === own2.toLowerCase()));
   const seen = /* @__PURE__ */ new Set();
   return parts2.filter((p) => {
     const k = p.toLowerCase();
@@ -75394,10 +75423,12 @@ function shortPlace(place3) {
   }).slice(0, 2).join(", ");
 }
 function shortPay(pay) {
-  const p = clean9(String(pay ?? "")).replace(/£(\d+)\.(\d)(?!\d)/g, "\xA3$1.$20");
+  const p = clean9(String(pay ?? "")).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   if (/^\d+(\.\d+)?$/.test(p)) {
-    const n = Number(p);
-    return n < 100 ? `\xA3${n.toFixed(2)} an hour` : `\xA3${n.toLocaleString("en-GB")}`;
+    const n = Number(p), c = currency();
+    if (!c) return n < 100 ? `${n.toFixed(2)} an hour` : n.toLocaleString("en-GB");
+    const shown = new Intl.NumberFormat("en-GB", { style: "currency", currency: c, minimumFractionDigits: n < 100 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 }).format(n);
+    return n < 100 ? `${shown} an hour` : shown;
   }
   return p;
 }
@@ -75693,7 +75724,7 @@ function checkCount(view) {
   return { passed: keys.filter((k) => k === "pass").length, shown: keys.filter((k) => k !== "todo").length, all: keys.length };
 }
 function unscored(text2) {
-  const t = clean9(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/£(\d+)\.(\d)(?!\d)/g, "\xA3$1.$20");
+  const t = clean9(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   const said = t.replace(/,?\s+so [A-Z] is unknown\b/g, "").replace(/\bthe model (records|shows|has)\b/gi, (_, v) => `your record ${v === "records" ? "has" : v}`);
   const parts2 = said.split(/(?:,\s+|;\s+)(?=(?:but|so|scoring|and|which|rather)\b)|;\s+/);
   const kept3 = parts2.filter((p) => !/\bscor(?:e|es|ed|ing)\b|\bpoints\b|\bfull marks\b|\bgate\b|\b\d+ of \d+\b(?! (?:requirements|dated|duties))/i.test(p));
@@ -75714,7 +75745,7 @@ function fitFromChecks(role) {
   const good = [], worry = [], unknown = [];
   const rate = gate("rate");
   if (rate?.result === "pass" && clean9(rate.detail)) {
-    const line = /£\d+(?:\.\d+)?/.exec(clean9(rate.rule))?.[0];
+    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean9(rate.rule))?.[0];
     good.push(`${shortPay(rate.detail)}${line ? `, over your ${line} line` : ""}`);
   }
   const hours = gate("hours");
@@ -76782,11 +76813,14 @@ var SETTINGS_INDEX = Object.freeze([
   { section: "desktop", anchor: "desktop-harness", title: "DeepSeek Harness", keywords: ["dsh", "deepseek", "harness", "version", "update", "built on"] },
   { section: "person", anchor: "person-profile", title: "Your profile and record", keywords: ["name", "model", "you", "profile", "experience", "skills"] },
   { section: "person", anchor: "person-data", title: "Where your search lives", keywords: ["folder", "local", "data", "privacy", "computer"] },
+  { section: "person", anchor: "person-place", title: "Your place and money", keywords: ["country", "time zone", "currency", "money", "location", "setup"] },
   { section: "team", anchor: "team-agents", title: "Your agents", keywords: ["team", "agent", "track", "edit", "pause", "colour", "short name", "roles"] },
   { section: "team", anchor: "search-helpers", title: "Helpers in a run", keywords: ["helpers", "agents", "research", "tokens"] },
   { section: "team", anchor: "team-limits", title: "What one background run may use", keywords: ["tokens", "minutes", "limit", "run", "agents"] },
   { section: "search", anchor: "search-watch", title: "Watch and discovery", keywords: ["watch", "jobs", "sources", "boards", "agencies", "discovery"] },
   { section: "search", anchor: "search-away", title: "Working hours and away", keywords: ["hours", "schedule", "away", "capacity", "working"] },
+  { section: "search", anchor: "search-waiting", title: "Follow up after no reply", keywords: ["follow up", "wait", "days", "reply", "chase"] },
+  { section: "search", anchor: "search-checks", title: "Checks after each look", keywords: ["checks", "look", "limit", "new jobs", "queue"] },
   { section: "notifications", anchor: "notif-needs", title: "Needs you", keywords: ["bell", "decisions", "needs you", "approvals"] },
   { section: "notifications", anchor: "notif-feed", title: "Notifications", keywords: ["updates", "feed", "bell", "alerts"] },
   { section: "permissions", anchor: "permissions-runtime", title: "Runtime access", keywords: ["runtime", "workspace", "read only", "full access", "sandbox", "approval"] },
@@ -76845,7 +76879,7 @@ function lastReadLabel(iso2) {
   const ms = Date.parse(String(iso2 ?? ""));
   if (!Number.isFinite(ms)) return null;
   try {
-    const parts2 = dateFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
+    const parts2 = dateFormat("en-GB", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
     const p = Object.fromEntries(parts2.map((x) => [x.type, x.value]));
     return `${Number(p.day)} ${MONTHS6[Number(p.month) - 1]} ${p.hour}:${p.minute}`;
   } catch {
@@ -77315,12 +77349,12 @@ function CredentialsTab() {
       };
       const out = await credentialOwner(body);
       const list2 = await load();
-      const saved = out?.entry?.name || name;
-      setSelected(saved);
+      const saved2 = out?.entry?.name || name;
+      setSelected(saved2);
       setForm(null);
       hideReveal();
       setNotice(form.mode === "add" ? "Password saved." : "Changes saved.");
-      if (!(list2 || []).some((e) => e.name === saved)) setSelected(null);
+      if (!(list2 || []).some((e) => e.name === saved2)) setSelected(null);
     } catch (err) {
       setForm((f) => f ? { ...f, busy: false, error: errorText(err).replace(/^haxjobs:/, "").trim() } : f);
     }
@@ -77402,16 +77436,16 @@ var import_react49 = __toESM(require("react"), 1);
 // app/v3/team-page.js
 var words5 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var plural3 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-var london = (options) => {
-  const f = dateFormat("en-GB", { timeZone: "Europe/London", ...options });
+var localTime = (options) => {
+  const f = dateFormat("en-GB", options);
   return (v) => {
     const d = new Date(v);
     return Number.isNaN(d.getTime()) ? "" : f.format(d);
   };
 };
-var clock3 = london({ hour: "2-digit", minute: "2-digit", hour12: false });
-var weekday = london({ weekday: "long" });
-var shortDay = london({ day: "numeric", month: "long" });
+var clock3 = localTime({ hour: "2-digit", minute: "2-digit", hour12: false });
+var weekday = localTime({ weekday: "long" });
+var shortDay = localTime({ day: "numeric", month: "long" });
 var listOf = (names) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 var jobShort = (job) => words5(job?.company) || words5(job?.role) || "A job";
 var jobLong = (job) => words5(job?.role) && words5(job?.company) ? `${words5(job.role)} at ${words5(job.company)}` : jobShort(job);
@@ -77638,7 +77672,7 @@ var REPLAY = 24;
 function TeamLanes({ rows, read: read5, names, picked: picked2, pick, lit: lit2, setLit, giving, drop }) {
   const box = (0, import_react49.useRef)(null), atEnd = (0, import_react49.useRef)(true), seen = (0, import_react49.useRef)(null);
   const layout = (0, import_react49.useMemo)(() => laneLayout(read5?.story, rows, read5?.today), [read5, rows.map((r) => r.id).join()]);
-  const [shown, setShown] = (0, import_react49.useState)(null), [PLACE, setPlace] = (0, import_react49.useState)(118);
+  const [shown, setShown] = (0, import_react49.useState)(null), [PLACE, setPlace2] = (0, import_react49.useState)(118);
   const only = picked2?.kind === "agent" && picked2.id !== "hax" ? picked2.id : null;
   const fresh2 = (0, import_react49.useMemo)(() => new Set(seen.current ? layout.marks.map((m) => m.item.id).filter((id) => !seen.current.has(id)) : []), [layout]);
   (0, import_react49.useEffect)(() => {
@@ -77649,7 +77683,7 @@ function TeamLanes({ rows, read: read5, names, picked: picked2, pick, lit: lit2,
   };
   const measure = () => {
     const el = box.current, crew = el?.querySelector(".tm-crew"), now = el?.querySelector(".tm-nowcol");
-    if (crew && now) setPlace(placeFor(el.clientWidth - crew.offsetWidth - now.offsetWidth));
+    if (crew && now) setPlace2(placeFor(el.clientWidth - crew.offsetWidth - now.offsetWidth));
     toEnd();
   };
   (0, import_react49.useLayoutEffect)(toEnd, [layout, PLACE]);
@@ -77748,12 +77782,11 @@ function shortDay2(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
   return m ? `${Number(m[3])} ${MONTHS7[Number(m[2]) - 1]}` : clean14(value);
 }
-function londonMoment(now = Date.now()) {
+function momentOf(now = Date.now()) {
   const ms = now instanceof Date ? now.getTime() : Number(now);
   const date = new Date(Number.isFinite(ms) ? ms : Date.now());
   try {
     const parts2 = dateFormat("en-GB", {
-      timeZone: "Europe/London",
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -77763,7 +77796,7 @@ function londonMoment(now = Date.now()) {
     const p = Object.fromEntries(parts2.map((x) => [x.type, x.value]));
     const hour = Number(p.hour);
     return {
-      dateKey: `${date.toLocaleDateString("en-CA", { timeZone: "Europe/London" })}`,
+      dateKey: dateFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(date),
       day: `${p.weekday} ${Number(p.day)} ${p.month}`,
       hour,
       greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
@@ -77774,7 +77807,7 @@ function londonMoment(now = Date.now()) {
   }
 }
 function greetingLine(now, firstName = "") {
-  const m = londonMoment(now);
+  const m = momentOf(now);
   const name = clean14(firstName);
   return { greeting: name ? `${m.greeting}, ${name}` : m.greeting, day: m.day, dateKey: m.dateKey, hour: m.hour };
 }
@@ -77840,7 +77873,7 @@ function mailCard(mailRead = null, activityRead = null) {
   };
 }
 function watchCard(watchRead = null, now = Date.now()) {
-  const today2 = londonMoment(now).dateKey;
+  const today2 = momentOf(now).dateKey;
   const lastDay = clean14(watchRead?.last_day);
   const lastTime = clean14(watchRead?.last_run_when);
   const lastWhen = watchRead?.last_run_when ? lastDay && lastDay !== today2 ? `${shortDay2(lastDay)} ${lastTime}` : lastTime : null;
@@ -77861,7 +77894,7 @@ function signalTiles({ jobs: jobs2 = null, network = null, wayin = null, events 
   const watchState = watchCard(watch, now);
   const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue);
   const peopleCount = num(network?.people ?? contacts);
-  const today2 = londonMoment(now).dateKey;
+  const today2 = momentOf(now).dateKey;
   const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean14(e.date) >= today2).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const nextEvent = upcoming[0] || null;
   return [
@@ -77934,7 +77967,7 @@ function followUps(rows = []) {
   return { shown: list2.filter((r) => r.group === "due").slice(0, 2), late: list2.filter((r) => r.group === "stale").length };
 }
 function comingUp({ events = null, needs: needs3 = [], jobs: jobs2 = [], plan = null, now = Date.now(), limit = 4 } = {}) {
-  const today2 = londonMoment(now).dateKey;
+  const today2 = momentOf(now).dateKey;
   const end = new Date(Date.parse(`${today2}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
   const dayOf2 = (iso2) => {
     const d = /* @__PURE__ */ new Date(`${iso2}T12:00:00Z`);
@@ -77961,16 +77994,16 @@ function comingUp({ events = null, needs: needs3 = [], jobs: jobs2 = [], plan = 
   for (const step of asList9(plan?.next)) {
     const at2 = new Date(step?.at ?? "");
     if (Number.isNaN(at2.getTime())) continue;
-    const { dateKey: date } = londonMoment(at2.getTime());
+    const { dateKey: date } = momentOf(at2.getTime());
     if (date < today2 || date > end) continue;
-    const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at2);
+    const time = dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at2);
     rows.push({ key: `plan:${clean14(step.strategy)}:${clean14(step.label)}`, date, time, day: date === today2 ? "Today" : dayOf2(date), title: clean14(step.label), detail: `${time}, ${step.who === "you" ? "yours to do" : "Hax does this"}`, link: { type: "plan", id: clean14(step.strategy) }, soon: false });
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
   return rows.slice(0, limit);
 }
 function weekMovement(items = [], now = Date.now()) {
-  const today2 = londonMoment(now).dateKey;
+  const today2 = momentOf(now).dateKey;
   const dayMs = 864e5;
   const base = Date.parse(`${today2}T00:00:00Z`);
   const keyOf2 = (offset) => new Date(base - offset * dayMs).toISOString().slice(0, 10);
@@ -78041,7 +78074,7 @@ function AgentDetails({ row, agent, read: read5, names, pick, busy, use, tech, a
     if (out?.ok) done2();
     else setError(out?.message || "That did not finish. Try again.");
   };
-  return /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-who" }, /* @__PURE__ */ import_react51.default.createElement(Bot, { agent: row, size: 28, mood: moodOf(row) }), /* @__PURE__ */ import_react51.default.createElement("span", null, /* @__PURE__ */ import_react51.default.createElement("h2", null, row.name), /* @__PURE__ */ import_react51.default.createElement("small", null, row.role))), row.need ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead is-asks" }, row.need.title) : null, /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small primary", onClick: () => goPlace(lead ? "hj-hax" : agentPlace(row.id)) }, "Open chat"), lead ? boards ? /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => openWatch() }, "The watch") : null : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, "aria-busy": busy === `state:${row.id}` || void 0, onClick: () => actions.toggle(agent) }, paused ? "Start again" : "Pause"), /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, onClick: () => actions.edit(agent) }, "Edit"))), row.live ? /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "Doing now", row.live.since ? /* @__PURE__ */ import_react51.default.createElement(Elapsed, { since: row.live.since }) : null), row.live.steps.length ? /* @__PURE__ */ import_react51.default.createElement("ol", { className: "tm-steps" }, row.live.steps.map((s, i) => /* @__PURE__ */ import_react51.default.createElement("li", { key: `${i}-${s.text}`, className: `is-${s.state}` }, s.state === "done" ? /* @__PURE__ */ import_react51.default.createElement(Icon2, { name: "check", size: 13 }) : /* @__PURE__ */ import_react51.default.createElement("i", { className: s.state === "now" ? "tm-spin" : "", "aria-hidden": "true" }), /* @__PURE__ */ import_react51.default.createElement("span", null, s.text, s.state === "now" && row.live.detail ? /* @__PURE__ */ import_react51.default.createElement("small", null, row.live.detail) : null)))) : /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead" }, row.live.text), row.about ? /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "tm-feed", onClick: () => pick("job", row.about.app_id) }, /* @__PURE__ */ import_react51.default.createElement("small", null, "For"), /* @__PURE__ */ import_react51.default.createElement("b", null, jobLong(row.about))) : null) : null, row.helpers.length ? /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "Its helpers"), /* @__PURE__ */ import_react51.default.createElement("ul", { className: "tm-steps" }, row.helpers.map((h) => /* @__PURE__ */ import_react51.default.createElement("li", { key: h.id, className: "is-now" }, /* @__PURE__ */ import_react51.default.createElement("i", { className: "tm-spin", "aria-hidden": "true" }), /* @__PURE__ */ import_react51.default.createElement("span", null, h.name, /* @__PURE__ */ import_react51.default.createElement("small", null, h.live.text))))), /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "They stop when the work is done, and can never do more than the agent that started them.")) : null, /* @__PURE__ */ import_react51.default.createElement("h3", null, mine.length ? "Its open jobs" : "Jobs"), mine.length ? mine.slice(0, 5).map((j) => /* @__PURE__ */ import_react51.default.createElement("button", { key: j.app_id, type: "button", className: "tm-feed", onClick: () => pick("job", j.app_id) }, /* @__PURE__ */ import_react51.default.createElement("b", null, jobLong(j)), /* @__PURE__ */ import_react51.default.createElement("small", { className: j.yours && !j.working ? "is-asks" : "" }, jobNext(j)))) : /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "No open jobs right now."), mine.length > 5 ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "And ", mine.length - 5, " more on the board.") : null, !lead && !paused && others.length ? /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-row" }, /* @__PURE__ */ import_react51.default.createElement("select", { "aria-label": `Give ${row.name} a job`, value: job, disabled: off, onChange: (e) => setJob(e.target.value) }, /* @__PURE__ */ import_react51.default.createElement("option", { value: "" }, "Give it a job"), others.map((j) => /* @__PURE__ */ import_react51.default.createElement("option", { key: j.app_id, value: j.app_id }, jobLong(j)))), /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off || !job, onClick: () => tryIt(() => actions.give(job, row.id), () => setJob("")) }, "Give")) : null, error2 ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-error", role: "alert" }, error2) : null, lead ? null : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "What it does"), /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead" }, agent?.purpose), /* @__PURE__ */ import_react51.default.createElement("h3", null, "What it can't do"), /* @__PURE__ */ import_react51.default.createElement("ul", { className: "tm-plain" }, CANNOT.map((c) => /* @__PURE__ */ import_react51.default.createElement("li", { key: c }, c))), /* @__PURE__ */ import_react51.default.createElement(Fold2, { label: "Its instructions" }, /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-text" }, agent?.instructions || "No instructions saved yet.")), /* @__PURE__ */ import_react51.default.createElement(Fold2, { label: "Notes for it", count: notes.length }, [...notes].reverse().map((n, i) => /* @__PURE__ */ import_react51.default.createElement("p", { key: `${n.at}-${i}`, className: "tm-note" }, n.text, /* @__PURE__ */ import_react51.default.createElement("small", null, writer(n.who), ", ", when(n.at), n.until ? `. ${n.until < londonDayKey2(Date.now()) ? "Ended" : "Until"} ${shortDay2(n.until)}` : ""))), /* @__PURE__ */ import_react51.default.createElement("form", { className: "tm-row", onSubmit: (e) => {
+  return /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-who" }, /* @__PURE__ */ import_react51.default.createElement(Bot, { agent: row, size: 28, mood: moodOf(row) }), /* @__PURE__ */ import_react51.default.createElement("span", null, /* @__PURE__ */ import_react51.default.createElement("h2", null, row.name), /* @__PURE__ */ import_react51.default.createElement("small", null, row.role))), row.need ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead is-asks" }, row.need.title) : null, /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small primary", onClick: () => goPlace(lead ? "hj-hax" : agentPlace(row.id)) }, "Open chat"), lead ? boards ? /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => openWatch() }, "The watch") : null : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, "aria-busy": busy === `state:${row.id}` || void 0, onClick: () => actions.toggle(agent) }, paused ? "Start again" : "Pause"), /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, onClick: () => actions.edit(agent) }, "Edit"))), row.live ? /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "Doing now", row.live.since ? /* @__PURE__ */ import_react51.default.createElement(Elapsed, { since: row.live.since }) : null), row.live.steps.length ? /* @__PURE__ */ import_react51.default.createElement("ol", { className: "tm-steps" }, row.live.steps.map((s, i) => /* @__PURE__ */ import_react51.default.createElement("li", { key: `${i}-${s.text}`, className: `is-${s.state}` }, s.state === "done" ? /* @__PURE__ */ import_react51.default.createElement(Icon2, { name: "check", size: 13 }) : /* @__PURE__ */ import_react51.default.createElement("i", { className: s.state === "now" ? "tm-spin" : "", "aria-hidden": "true" }), /* @__PURE__ */ import_react51.default.createElement("span", null, s.text, s.state === "now" && row.live.detail ? /* @__PURE__ */ import_react51.default.createElement("small", null, row.live.detail) : null)))) : /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead" }, row.live.text), row.about ? /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "tm-feed", onClick: () => pick("job", row.about.app_id) }, /* @__PURE__ */ import_react51.default.createElement("small", null, "For"), /* @__PURE__ */ import_react51.default.createElement("b", null, jobLong(row.about))) : null) : null, row.helpers.length ? /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "Its helpers"), /* @__PURE__ */ import_react51.default.createElement("ul", { className: "tm-steps" }, row.helpers.map((h) => /* @__PURE__ */ import_react51.default.createElement("li", { key: h.id, className: "is-now" }, /* @__PURE__ */ import_react51.default.createElement("i", { className: "tm-spin", "aria-hidden": "true" }), /* @__PURE__ */ import_react51.default.createElement("span", null, h.name, /* @__PURE__ */ import_react51.default.createElement("small", null, h.live.text))))), /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "They stop when the work is done, and can never do more than the agent that started them.")) : null, /* @__PURE__ */ import_react51.default.createElement("h3", null, mine.length ? "Its open jobs" : "Jobs"), mine.length ? mine.slice(0, 5).map((j) => /* @__PURE__ */ import_react51.default.createElement("button", { key: j.app_id, type: "button", className: "tm-feed", onClick: () => pick("job", j.app_id) }, /* @__PURE__ */ import_react51.default.createElement("b", null, jobLong(j)), /* @__PURE__ */ import_react51.default.createElement("small", { className: j.yours && !j.working ? "is-asks" : "" }, jobNext(j)))) : /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "No open jobs right now."), mine.length > 5 ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-hint" }, "And ", mine.length - 5, " more on the board.") : null, !lead && !paused && others.length ? /* @__PURE__ */ import_react51.default.createElement("div", { className: "tm-row" }, /* @__PURE__ */ import_react51.default.createElement("select", { "aria-label": `Give ${row.name} a job`, value: job, disabled: off, onChange: (e) => setJob(e.target.value) }, /* @__PURE__ */ import_react51.default.createElement("option", { value: "" }, "Give it a job"), others.map((j) => /* @__PURE__ */ import_react51.default.createElement("option", { key: j.app_id, value: j.app_id }, jobLong(j)))), /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off || !job, onClick: () => tryIt(() => actions.give(job, row.id), () => setJob("")) }, "Give")) : null, error2 ? /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-error", role: "alert" }, error2) : null, lead ? null : /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "What it does"), /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-lead" }, agent?.purpose), /* @__PURE__ */ import_react51.default.createElement("h3", null, "What it can't do"), /* @__PURE__ */ import_react51.default.createElement("ul", { className: "tm-plain" }, CANNOT.map((c) => /* @__PURE__ */ import_react51.default.createElement("li", { key: c }, c))), /* @__PURE__ */ import_react51.default.createElement(Fold2, { label: "Its instructions" }, /* @__PURE__ */ import_react51.default.createElement("p", { className: "tm-text" }, agent?.instructions || "No instructions saved yet.")), /* @__PURE__ */ import_react51.default.createElement(Fold2, { label: "Notes for it", count: notes.length }, [...notes].reverse().map((n, i) => /* @__PURE__ */ import_react51.default.createElement("p", { key: `${n.at}-${i}`, className: "tm-note" }, n.text, /* @__PURE__ */ import_react51.default.createElement("small", null, writer(n.who), ", ", when(n.at), n.until ? `. ${n.until < dayKey5(Date.now()) ? "Ended" : "Until"} ${shortDay2(n.until)}` : ""))), /* @__PURE__ */ import_react51.default.createElement("form", { className: "tm-row", onSubmit: (e) => {
     e.preventDefault();
     if (note.trim()) tryIt(() => actions.note(agent, note.trim()), () => setNote(""));
   } }, /* @__PURE__ */ import_react51.default.createElement("textarea", { rows: 2, maxLength: 1e3, value: note, disabled: off, "aria-label": `A note for ${row.name}`, placeholder: "Something it should know next time", onChange: (e) => setNote(e.target.value) }), /* @__PURE__ */ import_react51.default.createElement("button", { type: "submit", className: "btn small ghost", disabled: off || !note.trim() }, "Save")))), tech ? /* @__PURE__ */ import_react51.default.createElement(import_react51.default.Fragment, null, /* @__PURE__ */ import_react51.default.createElement("h3", null, "Technical details"), /* @__PURE__ */ import_react51.default.createElement("ul", { className: "tm-plain" }, techWords(use).map((t) => /* @__PURE__ */ import_react51.default.createElement("li", { key: t }, t)))) : null, /* @__PURE__ */ import_react51.default.createElement(Fold2, { label: "What it has done", count: story.length, open: !row.live && !row.need }, /* @__PURE__ */ import_react51.default.createElement(Story, { list: story, names, read: read5, pick })), lead ? extras : null, lead ? null : /* @__PURE__ */ import_react51.default.createElement("button", { type: "button", className: "link quiet tm-remove", disabled: off, onClick: () => actions.remove(agent) }, "Remove from the team"));
@@ -79363,8 +79396,28 @@ function Switch({ on, onChange, label, disabled = false }) {
 function PersonSection({ state: state4, navigate: navigate2 }) {
   const name = state4.person.fullName || "You";
   const about = state4.data.about;
+  const place3 = state4.data.settings?.settings?.place ?? {};
+  const [placeCountry, setPlaceCountry] = (0, import_react56.useState)(place3.country ?? "");
+  const [placeZone, setPlaceZone] = (0, import_react56.useState)(place3.time_zone ?? "");
+  const [placeCurrency, setPlaceCurrency] = (0, import_react56.useState)(place3.currency ?? "");
+  const [placeErr, setPlaceErr] = (0, import_react56.useState)(null);
+  (0, import_react56.useEffect)(() => {
+    setPlaceCountry(place3.country ?? "");
+    setPlaceZone(place3.time_zone ?? "");
+    setPlaceCurrency(place3.currency ?? "");
+  }, [place3.country, place3.time_zone, place3.currency]);
+  const savePlace = async () => {
+    setPlaceErr(null);
+    try {
+      await settingsOwner({ place: { country: placeCountry, time_zone: placeZone, currency: placeCurrency } });
+      await reloadV3(["settings", "watch"]);
+      showUndo({ text: "Your place and money saved." });
+    } catch (e) {
+      setPlaceErr(String(e?.message ?? e));
+    }
+  };
   const initial = String(name).trim()[0]?.toUpperCase() || "Y";
-  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-person" }, /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-avatar", "aria-hidden": "true" }, initial), /* @__PURE__ */ import_react56.default.createElement("div", null, /* @__PURE__ */ import_react56.default.createElement("b", null, name), /* @__PURE__ */ import_react56.default.createElement("span", null, "One search on this computer."))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-profile", title: "Your profile and record", desc: "Your experience, evidence and preferences." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openYouTab("model") }, "Open You")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-data", title: "Where your search lives", desc: "Your record, CVs, documents, mail and decisions stay here.", badge: "Local only" }), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-people", title: "People on this computer", desc: about ? `${about.people.filter((x) => x.open).map((x) => x.name).join("") || name} is open. Switching takes effect next time HaxJobs starts.` : "Your search lives in this person folder." }, about && about.people.length > 1 ? about.people.filter((x) => !x.open).map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.id, type: "button", className: "hjs-btn", onClick: async () => {
+  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-person" }, /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-avatar", "aria-hidden": "true" }, initial), /* @__PURE__ */ import_react56.default.createElement("div", null, /* @__PURE__ */ import_react56.default.createElement("b", null, name), /* @__PURE__ */ import_react56.default.createElement("span", null, "One search on this computer."))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-profile", title: "Your profile and record", desc: "Your experience, evidence and preferences." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openYouTab("model") }, "Open You")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-data", title: "Where your search lives", desc: "Your record, CVs, documents, mail and decisions stay here.", badge: "Local only" }), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-place", title: "Your place and money", desc: "The country, time zone and currency Hax uses for dates, times, pay and right-to-work words." }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Country"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Country", placeholder: "Country", value: placeCountry, onChange: (e) => setPlaceCountry(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Time zone"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Time zone", placeholder: "Your time zone", value: placeZone, onChange: (e) => setPlaceZone(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Currency"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Currency", placeholder: "Three-letter code", value: placeCurrency, onChange: (e) => setPlaceCurrency(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: savePlace }, "Save")), placeErr ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-hint", role: "alert" }, placeErr) : null), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "person-people", title: "People on this computer", desc: about ? `${about.people.filter((x) => x.open).map((x) => x.name).join("") || name} is open. Switching takes effect next time HaxJobs starts.` : "Your search lives in this person folder." }, about && about.people.length > 1 ? about.people.filter((x) => !x.open).map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.id, type: "button", className: "hjs-btn", onClick: async () => {
     try {
       const out = await appOwner({ action: "switch_person", id: x.id });
       if (out?.restart_required) showUndo({ text: `Next start: ${x.name}. Close and reopen HaxJobs to switch.` });
@@ -79377,7 +79430,11 @@ function PersonSection({ state: state4, navigate: navigate2 }) {
 function SearchSection({ state: state4, navigate: navigate2 }) {
   const settings = state4.data.settings?.settings;
   const watch = state4.data.settings?.watch;
+  const placeZone = settings?.place?.time_zone;
+  const zoneWords = placeZone ? `your time zone (${placeZone})` : "your time zone";
   const hours = settings?.watch?.hours ?? [8, 20];
+  const waitingDays = settings?.waiting?.reply_days;
+  const checksPerLook = settings?.watch?.checks_per_look;
   const schedule = settings?.watch?.schedule !== false;
   const away = state4.data.permissions?.rows?.find((r) => r.id === "away");
   const [busy, setBusy] = (0, import_react56.useState)(false);
@@ -79385,6 +79442,8 @@ function SearchSection({ state: state4, navigate: navigate2 }) {
   const spending = settings?.spending ?? { enabled: true, daily_tokens: 1e7, monthly_tokens: 2e8 };
   const [spendDaily, setSpendDaily] = (0, import_react56.useState)(String(spending.daily_tokens));
   const [spendMonthly, setSpendMonthly] = (0, import_react56.useState)(String(spending.monthly_tokens));
+  const [waitInput, setWaitInput] = (0, import_react56.useState)(waitingDays ?? "");
+  const [checksInput, setChecksInput] = (0, import_react56.useState)(checksPerLook ?? "");
   const allowSites = Array.isArray(state4.data.approvals?.signin_allow) ? state4.data.approvals.signin_allow : [];
   const [allowHost, setAllowHost] = (0, import_react56.useState)("");
   const allowSignIn = async (action, host) => {
@@ -79405,6 +79464,10 @@ function SearchSection({ state: state4, navigate: navigate2 }) {
     setSpendDaily(String(spending.daily_tokens));
     setSpendMonthly(String(spending.monthly_tokens));
   }, [spending.daily_tokens, spending.monthly_tokens]);
+  (0, import_react56.useEffect)(() => {
+    setWaitInput(waitingDays ?? "");
+    setChecksInput(checksPerLook ?? "");
+  }, [waitingDays, checksPerLook]);
   const save3 = async (patch, note) => {
     setBusy(true);
     setErr(null);
@@ -79441,11 +79504,13 @@ function SearchSection({ state: state4, navigate: navigate2 }) {
   const atTimes = hours.map((x) => `${String(x).padStart(2, "0")}:00`).join(" and ");
   const sourceLine = watch?.configured ? `${sources.companies} companies, ${sources.sweep_boards} boards and ${sources.sites} sites.` : looks.length ? `Your plan looks for you: ${[...new Set(looks.map((l) => l.title))].join(" and ")}.` : "Your watch is set up.";
   const awayLine = away?.value === "always" ? "Hax keeps finding and preparing while you are away. Anything that leaves still asks." : away?.value === "never" ? "Background work while you are away is off." : "Background work while you are away asks first.";
-  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-watch", title: boards ? "Watch schedule" : "Morning and evening round", desc: schedule ? `${boards ? "Hax looks and reads new mail" : "Hax reads new mail and tidies up"} at ${atTimes}, UK time.${boards ? "" : " No plan of yours needs job boards, so none are read."}` : boards ? "Scheduled looks are off. Your watch sources stay ready." : "Off. New mail is read when you ask.", badge: schedule ? "On" : "Off" }, /* @__PURE__ */ import_react56.default.createElement(Switch, { on: schedule, label: boards ? "Watch schedule" : "Morning and evening round", disabled: busy, onChange: (on) => save3({ watch: { schedule: on } }, `${boards ? "Watch schedule" : "The morning and evening round"} is ${on ? "on" : "off"}.`) })), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-watch-times", title: boards ? "Look times" : "Times of day", desc: "Whole hours, UK time. Up to four a day." }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, times.map((h) => /* @__PURE__ */ import_react56.default.createElement("label", { key: h, className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("input", { type: "checkbox", checked: hours.includes(h), disabled: busy || !schedule, onChange: () => toggleHour(h) }), /* @__PURE__ */ import_react56.default.createElement("span", null, String(h).padStart(2, "0"), ":00"))))), boards ? /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-sources", title: "Watch sources", desc: sourceLine }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openPlace("hj-hub", openWatch) }, "Open watch")) : null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "signin-allow", title: "Sign-in sites", desc: allowSites.length ? `Hax may sign in on these sites without asking again: ${allowSites.map((x) => x.host).join(", ")}. This covers a saved login, Google, an email link and a one-time sign-in code. Sign-up and password reset still ask.` : "Hax asks before every sign-in. Allow one exact site here, or approve one sign-in card, and later sign-ins on that site do not ask again. Sign-up and password reset still ask.", badge: allowSites.length ? `${allowSites.length} site${allowSites.length === 1 ? "" : "s"}` : "Ask each time" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Site"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Site host for sign-in", placeholder: "careers.example.com", value: allowHost, disabled: busy, onChange: (e) => setAllowHost(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy || !allowHost.trim(), onClick: () => allowSignIn("allow") }, "Allow sign-in")), allowSites.length ? /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, allowSites.map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.host, type: "button", className: "hjs-btn", disabled: busy, onClick: () => allowSignIn("revoke", x.host) }, "Remove ", x.host))) : null), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "spend-ceiling", title: "Spending ceiling", desc: spending.enabled === false ? "Off. Background runs still have their own token and time limits. Your chats have no limit." : `Hax starts no new background run once those runs have used ${Number(spending.daily_tokens).toLocaleString()} tokens (how much Hax reads and writes) today or ${Number(spending.monthly_tokens).toLocaleString()} this month. Your chats are not counted or stopped.`, badge: spending.enabled === false ? "Off" : "On" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Day"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "1000", step: "1000", "aria-label": "Daily token ceiling", value: spendDaily, disabled: busy, onChange: (e) => setSpendDaily(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Month"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "1000", step: "1000", "aria-label": "Monthly token ceiling", value: spendMonthly, disabled: busy, onChange: (e) => setSpendMonthly(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy, onClick: saveSpending }, "Save ceiling"))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-away", title: "Working hours and away", desc: awayLine, badge: away ? away.value === "always" ? "Working" : away.value === "ask" ? "Ask first" : "Off" : null }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Permissions")), err ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, err) : null);
+  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-watch", title: boards ? "Watch schedule" : "Morning and evening round", desc: schedule ? `${boards ? "Hax looks and reads new mail" : "Hax reads new mail and tidies up"} at ${atTimes}, ${zoneWords}.${boards ? "" : " No plan of yours needs job boards, so none are read."}` : boards ? "Scheduled looks are off. Your watch sources stay ready." : "Off. New mail is read when you ask.", badge: schedule ? "On" : "Off" }, /* @__PURE__ */ import_react56.default.createElement(Switch, { on: schedule, label: boards ? "Watch schedule" : "Morning and evening round", disabled: busy, onChange: (on) => save3({ watch: { schedule: on } }, `${boards ? "Watch schedule" : "The morning and evening round"} is ${on ? "on" : "off"}.`) })), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-watch-times", title: boards ? "Look times" : "Times of day", desc: `Whole hours in ${zoneWords}. Up to four a day.` }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, times.map((h) => /* @__PURE__ */ import_react56.default.createElement("label", { key: h, className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("input", { type: "checkbox", checked: hours.includes(h), disabled: busy || !schedule, onChange: () => toggleHour(h) }), /* @__PURE__ */ import_react56.default.createElement("span", null, String(h).padStart(2, "0"), ":00"))))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-waiting", title: "Follow up after no reply", desc: waitingDays === null || waitingDays === void 0 ? "Not set yet. Hax asks in Setup." : `Hax waits ${waitingDays} day${waitingDays === 1 ? "" : "s"} before suggesting a follow-up.` }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "0", max: "365", "aria-label": "Days before a follow-up", value: waitInput, disabled: busy, onChange: (e) => setWaitInput(e.target.value) }), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy || waitInput === "" || !Number.isInteger(Number(waitInput)) || Number(waitInput) < 0 || Number(waitInput) > 365, onClick: () => save3({ waiting: { reply_days: Number(waitInput) } }, "Follow-up days saved.") }, "Save"))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-checks", title: "Checks after each look", desc: checksPerLook === null || checksPerLook === void 0 ? "Not set yet. Hax asks in Setup." : `Hax checks up to ${checksPerLook} new role${checksPerLook === 1 ? "" : "s"} after each look, cheapest checks first.` }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "0", max: "50", "aria-label": "Checks per look", value: checksInput, disabled: busy, onChange: (e) => setChecksInput(e.target.value) }), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy || checksInput === "" || !Number.isInteger(Number(checksInput)) || Number(checksInput) < 0 || Number(checksInput) > 50, onClick: () => save3({ watch: { checks_per_look: Number(checksInput) } }, "Checks per look saved.") }, "Save"))), boards ? /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-sources", title: "Watch sources", desc: sourceLine }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openPlace("hj-hub", openWatch) }, "Open watch")) : null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "signin-allow", title: "Sign-in sites", desc: allowSites.length ? `Hax may sign in on these sites without asking again: ${allowSites.map((x) => x.host).join(", ")}. This covers a saved login, Google, an email link and a one-time sign-in code. Sign-up and password reset still ask.` : "Hax asks before every sign-in. Allow one exact site here, or approve one sign-in card, and later sign-ins on that site do not ask again. Sign-up and password reset still ask.", badge: allowSites.length ? `${allowSites.length} site${allowSites.length === 1 ? "" : "s"}` : "Ask each time" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Site"), /* @__PURE__ */ import_react56.default.createElement("input", { type: "text", className: "hjs-num", "aria-label": "Site host for sign-in", placeholder: "careers.example.com", value: allowHost, disabled: busy, onChange: (e) => setAllowHost(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy || !allowHost.trim(), onClick: () => allowSignIn("allow") }, "Allow sign-in")), allowSites.length ? /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, allowSites.map((x) => /* @__PURE__ */ import_react56.default.createElement("button", { key: x.host, type: "button", className: "hjs-btn", disabled: busy, onClick: () => allowSignIn("revoke", x.host) }, "Remove ", x.host))) : null), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "spend-ceiling", title: "Spending ceiling", desc: spending.enabled === false ? "Off. Background runs still have their own token and time limits. Your chats have no limit." : `Hax starts no new background run once those runs have used ${Number(spending.daily_tokens).toLocaleString()} tokens (how much Hax reads and writes) today or ${Number(spending.monthly_tokens).toLocaleString()} this month. Your chats are not counted or stopped.`, badge: spending.enabled === false ? "Off" : "On" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Day"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "1000", step: "1000", "aria-label": "Daily token ceiling", value: spendDaily, disabled: busy, onChange: (e) => setSpendDaily(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("label", { className: "hjs-check" }, /* @__PURE__ */ import_react56.default.createElement("span", null, "Month"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "1000", step: "1000", "aria-label": "Monthly token ceiling", value: spendMonthly, disabled: busy, onChange: (e) => setSpendMonthly(e.target.value) })), /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: busy, onClick: saveSpending }, "Save ceiling"))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "search-away", title: "Working hours and away", desc: awayLine, badge: away ? away.value === "always" ? "Working" : away.value === "ask" ? "Ask first" : "Off" : null }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Permissions")), err ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, err) : null);
 }
 function NotificationsSection({ state: state4, navigate: navigate2 }) {
   const pendingApprovals = state4.data.approvals?.pending?.length ?? 0;
   const settings = state4.data.settings?.settings;
+  const placeZone = settings?.place?.time_zone;
+  const zoneWords = placeZone ? `your time zone (${placeZone})` : "your time zone";
   const n = settings?.notifications;
   const quiet = n?.quiet_hours ?? { enabled: false, start: "22:00", end: "07:00" };
   const digest = n?.digest ?? "morning";
@@ -79501,7 +79566,7 @@ function NotificationsSection({ state: state4, navigate: navigate2 }) {
     } catch {
     }
   });
-  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-needs", title: "Needs you", desc: pendingApprovals ? `${pendingApprovals} waiting for your yes.` : "Approvals waiting for your yes." }, pendingApprovals ? /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: openNeeds2 }, "Open Needs you") : /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Approvals")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-feed", title: "Notifications", desc: "Replies, interviews and Hax updates." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: openFeed }, "Open notifications")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-quiet", title: "Quiet hours", desc: quiet.enabled ? `No email notices from ${quiet.start} to ${quiet.end}, UK time.` : "Email notices can arrive at any hour.", badge: quiet.enabled ? "On" : "Off" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement(Switch, { on: quiet.enabled, label: "Quiet hours", disabled: busy, onChange: (on) => save3({ notifications: { quiet_hours: { enabled: on } } }, on ? "Quiet hours are on." : "Quiet hours are off.") }), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-time", type: "time", "aria-label": "Quiet hours start", value: quiet.start, disabled: busy || !quiet.enabled, onChange: (e) => save3({ notifications: { quiet_hours: { start: e.target.value } } }, "Quiet hours saved.") }), /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-to" }, "to"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-time", type: "time", "aria-label": "Quiet hours end", value: quiet.end, disabled: busy || !quiet.enabled, onChange: (e) => save3({ notifications: { quiet_hours: { end: e.target.value } } }, "Quiet hours saved.") }))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-digest", title: "Day list", desc: "Which of the scheduled looks also writes your day list." }, /* @__PURE__ */ import_react56.default.createElement("select", { className: "hjs-select", "aria-label": "Digest", value: digest, disabled: busy, onChange: (e) => save3({ notifications: { digest: e.target.value } }, "Digest saved.") }, /* @__PURE__ */ import_react56.default.createElement("option", { value: "morning" }, "Morning"), /* @__PURE__ */ import_react56.default.createElement("option", { value: "evening" }, "Evening"), /* @__PURE__ */ import_react56.default.createElement("option", { value: "off" }, "Off"))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-budget", title: "Daily notice budget", desc: "Most email notices Hax may send you in a day." }, /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "0", max: "19", "aria-label": "Daily notice budget", value: budget, disabled: busy, onChange: (e) => {
+  return /* @__PURE__ */ import_react56.default.createElement(import_react56.default.Fragment, null, /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-needs", title: "Needs you", desc: pendingApprovals ? `${pendingApprovals} waiting for your yes.` : "Approvals waiting for your yes." }, pendingApprovals ? /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: openNeeds2 }, "Open Needs you") : /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Approvals")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-feed", title: "Notifications", desc: "Replies, interviews and Hax updates." }, /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", onClick: openFeed }, "Open notifications")), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-quiet", title: "Quiet hours", desc: quiet.enabled ? `No email notices from ${quiet.start} to ${quiet.end}, ${zoneWords}.` : "Email notices can arrive at any hour.", badge: quiet.enabled ? "On" : "Off" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-ctlrow" }, /* @__PURE__ */ import_react56.default.createElement(Switch, { on: quiet.enabled, label: "Quiet hours", disabled: busy, onChange: (on) => save3({ notifications: { quiet_hours: { enabled: on } } }, on ? "Quiet hours are on." : "Quiet hours are off.") }), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-time", type: "time", "aria-label": "Quiet hours start", value: quiet.start, disabled: busy || !quiet.enabled, onChange: (e) => save3({ notifications: { quiet_hours: { start: e.target.value } } }, "Quiet hours saved.") }), /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-to" }, "to"), /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-time", type: "time", "aria-label": "Quiet hours end", value: quiet.end, disabled: busy || !quiet.enabled, onChange: (e) => save3({ notifications: { quiet_hours: { end: e.target.value } } }, "Quiet hours saved.") }))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-digest", title: "Day list", desc: "Which of the scheduled looks also writes your day list." }, /* @__PURE__ */ import_react56.default.createElement("select", { className: "hjs-select", "aria-label": "Digest", value: digest, disabled: busy, onChange: (e) => save3({ notifications: { digest: e.target.value } }, "Digest saved.") }, /* @__PURE__ */ import_react56.default.createElement("option", { value: "morning" }, "Morning"), /* @__PURE__ */ import_react56.default.createElement("option", { value: "evening" }, "Evening"), /* @__PURE__ */ import_react56.default.createElement("option", { value: "off" }, "Off"))), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-budget", title: "Daily notice budget", desc: "Most email notices Hax may send you in a day." }, /* @__PURE__ */ import_react56.default.createElement("input", { className: "hjs-num", type: "number", min: "0", max: "19", "aria-label": "Daily notice budget", value: budget, disabled: busy, onChange: (e) => {
     const v = Number(e.target.value);
     if (Number.isInteger(v) && v >= 0 && v <= 19) save3({ notifications: { daily_budget: v } }, "Daily notice budget saved.");
   } })), /* @__PURE__ */ import_react56.default.createElement(Row3, { id: "notif-email", title: "Email notices", desc: "A fixed notice from your own Gmail to yourself. This is the Gmail mail_notify tool permission." }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-seg", role: "group", "aria-label": "Email notices" }, ["always", "ask", "never"].map((v) => /* @__PURE__ */ import_react56.default.createElement("button", { key: v, type: "button", className: notice === v ? "on" : "", disabled: busy, onClick: () => save3({ notifications: { email_notices: v } }, "Email notices saved.") }, v === "always" ? "Always" : v === "ask" ? "Ask first" : "Never")))), err ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, err) : null);
@@ -79516,7 +79581,7 @@ function RuntimeAccess({ state: state4 }) {
   const [confirm, setConfirm] = (0, import_react56.useState)(null);
   const [ack, setAck] = (0, import_react56.useState)(false);
   const [note, setNote] = (0, import_react56.useState)(null);
-  const [saved, setSaved] = (0, import_react56.useState)("");
+  const [saved2, setSaved] = (0, import_react56.useState)("");
   const current2 = runtime?.defaultOptions?.find((o) => o.value === runtime.defaultPreset) || null;
   (0, import_react56.useEffect)(() => {
     if (!confirm) return void 0;
@@ -79569,7 +79634,7 @@ function RuntimeAccess({ state: state4 }) {
   if (err) return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-runtime" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "Runtime access")), /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error" }, "Runtime access could not be read: ", err));
   if (!runtime) return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-runtime" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "Runtime access")), /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-empty" }, "Reading runtime access\u2026"));
   const options = runtime.defaultOptions || runtime.options || [];
-  return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-runtime" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "Runtime access"), /* @__PURE__ */ import_react56.default.createElement("p", null, "What Hax's own tools can reach. Applications, sign-ins and mail still ask first.")), note ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, note) : null, /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-sr", role: "status", "aria-live": "polite" }, saved), /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-rows" }, options.map((o) => {
+  return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-runtime" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "Runtime access"), /* @__PURE__ */ import_react56.default.createElement("p", null, "What Hax's own tools can reach. Applications, sign-ins and mail still ask first.")), note ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, note) : null, /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-sr", role: "status", "aria-live": "polite" }, saved2), /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-rows" }, options.map((o) => {
     const isDefault = o.value === runtime.defaultPreset;
     return /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row hjs-runtime-row", key: o.value, "data-setting": `runtime-${o.value}` }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-main" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-title" }, /* @__PURE__ */ import_react56.default.createElement("b", null, o.name), isDefault ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-tag" }, "Default") : null), /* @__PURE__ */ import_react56.default.createElement("p", null, o.description)), /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-control" }, isDefault ? null : /* @__PURE__ */ import_react56.default.createElement("button", { type: "button", className: "hjs-btn", disabled: Boolean(busy), onClick: () => choose(o) }, busy === o.value ? "Saving\u2026" : "Use for new chats")));
   })), /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-note" }, "New chats only. Switch this chat beside the message box."), confirm ? /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-confirm-scrim", onMouseDown: (e) => {
@@ -79585,7 +79650,7 @@ function RuntimeAccess({ state: state4 }) {
 function WhatHaxMayDo({ state: state4 }) {
   const [note, setNote] = (0, import_react56.useState)(null);
   const [busy, setBusy] = (0, import_react56.useState)(null);
-  const [saved, setSaved] = (0, import_react56.useState)("");
+  const [saved2, setSaved] = (0, import_react56.useState)("");
   const data = state4.data.permissions;
   const set3 = async (row, value) => {
     if (busy || row.locked || row.value === value) return;
@@ -79608,7 +79673,7 @@ function WhatHaxMayDo({ state: state4 }) {
       setBusy(null);
     }
   };
-  return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-what" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "What Hax may do"), /* @__PURE__ */ import_react56.default.createElement("p", null, "How far Hax goes without asking.")), /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-sr", role: "status", "aria-live": "polite" }, saved), note ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-note hjs-error", role: "alert" }, note) : null, state4.errors.permissions ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, state4.errors.permissions) : null, !data ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-empty" }, state4.loading ? "Reading your permissions\u2026" : "Your permissions could not be read.") : data.valid === false || data.closed ? /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-card" }, /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error" }, "Your permissions file cannot be trusted, so every movable row is closed and sending is still locked. Fix or remove ", /* @__PURE__ */ import_react56.default.createElement("code", null, "campaign/permissions.json"), ", or ask Hax to reset the permissions.")) : /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-rows" }, data.rows.map((row) => /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row hjs-row-perm", key: row.id, "data-setting": `permission-${row.id}`, ...refAttrs(permissionRef(row.id), `You \xB7 Permission: ${cleanLabel(row.label, 90)}`) }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-main" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-title" }, /* @__PURE__ */ import_react56.default.createElement("b", null, row.label), row.locked ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-badge" }, /* @__PURE__ */ import_react56.default.createElement(Icon2, { name: "lock", size: 11 }), " Fixed") : null), /* @__PURE__ */ import_react56.default.createElement("p", null, row.say)), row.locked ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-locked" }, /* @__PURE__ */ import_react56.default.createElement(Icon2, { name: "lock", size: 11 }), /* @__PURE__ */ import_react56.default.createElement("span", null, row.options[0]?.label || "Only when I name it")) : /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-seg", role: "group", "aria-label": row.label }, row.options.map((o) => /* @__PURE__ */ import_react56.default.createElement("button", { key: o.key, type: "button", className: `${row.value === o.key ? "on" : ""} hjs-opt-${o.key}`, "aria-pressed": row.value === o.key, disabled: Boolean(busy), onClick: () => set3(row, o.key) }, o.label)))))));
+  return /* @__PURE__ */ import_react56.default.createElement("section", { "data-setting": "permissions-what" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-sec-head" }, /* @__PURE__ */ import_react56.default.createElement("h2", null, "What Hax may do"), /* @__PURE__ */ import_react56.default.createElement("p", null, "How far Hax goes without asking.")), /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-sr", role: "status", "aria-live": "polite" }, saved2), note ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-note hjs-error", role: "alert" }, note) : null, state4.errors.permissions ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error", role: "alert" }, state4.errors.permissions) : null, !data ? /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-empty" }, state4.loading ? "Reading your permissions\u2026" : "Your permissions could not be read.") : data.valid === false || data.closed ? /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-card" }, /* @__PURE__ */ import_react56.default.createElement("p", { className: "hjs-error" }, "Your permissions file cannot be trusted, so every movable row is closed and sending is still locked. Fix or remove ", /* @__PURE__ */ import_react56.default.createElement("code", null, "campaign/permissions.json"), ", or ask Hax to reset the permissions.")) : /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-rows" }, data.rows.map((row) => /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row hjs-row-perm", key: row.id, "data-setting": `permission-${row.id}`, ...refAttrs(permissionRef(row.id), `You \xB7 Permission: ${cleanLabel(row.label, 90)}`) }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-main" }, /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-row-title" }, /* @__PURE__ */ import_react56.default.createElement("b", null, row.label), row.locked ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-badge" }, /* @__PURE__ */ import_react56.default.createElement(Icon2, { name: "lock", size: 11 }), " Fixed") : null), /* @__PURE__ */ import_react56.default.createElement("p", null, row.say)), row.locked ? /* @__PURE__ */ import_react56.default.createElement("span", { className: "hjs-locked" }, /* @__PURE__ */ import_react56.default.createElement(Icon2, { name: "lock", size: 11 }), /* @__PURE__ */ import_react56.default.createElement("span", null, row.options[0]?.label || "Only when I name it")) : /* @__PURE__ */ import_react56.default.createElement("div", { className: "hjs-seg", role: "group", "aria-label": row.label }, row.options.map((o) => /* @__PURE__ */ import_react56.default.createElement("button", { key: o.key, type: "button", className: `${row.value === o.key ? "on" : ""} hjs-opt-${o.key}`, "aria-pressed": row.value === o.key, disabled: Boolean(busy), onClick: () => set3(row, o.key) }, o.label)))))));
 }
 function StandingRules({ state: state4, navigate: navigate2 }) {
   const notes = state4.data.permissions?.rows?.find((r) => r.id === "notes");
@@ -80173,8 +80238,8 @@ function TalkPicker({ name, current: current2 = null, team = null, list: list2 =
   return /* @__PURE__ */ import_react60.default.createElement("div", { className: "hax-talk", ref: box, onKeyDown: onKey }, /* @__PURE__ */ import_react60.default.createElement("h1", { className: "hax-head-title" }, /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", ref: button, className: "hax-talk-btn", "aria-haspopup": "menu", "aria-expanded": open3, "aria-label": `${name}. Talk to someone else`, onClick: () => setOpen(!open3) }, /* @__PURE__ */ import_react60.default.createElement("span", null, name), /* @__PURE__ */ import_react60.default.createElement(Icon2, { name: "chev", size: 14 }))), open3 ? /* @__PURE__ */ import_react60.default.createElement("div", { className: "hax-talk-menu", role: "menu", "aria-label": "Talk to", style: at2 ? { top: at2.bottom + 6, left: at2.left } : void 0 }, rows.map((r) => /* @__PURE__ */ import_react60.default.createElement("button", { key: r.id ?? "hax", type: "button", role: "menuitemradio", "aria-checked": r.id === current2, tabIndex: -1, className: r.id === current2 ? "on" : "", onClick: () => pick(r.id) }, /* @__PURE__ */ import_react60.default.createElement("svg", { viewBox: "0 0 16 16", width: "13", height: "13", "aria-hidden": "true", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, r.id === current2 ? /* @__PURE__ */ import_react60.default.createElement("path", { d: "M3 8.5l3.2 3L13 4.5" }) : null), /* @__PURE__ */ import_react60.default.createElement(Bot, { agent: r.id ? r : null, size: 18, mood: r.state === "asks" ? "asks" : r.state === "paused" ? "rest" : "open" }), /* @__PURE__ */ import_react60.default.createElement("span", { className: "who" }, /* @__PURE__ */ import_react60.default.createElement("span", null, r.name), /* @__PURE__ */ import_react60.default.createElement("small", null, r.role ?? r.says)), r.role && r.says ? /* @__PURE__ */ import_react60.default.createElement("small", null, r.says) : null))) : null);
 }
 function AgentPlaceholder({ matched }) {
-  const saved = (useV3().data.team?.roster?.agents ?? []).find((a) => a.id === matched);
-  return `Message ${saved?.team_name ?? "this agent"}`;
+  const saved2 = (useV3().data.team?.roster?.agents ?? []).find((a) => a.id === matched);
+  return `Message ${saved2?.team_name ?? "this agent"}`;
 }
 
 // app/talk-look.js
@@ -80238,8 +80303,8 @@ function RefreshButton({ agentId = null, name = "Hax" }) {
 }
 function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, statuses = null }) {
   const state4 = useV3();
-  const saved = agentId ? (state4.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null;
-  const name = agentId ? saved?.team_name ?? "Agent" : "Hax";
+  const saved2 = agentId ? (state4.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null;
+  const name = agentId ? saved2?.team_name ?? "Agent" : "Hax";
   const headRef = (0, import_react61.useRef)(null);
   const [notifications, setNotifications] = (0, import_react61.useState)(false);
   const [notificationNonce, setNotificationNonce] = (0, import_react61.useState)(0);
@@ -80262,13 +80327,13 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
     if (!agentId) return void 0;
     root.dataset.hjTalk = name;
     root.style.setProperty("--hj-talk-name", JSON.stringify(name));
-    root.style.setProperty("--hj-talk-avatar", botUrl({ look: saved?.look, tone: saved?.tone }));
+    root.style.setProperty("--hj-talk-avatar", botUrl({ look: saved2?.look, tone: saved2?.tone }));
     return () => {
       delete root.dataset.hjTalk;
       root.style.removeProperty("--hj-talk-name");
       root.style.removeProperty("--hj-talk-avatar");
     };
-  }, [agentId, name, saved?.look, saved?.tone]);
+  }, [agentId, name, saved2?.look, saved2?.tone]);
   (0, import_react61.useEffect)(() => {
     const refresh2 = () => {
       reloadV3(["foryou", "approvals", "team", "plan"]).catch(() => {
@@ -80294,14 +80359,14 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
   }, [name]);
   (0, import_react61.useEffect)(() => {
     try {
-      globalThis.__HAXJOBS_HERO__ = agentId ? saved?.hello ?? `${name} here. What should I look at first?` : heroGreeting(heroFirstName(state4));
+      globalThis.__HAXJOBS_HERO__ = agentId ? saved2?.hello ?? `${name} here. What should I look at first?` : heroGreeting(heroFirstName(state4));
     } catch {
     }
     try {
       globalThis.dispatchEvent?.(new Event("haxjobs:person"));
     } catch {
     }
-  }, [state4.loaded, state4.person?.first, agentId, name, saved?.hello]);
+  }, [state4.loaded, state4.person?.first, agentId, name, saved2?.hello]);
   (0, import_react61.useEffect)(() => {
     const openNeeds2 = (event) => {
       const d = event?.detail && typeof event.detail === "object" ? event.detail : {};
@@ -80333,7 +80398,7 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
       globalThis.removeEventListener?.("haxjobs:open-notifications", openNotifications2);
     };
   }, []);
-  return /* @__PURE__ */ import_react61.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state4.theme || theme, "data-hj-theme": state4.themeId }, /* @__PURE__ */ import_react61.default.createElement("style", null, import_v32.default + import_hax_header3.default + import_hax_mobile_nav.default + import_hax_tokens.default + import_inbox2.default), /* @__PURE__ */ import_react61.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react61.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react61.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react61.default.createElement(Bot, { agent: saved, size: 24 }) : /* @__PURE__ */ import_react61.default.createElement(Mark, { size: 24 })), /* @__PURE__ */ import_react61.default.createElement(TalkPicker, { name, current: agentId, team: state4.data.team, list: list2, statuses, select }), agentId && saved ? /* @__PURE__ */ import_react61.default.createElement("span", { className: "hax-head-role" }, saved.name) : null), /* @__PURE__ */ import_react61.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react61.default.createElement(PlanButton, null), /* @__PURE__ */ import_react61.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react61.default.createElement(
+  return /* @__PURE__ */ import_react61.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state4.theme || theme, "data-hj-theme": state4.themeId }, /* @__PURE__ */ import_react61.default.createElement("style", null, import_v32.default + import_hax_header3.default + import_hax_mobile_nav.default + import_hax_tokens.default + import_inbox2.default), /* @__PURE__ */ import_react61.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react61.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react61.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react61.default.createElement(Bot, { agent: saved2, size: 24 }) : /* @__PURE__ */ import_react61.default.createElement(Mark, { size: 24 })), /* @__PURE__ */ import_react61.default.createElement(TalkPicker, { name, current: agentId, team: state4.data.team, list: list2, statuses, select }), agentId && saved2 ? /* @__PURE__ */ import_react61.default.createElement("span", { className: "hax-head-role" }, saved2.name) : null), /* @__PURE__ */ import_react61.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react61.default.createElement(PlanButton, null), /* @__PURE__ */ import_react61.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react61.default.createElement(
     "button",
     {
       type: "button",
@@ -80640,8 +80705,8 @@ function EarlierDays({
   const idsKey = allIds.join("\0");
   (0, import_react62.useEffect)(() => {
     const byId = list2?.byId ?? {};
-    const today2 = londonDayKey2(Date.now());
-    const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt]).map(Number).filter(Number.isFinite).map((t) => londonDayKey2(t)).filter((d) => d && d < today2).sort();
+    const today2 = dayKey5(Date.now());
+    const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt]).map(Number).filter(Number.isFinite).map((t) => dayKey5(t)).filter((d) => d && d < today2).sort();
     setLastEarlierDay(days.at(-1) ?? null);
     if (typeof document !== "undefined") {
       try {
@@ -82125,9 +82190,9 @@ function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, ope
   const teamAgents = (0, import_react71.useMemo)(() => new Map((Array.isArray(state4.data.team?.agents) ? state4.data.team.agents : []).filter((a) => a && a.id).map((a) => [a.id, calledName(a)])), [state4.data.team]);
   const jobRows = (0, import_react71.useMemo)(() => (Array.isArray(state4.data.jobteam?.jobs) ? state4.data.jobteam.jobs : []).filter((j) => j && j.app_id && j.state !== "closed").map((j) => {
     const ownerId = j.owner_agent && j.owner_agent !== "hax" ? String(j.owner_agent) : null;
-    const saved = ownerId && teamAgents.has(ownerId) ? ownerId : null;
-    const agentName = saved ? teamAgents.get(saved) : ownerId ? j.track?.name ? `${j.track.name} agent` : ownerId : "Hax";
-    return { key: `job:${j.app_id}`, app_id: j.app_id, trackId: saved ?? (ownerId ? j.track?.id ?? null : null), company: j.company ?? "", role: j.role ?? "", state: j.state ?? "routed", next: j.next ?? "", agentName };
+    const saved2 = ownerId && teamAgents.has(ownerId) ? ownerId : null;
+    const agentName = saved2 ? teamAgents.get(saved2) : ownerId ? j.track?.name ? `${j.track.name} agent` : ownerId : "Hax";
+    return { key: `job:${j.app_id}`, app_id: j.app_id, trackId: saved2 ?? (ownerId ? j.track?.id ?? null : null), company: j.company ?? "", role: j.role ?? "", state: j.state ?? "routed", next: j.next ?? "", agentName };
   }), [state4.data.jobteam, teamAgents]);
   const shownJobs = workTrack === "hax" ? jobRows.filter((j) => !j.trackId) : workTrack ? jobRows.filter((j) => j.trackId === workTrack) : jobRows;
   const workAgent = workTrack === "hax" ? "Hax" : workTrack ? shownWays[0]?.agentName ?? null : null;
@@ -82792,7 +82857,7 @@ function jobPeopleSummary(way, people2, today2) {
 var RELOAD2 = ["wayin", "people", "holds", "roles", "jobsNew", "jobs", "today", "foryou"];
 function JobPeople({ way, appId, runStop }) {
   const state4 = useV3();
-  const today2 = todayInLondon();
+  const today2 = todayInZone(/* @__PURE__ */ new Date(), timeZone() || void 0);
   const [openId, setOpenId] = (0, import_react75.useState)(null);
   const [showAll, setShowAll] = (0, import_react75.useState)(false);
   const [busy, setBusy] = (0, import_react75.useState)(null);
@@ -83287,7 +83352,7 @@ function MailPeople({ rows }) {
 }
 function NetworkPage() {
   const state4 = useV3();
-  const today2 = todayInLondon();
+  const today2 = todayInZone(/* @__PURE__ */ new Date(), timeZone() || void 0);
   const NETWORK_TABS = ["people", "mail", "events", "agencies", "communities"];
   const [tab, setTab] = (0, import_react77.useState)(() => NETWORK_TABS.includes(state4.networkTab) ? state4.networkTab : "people");
   const [pick, setPick] = (0, import_react77.useState)(0);
@@ -84313,7 +84378,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const pipe = pipeline(data.jobs, toAnswer ? decisions2(toAnswer, (id) => Boolean(state4.jobTasks?.[id])) : null);
   const mail2 = mailCard(data.mail, data.mailActivity);
   const watch = watchCard(data.watch, now);
-  const today2 = londonMoment(now).dateKey;
+  const today2 = momentOf(now).dateKey;
   const network = (0, import_react80.useMemo)(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today: today2 }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today2]);
   const orbit = (0, import_react80.useMemo)(() => orbitOf(data.teamDay, { seen: lastSeenAt, now: Date.now() }), [data.teamDay, lastSeenAt]);
   const hubError = Boolean(errors.hub);
@@ -85671,7 +85736,7 @@ var shape = {
   watchCard,
   signalTiles,
   trailVisual,
-  londonMoment,
+  momentOf,
   shortDay: shortDay2,
   heroGreeting: heroGreeting2,
   heroContent,

@@ -14,6 +14,8 @@ import { gigPlatform, gigTerms, messagingRecruit } from './legitimacy.mjs'
 import { checkFacts, normalise } from './facts.mjs'
 import { readChain } from './records.mjs'
 import { stepPoints, payPoints, costItems, shiftPoints, hoursPoints } from './score.mjs'
+import { currencyFor } from '../place.mjs'
+import { moneyIn } from '../place-format.mjs'
 
 const FIX = join(CODE_ROOT, 'hj', 'test', 'fixtures', 'assess')
 const range = (v) => v === null || v === undefined ? undefined : typeof v === 'number' ? String(v) : v.lo === v.hi ? String(v.lo) : v.lo + '-' + v.hi
@@ -32,13 +34,13 @@ function ownerDecision(events, appId) {
   return null
 }
 
-function legitimacyHint(facts, assess) {
+function legitimacyHint(facts, assess, currency = null) {
   const gig = gigPlatform(facts.employer)
   if (gig) return { class_hint: 'gig', why: 'the employer is ' + gig.platform.name + ' (by ' + gig.how + ')' }
   if (gigTerms(facts).length >= 2) return { class_hint: 'gig', why: 'gig terms: ' + gigTerms(facts).join(', ') }
   const msg = messagingRecruit(facts.contact_quote)
   if (msg) return { class_hint: 'scam', why: 'messaging recruit: ' + msg }
-  if (assess?.pay && facts.pay?.unit === 'hour' && facts.pay.min > assess.pay.too_good_hourly && facts.entry_bar?.value === 'none') return { class_hint: 'scam', why: '£' + facts.pay.min + ' an hour with no entry bar' }
+  if (assess?.pay && facts.pay?.unit === 'hour' && facts.pay.min > assess.pay.too_good_hourly && facts.entry_bar?.value === 'none') return { class_hint: 'scam', why: `${moneyIn(facts.pay.min, currency)} an hour with no entry bar` }
   return { class_hint: null, why: null }
 }
 
@@ -89,7 +91,7 @@ function fixtureRow(root, events, id, assess, profiles, prefs) {
   return checked.then((r) => {
     if (r.problems.length) return { app_id: id, error: r.problems.join('; '), old: oldLine(events, id), owner: ownerDecision(events, id) }
     const facts = r.data
-    const hint = legitimacyHint(facts, assess)
+    const hint = legitimacyHint(facts, assess, currencyFor(root))
     const cls = classOf(facts, hint)
     const p = partial(facts, cls, assess, profiles, prefs, root)
     return { app_id: id, facts, class: cls.class, why: cls.because, hint: hint.why, partial: p, old: oldLine(events, id), owner: ownerDecision(events, id), needs_second: facts.needs_second }

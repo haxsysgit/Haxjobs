@@ -22,7 +22,7 @@ import {
 } from './hub.js'
 import { Orbit } from './Orbit.jsx'
 import { orbitOf } from './orbit.js'
-import { londonMoment, pipeline, mailCard, watchCard, trailVisual, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './dashboard.js'
+import { momentOf, pipeline, mailCard, watchCard, trailVisual, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './dashboard.js'
 import { networkSummary, dueWords } from './networkView.js'
 import CSS_HUB from './hub.css'
 import { openPlan } from '../plan.js'
@@ -268,7 +268,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const pipe = pipeline(data.jobs, toAnswer ? decisions(toAnswer, (id) => Boolean(state.jobTasks?.[id])) : null)
   const mail = mailCard(data.mail, data.mailActivity)
   const watch = watchCard(data.watch, now)
-  const today = londonMoment(now).dateKey
+  const today = momentOf(now).dateKey
   const network = useMemo(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today])
   const orbit = useMemo(() => orbitOf(data.teamDay, { seen: lastSeenAt, now: Date.now() }), [data.teamDay, lastSeenAt])
 
