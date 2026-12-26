@@ -30,6 +30,7 @@ test('every part says which file or package holds it and which row of the table 
   assert.equal(guard.file_kind, 'file')
   assert.equal(guard.state, 'working')
   assert.equal(view.parts.find((part) => part.id === 'hj-data').authority, 'candidate')
+  assert.equal(view.parts.find((part) => part.id === 'hax-activity').authority, 'never')
   assert.equal(view.parts.find((part) => part.id === 'tools').file_kind, 'package')
   assert.match(view.note, /cordis_inspect/)
 })
