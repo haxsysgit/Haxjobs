@@ -37,7 +37,8 @@ node scripts/boundary-scan.mjs
 node scripts/run-public-tests.mjs
 ```
 
-`scripts/boundary-scan.mjs --history` also refuses AI attribution in commit identities and trailers.
+`scripts/boundary-scan.mjs --history` checks the current tree, every commit's paths and content, and commit messages
+and attribution. It also refuses AI attribution in commit identities and trailers.
 `scripts/run-public-tests.mjs` runs the public test baseline. It uses synthetic fixtures and recorded public pages and
 does not need a real campaign. Tests that need an installed DSH profile or a local Chrome skip when those are not
 available; integration tests against a real browser profile are local only.

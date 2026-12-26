@@ -174,7 +174,8 @@ node scripts/run-public-tests.mjs
 
 The public test suite runs 1340 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
 not available. `scripts/boundary-scan.mjs` checks the public boundary: private paths, real campaign material, secrets
-and machine-specific paths. With `--history`, it also rejects AI attribution in commit identities and messages.
+and machine-specific paths. With `--history`, it checks every commit's paths and content, not only the current tree,
+and rejects AI attribution in commit identities and messages.
 
 Small, focused pull requests are how work lands. One change per branch, with proof and any docs it affects. `main` is
 protected: every change lands through a pull request and a passing `public` check. See [CONTRIBUTING.md](CONTRIBUTING.md),

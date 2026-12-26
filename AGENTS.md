@@ -40,7 +40,8 @@ node scripts/run-public-tests.mjs
 ```
 
 Before a pull request, also run `node scripts/boundary-scan.mjs --history`. CI runs the history scan and the public
-test suite. The suite has 1340 tests; tests that need an installed DSH profile or a local Chrome skip when those are
+test suite. The history scan checks every commit's paths and content, not only the current tree, and rejects AI
+attribution. The suite has 1340 tests; tests that need an installed DSH profile or a local Chrome skip when those are
 not available.
 
 The public checks use fixtures, recorded pages and temporary folders. They never need a real search. To see the app
