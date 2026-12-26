@@ -65,7 +65,7 @@ export function checkRegistry(registry, skills = []) {
     for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in .agents/skills`)
     // Plan 023: the machine-readable fields, for every site, once the registry declares version 2.
     if (registry.schema === REGISTRY_SCHEMA) {
-      if (!Array.isArray(s.match) || s.match.length === 0) errs.push(`${id}: no match`)
+      if (!Array.isArray(s.match) || (s.match.length === 0 && s.employer_only !== true)) errs.push(`${id}: no match`)
       for (const m of s.match ?? []) {
         if (!isHostGlob(m?.host)) errs.push(`${id}: match "${m?.host}" is not a host glob`)
         if (m?.path !== undefined && (typeof m.path !== 'string' || !m.path.startsWith('/'))) errs.push(`${id}: match path "${m?.path}" must start with /`)

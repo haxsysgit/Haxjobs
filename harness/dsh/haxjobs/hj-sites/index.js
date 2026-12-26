@@ -28,7 +28,7 @@ import { append, effective, readTimeline } from '../../../../hj/lib/timeline.mjs
 import { boxes, entryOf, heldValue, labelOf, parseSnapshot, pickOption, planFill, readBack, readForm, submitControl } from '../../../../hj/sites/adapter.mjs'
 import * as ashby from '../../../../hj/sites/ashby.mjs'
 import * as eploy from '../../../../hj/sites/eploy.mjs'
-import * as mitie from '../../../../hj/sites/mitie.mjs'
+import * as ownPage from '../../../../hj/sites/own-page.mjs'
 import * as greenhouse from '../../../../hj/sites/greenhouse.mjs'
 import * as workable from '../../../../hj/sites/workable.mjs'
 import * as workday from '../../../../hj/sites/workday.mjs'
@@ -47,7 +47,7 @@ import { defaultBankPath, readBank, normalizeHost } from '../../../../hj/lib/cre
 export const name = 'hj-sites'
 export const inject = ['tools']
 
-const ADAPTERS = { ashby, eploy, mitie_careers: mitie, greenhouse, workable, workday, lever, smartrecruiters, indeed, linkedin }
+const ADAPTERS = { ashby, eploy, own_page: ownPage, greenhouse, workable, workday, lever, smartrecruiters, indeed, linkedin }
 const textOf = (result) => (result?.content ?? []).filter((c) => c?.type === 'text').map((c) => c.text).join('\n')
 
 function sessionIdOf(exec) {

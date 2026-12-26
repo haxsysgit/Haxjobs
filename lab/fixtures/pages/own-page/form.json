@@ -1,12 +1,12 @@
 {
-  "url": "https://careers.mitie.com/jobs/vacancy/cleaner-107812/107831/description/",
+  "url": "https://careers.example.com/jobs/vacancy/cleaner-1/1/description/",
   "title": "Your application for Cleaner",
   "root": {
     "ref": "root",
     "role": "RootWebArea",
     "name": "Your application for Cleaner",
     "props": {
-      "url": "https://careers.mitie.com/jobs/vacancy/cleaner-107812/107831/description/"
+      "url": "https://careers.example.com/jobs/vacancy/cleaner-1/1/description/"
     },
     "children": [
       {

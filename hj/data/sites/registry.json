@@ -255,8 +255,7 @@
       "kind": "ats",
       "hosts": [
         "jobs.smartrecruiters.com",
-        "careers.smartrecruiters.com",
-        "aecom.jobs"
+        "careers.smartrecruiters.com"
       ],
       "access": "public_api",
       "bot_sensitivity": "low",
@@ -515,7 +514,7 @@
       ],
       "access": "public_feed",
       "bot_sensitivity": "low",
-      "watch": "rss: https://<board>.teamtailor.com/jobs.rss, or <custom careers host>/jobs.rss when that host answers (careers.finova.tech did not; finova.teamtailor.com did). Read by saved boards (board is the subdomain or the host)",
+      "watch": "rss: https://<board>.teamtailor.com/jobs.rss, or <custom careers host>/jobs.rss when that host answers. Read by saved boards (board is the subdomain or the host)",
       "apply": "own_form",
       "skills": [
         "site-ats-watch",
@@ -1323,12 +1322,8 @@
       "platform": "eploy",
       "kind": "ats",
       "hosts": [
-        "jobs.ocs.com",
-        "careers.bidvestnoonan.com",
-        "careers.anabas.co.uk",
         "<employer careers host>/vacancies/vacancy-search-results.aspx",
         "<employer careers host>/vacancies/<id>/<slug>.html",
-        "careers.alzheimers.org.uk",
         "eploy.co.uk"
       ],
       "access": "public_page",
@@ -1339,18 +1334,6 @@
         "site-eploy-apply"
       ],
       "match": [
-        {
-          "host": "jobs.ocs.com"
-        },
-        {
-          "host": "careers.bidvestnoonan.com"
-        },
-        {
-          "host": "careers.anabas.co.uk"
-        },
-        {
-          "host": "careers.alzheimers.org.uk"
-        },
         {
           "host": "*",
           "path": "/vacancies/*/"
@@ -1381,7 +1364,6 @@
       "platform": "peoplehr",
       "kind": "ats",
       "hosts": [
-        "anabas.peoplehr.net",
         "<employer>.peoplehr.net/Pages/JobBoard/Opening.aspx?v=<guid>"
       ],
       "access": "public_page",
@@ -1391,9 +1373,6 @@
       "skills": [],
       "match": [
         {
-          "host": "anabas.peoplehr.net"
-        },
-        {
           "host": "*.peoplehr.net",
           "path": "/Pages/JobBoard/"
         }
@@ -1401,23 +1380,20 @@
       "sign_in": "none"
     },
     {
-      "platform": "mitie_careers",
+      "platform": "own_page",
       "kind": "company_careers",
+      "employer_only": true,
       "hosts": [
-        "careers.mitie.com"
+        "<employer careers host>"
       ],
       "access": "public_page",
       "bot_sensitivity": "medium",
       "watch": "page_read",
       "apply": "own_form_no_account",
       "skills": [
-        "site-mitie-apply"
+        "site-own-page-apply"
       ],
-      "match": [
-        {
-          "host": "careers.mitie.com"
-        }
-      ],
+      "match": [],
       "default_action": "browse",
       "actions": {
         "browse": {
@@ -1426,10 +1402,14 @@
         },
         "apply": {
           "skills": [
-            "site-mitie-apply"
+            "site-own-page-apply"
           ],
           "paths": [
-            "/job/"
+            "/job/",
+            "/jobs/",
+            "/vacancies/",
+            "/careers/",
+            "/apply/"
           ]
         }
       },
@@ -1443,7 +1423,7 @@
       ],
       "access": "public_page",
       "bot_sensitivity": "low",
-      "watch": "not watched yet: an employer's board is jobs.gem.com/<board> (Elm AI: elm-ai-com); its public API is not known",
+      "watch": "not watched yet: an employer's board is jobs.gem.com/<board>; its public API is not known",
       "apply": "own_form, no account needed (Apply without saving), or Apply and save to keep the details with Gem",
       "skills": [],
       "match": [

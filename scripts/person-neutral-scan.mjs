@@ -9,7 +9,7 @@
 // Recorded public site pages under lab/fixtures/pages are public employer pages, not product copy, so they are skipped.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 
 const arg = (name) => {
@@ -56,9 +56,10 @@ const matchers = terms.map((term) => ({ term, re: new RegExp(`(?<![a-z0-9])${esc
 const hits = []
 let scanned = 0
 for (const file of files) {
+  const full = join(root, file)
+  if (!existsSync(full)) continue
   const lowerPath = file.toLowerCase()
   for (const { term, re } of matchers) if (re.test(lowerPath)) hits.push({ file, line: 0, term })
-  const full = join(root, file)
   let text = ''
   try {
     if (statSync(full).size > 12 << 20) continue

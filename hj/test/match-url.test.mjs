@@ -23,11 +23,16 @@ test('023: each match entry finds its own site', () => {
 
 test('023: each action path picks its action and skills on its own site', () => {
   for (const site of REG.sites) {
+    if (!site.match?.length) continue
     const m = site.match.find((x) => x.host !== '*') ?? site.match[0]
     for (const [action, a] of Object.entries(site.actions ?? {})) {
       if (action === 'watch') continue
       for (const prefix of a.paths ?? []) {
-        const url = `https://${sampleHost(m)}${samplePath(prefix)}`
+        const host = sampleHost(m)
+        const paths = [prefix, ...site.match.map((x) => (x.path ? samplePath(x.path) : '')).filter((p) => p.startsWith(prefix))]
+        const path = paths.find((p) => matchUrl(`https://${host}${p}`)?.platform === site.platform)
+        assert.ok(path, `${site.platform}: no URL matches both a site entry and the ${action} path ${prefix}`)
+        const url = `https://${host}${path}`
         const got = matchUrl(url)
         assert.equal(got?.platform, site.platform, url)
         assert.equal(got?.action, action, `${url} should be ${action}, got ${got?.action}`)
@@ -46,12 +51,11 @@ test('023: the plan\'s URL table', () => {
     ['https://www.linkedin.com/feed/', 'linkedin', 'browse'],
     ['https://uk.indeed.com/viewjob?jk=abc', 'indeed', 'browse'],
     ['https://smartapply.indeed.com/beta/indeedapply/form/contact-info', 'indeed', 'apply'],
-    ['https://jobs.ashbyhq.com/elevenlabs/123/application', 'ashby', 'apply'],
-    ['https://jobs.ashbyhq.com/elevenlabs/123', 'ashby', 'browse'],
-    ['https://clarion.wd3.myworkdayjobs.com/en-US/careers/job/x/apply', 'workday', 'apply'],
-    ['https://jobs.ocs.com/vacancies/70972/cleaner.html', 'eploy', 'apply'],
+    ['https://jobs.ashbyhq.com/example-company/123/application', 'ashby', 'apply'],
+    ['https://jobs.ashbyhq.com/example-company/123', 'ashby', 'browse'],
+    ['https://example.wd3.myworkdayjobs.com/en-US/careers/job/x/apply', 'workday', 'apply'],
+    ['https://careers.example.co.uk/vacancies/70972/cleaner.html', 'eploy', 'apply'],
     ['https://careers.someemployer.co.uk/vacancies/1/x.html', 'eploy', 'apply'],
-    ['https://careers.mitie.com/job/abc', 'mitie_careers', 'apply'],
   ]
   for (const [url, platform, action] of table) {
     const got = matchUrl(url)
@@ -59,7 +63,27 @@ test('023: the plan\'s URL table', () => {
     assert.equal(got?.action, action, url)
   }
   assert.equal(matchUrl('https://www.bbc.co.uk/news'), null)
-  assert.equal(matchUrl('https://github.com/haxsysgit'), null)
+  assert.equal(matchUrl('https://github.com/example'), null)
+})
+
+test('056: an employer own page finds the generic own_page site and its action through the person\'s file', () => {
+  const home = mkdtempSync(join(tmpdir(), 'hj-match-own-page-'))
+  try {
+    const person = initPerson('Ada Example', { home })
+    mkdirSync(join(person.dir, 'campaign', 'sites'), { recursive: true })
+    writeFileSync(join(person.dir, 'campaign', 'sites', 'employers.json'), JSON.stringify({
+      employers: [{ name: 'Own Example', kind: 'employer', platform: 'own_page', careers_url: 'https://careers.own-example.test/' }],
+    }))
+    const url = 'https://careers.own-example.test/job/abc'
+    assert.equal(matchUrl(url), null, 'the shared registry alone does not name the employer')
+    const got = matchUrl(url, { root: person.dir })
+    assert.equal(got?.platform, 'own_page')
+    assert.equal(got?.via, 'employer')
+    assert.equal(got?.action, 'apply')
+    assert.deepEqual(got?.skills, ['site-own-page-apply'])
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
 })
 
 test('023: a sensitive site is still found, for every action, with its bot sensitivity', () => {
@@ -105,7 +129,7 @@ test('023: an employer record never takes a shared site away (human mode holds o
     assert.equal(li?.platform, 'linkedin')
     assert.equal(li?.bot_sensitivity, 'high')
     assert.equal(li?.via, 'registry')
-    assert.equal(matchUrl('https://jobs.ocs.com/vacancies/70972/cleaner.html', { root: person.dir })?.platform, 'eploy')
+    assert.equal(matchUrl('https://careers.other-example.org/vacancies/70972/cleaner.html', { root: person.dir })?.platform, 'eploy')
   } finally {
     rmSync(home, { recursive: true, force: true })
   }

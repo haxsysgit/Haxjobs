@@ -8,13 +8,13 @@ import * as ashby from '../ashby.mjs'
 import * as eploy from '../eploy.mjs'
 import * as greenhouse from '../greenhouse.mjs'
 import * as lever from '../lever.mjs'
-import * as mitie from '../mitie.mjs'
+import * as ownPage from '../own-page.mjs'
 import * as smartrecruiters from '../smartrecruiters.mjs'
 import * as workable from '../workable.mjs'
 import * as workday from '../workday.mjs'
 
 const REAL = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages', 'real')
-const ADAPTERS = { ashby, eploy, greenhouse, lever, mitie, smartrecruiters, workable, workday }
+const ADAPTERS = { ashby, eploy, greenhouse, lever, own_page: ownPage, smartrecruiters, workable, workday }
 const files = existsSync(REAL) ? readdirSync(REAL).filter((f) => f.endsWith('.json') && f !== 'pages.json').sort() : []
 
 test('024: every adapter reads its real recorded page', { skip: files.length ? false : 'no real pages recorded yet' }, () => {
