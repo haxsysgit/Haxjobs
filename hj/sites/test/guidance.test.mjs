@@ -1,5 +1,5 @@
 // Plan 024 slice 3: every rewritten site skill is short guidance for judgement, not prose mechanics. A guidance skill
-// declares its adapter; the history lives in hj/sites/<platform>.proven.json, not in the skill.
+// declares its adapter; its behaviour is proved by tests and recorded pages, not by a proof history in the skill.
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

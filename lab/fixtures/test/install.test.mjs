@@ -18,7 +18,7 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
     assert.match(out, /wrote package\.json and profile patch/)
     const dir = join(home, 'profiles', 'HaxJobsTest')
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    for (const name of ['@local/dsh-hax', '@local/dsh-haxjobs', '@local/dsh-haxjobs-web', '@local/dsh-hj-conversation', '@local/dsh-hj-sidebar']) {
+    for (const name of ['@local/dsh-hax', '@local/dsh-haxjobs', '@local/dsh-haxjobs-web', '@local/dsh-hj-conversation', '@local/dsh-hj-sidebar', '@local/dsh-hj-policy']) {
       assert.match(pkg.dependencies[name], /^link:\//, name)
       assert.ok(existsSync(pkg.dependencies[name].slice('link:'.length)), `link target exists for ${name}`)
     }

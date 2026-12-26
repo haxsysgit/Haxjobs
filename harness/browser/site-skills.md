@@ -60,8 +60,8 @@ Apply skills (with `adapter`) carry, in order:
 
 Human/browse/profile skills carry `## How this site is worked`, `## When the run stops` (or adapter equivalent),
 `## What this site never allows`, `## What a strange page means`. Skills are at most **2,900 characters**, declare
-no `proven:` history (history lives in `hj/sites/<platform>.proven.json`), and use British English, first person,
-no em dashes, no emoji.
+no `proven:` history in the skill itself, and use British English, first person, no em dashes, no emoji. Site
+behaviour is proved by the tests and recorded pages in the public repository.
 
 ## 4. Resolved contradictions (the rules the content must keep)
 

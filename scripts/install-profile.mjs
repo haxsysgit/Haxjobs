@@ -33,6 +33,7 @@ const local = {
   '@local/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
   '@local/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
   '@local/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
+  '@local/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
 }
 for (const [name, path] of Object.entries(local)) {
   if (!existsSync(join(path, 'package.json'))) {

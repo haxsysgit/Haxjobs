@@ -40,7 +40,7 @@ if (existsSync(manifest)) {
       if (!bundles.includes(name)) warn(`profile ${profile} does not list ${name} in dsh.profile.bundles`)
     }
     if (bundles.includes('@changfenhuang/dsh-annotation')) warn(`profile ${profile} still lists @changfenhuang/dsh-annotation`)
-    for (const name of ['@local/dsh-hj-conversation', '@local/dsh-hj-sidebar']) {
+    for (const name of ['@local/dsh-hj-conversation', '@local/dsh-hj-sidebar', '@local/dsh-hj-policy']) {
       if (!pkg?.dependencies?.[name]) warn(`profile ${profile} does not depend on ${name}`)
     }
     ok(`profile ${profile} at ${dir}`)

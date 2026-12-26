@@ -32,3 +32,8 @@ lab/playwright/*
 !lab/playwright/package-lock.json
 lab/dsh-test/local.json
 lab/evals/results/*.json
+
+# Development records that stay out of the public repository
+harness/browser/compare/runs.jsonl
+harness/dsh/dsh-releases.json
+hj/sites/*.proven.json

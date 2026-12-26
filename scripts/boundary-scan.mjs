@@ -14,6 +14,9 @@ const forbiddenPaths = [
   /(^|\/)\.env(\.|$)/, /(^|\/)\.secrets\.env$/, /(^|\/)secrets\.env$/,
   /\.(pdf|docx|zip|pem|key|p12|pfx)$/i,
   /(^|\/)lab\/dsh-test\/results\//, /(^|\/)lab\/playwright\/output\//,
+  /(^|\/)harness\/browser\/compare\/runs\.jsonl$/,
+  /(^|\/)harness\/dsh\/dsh-releases\.json$/,
+  /(^|\/)hj\/sites\/[^/]+\.proven\.json$/,
 ]
 const forbiddenContent = [
   [/\/home\/haxsys/, 'a machine-specific /home/haxsys path'],
@@ -21,6 +24,7 @@ const forbiddenContent = [
   [/\/opt\/hax-tools/, 'a hard-coded tools path /opt/hax-tools'],
   [/\/home\/user\/HJHarness/, 'a hard-coded checkout path'],
   [/\/Users\/haxsy/, 'a machine-specific /Users/haxsy path'],
+  [/\\Users\\haxsy(?![A-Za-z0-9_.-])/, 'a machine-specific Windows user path'],
   [/elenasuluarinze@gmail\.com/i, 'the private owner email address'],
   [/replay-2026-11/, 'a real-campaign replay fixture'],
   [/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/, 'a private key'],

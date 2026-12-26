@@ -1,5 +1,5 @@
-# The HaxApp profile's own patch layer (Plan 017a S2), applied after the bundles. Snapshot into the repo with
-# `node harness/dsh/haxapp/snapshot.mjs`. The chat stays on (S1 gate (b)); nothing here writes the campaign.
+# The Haxjobs profile's own patch layer, applied after the bundles. Snapshot into the repo with
+# `node harness/dsh/haxjobs/snapshot.mjs`. The chat stays on; nothing here writes a person's folder.
 - id: ui-settings-general
   name: "@deepseek-ai/dsh-client-ui-settings-general"
   config:

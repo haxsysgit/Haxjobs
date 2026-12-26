@@ -3,17 +3,19 @@
   "private": true,
   "dependencies": {
     "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
-    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs"
+    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs",
+    "@local/dsh-haxjobs-web": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs-web",
+    "@local/dsh-hj-conversation": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-conversation",
+    "@local/dsh-hj-sidebar": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-sidebar",
+    "@local/dsh-hj-policy": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-policy"
   },
   "dsh": {
     "profile": {
       "bundles": [
         "@deepseek-ai/dsh-base",
-        "@deepseek-ai/dsh-web-app",
+        "@local/dsh-haxjobs-web",
         "@local/dsh-hax",
-        "@local/dsh-haxjobs",
-        "dshmarket",
-        "@agents-anywhere/dsh-bridge-next"
+        "@local/dsh-haxjobs"
       ]
     },
     "desktopNextScheduleBundle": 2,

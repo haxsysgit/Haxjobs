@@ -16,6 +16,8 @@ a packaged release.
 | `react`, `react-dom` | 19.3.1 | MIT | UI runtime | [`licenses/npm/react-LICENSE`](licenses/npm/react-LICENSE), [`licenses/npm/react-dom-LICENSE`](licenses/npm/react-dom-LICENSE) |
 | `react-router-dom` | 6.30.6 | MIT | UI routing | [`licenses/npm/react-router-dom-LICENSE.md`](licenses/npm/react-router-dom-LICENSE.md) |
 | `framer-motion` | 11.18.2 | MIT | UI motion | [`licenses/npm/framer-motion-LICENSE.md`](licenses/npm/framer-motion-LICENSE.md) |
+| `three` | 0.187.0 | MIT | 3D Hax mascot in the app shell | [`licenses/npm/three-LICENSE`](licenses/npm/three-LICENSE) |
+| `clsx` | 2.1.1 | MIT | Class name helper in the sidebar and conversation bundles | [`licenses/npm/clsx-LICENSE`](licenses/npm/clsx-LICENSE) |
 | `lexical` and `@lexical/*` | 0.49.0 | MIT | Conversation composer editor | [`licenses/npm/lexical-LICENSE`](licenses/npm/lexical-LICENSE) |
 | `google-auth-library` | 11.4.0 | Apache-2.0 | Gmail OAuth connector | [`licenses/npm/google-auth-library-LICENSE`](licenses/npm/google-auth-library-LICENSE) |
 | `imapflow` | 2.10.0 | MIT | IMAP mail reading | [`licenses/npm/imapflow-LICENSE.txt`](licenses/npm/imapflow-LICENSE.txt) |
