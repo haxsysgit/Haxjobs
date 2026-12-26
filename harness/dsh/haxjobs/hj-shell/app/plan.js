@@ -10,7 +10,7 @@ export function dayWords(value, now = new Date()) {
   const at = new Date(String(value ?? '').length === 10 ? `${value}T12:00:00Z` : value)
   if (!value || Number.isNaN(at.getTime())) return ''
   const year = at.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: 'numeric' }
-  return dateFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/London', ...year }).format(at)
+  return dateFormat('en-GB', { day: 'numeric', month: 'long', ...year }).format(at)
 }
 
 export function expectWords(expect) {

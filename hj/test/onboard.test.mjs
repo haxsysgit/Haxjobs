@@ -13,6 +13,7 @@ import { get as modelGet, loadModel } from '../lib/model.mjs'
 import { loadProfiles } from '../lib/profile.mjs'
 import { postingGates, rightToWorkDates } from '../lib/gates.mjs'
 import { build } from '../model/build.mjs'
+import { readUserSettings } from '../lib/user-settings.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 
@@ -214,6 +215,9 @@ test('the six things land where the plan says, and nothing else appears in the m
     assert.equal(modelGet(p.root, 'person/identity.family_name').value, 'Example')
     assert.equal(modelGet(p.root, 'person/contact.email').value, 'ada@example.test')
     at('place', 'Barking')
+    at('country', 'Exampleland')
+    at('time_zone', 'UTC')
+    at('currency', 'USD')
     at('travel', '1-hour')
     assert.equal(modelGet(p.root, 'preference/location.home').value, 'Barking')
     assert.deepEqual(modelGet(p.root, 'preference/location.places').value, ['Barking'])
@@ -234,9 +238,13 @@ test('the six things land where the plan says, and nothing else appears in the m
     assert.deepEqual(profiles.map((x) => x.id), ['customer-service', 'kitchen'])
     assert.deepEqual(profiles[0].lead_with, ['experience/barista-at-costa'])
     assert.deepEqual(profiles[0].covers.slice(0, 2), ['Customer Service Assistant', 'Retail Assistant'])
-    assert.equal(at('when', 'part-time').next, 'doors')
+    assert.equal(at('when', 'part-time').next, 'when')
     assert.equal(modelGet(p.root, 'person/availability.work_schedule').value, 'Part time')
     at('start', 'now')
+    assert.equal(at('wait_days', '14').next, 'when')
+    assert.equal(at('checks_per_look', '3').next, 'doors')
+    assert.equal(readUserSettings(p.root).waiting.reply_days, 14)
+    assert.equal(readUserSettings(p.root).watch.checks_per_look, 3)
     assert.equal(modelGet(p.root, 'person/availability.earliest_start').value, 'Can start now.')
     at('doors', ['food-hygiene'])
     assert.deepEqual(modelGet(p.root, 'person/background.further_qualifications').value, ['Food hygiene'])
@@ -321,6 +329,9 @@ test('a reload lands on the same screen, and the view carries the table the page
     assert.ok(v.flow.questions.every((q) => typeof q.question === 'string' && q.question.length > 4))
     for (const q of v.flow.questions) assert.ok(!q.question.includes('\u2014'), 'no em dashes in question text')
     answer(p.root, { ...W016, key: 'place', value: 'Barking' })
+    answer(p.root, { ...W016, key: 'country', value: 'Exampleland' })
+    answer(p.root, { ...W016, key: 'time_zone', value: 'UTC' })
+    answer(p.root, { ...W016, key: 'currency', value: 'USD' })
     answer(p.root, { ...W016, key: 'rtw', value: 'limits' })
     assert.equal(view(p.root).next, 'age18')
     answer(p.root, { ...W016, key: 'age18', value: 'no' })

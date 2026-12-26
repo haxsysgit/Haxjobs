@@ -13,6 +13,7 @@ import { modelCheck, modelStatus } from '../modelmanage.mjs'
 import { modelAudit } from '../modelaudit.mjs'
 import { readRules, readBank } from '../v3read.mjs'
 import { networkSummary } from '../network-view.mjs'
+import { zoneFor } from '../place.mjs'
 import { showContacts } from '../contact.mjs'
 import { readWayIns } from '../wayin.mjs'
 import { readStrategies, validateStrategy, readPaths, readWayMigration } from '../strategies.mjs'
@@ -28,12 +29,13 @@ import { leaseShow, leaseExpired, LEASE_FILE } from './lease.mjs'
 const ARCHIVE_MARKER = 'campaign/ARCHIVED.json'
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 const toPosix = (p) => p.split('\\').join('/')
-const inLondon = (at) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at) } catch { return at.toISOString().slice(0, 10) } }
+const inZone = (at, zone) => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(at) } catch { return at.toISOString().slice(0, 10) } }
 const sample = (list, n = 8) => ({ count: list.length, sample: list.slice(0, n) })
 
 /** Audit one canonical campaign root. Returns { ok, errors, warnings, checks, ... }. */
 export async function auditCampaign(root, { at = new Date(), includeModelAudit = true } = {}) {
   const now = at instanceof Date ? at : new Date(at)
+  const zone = zoneFor(root)
   const errors = [], warnings = [], checks = {}
   const add = (list, code, message, extra = null) => ({ code, message, ...(extra ? { detail: extra } : {}) })
   let p, manifest
@@ -300,7 +302,7 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
       if (state.checksum !== stored.checksum) errors.push(add(errors, 'state-stale', `stored canonical state differs from a fresh build at ${stored.at}; run hj data rebuild`))
       const problems = validateState(stored)
       if (problems.length) errors.push(add(errors, 'state-invalid', `${problems.length} canonical state problem(s)`, sample(problems, 8)))
-      if (inLondon(atStored) !== inLondon(now)) warnings.push(add(warnings, 'state-age', `canonical state was built for ${inLondon(atStored)}; today is ${inLondon(now)}; rebuild to refresh due dates`))
+      if (inZone(atStored, zone) !== inZone(now, zone)) warnings.push(add(warnings, 'state-age', `canonical state was built for ${inZone(atStored, zone)}; today is ${inZone(now, zone)}; rebuild to refresh due dates`))
     } catch (err) { errors.push(add(errors, 'state-build', `canonical state could not be rebuilt: ${err.message}`)) }
   }
 
@@ -328,7 +330,7 @@ export async function auditCampaign(root, { at = new Date(), includeModelAudit =
       const rr = await readRules({ root })
       const contacts = showContacts(root).contacts ?? []
       const wayins = readWayIns(root, { now: atState, includeBinned: true })
-      const net = networkSummary({ people: { contacts }, roles: u.rows, agencies: loadAgencies(root), events: readEvents(root), wayins, holds: listHolds(root, { now: atState }), today: inLondon(atState) })
+      const net = networkSummary({ people: { contacts }, roles: u.rows, agencies: loadAgencies(root), events: readEvents(root), wayins, holds: listHolds(root, { now: atState }), today: inZone(atState, zone) })
       const ms = mailSummary(root)
       reads = {
         brief_roles_match: JSON.stringify(br.roles) === JSON.stringify(state.projections.brief.roles),

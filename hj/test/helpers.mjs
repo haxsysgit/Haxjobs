@@ -39,6 +39,12 @@ export function writePerson(root, { revision = 18, ...rest } = {}) {
   mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
   writeFileSync(join(root, manifest.paths.timeline), '')
   writeFileSync(join(root, manifest.paths.policy), JSON.stringify({ person: manifest.person.full_name, retired_emails: [], never_reintroduce: [] }, null, 2) + '\n')
+  writeFileSync(join(root, 'campaign', 'settings.json'), JSON.stringify({
+    schema: 'hax.settings/1',
+    place: { time_zone: 'Europe/London', country: 'United Kingdom', currency: 'GBP' },
+    waiting: { reply_days: 14 },
+    watch: { checks_per_look: 3 },
+  }, null, 2) + '\n')
   return manifest
 }
 

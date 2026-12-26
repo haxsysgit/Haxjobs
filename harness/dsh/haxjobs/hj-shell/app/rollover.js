@@ -56,7 +56,7 @@ export function hasSessionDraft(storage, sessionId) {
 }
 
 /**
- * Whether the current lead must roll over. A day mismatch uses the London day the session began; instructions are
+ * Whether the current lead must roll over. A day mismatch uses the day the session began in the person's zone; instructions are
  * compared with the session's recorded start stamp, or with the browser's baseline for an older session.
  */
 export function rolloverDecision({ today = null, instructions = null, session = null, stored = null } = {}) {

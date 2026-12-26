@@ -7,10 +7,10 @@ import { dateFormat } from '../when.js'
 
 const words = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-const london = (options) => { const f = dateFormat('en-GB', { timeZone: 'Europe/London', ...options }); return (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : f.format(d) } }
-export const clock = london({ hour: '2-digit', minute: '2-digit', hour12: false })
-const weekday = london({ weekday: 'long' })
-const shortDay = london({ day: 'numeric', month: 'long' })
+const localTime = (options) => { const f = dateFormat('en-GB', options); return (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : f.format(d) } }
+export const clock = localTime({ hour: '2-digit', minute: '2-digit', hour12: false })
+const weekday = localTime({ weekday: 'long' })
+const shortDay = localTime({ day: 'numeric', month: 'long' })
 export const listOf = (names) => (names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
 /** A job in the fewest words that still say which one it is. */

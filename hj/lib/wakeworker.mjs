@@ -13,6 +13,7 @@ import { addRecord } from './teamrecord.mjs'
 import { abilityOf } from './ladder.mjs'
 import { atSpendingCeiling, dueSteps, oddLooks } from './strategyclock.mjs'
 import { lookBacksDue } from './strategyreview.mjs'
+import { zoneFor } from './place.mjs'
 
 export const WORKER_STATE_FILE = 'campaign/team/wake-worker.json'
 export const WORKER_STATE_SCHEMA = 'hax.wakeworker/1'
@@ -22,7 +23,7 @@ export const LOOK_RETRY_MS = Object.freeze([2, 10, 60].map((minutes) => minutes 
 
 const stateFile = (root) => join(paths(root).root, ...WORKER_STATE_FILE.split('/'))
 const iso = (d) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z')
-const partsOf = (d) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]))
+const partsOf = (d, zone) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d).map((p) => [p.type, p.value]))
 
 export function readWorkerState(root) {
   const file = stateFile(root)
@@ -36,8 +37,8 @@ export function writeWorkerState(root, next) {
   withLock(file, () => { const tmp = `${file}.${process.pid}.tmp`; writeFileSync(tmp, JSON.stringify({ schema: WORKER_STATE_SCHEMA, ...next }, null, 2) + '\n'); renameSync(tmp, file) })
 }
 
-/** Watch slots (as UTC times) since last_due up to now, in London hours. A first run looks back a short window. */
-export function dueWatchSlots(now = new Date(), lastDue = null, hours = [8, 20], lookbackHours = DEFAULT_LOOKBACK_HOURS) {
+/** Watch slots (as UTC times) since last_due up to now, in the person's hours. A first run looks back a short window. */
+export function dueWatchSlots(now = new Date(), lastDue = null, hours = [8, 20], lookbackHours = DEFAULT_LOOKBACK_HOURS, zone = 'UTC') {
   const nowDate = now instanceof Date ? now : new Date(now)
   const nowMs = nowDate.getTime()
   const lastMs = lastDue ? Date.parse(lastDue) : NaN
@@ -45,7 +46,7 @@ export function dueWatchSlots(now = new Date(), lastDue = null, hours = [8, 20],
   const from = Number.isFinite(lastMs) ? lastMs + 60_000 : nowMs - lookbackHours * 3600_000
   const out = []
   for (let t = Math.ceil(from / 60_000) * 60_000; t <= nowMs; t += 60_000) {
-    const p = partsOf(new Date(t))
+    const p = partsOf(new Date(t), zone)
     if (!wanted.has(Number(p.hour)) || Number(p.minute) !== 0) continue
     const isoTime = iso(new Date(t))
     if (!Number.isFinite(lastMs) || t > lastMs) out.push(isoTime)
@@ -61,7 +62,7 @@ export function enqueueDueWatch(root, { now = new Date(), user = null, last_due 
   if (settings?.watch?.schedule === false) return { enqueued: false, reason: 'watch schedule is off' }
   const hours = Array.isArray(settings?.watch?.hours) ? settings.watch.hours : [8, 20]
   const last = last_due ?? readWorkerState(root).last_due
-  const slots = dueWatchSlots(now, last, hours)
+  const slots = dueWatchSlots(now, last, hours, DEFAULT_LOOKBACK_HOURS, zoneFor(root))
   if (!slots.length) return { enqueued: false, reason: 'no watch slot is due' }
   const out = coalesceMissed(root, { now: now instanceof Date ? now : new Date(now), kind: 'schedule', slots })
   return { enqueued: true, duplicate: out.duplicate === true, entry: out.entry, slots, coalesced: out.entry?.coalesced === true }
@@ -69,7 +70,7 @@ export function enqueueDueWatch(root, { now = new Date(), user = null, last_due 
 
 export const CHORE_KINDS = Object.freeze(['followup', 'approval_expiry', 'strategy_step'])
 const EXPIRY_WARNING_MS = 24 * 3600_000
-const clockText = (value) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
+const clockText = (value, zone) => new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', weekday: 'long', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
 
 /** Queue what else has come due: today's follow-ups once a day, and each waiting yes that runs out within a day. */
 export function enqueueDueChores(root, { now = new Date() } = {}) {
@@ -114,13 +115,13 @@ function enqueueStrategySteps(root, at, add) {
 }
 
 /** The note a chore leaves on the shared record, where Hax and the person both read it. No model is used. */
-function choreNote(wake) {
+function choreNote(wake, zone) {
   if (wake.kind === 'followup') {
     const n = Number(wake.payload?.count) || 1
     return `${n === 1 ? 'One follow-up is' : `${n} follow-ups are`} due with people you are in touch with.`
   }
   if (wake.kind === 'strategy_step') return wake.payload?.step ? `Now due: ${wake.payload.summary}` : String(wake.payload?.summary)
-  return `Waiting for your yes, and it runs out on ${clockText(wake.payload?.expires_at)}: ${wake.payload?.summary ?? 'an approval'}`
+  return `Waiting for your yes, and it runs out on ${clockText(wake.payload?.expires_at, zone)}: ${wake.payload?.summary ?? 'an approval'}`
 }
 
 /** Marks a due step, so the app can tell it from Hax's other notes and wake Hax for it. */
@@ -139,7 +140,7 @@ export function runDueChores(root, { now = new Date(), owner = 'worker' } = {}) 
     }
     if (!wake) break
     try {
-      addRecord(root, { kind: 'note', by: 'hax', text: choreNote(wake).slice(0, 400), ...dueData(wake), ...(wake.payload?.app_id ? { about: wake.payload.app_id } : {}) }, { now: at })
+      addRecord(root, { kind: 'note', by: 'hax', text: choreNote(wake, zoneFor(root)).slice(0, 400), ...dueData(wake), ...(wake.payload?.app_id ? { about: wake.payload.app_id } : {}) }, { now: at })
       completeWake(root, { id: wake.id, state: 'done', result: { ok: true }, now: at })
       done += 1
     } catch (error) {

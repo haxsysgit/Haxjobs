@@ -650,7 +650,7 @@ const TOOLS = [
   },
   {
     name: 'profile_gate',
-    description: "A profile's gates for one posting (Plan 013.5 A3): pass the facts the posting gives and code decides. Hands-on profiles: hours a week (20 or more; a range counts from its top), the hourly rate (above £14.00; a range counts from its bottom; or a yearly salary with the hours), the contract (never zero-hour) and any licence or ticket it asks for (one the model records as missing is named, not a skip). Office profiles have no gates. Verdict: pass, fail (SKIP), missing_licence (show it with the fact named) or unknown (the posting leaves a gate open).",
+    description: "A profile's gates for one posting (Plan 013.5 A3): pass the facts the posting gives and code decides. Hands-on profiles: the minimum hours a week (a range counts from its top), the minimum hourly rate (a range counts from its bottom; or a yearly salary with the hours), the contract the person accepts and any licence or ticket it asks for (one the model records as missing is named, not a skip). The person's saved gates hold the numbers. Office profiles have no gates. Verdict: pass, fail (SKIP), missing_licence (show it with the fact named) or unknown (the posting leaves a gate open).",
     inputSchema: { type: 'object', required: ['profile'], properties: {
       profile: { type: 'string', description: 'The profile id, from profile_route' },
       hours: { type: ['number', 'string'], description: 'Hours a week, or a range such as 16-25' },

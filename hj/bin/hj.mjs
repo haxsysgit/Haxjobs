@@ -352,7 +352,7 @@ const USAGE = `usage:
   hj profile list [--json]
   hj profile show <id> [--json]
   hj profile route --title <title> [--file <posting>] [--json]
-  hj profile gate <id> [--hours <n|a-b>] [--rate <£/h|a-b>] [--salary <£/yr>] [--contract <text>] [--licence <what it asks for>] [--site office|public|industrial] [--json]
+  hj profile gate <id> [--hours <n|a-b>] [--rate <amount/h|a-b>] [--salary <amount/yr>] [--contract <text>] [--licence <what it asks for>] [--site office|public|industrial] [--json]
   hj scripts [--date YYYY-MM-DD] [--session <id>] [--json]
   hj model get <path>
   hj model find [--theme <theme>] [--skill <skill>] [--json]

@@ -8,7 +8,8 @@ import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
 import { useV3, loadV3, openJob } from './store.js'
 import { PersonNext, PersonStands, PersonActions, PersonAbout, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
-import { shapeNetwork, safeUrl, todayInLondon } from './network.js'
+import { shapeNetwork, safeUrl, todayInZone } from './network.js'
+import { timeZone } from '../place.js'
 import { SECTIONS, filterOptions, shapePeople, rowWord, subline, companyOf, initials, day, currentPerson, dueMark, rowSecondLine } from './networkView.js'
 import { mailPeopleRows } from './mailPlaces.js'
 import CSS_NETWORK from './network.css'
@@ -273,7 +274,7 @@ function MailPeople({ rows }) {
 
 export function NetworkPage() {
   const state = useV3()
-  const today = todayInLondon()
+  const today = todayInZone(new Date(), timeZone() || undefined)
   // Stream B's openNetwork(tab) leaves v3.networkTab (the hub's Events line asks for 'events'); start on it, then clear it.
   const NETWORK_TABS = ['people', 'mail', 'events', 'agencies', 'communities']
   const [tab, setTab] = useState(() => (NETWORK_TABS.includes(state.networkTab) ? state.networkTab : 'people'))

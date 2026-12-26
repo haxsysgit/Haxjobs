@@ -24,6 +24,8 @@ import { findSite } from './sites.mjs'
 import { findsByUrl, readStrategyRecords } from './strategy.mjs'
 import { boardUse } from './boarduse.mjs'
 import { peopleWork } from './peoplework.mjs'
+import { zoneFor, currencyFor, moneyIn } from './place.mjs'
+import { readUserSettings } from './user-settings.mjs'
 
 export const TAB_IDS = Object.freeze(['new', 'worth', 'ready', 'sent', 'back', 'later', 'aside'])
 const TAB_LABEL = Object.freeze({ new: 'New', worth: 'Worth it', ready: 'Getting ready', sent: 'Sent', back: 'Heard back', later: 'Later', aside: 'Put aside' })
@@ -229,17 +231,17 @@ function placeOfFacts(facts) {
   if (workplaceOf(facts) === 'remote') return 'Remote'
   return null
 }
-function money(n) {
+function money(n, currency = null) {
   const v = Number(n)
   if (!Number.isFinite(v)) return null
-  return `£${v.toLocaleString('en-GB', { maximumFractionDigits: 2 })}`
+  return moneyIn(v, currency)
 }
-function payOfFacts(facts) {
+function payOfFacts(facts, currency = null) {
   const p = facts?.pay
   if (!p) return null
   if (p.min !== null && p.min !== undefined || p.max !== null && p.max !== undefined) {
     const lo = p.min ?? p.max, hi = p.max ?? p.min
-    const a = money(lo), b = money(hi)
+    const a = money(lo, currency), b = money(hi, currency)
     if (a && b) {
       const unit = p.unit === 'year' ? ' a year' : p.unit === 'hour' ? ' an hour' : p.unit === 'day' ? ' a day' : p.unit === 'week' ? ' a week' : ''
       return `${a === b ? a : `${a} to ${b}`}${unit}`
@@ -454,7 +456,7 @@ function buildTimelineRole(root, appId, evs, ctx, stateEvs = evs) {
   const st = stageOf({ app_id: appId, events: stateEvs }, { root, now, onHold, saves, today })
   const prof = profileFor(profiles, { profile: score?.profile ?? null, track: score?.track ?? null, role: roleTitle ?? '', title: roleTitle ?? '' })
   const place = text(score?.city) ?? placeOfFacts(facts) ?? null
-  const pay = payOfFacts(facts)
+  const pay = payOfFacts(facts, currencyFor(root))
   const closes = closesOf(root, appId, evs, facts, now)
   const flags = flagsOf({ root, app_id: appId, evs: stateEvs, scoreLine: st.scoreLine, stage: st.stage, ended: st.ended, closes, facts, gates, legit, onHold, saves, now, inboxNote: inboxHit?.note ?? null })
   const base = {
@@ -871,7 +873,7 @@ export function readJobs(root, { tab = null, now = new Date() } = {}) {
   return out
 }
 
-/** The watch strip: last run and what it read, next 08:00 or 20:00 in London, and how many roles the latest inbox found. */
+/** The watch strip: last run and what it read, the next run in the person's zone, and how many roles the latest inbox found. */
 export function watchStrip(root, inboxAll = null, now = new Date()) {
   let latest = null
   try {
@@ -882,11 +884,13 @@ export function watchStrip(root, inboxAll = null, now = new Date()) {
   const lastRun = parsedLast && !Number.isNaN(parsedLast.getTime()) ? noMs(parsedLast) : null
   let use = null
   try { use = boardUse(root, { now }) } catch { /* a strategy file that cannot be read is reported where strategies are */ }
-  const next = use?.general === false && use.next ? { iso: use.next, when: londonClock(use.next) } : nextRun(now)
+  const zone = zoneFor(root)
+  const hours = readUserSettings(root).watch?.hours ?? [8, 20]
+  const next = use?.general === false && use.next ? { iso: use.next, when: clockIn(zone, use.next) } : nextRun(now, zone, hours)
   return {
     in_use: use?.in_use !== false,
     last_run: lastRun,
-    last_run_when: latest?.at ? londonClock(latest.at) : null,
+    last_run_when: latest?.at ? clockIn(zone, latest.at) : null,
     next_run: next.iso,
     next_run_when: next.when,
     read: { boards: latest?.read?.boards ?? 0, sites: latest?.read?.sites ?? 0, notices: latest?.read?.notices ?? 0 },
@@ -894,15 +898,15 @@ export function watchStrip(root, inboxAll = null, now = new Date()) {
   }
 }
 
-const londonParts = (date) => {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const partsIn = (zone, date) => {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]))
   return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour), minute: Number(p.minute) }
 }
-function londonToUtc(year, month, day, hour, minute) {
+function toUtc(zone, year, month, day, hour, minute) {
   const guess = Date.UTC(year, month - 1, day, hour, minute, 0)
   const offAt = (date) => {
-    const p = londonParts(date)
+    const p = partsIn(zone, date)
     return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, 0) - date.getTime()
   }
   // Two reads settle the offset, including on the day British Summer Time starts or ends.
@@ -910,20 +914,20 @@ function londonToUtc(year, month, day, hour, minute) {
   utc = guess - offAt(new Date(utc))
   return new Date(utc)
 }
-function londonClock(value) {
+function clockIn(zone, value) {
   const d = value instanceof Date ? value : new Date(value)
   if (Number.isNaN(d.getTime())) return null
-  const p = londonParts(d)
+  const p = partsIn(zone, d)
   return `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`
 }
-/** The next watch run: 08:00 or 20:00 Europe/London, strictly after now. */
-export function nextRun(now = new Date()) {
-  const today = londonParts(now)
+/** The next watch run in the person's zone at their saved hours, strictly after now. */
+export function nextRun(now = new Date(), zone = 'UTC', hours = [8, 20]) {
+  const today = partsIn(zone, now)
   for (const addDays of [0, 1]) {
     const d = new Date(Date.UTC(today.year, today.month - 1, today.day + addDays))
     const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate()
-    for (const hour of [8, 20]) {
-      const at = londonToUtc(y, m, day, hour, 0)
+    for (const hour of hours) {
+      const at = toUtc(zone, y, m, day, hour, 0)
       if (at.getTime() > now.getTime()) return { iso: noMs(at), when: `${String(hour).padStart(2, '0')}:00` }
     }
   }
@@ -1007,7 +1011,7 @@ function assessSteps(root, appId, evs, profiles, gates, contests) {
   const factsRec = rec('facts.json')
   if (!factsRec.exists) steps.push(empty('facts', 'The advert, read into facts', 'facts.json'))
   else if (factsRec.error || !factsRec.data) steps.push(withRecord('facts', 'The advert, read into facts', factsRec, 'fail', 'The record is not valid JSON'))
-  else steps.push(withRecord('facts', 'The advert, read into facts', factsRec, 'pass', factsSummary(factsRec.data)))
+  else steps.push(withRecord('facts', 'The advert, read into facts', factsRec, 'pass', factsSummary(factsRec.data, currencyFor(root))))
   // second
   const secondRec = rec('second.json')
   const factsNeedsSecond = Array.isArray(factsRec.data?.needs_second) && factsRec.data.needs_second.length > 0
@@ -1148,12 +1152,12 @@ function assessSteps(root, appId, evs, profiles, gates, contests) {
   return { verdict, stopped_at, steps }
 }
 
-function factsSummary(facts) {
+function factsSummary(facts, currency = null) {
   const parts = []
   if (facts?.title) parts.push(facts.title)
   const where = placeOfFacts(facts)
   if (where) parts.push(where)
-  const pay = payOfFacts(facts)
+  const pay = payOfFacts(facts, currency)
   if (pay) parts.push(pay)
   const duties = Array.isArray(facts?.duties) ? facts.duties.length : 0
   if (duties) parts.push(`${duties} dut${duties === 1 ? 'y' : 'ies'}`)
@@ -1425,7 +1429,7 @@ function buildFolderRole(root, appId, loaded, now) {
   const found = { on: firstSeenAt, when: dayWord(firstSeenAt), via: 'unknown', via_label: FOUND_VIA_LABELS.unknown, source: null }
   const prof = profileFor(loaded.profiles, { profile: fit?.profile ?? scoreData?.profile ?? null, track: fit?.track ?? scoreData?.track ?? null, role: roleTitle ?? '', title: roleTitle ?? '' })
   const place = text(s.place) ?? placeOfFacts(facts) ?? null
-  const pay = payOfFacts(facts) ?? (fit?.pay ? String(fit.pay) : null)
+  const pay = payOfFacts(facts, currencyFor(root)) ?? (fit?.pay ? String(fit.pay) : null)
   const closes = closesOf(root, appId, [], facts, now) ?? normCloses(fit?.closes ?? fit?.closing ?? null)
   const stage = hasCheck ? 'checked' : 'found'
   const flags = flagsOf({ root, app_id: appId, evs: [], scoreLine: null, stage, ended: null, closes, facts, gates, onHold: new Set(), saves: new Map(), now, inboxNote: null })

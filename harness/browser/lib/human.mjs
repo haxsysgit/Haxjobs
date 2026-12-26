@@ -63,8 +63,8 @@ export function highSites(registry, policy = null) {
   })
 }
 
-const londonParts = (d) => {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+const partsIn = (zone, d) => {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const o = Object.fromEntries(f.formatToParts(d).map((p) => [p.type, p.value]))
   return { day: `${o.year}-${o.month}-${o.day}`, hour: Number(o.hour), clock: `${o.hour}:${o.minute}` }
 }
@@ -84,7 +84,7 @@ const kindsOf = (url, lastSearch = null) => {
   return k
 }
 
-export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = paceDir(), now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, policy = null, mayPress = null } = {}) {
+export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = paceDir(), now = () => new Date(), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), random = Math.random, policy = null, mayPress = null, zone = 'UTC' } = {}) {
   // The registry is read again whenever its file changes, so a change to a pace block (a cap, owner_presses) applies
   // to a running server (2026-11-22). An injected registry (tests) stays as given.
   let sites = [], seen = null
@@ -99,7 +99,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = p
   const reading = new Map() // platform -> time the last snapshot's reading ends
   const pick = ([a, b]) => a + (b - a) * random()
 
-  const fileOf = () => join(dir, `human-${londonParts(now()).day}.json`)
+  const fileOf = () => join(dir, `human-${partsIn(zone, now()).day}.json`)
   const load = () => { try { return JSON.parse(readFileSync(fileOf(), 'utf8')) } catch { return { counts: {}, last: {}, run_start: {}, stops: {}, events: [] } } }
   const save = (s) => { mkdirSync(dir, { recursive: true }); writeFileSync(fileOf(), JSON.stringify(s, null, 1) + '\n') }
   const note = (s, site, kind, detail) => { s.events.push({ at: now().toISOString(), site: site.platform, kind, ...detail }); s.events = s.events.slice(-500) }
@@ -122,7 +122,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = p
   }
   /** Today's caps and this hour's, drawn where the registry gives a range. */
   function capsNow(site) {
-    const s = load(), caps = drawCaps(s, site, londonParts(now()).hour)
+    const s = load(), caps = drawCaps(s, site, partsIn(zone, now()).hour)
     save(s)
     return caps
   }
@@ -135,20 +135,20 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = p
 
   /** Refuses with the reason, and logs it, when the site is stopped, outside its hours, due a break, or over a cap. */
   function gate(site, kinds = ['actions']) {
-    const s = load(), p = site.pace, t = now(), { hour, clock } = londonParts(t)
+    const s = load(), p = site.pace, t = now(), { hour, clock } = partsIn(zone, t)
     const fail = (reason) => { note(s, site, 'refused', { reason }); save(s); refuse(reason) }
     const stop = s.stops[site.platform]
     if (stop && !stop.cleared) fail(`human mode stopped ${site.platform} for today at ${stop.at}: ${stop.reason}. The owner clears it (node harness/browser/bin/human.mjs clear ${site.platform}) and says carry on`)
     const open = s.hours_open?.[site.platform] ?? s.hours_open?.all
     const excepted = open && Date.parse(open.until) > t
-    if ((hour < p.hours[0] || hour >= p.hours[1]) && !excepted) fail(`${site.platform} is worked only between ${p.hours[0]}:00 and ${p.hours[1]}:00 UK time; it is ${clock}. Only the owner opens other hours (node harness/browser/bin/human.mjs open-hours <site|all> --until HH:MM)`)
+    if ((hour < p.hours[0] || hour >= p.hours[1]) && !excepted) fail(`${site.platform} is worked only between ${p.hours[0]}:00 and ${p.hours[1]}:00 ${zone} time; it is ${clock}. Only the owner opens other hours (node harness/browser/bin/human.mjs open-hours <site|all> --until HH:MM)`)
     const last = s.last[site.platform] ? Date.parse(s.last[site.platform]) : 0
     const gapMs = t - last
     if (!last || gapMs >= p.break.for_min * 60000 || !s.run_start[site.platform]) s.run_start[site.platform] = t.toISOString()
     const runMin = (t - Date.parse(s.run_start[site.platform])) / 60000
     if (runMin >= p.break.after_min) {
       const until = new Date(last + p.break.for_min * 60000)
-      fail(`a break: ${Math.round(runMin)} minutes of actions on ${site.platform}; the next action is allowed from ${londonParts(until).clock} UK time`)
+      fail(`a break: ${Math.round(runMin)} minutes of actions on ${site.platform}; the next action is allowed from ${partsIn(zone, until).clock} ${zone} time`)
     }
     const c = (s.counts[site.platform] ??= { day: {}, hours: {} })
     const h = (c.hours[hour] ??= {})
@@ -162,7 +162,7 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = p
 
   /** Counts one action of these kinds and remembers when it was. */
   function count(site, kinds = ['actions'], { acted = true } = {}) {
-    const s = load(), { hour } = londonParts(now())
+    const s = load(), { hour } = partsIn(zone, now())
     const c = (s.counts[site.platform] ??= { day: {}, hours: {} })
     const h = (c.hours[hour] ??= {})
     for (const k of kinds) { c.day[k] = (c.day[k] ?? 0) + 1; h[k] = (h[k] ?? 0) + 1 }
@@ -228,12 +228,12 @@ export function createHuman({ registry, registryPath = DEFAULT_REGISTRY, dir = p
     refuse(`${tool} is not used on ${site.platform} in human mode: ${why}`)
   }
 
-  /** The owner's one-off exception to the hours, until a UK time today or tomorrow (owner, 2026-11-17: "tonight will
+  /** The owner's one-off exception to the hours, until a time in the saved zone today or tomorrow (owner, 2026-11-17: "tonight will
    *  be the only exception"). It lives in the day's file, so it never outlasts the day. */
   function openHours(platform, untilClock, by = 'owner', reason = '') {
     const t = now(), [hh, mm] = String(untilClock).split(':').map(Number)
     if (!(hh >= 0 && hh < 24 && mm >= 0 && mm < 60)) refuse(`--until must be HH:MM, not ${untilClock}`)
-    const { hour, clock } = londonParts(t)
+    const { hour, clock } = partsIn(zone, t)
     const [ch, cm] = clock.split(':').map(Number)
     let mins = (hh * 60 + mm) - (ch * 60 + cm)
     if (mins <= 0) mins += 24 * 60

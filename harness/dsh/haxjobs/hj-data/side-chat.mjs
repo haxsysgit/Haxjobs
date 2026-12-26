@@ -10,7 +10,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { handoffParts, londonDayOf } from './rollover.mjs'
+import { handoffParts, dayOf } from './rollover.mjs'
 
 export const SIDE_SOURCE = 'haxjobs-side'
 const UUID = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', SIDE = new RegExp(`^side-${UUID}$`)
@@ -53,7 +53,7 @@ export function sideStart(label, { main = [], before = null } = {}) {
  * @param readMain  () => the events of Hax's own chat
  * @param hax       () => Hax's agent when its chat is open; it is never opened for a note
  */
-export function createSideChats({ file, openChat, startChat, readChat = async () => [], readMain = async () => [], hax, now = () => new Date(), log = () => {} }) {
+export function createSideChats({ file, openChat, startChat, readChat = async () => [], readMain = async () => [], hax, now = () => new Date(), zone = () => 'UTC', log = () => {} }) {
   let state = null
   const load = () => {
     if (state) return state
@@ -79,7 +79,7 @@ export function createSideChats({ file, openChat, startChat, readChat = async ()
   }
   const askNow = async ({ key, label, text }) => {
     load()
-    const day = londonDayOf(now()), last = state.chats.findLast((c) => c.key === key)
+    const day = dayOf(now(), zone()), last = state.chats.findLast((c) => c.key === key)
     let agent = last?.day === day ? await openChat(last.sessionId) : undefined, chat = agent ? last : null
     if (!chat) {
       const main = lately(await eventsOr(readMain, "Hax's own chat"), 3)
@@ -125,6 +125,6 @@ export function createSideChats({ file, openChat, startChat, readChat = async ()
     } catch (error) { log('hj-data: Hax could not be told about a side chat; the note is kept', error) } finally { telling = false }
   }
   /** Today's side chats, the newest first. */
-  const list = () => load().chats.filter((c) => c.day === londonDayOf(now())).map(({ sessionId, key, label, at }) => ({ sessionId, key, label, at })).reverse().sort((a, b) => String(b.at).localeCompare(String(a.at)))
+  const list = () => load().chats.filter((c) => c.day === dayOf(now(), zone())).map(({ sessionId, key, label, at }) => ({ sessionId, key, label, at })).reverse().sort((a, b) => String(b.at).localeCompare(String(a.at)))
   return { ask, ended, tell, list }
 }

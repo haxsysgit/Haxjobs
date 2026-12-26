@@ -1,7 +1,7 @@
-// Plan 033: quiet date dividers follow the London day each message was sent, inside an earlier session, between
+// Plan 033: quiet date dividers follow the day each message was sent in the person's zone, inside an earlier session, between
 // sessions and before today's first message. A divider appears wherever the day changes between message rows and
 // never twice in a row.
-import { londonDayKey } from './history.js'
+import { dayKey } from './history.js'
 import { needsWaitingCount } from './places.js'
 import { dayLineLabel, sinceWords, sinceLines } from './day-line.js'
 
@@ -66,13 +66,13 @@ function placeSince(doc, divider, prevDay, today) {
 const earlierDays = new Map()
 let currentDays = new Map()
 
-/** Resolve every rendered message row's London day from a session event log. */
+/** Resolve every rendered message row's day from a session event log. */
 export function nodeDaysFromEvents(events = []) {
   const days = new Map()
   for (const event of Array.isArray(events) ? events : []) {
     const time = Number(event?.time)
     if (!Number.isFinite(time)) continue
-    const day = londonDayKey(time)
+    const day = dayKey(time)
     if (!day) continue
     if (event.type === 'user/message') {
       const id = event.data?.id
@@ -86,7 +86,7 @@ export function nodeDaysFromEvents(events = []) {
   return days
 }
 
-/** Resolve every rendered message row's London day from the active conversation's Chat snapshot. */
+/** Resolve every rendered message row's day from the active conversation's Chat snapshot. */
 export function nodeDaysFromChatSnapshot(snapshot) {
   const days = new Map()
   const nodes = snapshot?.nodes
@@ -96,7 +96,7 @@ export function nodeDaysFromChatSnapshot(snapshot) {
     if (node.kind !== 'user' && node.kind !== 'steering' && node.kind !== 'assistant-step' && node.kind !== 'turn-trigger') continue
     const time = Number(node.data?.time)
     if (!Number.isFinite(time) || typeof node.key !== 'string' || !node.key) continue
-    const day = londonDayKey(time)
+    const day = dayKey(time)
     if (day) days.set(node.key, day)
   }
   return days
@@ -150,8 +150,8 @@ function dayOfRow(row) {
   return currentDays.get(key) ?? null
 }
 
-/** Decorate message rows with their London day and place quiet dividers wherever the day changes. */
-export function decorateDayDividers(doc = typeof document !== 'undefined' ? document : null, { today = londonDayKey(Date.now()) } = {}) {
+/** Decorate message rows with their day and place quiet dividers wherever the day changes. */
+export function decorateDayDividers(doc = typeof document !== 'undefined' ? document : null, { today = dayKey(Date.now()) } = {}) {
   if (!doc || typeof doc.querySelectorAll !== 'function') return
   const hax = doc.documentElement?.classList?.contains?.('hax-conversation') ?? true
   const allDividers = () => Array.from(doc.querySelectorAll('[data-hj-day-divider]'))

@@ -20,6 +20,7 @@ import { overdueWayNeeds } from './wayin.mjs'
 import { pendingAsk, readChecks } from './checks.mjs'
 import { readTimeline, effective, jobFamilies } from './timeline.mjs'
 import { paths } from './root.mjs'
+import { zoneFor } from './place.mjs'
 import { showContacts } from './contact.mjs'
 import { readTrackProposals as awaitTrackProposals } from './tracks.mjs'
 import {
@@ -28,6 +29,7 @@ import {
 } from './foryou-post.mjs'
 import { lookBacksDue } from './strategyreview.mjs'
 import { acceptedOfferIds } from './needs-state.mjs'
+import { readUserSettings } from './user-settings.mjs'
 
 export const FORYOU_FILE = POST_FILE
 export { FORYOU_SOURCES, sourceOf, sourceOfId, validateForyouItem, validateForyouGo }
@@ -183,7 +185,7 @@ export function foryouState(root) {
   const top = clears.length ? clears[clears.length - 1] : null
   const cleared = top ? top.ts : null
   const clearedMs = top ? top.ms : -Infinity
-  return { putAway, seen, unseen, dismissed, done, snoozed, retired, framed, cleared, clearedMs, baselineMs }
+  return { putAway, seen, unseen, dismissed, done, snoozed, retired, framed, cleared, clearedMs, baselineMs, zone: zoneFor(root) }
 }
 
 const answerOf = (a) => ({
@@ -226,7 +228,7 @@ function finishNeed(raw, { now, state }) {
   const due = raw.due ?? null
   const dueMs = due ? timeMs(due) : NaN
   const when = raw.eventPast && Number.isFinite(dueMs)
-    ? `Was ${new Date(dueMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Europe/London' })}`
+    ? `Was ${new Date(dueMs).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: state.zone || 'UTC' })}`
     : raw.when ?? (due ? whenLabel(due, now) : null)
   const within24 = !raw.eventPast && Number.isFinite(dueMs) && dueMs <= nowMs + DAY
   let urgent = false
@@ -864,7 +866,7 @@ export function foryou(root, { now = new Date(), truth: wantTruth = false } = {}
   }
   // Plan 042 S5: when asked, add the truth view: which needs are real owner decisions, Hax working state or settled.
   let truth = null
-  if (wantTruth) { try { truth = truthOfNeeds(needs, { now, acceptedOffers: [...acceptedOfferIds(root)] }) } catch { truth = null } }
+  if (wantTruth) { try { truth = truthOfNeeds(needs, { now, acceptedOffers: [...acceptedOfferIds(root)], staleReplyDays: readUserSettings(root).waiting?.reply_days ?? null }) } catch { truth = null } }
   // Plan 047 S1: Hax's own headline for the For you hero, only while it still holds.
   let headline = null
   try { headline = readHeadline(root, { needs, settled: [...acceptedOfferIds(root)].flatMap((id) => needs.filter((n) => n.app_id === id).map((n) => n.id)), now }) } catch { headline = null }

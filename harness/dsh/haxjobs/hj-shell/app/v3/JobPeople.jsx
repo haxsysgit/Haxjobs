@@ -9,13 +9,14 @@ import { showUndo } from './undo.js'
 import { PersonItem, PersonOpener, CSS_PERSON } from './PersonParts.jsx'
 import { peopleFrom, peopleForJob, jobPeopleSummary } from './people.js'
 import { leadPersonForJob } from './job.js'
-import { todayInLondon } from './network.js'
+import { todayInZone } from './network.js'
+import { timeZone } from '../place.js'
 
 const RELOAD = ['wayin', 'people', 'holds', 'roles', 'jobsNew', 'jobs', 'today', 'foryou']
 
 export function JobPeople({ way, appId, runStop }) {
   const state = useV3()
-  const today = todayInLondon()
+  const today = todayInZone(new Date(), timeZone() || undefined)
   const [openId, setOpenId] = useState(null)
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(null)

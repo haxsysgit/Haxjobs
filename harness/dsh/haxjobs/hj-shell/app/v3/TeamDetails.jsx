@@ -6,7 +6,7 @@ import { Bot } from '../Bot.jsx'
 import { NeedsSidebar, useClickAway } from './NeedsYou.jsx'
 import { openJob, openWatch, goPlace, useV3 } from './store.js'
 import { agentPlace } from '../agent-chats.js'
-import { londonDayKey } from '../history.js'
+import { dayKey } from '../history.js'
 import { shortDay } from './dashboard.js'
 import { StageBar } from './TeamBoard.jsx'
 import { Elapsed, moodOf } from './TeamLanes.jsx'
@@ -98,7 +98,7 @@ function AgentDetails({ row, agent, read, names, pick, busy, use, tech, actions,
           <h3>What it can't do</h3><ul className="tm-plain">{CANNOT.map((c) => <li key={c}>{c}</li>)}</ul>
           <Fold label="Its instructions"><p className="tm-text">{agent?.instructions || 'No instructions saved yet.'}</p></Fold>
           <Fold label="Notes for it" count={notes.length}>
-            {[...notes].reverse().map((n, i) => <p key={`${n.at}-${i}`} className="tm-note">{n.text}<small>{writer(n.who)}, {when(n.at)}{n.until ? `. ${n.until < londonDayKey(Date.now()) ? 'Ended' : 'Until'} ${shortDay(n.until)}` : ''}</small></p>)}
+            {[...notes].reverse().map((n, i) => <p key={`${n.at}-${i}`} className="tm-note">{n.text}<small>{writer(n.who)}, {when(n.at)}{n.until ? `. ${n.until < dayKey(Date.now()) ? 'Ended' : 'Until'} ${shortDay(n.until)}` : ''}</small></p>)}
             <form className="tm-row" onSubmit={(e) => { e.preventDefault(); if (note.trim()) tryIt(() => actions.note(agent, note.trim()), () => setNote('')) }}>
               <textarea rows={2} maxLength={1000} value={note} disabled={off} aria-label={`A note for ${row.name}`} placeholder="Something it should know next time" onChange={(e) => setNote(e.target.value)} />
               <button type="submit" className="btn small ghost" disabled={off || !note.trim()}>Save</button>

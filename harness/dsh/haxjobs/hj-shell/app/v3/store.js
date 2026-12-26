@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { read, op, readPartsNow, settingsOwner } from '../live.js'
 import { applyThemeToDocument, normaliseTheme, schemeOf, themeOf } from './themes.js'
 import { dateFormat } from '../when.js'
+import { setPlace } from '../place.js'
 
 const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'onboarding', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'team', 'strategies', 'paths', 'research', 'jobteam', 'permissions', 'runtime', 'approvals', 'watch', 'settings', 'about', 'hub', 'reports']
 const READ_ARGS = {
@@ -21,7 +22,12 @@ const READ_ARGS = {
   // Plan 047 S4: read by the You page only.
   you: ['you', ''],
 }
-const londonDay = () => { try { return dateFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
+const dayKey = () => { try { return dateFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) } }
+function applyPlace(value) {
+  const s = value?.settings ?? value
+  const p = s?.place ?? {}
+  setPlace({ timeZone: p.time_zone, country: p.country, currency: p.currency })
+}
 
 export const v3 = {
   loaded: false,
@@ -310,13 +316,14 @@ async function readOne(key) {
   try {
     const args = READ_ARGS[key]
     const value = args
-      ? await read(args[0], args[0] === 'morning' ? `&id=${londonDay()}&optional=1` : args[1])
+      ? await read(args[0], args[0] === 'morning' ? `&id=${dayKey()}&optional=1` : args[1])
       : await read(key)
     delete v3.errors[key]
     // The person changed the look while this was being read, so it is already out of date.
     if (key === 'settings' && saves !== lookSaves) return false
     if (before != null && JSON.stringify(before) === JSON.stringify(value)) return had !== undefined
     v3.data[key] = value
+    if (key === 'settings') applyPlace(value)
     return true
   } catch (error) {
     v3.errors[key] = String(error?.message ?? error)
@@ -341,7 +348,11 @@ export async function loadV3({ force = false } = {}) {
   try {
     const keys = force ? KEYS : KEYS.filter((k) => v3.data[k] == null && !v3.errors[k])
     // Each answer shows as it comes, so one slow read no longer holds back the page.
-    await Promise.all(keys.map((k) => readOne(k).then(() => { if (k === 'brief') setPerson(v3.data); emitSoon() })))
+    if (keys.includes('settings')) {
+      await readOne('settings').then(() => emitSoon())
+      applyPlace(v3.data.settings)
+    }
+    await Promise.all(keys.filter((k) => k !== 'settings').map((k) => readOne(k).then(() => { if (k === 'brief') setPerson(v3.data); emitSoon() })))
     setPerson(v3.data)
     followLook()
     v3.loaded = true

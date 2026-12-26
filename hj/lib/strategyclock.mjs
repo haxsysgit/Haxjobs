@@ -9,7 +9,8 @@ import { readUserSettings } from './user-settings.mjs'
 import { readRecipes, readRecipeRuns } from './watchrecipes.mjs'
 import { readQueue } from './wakequeue.mjs'
 import { urlKey } from './watchinbox.mjs'
-import { londonParts, londonToUtc } from './watchstate.mjs'
+import { zoneParts, zoneToUtc } from './watchstate.mjs'
+import { zoneFor } from './place.mjs'
 import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE } from './watchloop.mjs'
 
 const DAY_MS = 86_400_000
@@ -19,25 +20,25 @@ export const isLook = (step) => step.recipes.length > 0 && step.starts.on === 't
 const labelsFor = (strategy, step) => [{ strategy: strategy.id, version: strategy.version, step: step.id, ability: step.ability }]
 
 /** The latest set time at or before now. Only the latest: times missed while the computer was off are done once. */
-function latestSlot({ days, at }, now) {
+function latestSlot({ days, at }, now, zone = 'UTC') {
   const [hour, minute] = at.split(':').map(Number)
-  const today = londonParts(now)
+  const today = zoneParts(zone, now)
   for (let back = 0; back < 8; back += 1) {
     const d = new Date(Date.UTC(today.year, today.month - 1, today.day - back))
     if (!days.includes(DAYS[d.getUTCDay()])) continue
-    const slot = londonToUtc(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), hour, minute)
+    const slot = zoneToUtc(zone, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), hour, minute)
     if (slot <= now) return slot
   }
   return null
 }
 
 /** The first set time after now. */
-export function nextSlot({ days, at }, now) {
+export function nextSlot({ days, at }, now, zone = 'UTC') {
   const [hour, minute] = at.split(':').map(Number)
-  const today = londonParts(now)
+  const today = zoneParts(zone, now)
   for (let on = 0; on < 8; on += 1) {
     const d = new Date(Date.UTC(today.year, today.month - 1, today.day + on))
-    const slot = londonToUtc(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), hour, minute)
+    const slot = zoneToUtc(zone, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), hour, minute)
     if (days.includes(DAYS[d.getUTCDay()]) && slot > now) return iso(slot)
   }
   return null
@@ -117,6 +118,7 @@ function clearSince(ctx, book, step) {
 
 /** Every step that has come due by now, each with a key that stays the same however often it is asked. */
 export function dueSteps(root, { now = new Date() } = {}) {
+  const zone = zoneFor(root)
   const books = agreedStrategies(root)
   if (!books.length) return []
   const out = []
@@ -133,12 +135,12 @@ export function dueSteps(root, { now = new Date() } = {}) {
     const { once } = subjectState(ctx, book, null)
     for (const step of stepsOf(book)) {
       const clear = ['time', 'agreed'].includes(step.starts.on) ? clearSince(ctx, book, step) : null
-      if (step.starts.on === 'time' && clear !== null) { const slot = latestSlot(step.starts, now); if (slot && iso(slot) >= clear) add(book, step, iso(slot)) }
+      if (step.starts.on === 'time' && clear !== null) { const slot = latestSlot(step.starts, now, zone); if (slot && iso(slot) >= clear) add(book, step, iso(slot)) }
       // Once, however often it is paused and started again: its key carries no time.
       if (step.starts.on === 'agreed' && clear !== null && !once.get(step.id)) add(book, step, clear > since ? clear : since)
       if (step.starts.on === 'review' && book.review.on) {
         const [y, m, d] = book.review.on.split('-').map(Number)
-        add(book, step, iso(londonToUtc(y, m, d, 8, 0)))
+        add(book, step, iso(zoneToUtc(zone, y, m, d, 8, 0)))
       }
     }
     for (const subject of subjectsOf(ctx, book)) {

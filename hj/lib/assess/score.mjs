@@ -16,6 +16,8 @@ const OPEN_MARGIN = 10
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
 import { routeKind, kindMismatch, mismatchText } from './evidence.mjs'
+import { currencyFor } from '../place.mjs'
+import { moneyIn } from '../place-format.mjs'
 
 const MAX = {
   career: { E: 35, S: 25, P: 15, Q: 10, K: 0 },
@@ -46,7 +48,7 @@ export function stepPoints(facts, assess, profiles) {
   if ([...mine].some((w) => theirs.has(w))) return { points: 8, why: 'the title shares a word with a target title or a cover' }
   return { points: 0, why: 'the title shares nothing with the target titles or the covers' }
 }
-export function payPoints(facts, assess) {
+export function payPoints(facts, assess, currency = null) {
   const pay = facts.pay ?? {}
   if (pay.min === null || pay.min === undefined) return { points: 0, why: 'the pay is unknown', unknown: true }
   const band = assess?.pay
@@ -55,9 +57,9 @@ export function payPoints(facts, assess) {
   if (pay.unit === 'year') yearly = pay.min
   else if (pay.unit === 'hour') yearly = pay.min * (perWeek(facts.hours?.per_week) ?? 37.5) * 52
   if (yearly === null) return { points: 0, why: 'the pay has no unit the score can read', unknown: true }
-  if (yearly >= band.target_min) return { points: 15, why: '£' + Math.round(yearly) + ' a year is at or over £' + band.target_min }
-  if (yearly >= band.acceptable_min) return { points: 10, why: '£' + Math.round(yearly) + ' a year is over the acceptable £' + band.acceptable_min }
-  return { points: 5, why: '£' + Math.round(yearly) + ' a year is under the acceptable £' + band.acceptable_min }
+  if (yearly >= band.target_min) return { points: 15, why: `${moneyIn(Math.round(yearly), currency)} a year is at or over ${moneyIn(band.target_min, currency)}` }
+  if (yearly >= band.acceptable_min) return { points: 10, why: `${moneyIn(Math.round(yearly), currency)} a year is over the acceptable ${moneyIn(band.acceptable_min, currency)}` }
+  return { points: 5, why: `${moneyIn(Math.round(yearly), currency)} a year is under the acceptable ${moneyIn(band.acceptable_min, currency)}` }
 }
 function employerPoints(facts, legitimacy) {
   const confirmed = (legitimacy.rules ?? []).find((r) => r.id === 'employer_unconfirmed')?.result === 'pass'
@@ -110,6 +112,7 @@ export function weightsVersion(assess) { return createHash('sha256').update(JSON
 
 /** The score for one role, from its records and the person's assess key. Throws when a record it needs is not ok. */
 export function scoreOf(root, appId) {
+  const currency = currencyFor(root)
   const chain = readChain(root, appId)
   for (const step of ['facts', 'legitimacy', 'class', 'gates', 'evidence']) requireStep(chain, step)
   const role = join(paths(root).applications, appId)
@@ -131,7 +134,7 @@ export function scoreOf(root, appId) {
     const g = gates.stopgap ?? {}
     const rateGate = (gates.gates ?? []).find((x) => x.gate === 'rate')
     const r = g.hourly !== null && g.hourly !== undefined && g.line !== null && g.line !== undefined && rateGate?.result === 'pass'
-    parts.R = r ? { points: Math.min(30, Math.round(10 + 5 * (g.hourly - g.line))), why: '£' + g.hourly + ' an hour against the £' + g.line + ' line' } : { points: 0, why: 'the rate gate is unknown' }
+    parts.R = r ? { points: Math.min(30, Math.round(10 + 5 * (g.hourly - g.line))), why: `${moneyIn(g.hourly, currency)} an hour against the ${moneyIn(g.line, currency)} line` } : { points: 0, why: 'the rate gate is unknown' }
     const site = facts.workplace?.site
     const t = site === 'office' ? 20 : site === 'public' ? 12 : site === 'industrial' ? 5 : 5
     parts.T = { points: t, why: 'the site is ' + (site ?? 'unknown') }
@@ -146,7 +149,7 @@ export function scoreOf(root, appId) {
     const sum = reqs.reduce((a, x) => a + (x.state === 'met' ? 1 : x.state === 'partial' ? 0.5 : 0), 0)
     parts.E = { points: n ? Math.round(35 * sum / n) : 10, why: n ? sum + ' of ' + n + ' non-floor requirements answered' : 'no requirement to answer' }
     parts.S = stepPoints(facts, assess, profiles)
-    parts.P = payPoints(facts, assess)
+    parts.P = payPoints(facts, assess, currency)
     parts.Q = employerPoints(facts, legitimacy)
     const k = costItems(facts, legitimacy, gates, { prefs })
     parts.K = { points: k.points, why: k.items.length ? k.items.map((x) => x.why).join('; ') : 'no cost item', items: k.items }

@@ -1,17 +1,17 @@
 // Plan 033: the joined thread's pure helpers. HaxJobs shows one continuous thread: today's conversation with the
-// earlier sessions of the lead line above it, oldest first, each London day behind a quiet divider. Earlier sessions
+// earlier sessions of the lead line above it, oldest first, each day behind a quiet divider. Earlier sessions
 // are listed by DSH's session service and loaded on demand.
 import { appWorkspace } from './sessions.js'
 import { dateFormat } from './when.js'
 
 const samePath = (a, b) => String(a ?? '').replace(/\/+$/, '') === String(b ?? '').replace(/\/+$/, '')
 
-/** One instant's calendar day in Europe/London (YYYY-MM-DD). */
-export function londonDayKey(instant) {
+/** One instant's calendar day in the person's saved zone (YYYY-MM-DD). */
+export function dayKey(instant) {
   const date = instant instanceof Date ? instant : new Date(instant)
   if (Number.isNaN(date.getTime())) return null
   const parts = dateFormat('en-CA', {
-    timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit',
+    year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(date)
   const part = (type) => parts.find((p) => p.type === type)?.value ?? ''
   const year = part('year'), month = part('month'), day = part('day')

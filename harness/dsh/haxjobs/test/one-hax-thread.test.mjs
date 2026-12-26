@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  londonDayKey, previousDayKey, quietDayLabel, leadLineIds,
+  dayKey, previousDayKey, quietDayLabel, leadLineIds,
 } from '../hj-shell/app/history.js'
 import {
   nodeDaysFromEvents, nodeDaysFromChatSnapshot, dayDividerPlan,
@@ -18,8 +18,8 @@ const src = (p) => readFileSync(join(APP, p), 'utf8')
 const fork = (p) => readFileSync(join(REPO, 'harness', 'dsh', 'hj-conversation', 'src', 'client', p), 'utf8')
 
 test('Plan 033 thread: quiet day labels say Today, Yesterday and the date in London', () => {
-  assert.equal(londonDayKey(Date.parse('2026-12-15T23:30:00Z')), '2026-12-15')
-  assert.equal(londonDayKey(Date.parse('2026-12-16T00:30:00Z')), '2026-12-16')
+  assert.equal(dayKey(Date.parse('2026-12-15T23:30:00Z')), '2026-12-15')
+  assert.equal(dayKey(Date.parse('2026-12-16T00:30:00Z')), '2026-12-16')
   assert.equal(previousDayKey('2026-12-16'), '2026-12-15')
   assert.equal(previousDayKey('2027-01-01'), '2026-12-31')
   assert.equal(quietDayLabel('2026-12-16', '2026-12-16'), 'Today')

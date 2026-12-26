@@ -262,7 +262,7 @@ test('S2: the caps hold across a restart, read from disk', async () => {
 test('S2: outside the hours, and after half an hour of actions, the next action is refused with when it may go', async () => {
   const late = setup({ at: '2026-11-17T22:30:00Z' })
   const r = await late.call('click', { uid: await late.uid('Connect') })
-  assert.match(r.text, /only between 8:00 and 22:00 UK time; it is 22:30/)
+  assert.match(r.text, /only between 8:00 and 22:00 UTC time; it is 22:30/)
   // the owner's one-off exception opens the night, and only until the time given
   late.human.openHours('all', '23:00', 'owner', 'live test')
   assert.equal((await late.call('click', { uid: await late.uid('Connect') })).isError, false)
@@ -271,7 +271,7 @@ test('S2: outside the hours, and after half an hour of actions, the next action 
   const s = setup()
   for (let i = 0; i < 400 && !s.clock.done; i++) {
     const c = await s.call('hover', { uid: await s.uid('Connect') })
-    if (c.isError) { assert.match(c.text, /a break: 30 minutes of actions on linkedin; the next action is allowed from 12:3\d UK time/); s.clock.done = true }
+    if (c.isError) { assert.match(c.text, /a break: 30 minutes of actions on linkedin; the next action is allowed from 12:3\d UTC time/); s.clock.done = true }
     s.clock.t += 30000
   }
   assert.ok(s.clock.done, `a break was called: ${JSON.stringify(s.state()).slice(0, 400)} ${new Date(s.clock.t).toISOString()}`)
@@ -291,7 +291,7 @@ test('S4: a check page stops the site for the rest of the day; the owner clears 
   assert.equal(s.state().stops.linkedin.url, 'https://www.linkedin.com/checkpoint/challenge/AgF')
   assert.ok(s.human.clear('linkedin', 'owner'))
   assert.equal((await s.call('click', { uid: await s.uid('Connect') })).isError, false)
-  // a stop the owner has not cleared ends at midnight UK time
+  // a stop the owner has not cleared ends at midnight in the saved zone
   const t = setup({ dir: join(work, 'days') })
   t.page.title = 'Security Verification | LinkedIn'
   await t.call('take_snapshot')

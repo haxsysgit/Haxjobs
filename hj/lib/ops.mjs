@@ -32,7 +32,7 @@ import { proposeTrack, agreeTrack, declineTrack, reopenTrack, removeTrack, readT
 import { setPermission, PERMISSION_ROWS, PERMISSION_VALUES } from './permissions.mjs'
 import { setMailToolPermission, switchesFromPermissions, MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from './mail/tool-permissions.mjs'
 import { buildMorning } from './morning.mjs'
-import { startPendingChecks, CHECK_PER_LOOK } from './checks.mjs'
+import { startPendingChecks, checksPerLook } from './checks.mjs'
 import { cvSave } from './cv.mjs'
 import { openWayIn, showWayIn, wayInBrief, advanceContact, binWayIn, restoreWayIn, changeWayFirst } from './wayin.mjs'
 import { peekRoute, trackJobBrief, readJob, jobDependencies } from './jobteam.mjs'
@@ -1200,7 +1200,7 @@ export const OPS = Object.freeze({
     plan: () => ({ says: 'Check the new jobs from the watch' }),
     run: (root, _r, _a, w) => {
       const out = startPendingChecks(root, { now: w.now, by: w.by, model: w.model, dryRun: w.dryRun })
-      return { ...out, limit: CHECK_PER_LOOK }
+      return { ...out, limit: checksPerLook(root) }
     },
   },
   // Plan 033 S5: tracks. A proposal waits in campaign/tracks.json; agreeing joins the track to the model through

@@ -123,7 +123,7 @@ export function createHomeKeeper(options = {}) {
     t?.unref?.()
   }
   /**
-   * Plan 033: roll Hax's underlying DSH session over at the first open of a new London day, or when Hax's
+   * Plan 033: roll Hax's underlying DSH session over at the first open of a new day in the person's zone, or when Hax's
    * instructions changed since the session began. Never while a turn runs or the person has a draft; the fresh
    * session becomes the lead talk in the host note and this browser's stored home.
    */

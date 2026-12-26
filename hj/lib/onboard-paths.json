@@ -38,7 +38,7 @@
       "screen": "where",
       "kind": "text",
       "question": "Where are you?",
-      "placeholder": "Town or postcode area, like Barking",
+      "placeholder": "Town, city or postcode area",
       "required": true
     },
     {
@@ -56,8 +56,8 @@
           "name": "1 hour"
         },
         {
-          "id": "anywhere-in-london",
-          "name": "Anywhere in London"
+          "id": "anywhere-in-area",
+          "name": "Anywhere in my area"
         },
         {
           "id": "remote-only",
@@ -67,10 +67,34 @@
       "required": true
     },
     {
+      "key": "country",
+      "screen": "where",
+      "kind": "text",
+      "question": "Which country are you in?",
+      "placeholder": "Country",
+      "required": true
+    },
+    {
+      "key": "time_zone",
+      "screen": "where",
+      "kind": "text",
+      "question": "Which time zone should I use?",
+      "placeholder": "Time zone, for example America/New_York",
+      "required": true
+    },
+    {
+      "key": "currency",
+      "screen": "where",
+      "kind": "text",
+      "question": "Which currency should I show pay in?",
+      "placeholder": "Three-letter code, for example EUR",
+      "required": true
+    },
+    {
       "key": "rtw",
       "screen": "rtw",
       "kind": "choice",
-      "question": "Can you work in the UK without sponsorship?",
+      "question": "Can you work without sponsorship?",
       "why": "I ask because employers can only take some people on. It decides which roles I show you.",
       "options": [
         {
@@ -141,6 +165,22 @@
           "name": "After my exams"
         }
       ]
+    },
+    {
+      "key": "wait_days",
+      "screen": "when",
+      "kind": "text",
+      "question": "After how many days without a reply should I follow up?",
+      "placeholder": "Days, for example 14",
+      "required": true
+    },
+    {
+      "key": "checks_per_look",
+      "screen": "when",
+      "kind": "text",
+      "question": "How many new jobs should I check after each look?",
+      "placeholder": "Whole number, for example 3",
+      "required": true
     },
     {
       "key": "doors",

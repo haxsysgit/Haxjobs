@@ -17,7 +17,8 @@ import { ackWakes, readRecord, readTeamInbox } from '../../../../hj/lib/teamreco
 import { senderOf, teamName } from '../../../../hj/lib/teamtalk.mjs'
 import { readStrategy } from '../../../../hj/lib/strategy.mjs'
 import { toRecord } from '../../../../hj/lib/strategyproof.mjs'
-import { carryFromEvents, londonDayOf } from './rollover.mjs'
+import { carryFromEvents, dayOf } from './rollover.mjs'
+import { zoneFor } from '../../../../hj/lib/place.mjs'
 
 export const TEAM_SOURCE = 'haxjobs-team'
 export const STEP_SOURCE = 'haxjobs-step'
@@ -64,7 +65,7 @@ export function dayStart(root, me) {
   const mine = readJobs(root).jobs.filter((j) => agentName(j.agent) === me && ownerOf(root, j.app_id) === me && j.state !== 'closed')
   const talk = readRecord(root, { agent: me, limit: 8 })
   return [
-    `[Your chat for ${londonDayOf(new Date())}. Where things stand:]`,
+    `[Your chat for ${dayOf(new Date(), zoneFor(root))}. Where things stand:]`,
     mine.length ? `Your jobs (${mine.length}):` : 'You have no open jobs.',
     ...mine.slice(0, 25).map((j) => `- ${j.app_id}: ${j.state}${j.next ? `, next: ${String(j.next).slice(0, 140)}` : ''}`),
     ...(talk.length ? ['', 'Said lately in the team:', ...talk.map((e) => `- ${e.at.slice(0, 16)} ${teamName(root, senderOf(e))}${e.about ? ` about ${e.about}` : ''}: ${e.text.replace(/\s+/g, ' ').slice(0, 200)}`)] : []),
@@ -117,7 +118,7 @@ export function createTeamMail({ root, file = teamMailFile(root), openChat, star
   }
   const findChat = async (me, { fresh = false } = {}) => {
     load()
-    const day = londonDayOf(now()), saved = state.chats[me]
+    const day = dayOf(now(), zoneFor(root)), saved = state.chats[me]
     const agent = saved ? await openChat(me, saved.sessionId) : undefined
     if (agent?.status === 'running') return { agent, sessionId: saved.sessionId, ...(fresh ? { wait: 'turn' } : {}) }
     if (agent && saved.day === day && !fresh && agentOfChat(saved.sessionId) === me) return { agent, sessionId: saved.sessionId }

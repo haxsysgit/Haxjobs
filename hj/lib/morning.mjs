@@ -28,6 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, paths } from './root.mjs'
+import { zoneFor } from './place.mjs'
 import { effective, joinedEvents, readTimeline, roleStates } from './timeline.mjs'
 import { readWatchInbox } from './watchinbox.mjs'
 import { inboxAppId } from './jobs.mjs'
@@ -119,9 +120,9 @@ const dayWord = (value) => {
 
 const isHaxBy = (by) => ['hax', 'agent', 'claude'].includes(String(by ?? '').toLowerCase())
 
-/** The calendar day and clock in Europe/London, where the watch tower and the morning run. */
-function londonDayClock(date) {
-  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** The calendar day and clock in the person's zone, where the watch tower and the morning run. */
+function dayClock(zone, date) {
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]))
   return { day: `${p.year}-${p.month}-${p.day}`, when: `${p.hour}:${p.minute}` }
 }
@@ -198,11 +199,11 @@ function didItems(recent, roles) {
 export function buildMorning(root, { at = undefined, now = new Date(), dryRun = false } = {}) {
   const builtAt = parseMorningAt(at, { now })
   const atIso = noMs(builtAt)
-  // Plan 033 S6: the morning id and its clock are Europe/London's day, the same day the app requests and the watch
+  // Plan 033 S6: the morning id and its clock are the person's day, the same day the app requests and the watch
   // tower's inbox uses; the stored `at` stays UTC.
-  const london = londonDayClock(builtAt)
-  const id = london.day
-  const when = london.when
+  const clock = dayClock(zoneFor(root), builtAt)
+  const id = clock.day
+  const when = clock.when
 
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
@@ -375,7 +376,7 @@ function settlementEvidence(ctx, snap) {
 
 /** Read a built morning, with its needs re-checked against current data. Read-only. */
 export function readMorning(root, { id = null, now = new Date() } = {}) {
-  const day = id === null || id === undefined ? londonDayClock(now).day : id
+  const day = id === null || id === undefined ? dayClock(zoneFor(root), now).day : id
   if (!isMorningId(day)) throw new Error(`morning id "${day}" is not a day such as 2026-12-14`)
   const file = morningPath(root, day)
   const shown = display(root, file)

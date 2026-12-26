@@ -11,6 +11,8 @@ import { loadProfiles } from '../profile.mjs'
 import { checkSavedPosting, checkSource, normaliseName } from '../source.mjs'
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { postingBody } from './facts.mjs'
+import { currencyFor } from '../place.mjs'
+import { moneyIn } from '../place-format.mjs'
 
 const GIG = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'assess', 'gig-platforms.json'), 'utf8'))
 const GIG_RULES = new Set(['gig_platform', 'gig_terms'])
@@ -47,13 +49,13 @@ export function messagingRecruit(text) {
   return handle ? handle[0] : null
 }
 
-function payRule(facts, assess) {
+function payRule(facts, assess, currency = null) {
   const band = assess?.pay
   const pay = facts?.pay ?? {}
   const entry = facts?.entry_bar?.value
   if (!band || pay.min === null || pay.min === undefined) return null
-  if (pay.unit === 'hour' && pay.min > band.too_good_hourly && entry === 'none') return { result: 'fail', evidence: '£' + pay.min + ' an hour is over the £' + band.too_good_hourly + ' too-good line, with no entry bar' }
-  if (pay.unit === 'year' && pay.min > 1.5 * band.target_max && (entry === 'none' || entry === 'low')) return { result: 'flag', evidence: '£' + pay.min + ' a year is over 1.5 times the £' + band.target_max + ' target maximum, with an entry bar of ' + entry }
+  if (pay.unit === 'hour' && pay.min > band.too_good_hourly && entry === 'none') return { result: 'fail', evidence: `${moneyIn(pay.min, currency)} an hour is over the ${moneyIn(band.too_good_hourly, currency)} too-good line, with no entry bar` }
+  if (pay.unit === 'year' && pay.min > 1.5 * band.target_max && (entry === 'none' || entry === 'low')) return { result: 'flag', evidence: `${moneyIn(pay.min, currency)} a year is over 1.5 times the ${moneyIn(band.target_max, currency)} target maximum, with an entry bar of ${entry}` }
   return null
 }
 
@@ -88,7 +90,7 @@ export async function legitimacyOf(root, appId, { fetchImpl = fetch, sourceCheck
   rules.push({ id: 'gig_terms', result: terms.length >= 2 ? 'fail' : terms.length === 1 ? 'flag' : 'pass', evidence: terms.length ? 'gig terms in the contract or terms quote: ' + terms.join(', ') : 'no gig-platform terms in the contract or terms quote' })
   const msg = messagingRecruit(facts.contact_quote) ?? messagingRecruit(postingBody(readFileSync(join(p.applications, appId, 'posting.md'), 'utf8')))
   rules.push({ id: 'messaging_recruit', result: msg ? 'fail' : 'pass', evidence: msg ? 'a messaging app is named beside apply, contact or message: ' + msg : 'nothing asks for WhatsApp, Telegram or Signal' })
-  const pay = payRule(facts, assess)
+  const pay = payRule(facts, assess, currencyFor(root))
   const payNotChecked = !assess?.pay
     ? 'pay was not checked: the person has not said what pay they would accept'
     : facts?.pay?.min === null || facts?.pay?.min === undefined

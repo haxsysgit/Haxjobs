@@ -10,7 +10,7 @@ import { agentLineIds, agentOfSession } from './agent-chats.js'
 import { HistoryPlanContext, HistoryReadOnlyContext } from './history-context.js'
 import { foldPlan, initPlan } from '../../hj-turn/plan.mjs'
 import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers, setLastEarlierDay } from './day-dividers.js'
-import { londonDayKey } from './history.js'
+import { dayKey } from './history.js'
 
 export function EarlierDays({
   sessionId, useSessions, useWorkspaces, workspace = null, retain = null,
@@ -30,9 +30,9 @@ export function EarlierDays({
     // An earlier session can be touched today (the day's rollover), so take the latest day before today it was made or
     // used, not simply its last update.
     const byId = list?.byId ?? {}
-    const today = londonDayKey(Date.now())
+    const today = dayKey(Date.now())
     const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt])
-      .map(Number).filter(Number.isFinite).map((t) => londonDayKey(t)).filter((d) => d && d < today).sort()
+      .map(Number).filter(Number.isFinite).map((t) => dayKey(t)).filter((d) => d && d < today).sort()
     setLastEarlierDay(days.at(-1) ?? null)
     if (typeof document !== 'undefined') { try { decorateDayDividers(document) } catch { /* the next change decorates */ } }
   }, [idsKey, list])

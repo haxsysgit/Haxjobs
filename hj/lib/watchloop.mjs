@@ -18,6 +18,7 @@ import { paths } from './root.mjs'
 import { readRecipes, validateRecipe, runRecipe, dryRunRecipe } from './watchrecipes.mjs'
 import { readSources, toRecipeInput, DEFAULT_LIMIT, MAX_LIMIT } from './watchreaders.mjs'
 import { isWatchDay, readWatchInbox, normaliseWatchRecord, mergeWatchInbox, urlKey } from './watchinbox.mjs'
+import { zoneFor, dayIn } from './place.mjs'
 
 export const MAX_ERRORS = 50
 export const MAX_ERROR_LENGTH = 240
@@ -41,13 +42,7 @@ function dateOf(now) {
   return d
 }
 
-function londonDay(date) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
-}
-
-function londonHour(date) {
-  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' }).format(date))
-}
+const hourIn = (zone, date) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone || 'UTC', hour: '2-digit', hourCycle: 'h23' }).format(date))
 
 // Makes a value safe to show as a plain error or note: no link query or user name, no secret query value,
 // no new lines, short and bounded. Empty values use the fallback.
@@ -593,7 +588,7 @@ function previewInboxMerge(root, day, entry) {
  * Writes the day's inbox JSON at campaign/watch/inbox/<day>.json, merging into the day if it already exists.
  * Roles come from candidates: title and employer become role and company, url, place, source and note are kept
  * short and plain, and roles already in the timeline are marked in their note (the timeline is only read).
- * Options: day (defaults to the Europe/London day of now), now, run (defaults to morning or evening by London
+ * Options: day (defaults to the person's saved day of now), now, run (defaults to morning or evening by their
  * time), dryRun (default false; writes nothing), read counts and dropped entries (optional; read defaults to the
  * number of source ids in the candidates). Returns { day, run, at, dry_run, written, record }.
  */
@@ -603,10 +598,11 @@ export function writeWatchInbox(root, candidates, options = {}) {
   const nowDate = dateOf(options.now === undefined ? new Date() : options.now)
   const at = stamp(nowDate)
   const dry = options.dryRun === true
-  const day = options.day === undefined || options.day === null ? londonDay(nowDate) : options.day
+  const zone = zoneFor(root)
+  const day = options.day === undefined || options.day === null ? dayIn(zone, nowDate) : options.day
   if (!isWatchDay(day)) fail(`watch loop: day must be a real day like 2026-12-20, got ${JSON.stringify(String(day).slice(0, 40))}`)
   const run = options.run === undefined || options.run === null
-    ? (londonHour(nowDate) < 12 ? 'morning' : 'evening')
+    ? (hourIn(zone, nowDate) < 12 ? 'morning' : 'evening')
     : options.run
   if (typeof run !== 'string' || !run.trim() || run.trim().length > 40 || /[\r\n]/.test(run)) fail('watch loop: run must be one short line of text')
   const read = normaliseInboxRead(options.read, candidates)

@@ -10,6 +10,7 @@
 // HJ_BROWSER_PIPE overrides the helper's pipe.
 import { createBrowserServer } from '../lib/server.mjs'
 import { createHuman } from '../lib/human.mjs'
+import { readPlace } from '../../../hj/lib/place.mjs'
 import { readAutomation } from '../../../hj/lib/automation.mjs'
 import { noteStep, notesOnAlways } from '../../../hj/lib/connection-notes.mjs'
 import { justApproved } from '../../../hj/lib/outbox.mjs'
@@ -36,7 +37,9 @@ const mayPress = (at) => {
   return (noteStep(at) !== null && notesOnAlways(root)) || justApproved(root, at)
 }
   try { browserPolicy = readAutomation(process.cwd()).browser } catch { browserPolicy = null }
-  const server = createBrowserServer({ backend, roots, driver, workspace: process.cwd(), human: createHuman({ policy: browserPolicy, mayPress }) })
+  let zone = 'UTC'
+  try { zone = readPlace(process.cwd()).timeZone || 'UTC' } catch { /* no saved place: UTC */ }
+  const server = createBrowserServer({ backend, roots, driver, workspace: process.cwd(), human: createHuman({ policy: browserPolicy, mayPress, zone }) })
 const enqueue = serialQueue()
 const call = (tool, args) => enqueue(() => server.call(tool, args))
 const control = process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || flag('control')[0]

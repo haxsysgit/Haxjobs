@@ -96,7 +96,7 @@ export function score(record, app) {
   const board = JOB_BOARDS.find((b) => keys.host === b || keys.host.endsWith(`.${b}`))
   if (board && (domain === board || domain.endsWith(`.${board}`))) { points += 2; reasons.push('sent through the job board the role came from') }
   const roleWords = words(app.role)
-  // Punctuation differs between a posting and its mail ("Engineer - London" against "Engineer – London"). The whole
+  // Punctuation differs between a posting and its mail ("Engineer - Exampletown" against "Engineer – Exampletown"). The whole
   // title counts even when every word in it is short or common ("AI Engineer", found 2026-11-16).
   const plain = (x) => ` ${x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
   if ((app.role ?? '').length > 6 && plain(`${head} ${body}`).includes(plain(app.role ?? ''))) { points += 4; reasons.push('the role title is in the message') }

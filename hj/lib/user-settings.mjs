@@ -16,11 +16,14 @@ export const NOTICE_VALUES = Object.freeze(['always', 'ask', 'never'])
 /** The app's themes, by the ids in hj-shell/app/v3/themes.js. A test keeps the two the same. */
 export const LOOK_THEMES = Object.freeze({ hax: 'Hax, warm dark', editorial: 'Editorial, cream light', paper: 'Paper, ivory and terracotta', slate: 'Slate, cool dark', contrast: 'High contrast, black on white' })
 export const DEFAULT_SETTINGS = Object.freeze({
-  watch: Object.freeze({ schedule: true, hours: Object.freeze([8, 20]) }),
+  watch: Object.freeze({ schedule: true, hours: Object.freeze([8, 20]), checks_per_look: null }),
+  waiting: Object.freeze({ reply_days: null }),
+  agency: Object.freeze({ questions: null }),
   notifications: Object.freeze({ quiet_hours: Object.freeze({ enabled: false, start: '22:00', end: '07:00' }), digest: 'morning', daily_budget: 3, email_notices: 'ask' }),
   agents: Object.freeze({ helpers: false, token_budget: 120000, time_budget_min: 15 }),
   spending: Object.freeze({ enabled: true, daily_tokens: 10000000, monthly_tokens: 200000000 }),
   sending: Object.freeze({ automatic: false }),
+  place: Object.freeze({ time_zone: null, country: null, currency: null }),
   // No theme means none was saved here yet: the window then saves the one it shows.
   look: Object.freeze({ theme: null, raw_trail: false, team_details: false }),
   chat: CHAT_DEFAULTS,
@@ -28,7 +31,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const fileOf = (root) => join(paths(root).root, ...SETTINGS_FILE.split('/'))
-const fresh = () => ({ schema: SETTINGS_SCHEMA, watch: { schedule: DEFAULT_SETTINGS.watch.schedule, hours: [...DEFAULT_SETTINGS.watch.hours] }, notifications: { quiet_hours: { ...DEFAULT_SETTINGS.notifications.quiet_hours }, digest: DEFAULT_SETTINGS.notifications.digest, daily_budget: DEFAULT_SETTINGS.notifications.daily_budget, email_notices: DEFAULT_SETTINGS.notifications.email_notices }, agents: { ...DEFAULT_SETTINGS.agents }, spending: { ...DEFAULT_SETTINGS.spending }, sending: { ...DEFAULT_SETTINGS.sending }, look: { ...DEFAULT_SETTINGS.look }, chat: { ...DEFAULT_SETTINGS.chat } })
+const fresh = () => ({ schema: SETTINGS_SCHEMA, watch: { schedule: DEFAULT_SETTINGS.watch.schedule, hours: [...DEFAULT_SETTINGS.watch.hours], checks_per_look: DEFAULT_SETTINGS.watch.checks_per_look }, waiting: { ...DEFAULT_SETTINGS.waiting }, agency: { ...DEFAULT_SETTINGS.agency }, notifications: { quiet_hours: { ...DEFAULT_SETTINGS.notifications.quiet_hours }, digest: DEFAULT_SETTINGS.notifications.digest, daily_budget: DEFAULT_SETTINGS.notifications.daily_budget, email_notices: DEFAULT_SETTINGS.notifications.email_notices }, agents: { ...DEFAULT_SETTINGS.agents }, spending: { ...DEFAULT_SETTINGS.spending }, sending: { ...DEFAULT_SETTINGS.sending }, place: { ...DEFAULT_SETTINGS.place }, look: { ...DEFAULT_SETTINGS.look }, chat: { ...DEFAULT_SETTINGS.chat } })
 
 function cleanHours(hours) {
   if (!Array.isArray(hours) || hours.length < 1 || hours.length > 4) throw new Error('watch hours must list one to four whole hours')
@@ -66,6 +69,32 @@ function cleanSending(v = {}) {
   // Owner, 22 December 2026: every application needs the person's yes. A switch saved before that counts for nothing.
   return { automatic: false }
 }
+function cleanPlace(v = {}) {
+  if (!plain(v)) throw new Error('place must be an object')
+  const time_zone = v.time_zone === undefined || v.time_zone === null ? null : String(v.time_zone).trim()
+  if (time_zone) {
+    try { new Intl.DateTimeFormat('en-GB', { timeZone: time_zone }) } catch { throw new Error(`place.time_zone "${time_zone}" is not a time zone` ) }
+  }
+  const country = v.country === undefined || v.country === null ? null : String(v.country).trim()
+  if (country && country.length > 80) throw new Error('place.country must be one line of at most 80 characters')
+  const currency = v.currency === undefined || v.currency === null ? null : String(v.currency).trim().toUpperCase()
+  if (currency && !/^[A-Z]{3}$/.test(currency)) throw new Error('place.currency must be a three-letter code such as GBP')
+  return { time_zone: time_zone || null, country: country || null, currency: currency || null }
+}
+function cleanWaiting(v = {}) {
+  if (!plain(v)) throw new Error('waiting must be an object')
+  const days = v.reply_days
+  if (days === undefined || days === null) return { reply_days: null }
+  const n = Number(days)
+  if (!Number.isInteger(n) || n < 0 || n > 365) throw new Error('waiting.reply_days must be a whole number of days from 0 to 365')
+  return { reply_days: n }
+}
+function cleanAgency(v = {}) {
+  if (!plain(v)) throw new Error('agency must be an object')
+  const q = v.questions === undefined || v.questions === null ? null : String(v.questions).trim()
+  if (q && q.length > 1000) throw new Error('agency.questions must be at most 1000 characters')
+  return { questions: q || null }
+}
 function cleanLook(v = {}) {
   if (!plain(v)) throw new Error('look must be an object')
   if (v.theme !== undefined && v.theme !== null && !Object.hasOwn(LOOK_THEMES, v.theme)) throw new Error(`look.theme must be one of ${Object.keys(LOOK_THEMES).join(', ')}`)
@@ -89,7 +118,13 @@ function normalize(doc) {
       if (!plain(doc.watch)) throw new Error('watch must be an object')
       if (doc.watch.schedule !== undefined) { if (typeof doc.watch.schedule !== 'boolean') throw new Error('watch.schedule must be true or false'); out.watch.schedule = doc.watch.schedule }
       if (doc.watch.hours !== undefined) out.watch.hours = cleanHours(doc.watch.hours)
+      if (doc.watch.checks_per_look !== undefined) {
+        if (doc.watch.checks_per_look === null) out.watch.checks_per_look = null
+        else { const n = Number(doc.watch.checks_per_look); if (!Number.isInteger(n) || n < 0 || n > 50) throw new Error('watch.checks_per_look must be a whole number from 0 to 50'); out.watch.checks_per_look = n }
+      }
     }
+    if (doc.waiting !== undefined) out.waiting = cleanWaiting(doc.waiting)
+    if (doc.agency !== undefined) out.agency = cleanAgency(doc.agency)
     if (doc.notifications !== undefined) {
       if (!plain(doc.notifications)) throw new Error('notifications must be an object')
       const n = doc.notifications
@@ -101,6 +136,7 @@ function normalize(doc) {
     if (doc.agents !== undefined) out.agents = cleanAgents({ ...out.agents, ...(plain(doc.agents) ? doc.agents : {}) })
     if (doc.spending !== undefined) out.spending = cleanSpending({ ...out.spending, ...(plain(doc.spending) ? doc.spending : {}) })
     if (doc.sending !== undefined) out.sending = cleanSending({ ...out.sending, ...(plain(doc.sending) ? doc.sending : {}) })
+    if (doc.place !== undefined) out.place = cleanPlace({ ...out.place, ...(plain(doc.place) ? doc.place : {}) })
     // A spoiled look is only a look: it never costs the person their other settings.
     if (doc.look !== undefined) { try { out.look = cleanLook(doc.look) } catch { /* the default look */ } }
     if (doc.chat !== undefined) { try { out.chat = cleanChat(doc.chat) } catch { /* the default chat */ } }
@@ -148,18 +184,25 @@ export function readUserSettings(root) {
 export function setUserSettings(root, input = {}, { now = new Date(), by = 'owner', dryRun = false } = {}) {
   if (!plain(input)) throw new Error('settings change must be an object')
   const current = readUserSettings(root)
-  const doc = { schema: SETTINGS_SCHEMA, watch: { ...current.watch }, notifications: { ...current.notifications, quiet_hours: { ...current.notifications.quiet_hours } }, agents: { ...current.agents }, spending: { ...current.spending }, sending: { ...current.sending }, look: { ...current.look }, chat: { ...current.chat } }
+  const doc = { schema: SETTINGS_SCHEMA, watch: { ...current.watch }, waiting: { ...current.waiting }, agency: { ...current.agency }, notifications: { ...current.notifications, quiet_hours: { ...current.notifications.quiet_hours } }, agents: { ...current.agents }, spending: { ...current.spending }, sending: { ...current.sending }, place: { ...current.place }, look: { ...current.look }, chat: { ...current.chat } }
   if (input.agents !== undefined) doc.agents = cleanAgents({ ...doc.agents, ...(plain(input.agents) ? input.agents : {}) })
   if (input.spending !== undefined) doc.spending = cleanSpending({ ...doc.spending, ...(plain(input.spending) ? input.spending : {}) })
   if (input.sending?.automatic === true) throw new Error('settings: Hax cannot send applications by itself; every application needs their yes')
   if (input.sending !== undefined) doc.sending = cleanSending({ ...doc.sending, ...(plain(input.sending) ? input.sending : {}) })
+  if (input.place !== undefined) doc.place = cleanPlace({ ...doc.place, ...(plain(input.place) ? input.place : {}) })
   if (input.look !== undefined) doc.look = cleanLook({ ...doc.look, ...(plain(input.look) ? input.look : {}) })
   if (input.chat !== undefined) { if (!plain(input.chat)) throw new Error('chat must be an object'); doc.chat = cleanChat({ ...doc.chat, ...input.chat }) }
   if (input.watch !== undefined) {
     if (!plain(input.watch)) throw new Error('watch must be an object')
     if (input.watch.schedule !== undefined) { if (typeof input.watch.schedule !== 'boolean') throw new Error('watch.schedule must be true or false'); doc.watch.schedule = input.watch.schedule }
     if (input.watch.hours !== undefined) doc.watch.hours = cleanHours(input.watch.hours)
+    if (input.watch.checks_per_look !== undefined) {
+      if (input.watch.checks_per_look === null) doc.watch.checks_per_look = null
+      else { const n = Number(input.watch.checks_per_look); if (!Number.isInteger(n) || n < 0 || n > 50) throw new Error('watch.checks_per_look must be a whole number from 0 to 50'); doc.watch.checks_per_look = n }
+    }
   }
+  if (input.waiting !== undefined) doc.waiting = cleanWaiting({ ...doc.waiting, ...(plain(input.waiting) ? input.waiting : {}) })
+  if (input.agency !== undefined) doc.agency = cleanAgency({ ...doc.agency, ...(plain(input.agency) ? input.agency : {}) })
   if (input.notifications !== undefined) {
     if (!plain(input.notifications)) throw new Error('notifications must be an object')
     if (input.notifications.quiet_hours !== undefined) doc.notifications.quiet_hours = cleanQuiet({ ...doc.notifications.quiet_hours, ...input.notifications.quiet_hours })
