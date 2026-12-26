@@ -83,7 +83,7 @@ export async function lookupSignInLinkFromMail(root, {
   const box = vault ?? createCodeVault({ now: () => at })
   let target
   try { target = new URL(String(origin)) } catch { return { ok: false, error: 'The sign-in link lookup needs an exact HTTPS origin.', purpose } }
-  if (target.protocol !== 'https:' || target.pathname !== '/' || target.search || target.hash) return { ok: false, error: 'The sign-in link lookup needs an exact HTTPS origin such as https://elexon.teamtailor.com.', purpose }
+  if (target.protocol !== 'https:' || target.pathname !== '/' || target.search || target.hash) return { ok: false, error: 'The sign-in link lookup needs an exact HTTPS origin such as https://careers.example.com.', purpose }
   const host = target.hostname.toLowerCase()
   const brand = host.split('.')[0]
   let list = messages

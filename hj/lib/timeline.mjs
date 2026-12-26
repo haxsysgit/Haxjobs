@@ -103,7 +103,7 @@ export const MAIL_FIELDS = { message_id: text, account: text, from_domain: text,
 export const FOUND_VIA = /^(?:(?:feed|sweep|traverse|xray|board|agency|notice):[a-z0-9][a-z0-9_.-]*|owner|relative|outreach)$/
 // Plan 014 S1: from this moment fit must say how a role was found, so no new line falls into "not recorded".
 export const FOUND_VIA_FROM = '2026-11-30T21:00:00Z'
-const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, notice:<source> (contracts-finder or find-a-tender), owner, relative or outreach (lower case, for example traverse:mitie)'
+  const FOUND_VIA_HELP = 'must be feed:<ats>, sweep:<ats>, traverse:<employer>, xray:<query id>, board:<board>, agency:<name>, notice:<source> (contracts-finder or find-a-tender), owner, relative or outreach (lower case, for example traverse:example-employer)'
 
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/
 const APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -684,7 +684,7 @@ export function roleStates(events, now = new Date(), { contactIds = null, joined
       due: until, overdue: state === 'to_send' && due !== null && Date.parse(due) < now.getTime(),
       saved: state === 'saved' ? savedOf(save) : null,
       sent_at: sent ? (sent.submitted_at ?? sent.ts) : null, reply: replies.at(-1) ?? null, latest: evs.at(-1),
-      // The booked date stays with the role when a reply is logged after it (Anabas, 2026-11-30).
+  // The booked date stays with the role when a reply is logged after it.
       interview_at: evs.filter((e) => e.event === 'interview/scheduled').at(-1)?.date ?? null,
     })
   }

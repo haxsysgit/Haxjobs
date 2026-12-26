@@ -106,21 +106,21 @@ export const parse = {
   },
 }
 
-// Eploy careers sites (OCS Group at jobs.ocs.com, 2026-11-20). No feed: the results page lists 12 cards, newest
+// Eploy careers sites. No feed: the results page lists 12 cards, newest
 // first, and pages by ASP.NET postback. Each card gives the place, pay, hours and driving-licence field, so no
-// vacancy page is opened. board: the host, e.g. "jobs.ocs.com".
+// vacancy page is opened. board: the host, e.g. "jobs.example.com".
 const HTML_ENT = { ...XML_ENT, nbsp: ' ', pound: '£' }
 const htmlText = (s) => s.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/<[^>]+>/g, '\n')
   .replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : HTML_ENT[e] ?? m))
   .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean)
 // The value after a label; list-view cards follow the label with a display label ending in a colon
-// ("All Locations", "All Locations:"; Anabas: "Advertising Salary", "Salary Details:").
+// ("All Locations", "All Locations:"; some boards: "Advertising Salary", "Salary Details:").
 const after = (lines, label) => { let i = lines.indexOf(label); if (i < 0) return null; while (/:$/.test(lines[i + 1] ?? '')) i++; return lines[i + 1] ?? null }
 const EPLOY_PAGER = 'ctl00$ContentContainer$ctl01$VacancyPager'
 
 parse.eploy = (html, board) => {
   if (typeof html !== 'string') return null
-  // Grid view (OCS) or list view (Anabas, Bidvest Noonan)
+  // Grid view or list view
   const parts = html.split(/<div id="[^"]*_pnl(?:Grid|List)" class="vsr-(?:grid-job|job-big)">/).slice(1)
   if (!parts.length) return null
   return parts.map((card) => {

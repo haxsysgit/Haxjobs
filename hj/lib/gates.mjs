@@ -45,7 +45,7 @@ const N = '(\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve|eightee
 const num = (w) => NUM[String(w).toLowerCase()] ?? Number(w)
 Object.assign(NUM, { seven: 7, eight: 8, ten: 10 })
 
-// Years of UK residence: "lived in the UK for at least one year" (Serco), "5 years of continuous UK residence",
+// Years of UK residence: "lived in the UK for at least one year", "5 years of continuous UK residence",
 // "resident in the UK for a minimum of three years", and the counter-signatory wording vetting uses. Compared with
 // person/right-to-work.uk_residence, free text ("less than 3 years"): a stated minimum at or above its bound fails,
 // anything it cannot decide is a flag, never a pass.
@@ -121,7 +121,7 @@ function forDurationGate(s, ctx) {
   return null
 }
 
-// "Must be a British National" (Mitie visitor escort): the person is on a time-limited route, not a British national.
+// "Must be a British National": the person is on a time-limited route, not a British national.
 const NATIONALITY = /\b(must|only|required\s+to|need\s+to)\b[^.]{0,30}?\b(british|uk)\s+(nationals?|citizens?|citizenship)\b|\b(british|uk)\s+(nationals?|citizens?)\s+only\b/i
 
 const sentences = (text) => String(text ?? '').replace(/<[^>]+>/g, ' ').replace(/&#x?[0-9a-f]+;|&nbsp;/gi, ' ')

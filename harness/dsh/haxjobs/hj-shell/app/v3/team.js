@@ -95,14 +95,14 @@ export function workerOf(preset) {
   return { kind: 'hax', trackId: null, preset: p }
 }
 
-export function iconForTrack(id, name) {
-  const text = `${id ?? ''} ${name ?? ''}`.toLowerCase()
-  if (/ai|agent|ml|llm/.test(text)) return 'trackAi'
-  if (/soft|support|tech|engineer/.test(text)) return 'trackSoftware'
-  if (/data|analys|analytic/.test(text)) return 'trackData'
-  if (/clean|warehouse|front|kitchen|event|operator|hospitality/.test(text)) return 'trackCleaning'
-  if (/grad|graduate/.test(text)) return 'trackGrad'
-  return 'team'
+const TRACK_ICONS = Object.freeze(['trackAi', 'trackSoftware', 'trackData', 'trackGrad', 'trackCleaning', 'team'])
+
+/** The icon the record chose, else a steady one from its id. Work words in a name never choose the picture. */
+export function iconForTrack(id, name, chosen = null) {
+  if (typeof chosen === 'string' && TRACK_ICONS.includes(chosen)) return chosen
+  let h = 2166136261
+  for (const c of String(id ?? '')) h = Math.imul(h ^ c.codePointAt(0), 16777619)
+  return TRACK_ICONS[(h >>> 0) % TRACK_ICONS.length]
 }
 
 export function titleCase(value) {

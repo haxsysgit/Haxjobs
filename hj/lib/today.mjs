@@ -115,7 +115,7 @@ function roleAsk(due, ask, now) {
   const when = due ? whenLabel(due, now) : null
   if (!when) return ask
   const closes = /^Overdue/.test(when) ? 'The closing date has passed.' : when === 'By midnight' ? 'Closes at midnight tonight.' : `Closes ${when.replace(/ 00:00$/, '')}.`
-  return `${closes} ${ask}`
+  return [closes, ask].filter(Boolean).join(' ')
 }
 
 /**
@@ -168,11 +168,11 @@ export function consultations(root, { now = new Date(), steps = null, roles = nu
       } else continue
       seen.add(s.app_id)
     } else if (s.state === 'to_send' && existsSync(join(paths(root).applications, s.app_id, 'assess', 'score.json')) && !hasPaper(root, s.app_id, 'SEND.md')) {
-      out.push({ id: s.app_id, app_id: s.app_id, kind: 'prepare_role', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? 'Hax can prepare the application for you to read first.', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
+      out.push({ id: s.app_id, app_id: s.app_id, kind: 'prepare_role', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? '', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
         answers: [answer('Prepare this role', null, true, op('prepare_role', s.app_id)), answer('Later', null, false, op('later', s.app_id))] })
       seen.add(s.app_id)
     } else if (s.state === 'to_send' && /waiting for the owner to name it/.test(s.step)) {
-      out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? 'Your application is ready for you to read and send.', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
+      out.push({ id: s.app_id, app_id: s.app_id, kind: 'go_ahead', title: name, why: roleAsk(s.due, said.get(s.app_id) ?? '', now), ...(said.has(s.app_id) ? { said_by: 'hax' } : {}), detail: fitWhy(root, s.app_id), due: s.due,
         answers: goAhead(s.app_id) })
       seen.add(s.app_id)
     }

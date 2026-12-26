@@ -202,7 +202,7 @@ export async function savePosting(root, appId, { url, text = null, how = null, f
 }
 
 /** Other role folders whose saved posting has the same URL (case, a trailing slash and the query ignored): the role may
- * already be applied for under another id (2026-12-08, Staffline 76669 offered twice). */
+ * already be applied for under another id (an employer can list the same vacancy twice). */
 export function seenAs(root, url, appId) {
   const key = (u) => String(u ?? '').trim().toLowerCase().replace(/[?#].*$/, '').replace(/\/+$/, '')
   const want = key(url)

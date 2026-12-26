@@ -41,7 +41,7 @@ export function workAreaView({ steps = [], intro = null, closed = false, stopped
 const ING = 'answer ask build call check choose clear close collect compare confirm copy count create decide describe draft edit extract fetch fill filter find fix follow gather get go inspect list load look make map mark match measure move open parse pick plan prepare pull put rank read rebuild record remove render review rewrite run save scan score search see select send set show sort start stop submit summarise summarize take test tick tidy tie try update use verify wait weigh word work wrap write'.split(' ')
 const DOUBLED = { get: 'getting', put: 'putting', run: 'running', set: 'setting', stop: 'stopping', plan: 'planning', submit: 'submitting', map: 'mapping', wrap: 'wrapping', scan: 'scanning', tie: 'tying', see: 'seeing' }
 
-/** "Read the Anabas offer email" becomes "Reading the Anabas offer email"; words that are not a known verb stay as they are. */
+/** "Read the offer email" becomes "Reading the offer email"; words that are not a known verb stay as they are. */
 export function doingWords(text) {
   const s = String(text ?? '').replace(/\s+/g, ' ').trim().replace(/\.$/, '')
   const m = /^([A-Za-z]+)(.*)$/.exec(s)

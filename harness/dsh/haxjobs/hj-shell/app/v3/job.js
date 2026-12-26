@@ -255,7 +255,7 @@ export function checksOf(role) {
       showDispute: result.key === 'fail' && !contested,
     }
   })
-  // Plan 037: once a role is packed or sent the score check is history. An owner override (AECOM: SKIP 33 -> MAYBE,
+  // Plan 037: once a role is packed or sent the score check is history. An owner override (a SKIP 33 -> MAYBE,
   // packed and submitted) must not leave the old "not worth applying" alert under a submitted application.
   const pastScore = ['packed', 'drafted', 'sent', 'heard_back', 'closed'].includes(clean(role?.stage).toLowerCase())
   const failedStep = !pastScore ? (steps.find((s) => s.result.key === 'fail' && !s.contested) ?? null) : null

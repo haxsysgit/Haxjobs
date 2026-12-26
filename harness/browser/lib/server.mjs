@@ -388,9 +388,9 @@ export function createBrowserServer({ backend, roots = [], workspace = null, tem
       if (driver === 'claude-code' || driver === 'claude') refuse('credential_request is for Hax only: Claude Code does not ask for or use passwords')
       if (typeof backend.credentialRequest !== 'function') refuse('the credential prompt is not available in this browser backend')
       const name = String(a.name ?? '').trim()
-      if (!isValidName(name)) refuse('name must be lower-case letters, digits and hyphens (at most 64 characters), for example mitie')
+  if (!isValidName(name)) refuse('name must be lower-case letters, digits and hyphens (at most 64 characters), for example example-site')
       const host = normalizeHost(a.host)
-      if (!host) refuse('host must be a site host name or web address, for example careers.mitie.com')
+  if (!host) refuse('host must be a site host name or web address, for example careers.example.com')
       if (isDeniedHost(host)) refuse(`HaxJobs never signs in or signs up on ${host}; that account is the owner's own. Ask the owner to sign in there.`)
       const login = typeof a.login === 'string' && a.login.trim() ? a.login.trim().slice(0, 200) : null
       // Plan 041 S4 follow-up: if the owner saved this sign-in inside the app's one-window approval card, return

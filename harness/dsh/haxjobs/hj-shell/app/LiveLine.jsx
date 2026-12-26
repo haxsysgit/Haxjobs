@@ -20,7 +20,7 @@ const ensureStyle = () => pageStyle('hj-live-css', CSS)
 /** A step row reads "Tool call\u00d72Read the offer"; its own words are what follows DSH's name for the kind of step. */
 export const stepWords = (text) => clean(text).replace(/\s*(?:Failed|Stopped)$/, '').replace(/^(?:[A-Z][a-z]*(?: [a-z]+)*\s*\u00d7\s*\d+|Tool calls?|Run commands?|Run code|Code|Web)\s*(?=[A-Z])/, '')
 
-/** "Read the Anabas offer, and 3 more steps": what a finished run of steps held, for its fold. */
+/** "Read the offer email, and 3 more steps": what a finished run of steps held, for its fold. */
 export function groupWords(names) {
   const list = [...new Set(names.map(clean).filter(Boolean))]
   if (!list.length) return 'Thought it through'

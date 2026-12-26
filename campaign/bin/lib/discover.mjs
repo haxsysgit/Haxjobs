@@ -131,8 +131,8 @@ export function inboxLine(j) {
 
 /**
  * An inbox section: the AI and agent titles first, then the others, freshest first within each. An employer with more
- * than massAt new roles in one run goes in its own group at the end (United Media posted 37 "AI Growth" roles at once,
- * 2026-11-27): check that employer before reading them one by one.
+ * than massAt new roles in one run goes in its own group at the end: check that employer before reading them one by
+ * one.
  */
 export function inboxSection(heading, rows, { massAt = 8 } = {}) {
   const fresh = (a, b) => (a.ageDays ?? 1e9) - (b.ageDays ?? 1e9)

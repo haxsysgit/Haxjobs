@@ -48,11 +48,11 @@ metadata:
    - Greenhouse: `boards-api.greenhouse.io/v1/boards/<b>/jobs/<id>?questions=true` (`content` is
      HTML-escaped HTML; `questions` lists the form, sponsorship questions included).
    - Ashby: the board feed with `?includeCompensation=true` gives `descriptionPlain` and pay; the form comes
-     from the public GraphQL `ApiJobPosting`, which shows knock-outs such as Sierra's
+     from the public GraphQL `ApiJobPosting`, which can show knock-out questions such as
      "What University do you currently attend?".
    - Lever: `api.lever.co/v0/postings/<b>/<id>` (or the EU host): `descriptionPlain`, `lists`,
      `additionalPlain`, `workplaceType`. The form: plain GET of `https://jobs.lever.co/<b>/<id>/apply`
-     (the EU host answered 404 for Healx even though its feed is EU); labels sit in
+     (an EU host can answer 404 even when its feed is EU); labels sit in
      `<div class="application-label">` and custom questions in `<div class="text">` next to `cards[...]` inputs.
    - Workday: `GET https://<host>.myworkdayjobs.com/wday/cxs/<tenant>/<site>/job/<location>/<slug>`
      (`jobPostingInfo.jobDescription`); the form needs the owner's sign-in.
@@ -74,8 +74,8 @@ metadata:
 - Workday: the tenant in the feed address is written as the careers page has it (`tenant: "osv_chegg"`
   in the HTML, with an underscore, while the host is `osv-chegg.wd5`). The site is case-sensitive.
   422 means either is wrong.
-- Teamtailor: an employer's own careers host may not answer for the RSS (careers.finova.tech failed;
-  finova.teamtailor.com worked). Try the subdomain.
+- Teamtailor: an employer's own careers host may not answer for the RSS; the
+  `<board>.teamtailor.com` subdomain may. Try the subdomain.
 - A Workable board with 0 jobs often means the employer moved to another system; it is not added.
 - A board that fails one run ("unreachable: spotify", 2026-11-05) is usually transient. Two failures in a
   row: check the feed by hand and record it.
@@ -90,5 +90,4 @@ metadata:
 
 ## Eploy (added 2026-11-20)
 
-An Eploy careers site (jobs.ocs.com is one) has no feed. Saved boards read its results page, which shows only the newest
-dozen, so look often.
+An Eploy careers site has no feed. Saved boards read its results page, which shows only the newest dozen, so look often.

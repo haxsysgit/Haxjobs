@@ -6,7 +6,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const SMALL = new Set(['and', 'of', 'the', 'for', 'in', 'at', 'to', 'a', 'an', 'on', 'with'])
 const UPPER = new Set(['ai', 'ml', 'dbs', 'it', 'hr', 'uk', 'qa', 'ui', 'ux', 'sql', 'api', 'llm', 'ii', 'iii', 'iv', 'fm', 'nhs', 'gtm', 'ftc'])
 
-/** "2026-11-28-blue-arrow-dbs-kitchen-porter" as "Blue Arrow DBS Kitchen Porter"; a trailing number id is dropped. */
+/** "2026-01-02-example-co-dbs-kitchen-porter" as "Example Co DBS Kitchen Porter"; a trailing number id is dropped. */
 export function appIdWords(id) {
   const m = /^\d{4}-\d{2}-\d{2}-([a-z0-9-]+)$/i.exec(String(id ?? ''))
   if (!m) return String(id ?? '')
@@ -45,7 +45,7 @@ export function plainWords(text, now = new Date()) {
     .replace(/\bfrom the applicant model\b/gi, 'from what it knows about you')
     .replace(/\bthe applicant model\b/gi, 'your record')
     .replace(/\s{2,}/g, ' ')
-  // An employer written in lower case gets its capital, at the start or after "Checked" ("Checked lovable, …").
+  // An employer written in lower case gets its capital, at the start or after "Checked" ("Checked example co, …").
   return out.replace(/^[a-z]/, (c) => c.toUpperCase()).replace(/^((?:Checked|Packed|Found|Sent)\s+)([a-z])/, (_, w, c) => w + c.toUpperCase())
 }
 

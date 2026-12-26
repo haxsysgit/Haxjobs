@@ -147,7 +147,7 @@ export function importChromeLogins({ bankPath = defaultBankPath(), chromeDir = C
     secret = got.secret
   }
   const wantedHost = host ? normalizeHost(host) : null
-  if (host && !wantedHost) throw new Error('--host must be an exact site host such as careers.mitie.com')
+  if (host && !wantedHost) throw new Error('--host must be an exact site host such as careers.example.com')
   const wantedLogin = login ? String(login).trim().toLowerCase() : null
   const logins = readChromeLogins({ chromeDir, secret, key, profiles })
     .filter((item) => (!wantedHost || item.host === wantedHost) && (!wantedLogin || item.login.toLowerCase() === wantedLogin) && !isDeniedHost(item.host))

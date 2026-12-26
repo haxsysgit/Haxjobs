@@ -48,17 +48,17 @@ const PHRASES = {
     /\bcomplete (?:the|this|an|your|our) (?:\w+ )?(?:assessment|test|exercise|challenge|task|questionnaire|video interview)\b/, /\bvideo interview\b/, /\bcoding challenge\b/],
   interview: [/\b(?:technical|final|panel|onsite|on-site|hiring manager|second|2nd|third|3rd|next) (?:round )?interview\b/, /\binvite (?:you )?(?:to|for) (?:attend )?(?:an |a |the )?interview\b/,
     /\binterview with (?:the )?(?:team|hiring manager)\b/, /\binterview invitation\b/,
-    // A booked interview confirmed (Sodexo, Anabas; 2026-11-30)
+  // A booked interview confirmed
     /\bconfirm(?:ing|ed)? (?:your )?(?:upcoming |forthcoming )?interview\b/],
   intro_call: [/\b(?:intro|introductory|initial|first|screening|phone|quick|short|exploratory) (?:call|chat|conversation)\b/, /\bphone screen\b/, /\bscreening call\b/,
     /\bget to know you\b/, /\b(?:15|20|30)[- ]min(?:ute)?s? (?:call|chat)\b/],
   schedule: [/\b(?:schedule|book|arrange) (?:a|an|your|the) (?:suitable |convenient )?(?:date|time|call|chat|slot|interview)\b/, /\byour availability\b/, /\bwhen (?:are you|would you be) (?:free|available)\b/, /\bpick a (?:time|slot)\b/,
-    // 2026-11-30 (version kept at 2: no stored mail changes kind): a slot picked in the careers site (Sodexo), or a date already set (Staffline).
+  // (version kept at 2: no stored mail changes kind): a slot picked in the careers site, or a date already set.
     /\b(?:select|choose) (?:an?|your|the) (?:available |suitable |convenient )?(?:interview )?(?:slot|time|date)\b/,
     /\binterview (?:on|at|date:?) (?:\d|mon|tue|wed|thu|fri|sat|sun)/, /\binterview details\b/],
   acknowledged: [/\bthanks? (?:you )?for (?:your )?appl(?:ying|ication)\b/, /\b(?:we(?: have|'ve)?|have) received your application\b/, /\bapplication (?:has been |was )?(?:received|submitted)\b/,
     /\bthank(?:s| you) for your interest in\b/, /\bwe(?:'ll| will) (?:review|be reviewing) your application\b/, /\byour application (?:for|to) .{1,80} (?:is|has been) (?:received|submitted)\b/,
-    // Wordings met in the owner's mail, 2026-11-16 (FDM, Faculty, Lendable, Spotify, PhysicsX, Civil Service).
+  // Wordings met in employer mail.
     /\bthank(?:s| you)(?: so much)? for (?:taking the time to apply|your (?:recent )?application)\b/, /\bconfirming we have your application\b/, /\bjust got your application\b/,
     /\bdelighted to receive your application\b/, /\bapplication confirmation\b/, /\bsuccessfully submitted your application\b/, /\bcurrently reviewing (?:all )?applications\b/,
     /\bapplication is (?:still )?being (?:reviewed|considered)\b/],

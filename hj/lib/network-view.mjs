@@ -29,7 +29,7 @@ export function dueMark(due, today) {
   return dueWords(due, today).replace(/^(\d+) days? late$/, '$1d late').replace(/^in (\d+) days$/, 'in $1d')
 }
 
-/** A job title from an app id the roles read does not know: "2026-11-17-brio-logic-ai-recruiter" at Brio Logic is "AI recruiter". */
+/** A job title from an app id the roles read does not know: "2026-01-02-example-ai-recruiter" at Example is "AI recruiter". */
 export function titleFromAppId(appId, company) {
   let s = String(appId || '').replace(/^\d{4}-\d{2}-\d{2}-/, '')
   const slug = String(company || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -40,7 +40,7 @@ export function titleFromAppId(appId, company) {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-/** Two-letter marks: "Checkout.com" is "CC", "Dan Mason" is "DM". */
+/** Two-letter marks: "Example Ltd" is "EL", "Alex Morgan" is "AM". */
 export function initials(s) {
   return String(s || '?').replace(/[^A-Za-z0-9 ]/g, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?'
 }
@@ -109,7 +109,7 @@ export function rowSecondLine(p) {
   return String(p.source ?? '').trim()
 }
 
-/** Where a person came from, in a few words: "For Product Engineer at STRATOS", "Met at London AI Meetup". */
+/** Where a person came from, in a few words: "For Product Engineer at Example Co", "Met at a meetup". */
 export function sourceWords(p) {
   const job = p.jobs?.[0]
   if (job) {

@@ -190,7 +190,7 @@ export function mailPropose(root, { model, by = 'agent', minConfidence = 0, writ
   const { events } = readTimeline(p.timeline)
   const logged = new Set(events.filter((e) => e.source === 'mail').map((e) => e.message_id))
   // One line per thing that happened: a reminder of a task already logged (same role and deadline), or a second
-  // acknowledgement, adds nothing (Civil Service sent three reminders, Lendable two acknowledgements; 2026-11-16).
+  // acknowledgement, adds nothing (one employer sent three reminders; another sent two acknowledgements).
   const seenKey = new Set(events.filter((e) => e.event === 'response/received').map((e) => (e.kind === 'acknowledged' ? `${e.app_id}|acknowledged` : `${e.app_id}|${e.kind}|${['rejection', 'offer'].includes(e.kind) ? '' : (e.deadline ?? '')}`)))
   // A role already closed by a rejection or an outcome needs no further acknowledgement or task line.
   // When each role was closed; mail from before that day still happened and is still logged (RWA acknowledged, then said no).

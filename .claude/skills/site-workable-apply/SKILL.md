@@ -39,6 +39,6 @@ Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and sc
 - The cookie banner over the foot: decline all cookies before reading the form.
 - The form is long and lazy: fields appear as they are scrolled; the adapter reads the whole page, Hax reads the
   interactive view.
-- Forms vary: Kroo had a "Details" block of `QA_<id>` questions; ask `answer` for each.
+- Forms vary: some have a "Details" block of `QA_<id>` questions; ask `answer` for each.
 - Success is the same URL with `?success` and "Your application has been submitted successfully"; a validation message
   is not success.

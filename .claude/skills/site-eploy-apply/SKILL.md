@@ -24,18 +24,18 @@ Mode **fast** (bot sensitivity low): fill quickly with `fill_form`, batch and sc
 - `unknown_page`: read it, use rules, keep going, tell owner.
 - `declaration`: credit/fraud, eligibility/licence, contract, fee, or a binding consent: stop, ask. Tick the form's own truth declaration after read-back (rule 19).
 - `mismatch`: read both, fix or ask; never submit through it.
-- `upload`: fix path or ask; never send without the CV. If refused, a profile CV may be listed (Anabas); record which.
+- `upload`: fix path or ask; never send without the CV. If refused, a profile CV may be listed on the page; record which.
 - `owner_presses`: stop if site reserves Submit; a named role may submit after read-back.
 
 ## What this site never allows
 
 - No password, CAPTCHA/security check worked around, or marketing/third-party box (AGENTS.md, Sending: signed-in sites).
 - An unnamed role; a declaration that binds them (beyond rule 19).
-- Monitoring: "prefer not to say" first, then pack truth (rules 9); required fields (Anabas marked all) can't be blank; use `preference/equality-answers`. Qualifications: N/A if none apply.
+- Monitoring: "prefer not to say" first, then pack truth (rules 9); required fields can't be blank; use `preference/equality-answers`. Qualifications: N/A if none apply.
 
 ## What a strange page means
 
-- Anabas pages: Your Application, Equality, Diversity and Inclusion, Qualifications, Submit your Application. An account that applied before opens mostly filled; `site_fill` keeps that.
+- Pages can include Your Application, Equality, Diversity and Inclusion, Qualifications and Submit your Application. An account that applied before opens mostly filled; `site_fill` keeps that.
 - `page_did_not_move`: fix what `page_says` and `questions` name, usually an unticked box; call again.
 - `review`: only Submit is left; `submit: true` brings the approval card.
 - Success is `application-complete.aspx` "Application Complete"; `site_fill` records it; a form still there: stop, tell owner.

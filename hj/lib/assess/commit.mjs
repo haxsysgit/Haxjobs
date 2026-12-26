@@ -62,7 +62,7 @@ function firstSeen(root, appId) {
 
 /** Builds the line from the chain, verifies it through append, then writes assess.md. */
 export function commitAssessment(root, appId, { foundVia, model, by = 'agent', dryRun = false } = {}) {
-  if (!FOUND_VIA.test(String(foundVia ?? ''))) throw new Error('assess commit: --found-via is how the role was found, for example feed:ashby, owner or traverse:mitie')
+  if (!FOUND_VIA.test(String(foundVia ?? ''))) throw new Error('assess commit: --found-via is how the role was found, for example feed:ashby, owner or traverse:example-employer')
   if (!model || !String(model).trim()) throw new Error('assess commit: --model is the agent model that ran the chain')
   const chain = readChain(root, appId)
   for (const step of ['facts', 'legitimacy', 'class', 'gates', 'evidence', 'score', 'against']) {
