@@ -1049,7 +1049,7 @@ export function apply(ctx, config = {}) {
   // in this plugin; site_identity code_share uses it after the owner's card.
   const siteCode = {
     name: 'site_code',
-    description: 'Find one recent one-time code or sign-in link from the site\'s own email and hold it for a code or link share (Plan 042). Give the exact HTTPS origin and purpose: one_time for a code, reset for a password reset code, link for a clickable sign-in link such as Elexon sends. It returns only an opaque reference and expiry, never the code or link. Then call site_identity with kind code_share (for a code) or link_share (for a link), that reference, the origin and the purpose; the owner sees a card with the exact site before the code is shared or the link opened. It is used once and expires in ten minutes. It stops and reports plainly when nothing recent is found or the mailbox cannot be read.',
+    description: 'Find one recent one-time code or sign-in link from the site\'s own email and hold it for a code or link share (Plan 042). Give the exact HTTPS origin and purpose: one_time for a code, reset for a password reset code, link for a clickable sign-in link such as a careers site sends. It returns only an opaque reference and expiry, never the code or link. Then call site_identity with kind code_share (for a code) or link_share (for a link), that reference, the origin and the purpose; the owner sees a card with the exact site before the code is shared or the link opened. It is used once and expires in ten minutes. It stops and reports plainly when nothing recent is found or the mailbox cannot be read.',
     parameters: {
       type: 'object',
       properties: {
@@ -1127,7 +1127,7 @@ export function apply(ctx, config = {}) {
       try {
         const listed = await callTool(ctx, exec, 'mcp__browser__list_pages', {}, ws)
         if (listed.isError) return { ok: false, stopped: 'browser', error: listed.text }
-        // Plan 042 S7 follow-up: with more than one tab open, use the tab for this exact host. Without this an Elexon
+        // Plan 042 S7 follow-up: with more than one tab open, use the tab for this exact host. Without this a
         // link share could take the link while another tab was selected and lose the one-time link.
         const rows = [...String(listed.text ?? '').matchAll(/^(\d+):\s+(\S+)(\s+\[selected\])?/gm)].map((m) => ({ pageId: Number(m[1]), url: m[2], selected: !!m[3] }))
         const onHost = rows.find((r) => { try { return new URL(r.url).hostname.toLowerCase() === host } catch { return false } })

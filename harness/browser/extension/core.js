@@ -455,7 +455,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
     this.dispatchEvent(new PointerEvent('pointerup', p)); this.dispatchEvent(new MouseEvent('mouseup', o))
     if (typeof this.click === 'function') this.click(); else this.dispatchEvent(new MouseEvent('click', o))
   }`
-  // Plan 013.5 K: a control whose file input exists only while it is clicked (Mitie's "Upload CV" makes one, clicks it
+  // Plan 013.5 K: a control whose file input exists only while it is clicked (some sites make one when "Upload CV" is
   // and removes it). Clicking it with the chooser intercepted gives the input without showing the owner a dialog.
   async function catchChooser(tabId, ref, ms = 4000) {
     const { sessionId } = refInfo(ref)
@@ -1033,7 +1033,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
       // inside a cross-origin iframe is resolved and set in that frame's own session (Plan 038 S3).
       const { sessionId } = refInfo(ref)
       if (drop) {
-        // A drop box (Mitie's "Drop files here to upload", 2026-11-27) takes the files from the drop itself, as when a
+  // A drop box ("Drop files here to upload") takes the files from the drop itself, as when a
         // person drags a CV from their file manager: enter, over, drop at the element, with the files in the drag data.
         const { x, y } = await point(tabId, ref)
         const data = { items: [], files: paths, dragOperationsMask: 1 }
@@ -1041,7 +1041,7 @@ export function createCore({ browser: raw, now = () => new Date(), onStopped = (
         return
       }
       const obj = await objectOf(tabId, ref)
-      // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: Mitie's "Upload CV"
+  // The input at or near the element; failing that, the page's only file input (Plan 013.5 K: a site's "Upload CV"
       // link and its hidden input sit far apart). Two or more far away is ambiguous, and refused.
       const r = await send(tabId, 'Runtime.callFunctionOn', { objectId: obj, functionDeclaration: 'function () { if (this.matches && this.matches("input[type=file]")) return this; let el = this; for (let i = 0; i < 6 && el; i++, el = el.parentElement) { const f = el.querySelector && el.querySelector("input[type=file]"); if (f) return f } const all = this.ownerDocument.querySelectorAll("input[type=file]"); return all.length === 1 ? all[0] : all.length }' }, sessionId)
       let backendNodeId = r.result?.objectId ? (await send(tabId, 'DOM.describeNode', { objectId: r.result.objectId }, sessionId)).node.backendNodeId : null

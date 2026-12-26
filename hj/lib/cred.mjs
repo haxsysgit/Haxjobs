@@ -1,6 +1,6 @@
 // Plan 013.6: the HaxJobs credentials bank and masked credentials.
 //
-// Hax never sees a password. It types a mask such as {{cred:mitie}} into a password field; only the native helper
+// Hax never sees a password. It types a mask such as {{cred:example}} into a password field; only the native helper
 // resolves the mask to its value, for one host and one password field, and scrubs the value back to its mask in
 // everything it relays to a session. The owner sets a password in the extension's prompt window or with
 // `hj cred set` in a terminal. The bank is one JSON file outside the repository and the campaign (owner-only
@@ -349,7 +349,7 @@ export function scrubDeep(value, bank) {
  */
 export function resolveMask(bank, value, host, { registry = null } = {}) {
   const name = parseMask(value)
-  if (!name) throw new Error('not a credential mask such as {{cred:mitie}}')
+  if (!name) throw new Error('not a credential mask such as {{cred:example}}')
   const entry = bank?.entries?.[name]
   if (!entry) throw new Error(`no credential is saved for ${maskOf(name)}`)
   const h = normalizeHost(host)

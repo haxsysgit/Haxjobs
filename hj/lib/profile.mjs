@@ -6,9 +6,9 @@
 //   { "schema": "hax.profiles/1",
 //     "gates": { "hands_on": { "min_hours_per_week": 20, "min_hourly_rate_gbp": 14, "zero_hour_contract": "refuse",
 //                              "licence": "name_missing", "why": "..." } },
-//     "profiles": [ { "id": "cleaning", "name": "Cleaning", "kind": "hands_on", "covers": ["Cleaner", ...],
-//                     "themes": [...], "lead_with": ["experience/wework", ...], "cv": ["hands-on.md"],
-//                     "from_tracks": ["t_operations"], "why": "..." } ] }
+//     "profiles": [ { "id": "example-profile", "name": "Example work", "kind": "hands_on", "covers": ["Example role", ...],
+//                     "themes": [...], "lead_with": ["experience/example", ...], "cv": ["example-cv.md"],
+//                     "from_tracks": ["t_example"], "why": "..." } ] }
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths, display } from './root.mjs'
@@ -177,7 +177,7 @@ export function showProfile(root, id) {
 
 // ---- A2: routing (Plan 013.5). A posting goes to the profile its own words fit, the title first: a job title the
 // profile covers scores TITLE_WORDS; each of its signals found in the title and text scores 1 (a strong signal 2), more
-// for repeats up to three times. The text can outweigh the title, so an AI-loaded software posting goes to ai-agents
+// for repeats up to three times. The text can outweigh the title, so an AI-loaded software posting goes to the software profile
 // (owner, 2026-11-26: "it will mostly depend on the jd"). A title the person ruled out routes nowhere. The ranking and
 // the words that matched come back, so the agent that decides can say why.
 const TITLE_EXACT = 6

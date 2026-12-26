@@ -291,7 +291,7 @@ function stageOf(role, { root, now, onHold, saves, today }) {
   const replies = responses.filter((e) => !['acknowledged', 'no_response', 'rejection'].includes(e.kind))
   const rejections = responses.filter((e) => e.kind === 'rejection')
   // What was heard last decides, as in roleStates: a later offer (or interview) opens a role that an earlier outcome
-  // or rejection had closed. (Anabas, 26 December: the owner withdrew on 19 December and the employer offered on 22.)
+  // or rejection had closed: a later offer reopens a job the earlier outcome closed.
   const heard = evs.filter((e) => (e.event === 'response/received' && !['acknowledged', 'no_response'].includes(e.kind))
     || e.event === 'interview/scheduled' || e.event === 'outcome/recorded')
   const lastHeard = heard.at(-1) ?? null
@@ -1219,7 +1219,7 @@ function storyOf(root, role, { now, linked = [] } = {}) {
     else if (e.event === 'lead/received') t = 'A lead came in'
     else if (e.event === 'referral/received') t = 'A referral came in'
     // 033 owner day: a reply is placed when it came, not when it was logged, so the story reads in order. A corrected
-    // arrival time (arrived_at) keeps the exact order of two replies on the same day (Anabas, 26 December).
+    // arrival time (arrived_at) keeps the exact order of two replies on the same day.
     const arrived = e.event === 'response/received' && typeof e.arrived_at === 'string' && Number.isFinite(Date.parse(e.arrived_at)) ? e.arrived_at : null
     const came = e.event === 'response/received' ? validDay(e.received_at) : null
     const earlier = Boolean(e.carried_from) || Boolean(e.app_id && role.app_id && e.app_id !== role.app_id)

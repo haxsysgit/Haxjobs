@@ -80,8 +80,7 @@ const CLASS_KIND = Object.freeze({ career: 'office', operator: 'hands_on', 'hand
 const KIND_WORD = Object.freeze({ office: 'office', hands_on: 'hands-on' })
 // A route pick is clear when it is not a close call, has at least a full title match behind it (TITLE_EXACT = 6 in
 // profile.mjs), and the routed kind scores at least twice the best score of the other kind. On the saved roles this
-// marks the two clear disagreements (Anabas cleaning 12 against software 2.5; Humanoid operator 33 against office 6.5)
-// and leaves the close or weak ones alone (Mitie 4-3, Lilt 11-9.5, Prolific 8.5-7.5, Serco 3.5-3, Staffline 6-3.5).
+// marks a clear disagreement between two profile kinds and leaves the close or weak ones alone.
 const CLEAR_MIN_SCORE = 6
 const CLEAR_RATIO = 2
 
@@ -213,7 +212,7 @@ export function checkEvidence(root, appId, input) {
   const officeFirst = (p) => (p.kind === 'office' ? 0 : 1)
   // Plan 037: a clear route pick wins the profile when its evidence coverage is competitive (within one or two
   // requirements of the best). Coverage alone picked analysis for an AI Solution Engineer role whose title route was
-  // clearly ai-agents (15 vs 7), leaving the title and seniority part at zero for the wrong family.
+  // clearly the first profile (15 vs 7), leaving the title and seniority part at zero for the wrong family.
   const ROUTE_COVERAGE_SLACK = 0.15
   const routedPick = routed.pick ? pool.find((p) => p.id === routed.pick) : null
   const preferRoute = routedPick && !routed.close && best - coverage[routedPick.id] <= ROUTE_COVERAGE_SLACK ? routedPick : null

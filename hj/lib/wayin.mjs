@@ -635,7 +635,7 @@ export function advanceContact(root, id, stage, opts = {}) {
   return { ...out, way_progress }
 }
 
-// 16 Dec, used as the owner: "Answer Maya Chen" said "The people behind Lovable need you: Answer Maya Chen." and gave
+  // 16 Dec, used as the owner: "Answer Alex Morgan" said "The people behind Example Co need you: Answer Alex Morgan." and gave
 // no way to answer. A need says who and where in plain words, and an answer owed has Hax draft it.
 const WAY_WHERE = { email: 'by email', event: 'at the event', comment: 'on their post', connection_request: 'on LinkedIn', message: 'on LinkedIn' }
 function waySay(action, plan, person, company) {

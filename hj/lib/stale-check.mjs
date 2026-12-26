@@ -15,7 +15,7 @@ const PROMISE = new RegExp(`\\b(?:by|before|until|till|due|closes?|closing|deadl
 
 /**
  * The deadline dates written in a piece of text: only a date that follows deadline words ("by Friday 11 Dec",
- * "closes 2026-12-11", "until 3 January"). A date that only says when something happened ("Offer from Mitie, 17 Dec")
+ * "closes 2026-12-11", "until 3 January"). A date that only says when something happened ("Offer from Example, 17 Dec")
  * is not a promise and is left alone.
  */
 export function datesIn(text, now = new Date()) {

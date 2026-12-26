@@ -8,7 +8,7 @@ const REPLY_TO_SENT = new Set(['acknowledged', 'task', 'intro_call', 'interview'
 const compact = (s) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const words = (s) => (s ?? '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP.has(w))
 
-/** Names a company goes by: the name before any bracket, and a short name inside one ("LexisNexis Risk Solutions (RELX)"). */
+/** Names a company goes by: the name before any bracket, and a short name inside one ("Example Risk Solutions (ER)"). */
 export function companyNames(company) {
   const names = new Set()
   const main = (company ?? '').split('(')[0].replace(/\b(?:ltd|limited|plc|group|inc|llc|the|uk)\b/gi, '').trim()
@@ -48,7 +48,7 @@ export function jobNumber(app_id, url) {
  * The applications a message could be about: every role with a scored or later line, as the timeline stands. Each one
  * carries when it was sent (`sent_ts`: the submitted line's `submitted_time`, else the fill record's time from
  * `filledAt` when it is within the hour before that line, else the line's own time) and the replies already logged
- * (`replies`, kind and message id), so roles of one title at one employer can be told apart (Bidvest Noonan, 2026-11-20).
+ * (`replies`, kind and message id), so roles of one title at one employer can be told apart.
  */
 export function applications(events, { filledAt = {} } = {}) {
   const apps = new Map()
@@ -79,8 +79,8 @@ export function score(record, app) {
   const links = (record.links ?? []).map((l) => l.toLowerCase())
   const keys = postingKeys(app.url)
   if (keys.job && links.some((l) => l.includes(keys.job.toLowerCase()))) { points += 10; reasons.push('the job id is in a link') }
-  // The employer's own job number (Mitie 106910 in the app_id, OCS 69077 in the posting URL, Anabas VA2895): in the subject or
-  // the text as a whole token it names the role outright (Mitie interview reply, 2026-11-24, left ambiguous without it).
+  // The employer's own job number (for example 106910 in the app_id, or a code in the posting URL): in the subject or
+  // the text as a whole token it names the role outright, where the subject alone would be ambiguous.
   const ref = jobNumber(app.app_id, app.url)
   if (ref && !(keys.job && links.some((l) => l.includes(keys.job.toLowerCase())))) {
     const token = new RegExp(`(?<![a-z0-9])${ref}(?![a-z0-9])`)
@@ -142,7 +142,7 @@ function tieBreak(record, tied, apps) {
   }
   if (REPLY_TO_SENT.has(kind) && open.length === 1) return { pick: open[0], how: 'only_open', reason: `the only one of ${tied.length} like it still open`, open }
   // A follow-up to a stage one tied role is already at (an offer's expiry reminder, a second interview message, a task
-  // reminder) goes to that role (Mitie's offer reminder, 2026-12-06, was read as 13 open roles and not the one offered).
+  // reminder) goes to that role, not to every open role.
   if (SAME_STAGE.has(kind)) {
     const atStage = tied.filter((s) => had(s, [kind]))
     if (atStage.length === 1) return { pick: atStage[0], how: 'same_stage', reason: `the only one of ${tied.length} like it already at ${kind === 'intro_call' ? 'intro call' : kind}`, open }
@@ -160,7 +160,7 @@ export function match(record, apps) {
   const kind = record.recognised?.kind
   if (kind === 'noise' || kind === 'about_you') return { status: 'skipped', app_id: null, points: 0, candidates: [] }
   const before = new Date(Date.parse(record.date) + 864e5).toISOString()
-  // A reply is about an application that was sent; a role only scored has nobody to reply (Lendable, 2026-11-16).
+  // A reply is about an application that was sent; a role only scored has nobody to reply.
   const sentOnly = REPLY_TO_SENT.has(kind)
   const scored = apps.filter((a) => a.first_ts <= before && (!sentOnly || a.submitted)).map((a) => score(record, a)).filter((s) => s.points > 0)
     .sort((a, b) => b.points - a.points)

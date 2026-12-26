@@ -233,7 +233,7 @@ function UploadSheet({ upload, onWhat, onCancel, onAdd }) {
           </div>
           <label className="doclib-field" htmlFor="doclib-what">
             <span>What it is <em>optional</em></span>
-            <input id="doclib-what" type="text" value={upload.what} onChange={(e) => onWhat(e.target.value)} placeholder="For example: cleaning CV, Right to Work share code, certificate" maxLength={300} disabled={Boolean(upload.busy)} />
+            <input id="doclib-what" type="text" value={upload.what} onChange={(e) => onWhat(e.target.value)} placeholder="For example: a CV, a Right to Work share code, a certificate" maxLength={300} disabled={Boolean(upload.busy)} />
           </label>
           <p className="doclib-upload-note">Hax keeps the file exactly as you gave it, then reads its text. PDF, Word, plain text, HTML or a LinkedIn export all work, up to 25 MB.</p>
           {upload.error ? <p className="doclib-err" role="alert">{upload.error}</p> : null}

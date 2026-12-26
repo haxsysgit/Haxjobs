@@ -23,7 +23,7 @@ export function wordCount(text) {
 }
 const sentences = text => (String(text ?? '').match(/[a-z][^.!?\n]{20,}[.!?]/g) ?? []).length
 const norm = t => String(t ?? '').toLowerCase().replace(/https?:\/\/\S+/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim()
-// One employer under two spellings: a full name ("OCS Group") and a folder slug's first word ("ocs").
+// One employer under two spellings: a full name ("Example Group") and a folder slug's first word ("example").
 const sameEmployer = (a, b) => { const x = norm(a).replace(/ /g, ''), y = norm(b).replace(/ /g, ''); return x === y || (!!x && !!y && (x.startsWith(y) || y.startsWith(x))) }
 const days = (from, to) => Math.floor((Date.parse(to) - Date.parse(from)) / 86400000)
 

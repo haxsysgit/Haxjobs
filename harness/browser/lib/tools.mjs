@@ -146,12 +146,11 @@ export const TOOLS = [
   // Plan 033 UI-4: the owner's credential prompt and the metadata list. Passwords never come back through these.
   tool('credential_list', 'List the passwords saved for Hax: the mask name, sites, login and dates, never a password. Check here first so an existing {{cred:name}} can be used.', [], {}),
   tool('credential_request', 'Ask the owner to set or make a password for a site in a small HaxJobs prompt window, never in the chat. Use it when a sign-up needs a password Hax does not have; name the site and, when known, the login. Returns set, generated or cancelled, never the password. The owner can decline, and HaxJobs refuses sites on its deny list.', ['name', 'host'], {
-    name: { type: 'string', description: 'The mask name to save, lower-case letters, digits and hyphens, for example mitie' },
-    host: { type: 'string', description: 'The site the password is for, for example careers.mitie.com' },
+  name: { type: 'string', description: 'The mask name to save, lower-case letters, digits and hyphens, for example example-site' },
+  host: { type: 'string', description: 'The site the password is for, for example careers.example.com' },
     login: { type: 'string', description: 'The email or user name for the site, when known' },
   }),
 ]
 
 /** The tools HaxJobs adds to chrome-devtools-mcp's list (Plan 012.6); the parity test allows exactly these. */
 export const HAXJOBS_TOOLS = ['find', 'page_text', 'batch', 'compose', 'select_option', 'network_requests', 'wait_for_element', 'wait_for_change', 'credential_list', 'credential_request']
-

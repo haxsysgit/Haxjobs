@@ -11,7 +11,7 @@ must agree. `hj/sites/test/guidance.test.mjs` enforces the fields and contradict
 name: site-<platform>-<action>
 description: ...
 adapter: hj/sites/<platform>.mjs   # apply skills that site_fill runs through an adapter
-platform: <registry platform>      # e.g. smartrecruiters, eploy, mitie_careers, linkedin
+platform: <registry platform>      # e.g. smartrecruiters, eploy, workable, linkedin
 bot_sensitivity: low | medium | high
 mode: fast | medium | human        # derived: low->fast, medium->medium, high->human
 sign_in: none | google | account
@@ -68,7 +68,7 @@ behaviour is proved by the tests and recorded pages in the public repository.
 - **Submit:** high/human mode with `pace.owner_presses` is the owner's press. On low/medium sites the owner names the
   role for sending; after a host-issued submit grant, a clean read-back and any host-approved declaration the agent
   clicks Submit once. Never submit an unnamed role or self-approve. The old blanket "Submit is the person's press;
-  never click it" line was wrong for owner-named AECOM/Anabas runs and is removed from low/medium skills. Connection notes and messages may go without asking only where the person's rules and the `Send connection notes`
+  never click it" line was wrong for owner-named runs and is removed from low/medium skills. Connection notes and messages may go without asking only where the person's rules and the `Send connection notes`
   permission row allow, within their caps; public posts, comments and applications are never covered by it.
 - **Pay:** an optional free-text salary field uses `preference/pay.on_forms` (for example `Open to discussion`); a
   required number with no band asks the owner. Never invent a number. (The old "a salary with no band is the person's"
@@ -76,12 +76,12 @@ behaviour is proved by the tests and recorded pages in the public repository.
 - **Declarations:** a named low/medium application may tick the site's own truth/accuracy/privacy declaration after a
   host-issued declaration approval and clean read-back (person rules 19 and the Plan 041 approval boundary). Credit/fraud,
   eligibility/licence, contract/fee and binding consent (for example
-  AECOM's unlisted-references consent) stop for the owner; never reuse a prior yes on another employer. Human mode
+  a site's unlisted-references consent) stop for the owner; never reuse a prior yes on another employer. Human mode
   keeps the owner in control of every press.
 - **Easy Apply:** LinkedIn and Indeed Easy Apply are human-mode flows. A SmartRecruiters one-click page whose heading
   happens to say "Easy apply" is an ordinary low-sensitivity ATS form; do not confuse the two.
 - **Eploy / Google:** Eploy offers Google registration (rule 18); the fallback is the owner's account. Pages vary by
-  employer (Anabas had four: Your Application, EDI, Qualifications, Submit); the CV upload may fall back to a profile
+  employer (one had four: Your Application, EDI, Qualifications, Submit); the CV upload may fall back to a profile
   CV listed on the page, and the selected file is recorded. The form's own truth declaration is rule 19.
 - **Mode content:** low pages say fast/scripts/batch; medium pages say paced one-step-at-a-time; high pages say human
   mode automatic/no scripts or uploads/owner presses. No skill may describe a different mode from its metadata.

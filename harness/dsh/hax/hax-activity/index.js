@@ -5,7 +5,7 @@
 //
 //   {"ts":"2026-11-14T21:23:04.924Z","session":"session-10f7...","call":"call_00_...",
 //    "tool":"mcp__browser__list_pages","input":"{}","decision":"allow","ok":true,
-//    "result":"1: https://job-boards.eu.greenhouse.io/polyai/jobs/5032627101 [selected]",
+//    "result":"1: https://job-boards.eu.greenhouse.io/example-company/jobs/1234567890 [selected]",
 //    "ms":41,"gap_ms":2310}
 //
 // What each field is for (owner, 2026-11-14: "add better descriptive and traceable logs"):

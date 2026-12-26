@@ -1,7 +1,7 @@
 // Plan 009 slice 4: the owner's look check, run where the owner can watch it. It drives the owner's
 // Chrome through the real path (tool server, pipe, helper, extension) as "Claude Code (look check)":
-// opens a plain white page in today's HaxJobs group, moves the cursor over things, brings the
-// Isembard form forward if it is still in the group and moves over its fields, then waits for the
+// opens a plain white page in today's HaxJobs group, moves the cursor over things, brings an
+// open job form forward if one is still in the group and moves over its fields, then waits for the
 // owner to press Stop. It never types, clicks, uploads or submits: hovering only.
 //   node harness/browser/demo/look-check.mjs [--browser=edge|brave]
 import { pipeBackend, browserOf, BROWSERS } from '../lib/pipe-backend.mjs'
@@ -47,13 +47,13 @@ try {
   say('Step 3. Moving the cursor over the page, slowly. Nothing is clicked.')
   await hoverAll(plain.id, ['Example Domain', 'Learn more', 'More information...'])
 
-  const form = ids(before).find((p) => p.url.includes('jobs.ashbyhq.com/isembard'))
+  const form = ids(before).find((p) => p.url.includes('jobs.ashbyhq.com/'))
   if (form) {
-    say('Step 4. Bringing the Isembard form forward and moving over its fields. Nothing is typed.')
+    say('Step 4. Bringing the job form forward and moving over its fields. Nothing is typed.')
     await call('select_page', { pageId: form.id, bringToFront: true })
     await sleep(800)
-    await hoverAll(form.id, ['Name*', 'Email*', 'Resume*', 'Why Isembard?'])
-  } else say('Step 4. Skipped: the Isembard form is no longer in the group.')
+    await hoverAll(form.id, ['Name*', 'Email*', 'Resume*'])
+  } else say('Step 4. Skipped: the job form is no longer in the group.')
 
   say(`Step 5. Your turn: look at the glow, the pill and the cursor, then press Stop on the pill (I wait up to ${WAIT_MIN} minutes).`)
   const t0 = Date.now()

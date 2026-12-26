@@ -9,7 +9,7 @@ metadata:
     - date: 2026-11-27
       run: about 10,000 boards listed from Common Crawl CC-MAIN-2026-47; first full sweep, Workable search and Hacker News written to the inbox (Plan 015 Part B)
     - date: 2026-11-30
-      run: "traverse on OCS (1,380 job pages) and Sodexo (553), each read through its sitemap and JobPosting; Mitie's empty 202 named a browser read (Plan 014 S3)"
+      run: "traverse on two Eploy careers sites, each read through its sitemap and JobPosting; one empty 202 named a browser read (Plan 014 S3)"
     - date: 2026-11-30
       run: "notices read 14 days of Contracts Finder (1,065 notices, 115 matched) and Find a Tender (388, 29) and wrote 144 contract-winner lines as employers to watch; a same-window rerun wrote nothing new (Plan 014 S7)"
 ---
@@ -103,10 +103,10 @@ the day and goes to the owner (AGENTS.md, Stop rule). Part C turns these searche
   `notices` waits and retries a page, then names a source it could not read. Run the other work first and try that source
   again later, rather than looping on it.
 - Greenhouse feeds give the last update, not the first posting, for some boards: a long-open role can look fresh.
-- Workable's search includes recruitment agencies (Station, 2026-11-27): check the employer before assess.
-- A normal careers page loads a human-check widget and names it in its markup (OCS, 78 times on 2026-11-30): the
+- Workable's search includes recruitment agencies: check the employer before assess.
+- A normal careers page loads a human-check widget and names it in its markup: the
   challenge check reads visible text, not script and attribute names, so a job page is not mistaken for a bot check.
-- A careers site that answers a script with an empty 202 (Mitie, 2026-11-30) is listed as `browser`, never worked round:
+- A careers site that answers a script with an empty 202 is listed as `browser`, never worked round:
   read it in the HaxJobs browser. `probe` names the block and writes nothing.
 - A sitemap that lists thousands of pages makes a first run long (about 10 minutes for 1,900 pages at a person's pace);
   `--limit <n>` per site caps it, and `--dry-run` shows what would be written without writing.

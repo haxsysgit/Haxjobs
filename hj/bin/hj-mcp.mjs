@@ -637,11 +637,11 @@ const TOOLS = [
   {
     name: 'profile_list',
     description: "The person's employment profiles (Plan 013.5): each named after the work it covers, its kind (office; hands_on: with hours, pay, contract and licence gates). Whether people are contacted is the agreed strategy's to say, and people: false on a profile means this person wants nobody contacted for that work; aim (career or income) says how a job in it is scored: on their experience, or on pay and hours, the job titles it covers, the model paths it leads with and its base CV. With id, one profile in full, with its gates.",
-    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'One profile id, for example ai-agents or cleaning' } } },
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'One profile id from profile_list' } } },
   },
   {
     name: 'profile_route',
-    description: "Rank the person's profiles for one posting by its own words (Plan 013.5 A2): the job title first, then the posting text, so an AI-loaded software posting goes to ai-agents. Returns the pick, the words that matched per profile, close (true when the second is near: read the posting, decide, and say why) and out (a title the person ruled out, with the rule). Pass the posting text, or a saved posting file inside the campaign.",
+    description: "Rank the person's profiles for one posting by its own words (Plan 013.5 A2): the job title first, then the posting text, so an AI-loaded software posting goes to the matching profile. Returns the pick, the words that matched per profile, close (true when the second is near: read the posting, decide, and say why) and out (a title the person ruled out, with the rule). Pass the posting text, or a saved posting file inside the campaign.",
     inputSchema: { type: 'object', required: ['title'], properties: {
       title: { type: 'string', description: 'The job title as the posting gives it' },
       text: { type: 'string', description: 'The posting text' },
@@ -854,7 +854,7 @@ const TOOLS = [
     description: "Word one waiting Needs you item for the person, in place of the app's stand-in buttons: `ask`, the one question it comes down to; `why`, one line on what matters in deciding; and one or two `options`, the recommended first, each a short `label` and the `reply` that pressing it sends you. Open the item (its mail, job or record) first and offer only what you would then do. A button only sends its words to you: it never approves, sends or accepts anything. Not for approvals or questions asked in a chat. dry_run writes nothing.",
     inputSchema: { type: 'object', required: ['id', 'ask', 'why', 'options'], properties: {
       id: { type: 'string', description: 'The need id, as Needs you or stale_check gives it' },
-      ask: { type: 'string', description: 'At most 90 characters, for example "Take the Anabas evening shift?"' },
+      ask: { type: 'string', description: 'At most 90 characters, for example "Accept the offer from Example?"' },
       why: { type: 'string', description: 'At most 220 characters: the fact that decides it, from the record' },
       options: { type: 'array', minItems: 1, maxItems: 2, items: { type: 'object', required: ['label', 'reply'], properties: {
         label: { type: 'string', description: 'At most 32 characters, what the person is choosing' },
@@ -970,7 +970,7 @@ const TOOLS = [
     name: 'model_find',
     description: "Find what the applicant model holds; the only source of facts about the person. theme and/or skill: the details (achievements, projects, experience) on that theme or using that skill, each piece of work in turn (the order is not a recommendation), each with its path to cite in <!-- claims: ... --> tags. type: every usable value of one type (person, experience, achievement, project, skill ...). Nothing given: a summary, counts by type and usage. all: every usable value (about 39,000 characters, rarely needed). model_get reads one path.",
     inputSchema: { type: 'object', properties: {
-      theme: { type: 'string', description: 'A theme, for example ai-agents or operations' },
+      theme: { type: 'string', description: 'A theme id from the model' },
       skill: { type: 'string', description: 'A skill id, for example python' },
       type: { type: 'string', description: 'One object type: person, experience, achievement, project, skill ...' },
       all: { type: 'boolean', description: 'Every usable value' } } },
@@ -1209,7 +1209,7 @@ const TOOLS = [
   {
     name: 'assess_commit',
     description: 'Write the role/scored line from the chain, and nothing else: every record ok, the score recomputed from them with the current weights, the review when the score asks, then the line with its class, parts, weights_version and assess_sha. Refuses on any difference and writes assess.md. A dry run writes nothing.',
-    inputSchema: { type: 'object', required: ['app_id', 'found_via', 'model'], properties: { app_id: appId, found_via: { type: 'string', description: 'How the role was found: feed:ashby, owner, traverse:mitie, ...' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
+    inputSchema: { type: 'object', required: ['app_id', 'found_via', 'model'], properties: { app_id: appId, found_via: { type: 'string', description: 'How the role was found: feed:ashby, owner, traverse:example-employer, ...' }, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'assess_override',

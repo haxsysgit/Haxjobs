@@ -142,9 +142,9 @@ export function jobPosting(html, url) {
 }
 
 /**
- * A bot check: an empty 202 (Mitie answers one), 403, 429, or a page that is a challenge. The words are looked for in
- * the page's visible text, not its scripts: a normal page loads reCAPTCHA and names it in its markup (OCS does, 78
- * times), which is not a check.
+ * A bot check: an empty 202, 403, 429, or a page that is a challenge. The words are looked for in
+ * the page's visible text, not its scripts: a normal page loads reCAPTCHA and names it in its markup, which is not a
+ * check.
  */
 export function blocked(status, body) {
   if (status === 202 && !String(body ?? '').trim()) return true
@@ -269,7 +269,7 @@ export async function probe(fetchPage, url, opts = {}) {
     return { url: address, ...parseSitemap(r.body) }
   }
 
-  // The employer's own front page first: a site that answers a script with an empty 202 (Mitie, 2026-11-30) is a
+  // The employer's own front page first: a site that answers a script with an empty 202 is a
   // browser read, whichever of its sitemaps happen to exist.
   const home = await fetchPage(`${origin}/`)
   if (home && blocked(home.status, home.body)) return blockedAnswer(`${origin}/`)
@@ -303,8 +303,8 @@ export async function probe(fetchPage, url, opts = {}) {
     }
   }
 
-  // The sitemap that lists the most job-like pages is the one tried (Randstad, 2026-11-30: a small sitemap of the
-  // agency's own staff vacancies came before the large one of the jobs it recruits for).
+  // The sitemap that lists the most job-like pages is the one tried (a small sitemap of an
+  // agency's own staff vacancies can come before the large one of the jobs it recruits for).
   const jobLike = urls.filter(looksLikeJob)
   const groups = new Map()
   for (const u of jobLike) groups.set(listedIn.get(u), [...(groups.get(listedIn.get(u)) ?? []), u])

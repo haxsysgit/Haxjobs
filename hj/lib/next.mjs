@@ -44,7 +44,7 @@ function stepOf(root, r, now, linked, wantsPeople, gate = null) {
     // case, 2026-11-20). Close it with what happened rather than present it as live.
     const quiet = Math.floor((now - Date.parse(r.latest.ts)) / DAY)
     // A date that has passed is no longer a deadline: the interview or the task is done, and the role waits for what
-    // comes of it (Mitie, 2026-11-30: a 26 November interview still sat first in Waiting for you).
+  // comes of it (an old interview still sat first in Waiting for you).
     if (by && whenOf(by) < now.getTime()) return { rank: 5, due: null, step: `${(SOON[k] ?? k).replace(/^an? /, 'the ')} was on ${by}: waiting for the employer; log outcome/recorded, or the next event, when it comes` }
     if (!by && quiet >= STALE_DAYS) return { rank: 5, due: null, step: `reply (${SOON[k] ?? k}) and nothing logged for ${quiet} days: ask the owner what happened and log outcome/recorded, or the next event` }
     return { rank: by ? 0 : 1, due: by ?? null, step: `reply: ${SOON[k] ?? k}${by ? `, by ${by}` : ''}. Prepare it with the owner (the reply's mail has the details)` }
@@ -150,7 +150,7 @@ export function nextSteps(root, { now = new Date() } = {}) {
 
 /**
  * The steps due in the next 48 hours, for the brief: an employer's reply with a deadline first (an interview, a task),
- * then roles whose 72 hours run out, each group soonest first (2026-12-01: the Anabas interview sat fifth behind roles).
+ * then roles whose 72 hours run out, each group soonest first (an interview can sit behind roles with a deadline).
  */
 export function urgentSteps(r, now = new Date()) {
   const soon = now.getTime() + 48 * 3600e3

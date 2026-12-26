@@ -209,7 +209,7 @@ async function sweep() {
   if (!list) { console.error('no boards listed yet: run node campaign/bin/discover.mjs boards'); process.exit(1) }
   const watched = new Set(sources.companies.map((c) => `${c.ats}:${String(c.slug).toLowerCase()}`))
   const systems = opt('ats') ? opt('ats').split(',') : conf.systems ?? Object.keys(SYSTEMS)
-  // Common Crawl lists some boards twice in different case (Clera and clera, 2026-11-27); the systems read them alike.
+  // Common Crawl lists some boards twice in different case; the systems read them alike.
   const once = new Set()
   let todo = systems.flatMap((ats) => Object.keys(list.boards[ats] ?? {}).filter((slug) => !watched.has(`${ats}:${slug.toLowerCase()}`))
     .filter((slug) => !once.has(`${ats}:${slug.toLowerCase()}`) && once.add(`${ats}:${slug.toLowerCase()}`)).map((slug) => ({ ats, slug })))

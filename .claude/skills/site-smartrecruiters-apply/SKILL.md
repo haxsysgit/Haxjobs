@@ -10,7 +10,7 @@ adapter: hj/sites/smartrecruiters.mjs
 
 # SmartRecruiters: what the adapter leaves to you
 
-Call `site_fill` with `app_id` and answers. `Easy apply` then `Preliminary questions` (`/screening`); `aecom.jobs` went to `jobs.smartrecruiters.com/oneclick-ui/company/AECOM2/publication/<id>` (33 fields). Adapter follows Next, fills, ticks privacy, reads back.
+Call `site_fill` with `app_id` and answers. `Easy apply` then `Preliminary questions` (`/screening`); an employer's own host can redirect to a `oneclick-ui/company/<id>/publication/<id>` page with many fields. Adapter follows Next, fills, ticks privacy, reads back.
 
 ## How this site is worked
 
