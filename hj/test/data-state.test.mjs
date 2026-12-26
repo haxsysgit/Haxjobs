@@ -10,7 +10,7 @@ import { auditCampaign } from '../lib/data/audit.mjs'
 import { validateState, schemaDocument, STATE_SCHEMA, stateChecksum, stateDigest } from '../lib/data/schema.mjs'
 import { leaseAcquire, leaseRelease, leaseShow, leaseExpired } from '../lib/data/lease.mjs'
 import { snapshotCampaign, verifySnapshot, restoreSnapshot, shouldSnapshotCopy } from '../lib/data/snapshot.mjs'
-import { readTimeline, roleStates, roleStatus } from '../lib/timeline.mjs'
+import { jobFamilies, joinedEvents, readTimeline, roleStates, roleStatus } from '../lib/timeline.mjs'
 import { spawnSync } from 'node:child_process'
 import { CODE_ROOT } from '../lib/code.mjs'
 
@@ -198,6 +198,43 @@ test('role states: an offer after a rejection is heard back, not closed; contact
   assert.deepEqual(rows.map((r) => r.app_id), [app])
   assert.equal(roleStatus(withContact, { contactIds: new Set([contact]) }, NOW2).counts.held, 0)
   assert.equal(roleStatus(withContact, {}, NOW2).counts.held, 1)
+})
+
+test('one hiring, one job: roleStates joined folds a continues chain onto the newest application and keeps its history', () => {
+  const OLD = '2026-11-23-acme-evening-cleaner-va1'
+  const NEW = '2026-11-26-acme-cleaner-va2'
+  const base = { campaign_id: 'c1', by: 'agent', model: 'm' }
+  const events = [
+    { ...base, ts: '2026-11-23T10:00:00Z', event: 'role/scored', app_id: OLD, company: 'Acme', role: 'Evening Cleaner VA1', url: 'https://acme.example/va1', first_seen_at: '2026-11-23', verdict: 'APPLY', score: 60 },
+    { ...base, ts: '2026-11-23T11:00:00Z', event: 'application/submitted', app_id: OLD, submitted_at: '2026-11-23', treatment: 'T1', source: 'peoplehr', first_seen_at: '2026-11-23' },
+    { ...base, ts: '2026-12-22T15:50:00Z', event: 'response/received', app_id: OLD, kind: 'offer', received_at: '2026-12-22' },
+    { ...base, ts: '2026-11-26T10:00:00Z', event: 'role/scored', app_id: NEW, company: 'Acme', role: 'Cleaner VA2', url: 'https://acme.example/va2', first_seen_at: '2026-11-26', verdict: 'APPLY', score: 70 },
+    { ...base, ts: '2026-12-23T22:06:00Z', event: 'role/linked', app_id: NEW, links_to: OLD, relation: 'continues', reason: 'The employer moved the hiring to a new system' },
+    { ...base, ts: '2026-12-24T01:08:00Z', event: 'application/submitted', app_id: NEW, submitted_at: '2026-12-24', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-26' },
+    { ...base, ts: '2026-12-24T08:01:00Z', event: 'response/received', app_id: NEW, kind: 'acknowledged', received_at: '2026-12-24' },
+  ]
+  const families = jobFamilies(events)
+  assert.equal(families.headOf.get(OLD), NEW)
+  assert.deepEqual(families.membersOf.get(NEW), [OLD, NEW])
+  assert.deepEqual([...families.carried], [OLD])
+  const folded = joinedEvents(events)
+  assert.ok(folded.some((e) => e.app_id === NEW && e.carried_from === OLD), 'an earlier line keeps the id it came from')
+  assert.ok(!folded.some((e) => e.app_id === OLD), 'no line stays on the carried application')
+
+  const NOW2 = new Date('2026-12-26T12:00:00Z')
+  const raw = roleStates(events, NOW2)
+  assert.equal(raw.length, 2)
+  assert.equal(raw.find((r) => r.app_id === OLD).state, 'replied')
+  assert.equal(raw.find((r) => r.app_id === NEW).state, 'waiting')
+  const rows = roleStates(events, NOW2, { joined: true })
+  assert.equal(rows.length, 1, 'one application for one hiring')
+  const row = rows[0]
+  assert.equal(row.app_id, NEW, 'the newest application carries the job')
+  assert.equal(row.company, 'Acme')
+  assert.equal(row.role, 'Cleaner VA2')
+  assert.equal(row.state, 'replied', 'the offer on the earlier application is the current state')
+  assert.equal(row.reply.kind, 'offer')
+  assert.equal(row.sent_at, '2026-12-24', 'the newest submission is the one the role is waiting on')
 })
 
 test('snapshot and restore: verified tree, refuses non-empty target, catches tampering', () => {

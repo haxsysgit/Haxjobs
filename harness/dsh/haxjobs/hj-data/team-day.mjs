@@ -11,7 +11,7 @@ import { paths } from '../../../../hj/lib/root.mjs'
 import { readRecord } from '../../../../hj/lib/teamrecord.mjs'
 import { foundJobs } from '../../../../hj/lib/team-life.mjs'
 import { senderOf } from '../../../../hj/lib/teamtalk.mjs'
-import { carriedOn, effective, readTimeline, roleStates } from '../../../../hj/lib/timeline.mjs'
+import { joinedEvents, readTimeline, roleStates } from '../../../../hj/lib/timeline.mjs'
 import { londonDayOf } from './rollover.mjs'
 
 export const TEAM_DAY_SCHEMA = 'hax.teamday/2'
@@ -67,7 +67,8 @@ function kindOf(e) {
 function storyOf(events, record, { owners, today, since, until }) {
   const items = [], open = new Map()
   for (const e of events) {
-    const kind = kindOf(e), at = kind === 'send' ? e.submitted_at ?? e.ts : e.ts, t = Date.parse(at)
+    const arrived = e.event === 'response/received' && typeof e.arrived_at === 'string' && Number.isFinite(Date.parse(e.arrived_at)) ? e.arrived_at : null
+    const kind = kindOf(e), at = kind === 'send' ? e.submitted_at ?? e.ts : (arrived ?? e.ts), t = Date.parse(at)
     if (!kind || !e.app_id || !(t >= since && t <= until)) continue
     const day = londonDayOf(at), from = owners.of(e.app_id), key = `${day} ${from} ${kind}`, last = open.get(key)
     if (last && (day !== today || t - Date.parse(last.until) <= GAP)) {
@@ -92,17 +93,15 @@ function storyOf(events, record, { owners, today, since, until }) {
 
 export function readTeamDay(root, { now = new Date(), found = null } = {}) {
   const today = londonDayOf(now), until = now.getTime(), since = until - STORY_DAYS * DAY
-  const events = effective(orNone(() => readTimeline(paths(root).timeline).events, []))
+  // One hiring is one job: lines of an application carried on in a newer posting are told under the newer one.
+  const events = joinedEvents(orNone(() => readTimeline(paths(root).timeline).events, []))
   const record = orNone(() => readRecord(root), [])
   const owners = jobOwners(root, { now, found })
   const byId = new Map(roleStates(events, now).map((r) => [r.app_id, r]))
   const scored = new Set(events.filter((e) => e.event === 'role/scored').map((e) => e.app_id))
 
-  // One hiring is one job, as on Jobs: an application carried on in a newer advert is told by the newer one.
-  const carried = carriedOn(events)
   const jobs = []
   for (const r of byId.values()) {
-    if (byId.has(carried.get(r.app_id))) continue
     const ledger = owners.ledger.get(r.app_id), staged = r.state === 'to_send' && r.staged
     const group = r.state === 'to_send' ? 'open' : r.state === 'waiting' || r.state === 'replied' ? 'wait'
       : r.state === 'closed' && until - Date.parse(r.latest?.ts) <= 7 * DAY ? 'done' : null

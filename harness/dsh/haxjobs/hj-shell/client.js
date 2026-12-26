@@ -72878,6 +72878,9 @@ function rowView(row) {
     title = singleTitle(latest);
     detail = singleDetail(latest);
   }
+  if (asList3(row?.items).some((item) => item?.earlier === true) && detail) {
+    detail = `${detail} (${count > 1 ? "earlier applications included" : "earlier application"})`;
+  }
   return {
     title,
     detail,
@@ -76076,7 +76079,6 @@ function Card3({ row, act: act2, busy, error: error2 }) {
       onDragEnd: drop,
       initial: { opacity: 0, scale: 0.97, y: 14 },
       animate: { opacity: 1, scale: 1, y: 0 },
-      exit: (way) => ({ opacity: 0, x: way * 460, transition: { duration: 0.24, ease: "easeIn" } }),
       transition: { type: "spring", stiffness: 380, damping: 34 },
       "aria-label": `${clean11(row.role)} at ${clean11(row.company)}`,
       ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`)
@@ -76096,14 +76098,12 @@ function JobDeck({ rows, reload, runStop }) {
   const [front, setFront] = (0, import_react42.useState)(null);
   const [busy, setBusy] = (0, import_react42.useState)(false);
   const [error2, setError] = (0, import_react42.useState)(null);
-  const way = (0, import_react42.useRef)(1);
   const row = rows.find((r) => r.app_id === front) ?? rows[0];
   if (!row) return null;
   const act2 = async (action) => {
     if (busy) return;
     setBusy(true);
     setError(null);
-    way.current = action.kind === "task" ? 1 : -1;
     try {
       await runJobAction(action, row.app_id, { runStop, after: reload });
       setFront(null);
@@ -76115,7 +76115,7 @@ function JobDeck({ rows, reload, runStop }) {
     }
   };
   const rest = rows.filter((r) => r !== row);
-  return /* @__PURE__ */ import_react42.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react42.default.createElement(import_framer_motion8.AnimatePresence, { mode: "popLayout", custom: way.current, initial: false }, /* @__PURE__ */ import_react42.default.createElement(Card3, { key: row.app_id, row, act: act2, busy, error: error2 }))), rest.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react42.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react42.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react42.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", onClick: () => {
+  return /* @__PURE__ */ import_react42.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react42.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react42.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react42.default.createElement(Card3, { key: row.app_id, row, act: act2, busy, error: error2 })), rest.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react42.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react42.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react42.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", onClick: () => {
     setError(null);
     setFront(r.app_id);
   } }, /* @__PURE__ */ import_react42.default.createElement("b", null, clean11(r.role)), /* @__PURE__ */ import_react42.default.createElement("span", null, [clean11(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react42.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
@@ -83380,7 +83380,7 @@ function radialTexture(THREE, stops) {
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
-function HaxMascot3D({ busy = false, label = "Hax, your job-search companion. Say hello." }) {
+function HaxMascot3D({ busy = false, label = "Hax, your job-search companion. Say hello.", onOpen = null }) {
   const canvasRef = (0, import_react78.useRef)(null);
   const boopRef = (0, import_react78.useRef)(null);
   const busyRef = (0, import_react78.useRef)(busy);
@@ -83713,8 +83713,11 @@ function HaxMascot3D({ busy = false, label = "Hax, your job-search companion. Sa
       type: "button",
       className: `hax3d${failed ? " is-fallback" : ""}`,
       "aria-label": label,
-      title: "Say hello to Hax",
-      onClick: () => boopRef.current?.()
+      title: onOpen ? "Open the conversation with Hax" : "Say hello to Hax",
+      onClick: () => {
+        boopRef.current?.();
+        onOpen?.();
+      }
     },
     /* @__PURE__ */ import_react78.default.createElement("canvas", { ref: canvasRef, className: "hax3d-canvas", "aria-hidden": "true" }),
     failed ? /* @__PURE__ */ import_react78.default.createElement("span", { className: "hax3d-fallback", "aria-hidden": "true" }, /* @__PURE__ */ import_react78.default.createElement(Mark, { size: 56 })) : null
@@ -83847,7 +83850,7 @@ function paint(ctx, scale, colours, { turned, wave, focus, shown, sent, bodies }
   }
   ctx.globalAlpha = 1;
 }
-function Orbit({ orbit, busy = false, onJob, onTab }) {
+function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
   const box = (0, import_react79.useRef)(null), canvas = (0, import_react79.useRef)(null), els = (0, import_react79.useRef)(/* @__PURE__ */ new Map());
   const [pointed, setPointed] = (0, import_react79.useState)(null), [ring, setRing] = (0, import_react79.useState)(null);
   const live = (0, import_react79.useRef)(null);
@@ -83967,7 +83970,7 @@ function Orbit({ orbit, busy = false, onJob, onTab }) {
   }, [orbit, pointed, ring]);
   const key = orbitKey(orbit);
   const point = (id) => ({ onPointerEnter: () => setPointed(id), onPointerLeave: () => setPointed((at2) => at2 === id ? null : at2), onFocus: () => setPointed(id), onBlur: () => setPointed((at2) => at2 === id ? null : at2) });
-  return /* @__PURE__ */ import_react79.default.createElement("div", { className: "orbit", ref: box, role: "group", "aria-label": "The jobs employers have now. The closer to Hax, the closer to a job." }, /* @__PURE__ */ import_react79.default.createElement("canvas", { className: "orbit-sky", ref: canvas, "aria-hidden": "true" }), /* @__PURE__ */ import_react79.default.createElement("div", { className: "orbit-hax" }, /* @__PURE__ */ import_react79.default.createElement(HaxMascot3D, { busy })), orbit.named.map((job) => /* @__PURE__ */ import_react79.default.createElement(
+  return /* @__PURE__ */ import_react79.default.createElement("div", { className: "orbit", ref: box, role: "group", "aria-label": "The jobs employers have now. The closer to Hax, the closer to a job." }, /* @__PURE__ */ import_react79.default.createElement("canvas", { className: "orbit-sky", ref: canvas, "aria-hidden": "true" }), /* @__PURE__ */ import_react79.default.createElement("div", { className: "orbit-hax" }, /* @__PURE__ */ import_react79.default.createElement(HaxMascot3D, { busy, onOpen: onHax, label: onHax ? "Hax, your job-search companion. Open the conversation." : void 0 })), orbit.named.map((job) => /* @__PURE__ */ import_react79.default.createElement(
     "button",
     {
       key: job.id,
@@ -84395,7 +84398,10 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   return /* @__PURE__ */ import_react80.default.createElement(V3Frame, { title: "For you", place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react80.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react80.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-kicker" }, /* @__PURE__ */ import_react80.default.createElement("span", { className: "hub-kicker-dot", "aria-hidden": "true" }), hello.day), /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-hello" }, hello.greeting), /* @__PURE__ */ import_react80.default.createElement("h1", { className: "hub-headline", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's headline") }, hero.headline), hero.line ? /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-hero-line" }, hero.line) : null, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-hero-acts" }, hero.actions.map((a, i) => /* @__PURE__ */ import_react80.default.createElement("button", { key: `${a.kind}-${i}`, type: "button", className: `btn ${i === 0 ? "primary" : "ghost"} hub-cta`, onClick: () => runAction(a) }, a.kind === "hax" ? /* @__PURE__ */ import_react80.default.createElement(Mark, { size: 16 }) : null, a.label)), reading || hero.actions.some((a) => a.kind === "hax") ? null : /* @__PURE__ */ import_react80.default.createElement("button", { type: "button", className: `btn ${hero.actions.length ? "ghost" : "primary"} hub-cta`, onClick: () => {
     setDeskTarget(null);
     goPlace("hj-hax");
-  } }, /* @__PURE__ */ import_react80.default.createElement(Mark, { size: 16 }), " Talk to Hax")), errors.approvals ? /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read approvals.") : null), /* @__PURE__ */ import_react80.default.createElement(Orbit, { orbit, busy: leadBusy, onJob: (appId) => openLink({ type: "job", appId }), onTab: (tab) => openLink({ type: "jobs", tab }) })), /* @__PURE__ */ import_react80.default.createElement("section", { className: "hub-sec hub-path-sec", "aria-label": "Your search" }, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-sec-head hub-path-head" }, /* @__PURE__ */ import_react80.default.createElement("div", null, /* @__PURE__ */ import_react80.default.createElement("h2", null, "Your search"), /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-pace-line" }, data.hub ? move.sentence : "Reading your last two weeks\u2026")), /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-pace", role: "img", "aria-label": `Work done each day for the last two weeks. ${move.sentence}` }, move.days.map((d, i) => /* @__PURE__ */ import_react80.default.createElement("span", { key: d.day, className: `hub-pace-day${d.thisWeek ? " is-week" : ""}${d.today ? " is-today" : ""}`, style: { "--h": Math.max(0.08, d.share), "--i": i }, title: `${d.day}: ${d.work} ${d.work === 1 ? "thing" : "things"} done` })), /* @__PURE__ */ import_react80.default.createElement("span", { className: "hub-pace-cap" }, /* @__PURE__ */ import_react80.default.createElement("span", null, "Last week"), /* @__PURE__ */ import_react80.default.createElement("span", null, "This week")))), errors.jobs ? /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the pipeline.") : null, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-path" }, pipe.tiles.map((tile, i) => /* @__PURE__ */ import_react80.default.createElement(
+  } }, /* @__PURE__ */ import_react80.default.createElement(Mark, { size: 16 }), " Talk to Hax")), errors.approvals ? /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read approvals.") : null), /* @__PURE__ */ import_react80.default.createElement(Orbit, { orbit, busy: leadBusy, onJob: (appId) => openLink({ type: "job", appId }), onTab: (tab) => openLink({ type: "jobs", tab }), onHax: () => {
+    setDeskTarget(null);
+    goPlace("hj-hax");
+  } })), /* @__PURE__ */ import_react80.default.createElement("section", { className: "hub-sec hub-path-sec", "aria-label": "Your search" }, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-sec-head hub-path-head" }, /* @__PURE__ */ import_react80.default.createElement("div", null, /* @__PURE__ */ import_react80.default.createElement("h2", null, "Your search"), /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-pace-line" }, data.hub ? move.sentence : "Reading your last two weeks\u2026")), /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-pace", role: "img", "aria-label": `Work done each day for the last two weeks. ${move.sentence}` }, move.days.map((d, i) => /* @__PURE__ */ import_react80.default.createElement("span", { key: d.day, className: `hub-pace-day${d.thisWeek ? " is-week" : ""}${d.today ? " is-today" : ""}`, style: { "--h": Math.max(0.08, d.share), "--i": i }, title: `${d.day}: ${d.work} ${d.work === 1 ? "thing" : "things"} done` })), /* @__PURE__ */ import_react80.default.createElement("span", { className: "hub-pace-cap" }, /* @__PURE__ */ import_react80.default.createElement("span", null, "Last week"), /* @__PURE__ */ import_react80.default.createElement("span", null, "This week")))), errors.jobs ? /* @__PURE__ */ import_react80.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the pipeline.") : null, /* @__PURE__ */ import_react80.default.createElement("div", { className: "hub-path" }, pipe.tiles.map((tile, i) => /* @__PURE__ */ import_react80.default.createElement(
     "button",
     {
       key: tile.id,

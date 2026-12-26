@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
-import { effective, readTimeline } from './timeline.mjs'
+import { effective, jobFamilies, joinFamilies, readTimeline } from './timeline.mjs'
 import { readJob, readJobs, updateJob } from './jobteam.mjs'
 
 export const WAKE_FILE = 'campaign/team/wakes.jsonl'
@@ -20,11 +20,22 @@ function eventsOf(root, appId = null, events = null) {
 }
 
 /** The working state of one job, worked out from its ledger and the effective event record. */
-export function readJobState(root, appId, { now = new Date(), events = null, jobs = null } = {}) {
+export function readJobState(root, appId, { now = new Date(), events = null, jobs = null, joined = false } = {}) {
   void now
   const ledgers = jobs ?? (() => { try { return readJobs(root).jobs } catch { return [] } })()
   const ledger = ledgers.find((j) => j?.app_id === appId) ?? readJob(root, appId)
-  const evs = eventsOf(root, appId, events)
+  // One hiring is one job: an offer or interview on the earlier application counts for the newest one.
+  let stateEvents = events
+  let familyId = appId
+  if (joined) {
+    try {
+      const list = events ?? effective(readTimeline(paths(root).timeline).events)
+      const families = jobFamilies(list)
+      stateEvents = joinFamilies(list, families)
+      familyId = families.headOf.get(appId) ?? appId
+    } catch { /* no timeline: use the event list as given */ }
+  }
+  const evs = eventsOf(root, familyId, stateEvents)
   const scored = evs.filter((e) => e.event === 'role/scored').at(-1) ?? null
   const staged = evs.filter((e) => e.event === 'application/staged').at(-1) ?? null
   const submitted = evs.filter((e) => e.event === 'application/submitted').at(-1) ?? null
@@ -73,11 +84,23 @@ export function readJobState(root, appId, { now = new Date(), events = null, job
 }
 
 /** Every job that has a ledger or a timeline line, each with its one working state, newest first. */
-export function readJobStates(root, { now = new Date(), events = null } = {}) {
+export function readJobStates(root, { now = new Date(), events = null, joined = false } = {}) {
   let ledgers = []
   try { ledgers = readJobs(root).jobs } catch { ledgers = [] }
   let evs = events
   if (!evs) { try { evs = effective(readTimeline(paths(root).timeline).events) } catch { evs = [] } }
+  if (joined) {
+    const families = jobFamilies(evs)
+    evs = joinFamilies(evs, families)
+    const byHead = new Map()
+    for (const job of ledgers) {
+      if (!job?.app_id) continue
+      const head = families.headOf.get(job.app_id) ?? job.app_id
+      const prev = byHead.get(head)
+      if (!prev || job.app_id === head) byHead.set(head, { ...job, app_id: head })
+    }
+    ledgers = [...byHead.values()]
+  }
   const ids = new Set([...ledgers.map((j) => j.app_id), ...evs.map((e) => e?.app_id).filter(Boolean)])
   const states = [...ids].filter(Boolean).map((id) => readJobState(root, id, { now, events: evs, jobs: ledgers }))
   return { schema: 'hax.jobstates/1', count: states.length, states: states.sort((a, b) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? ''))) }

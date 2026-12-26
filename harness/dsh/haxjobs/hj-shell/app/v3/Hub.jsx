@@ -361,7 +361,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
           </div>
           {errors.approvals ? <p className="hub-read-error" role="alert">Could not read approvals.</p> : null}
         </div>
-        <Orbit orbit={orbit} busy={leadBusy} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} />
+        <Orbit orbit={orbit} busy={leadBusy} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} onHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
       </section>
 
       <section className="hub-sec hub-path-sec" aria-label="Your search">

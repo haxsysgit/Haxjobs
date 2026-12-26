@@ -3,7 +3,7 @@
 // that would go. Drag it right for yes or left for later, or use the buttons. Applying always takes the button itself: a
 // slip of the hand must never send anything.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion'
+import { motion, useMotionValue, useTransform } from 'framer-motion'
 import { Icon } from './icons.jsx'
 import { Who } from '../Bot.jsx'
 import { whoHas } from '../agent-chats.js'
@@ -77,7 +77,9 @@ function Card({ row, act, busy, error }) {
   const drop = (_e, info) => { if (busy) return; if (info.offset.x > FAR && swipeYes) act(yes); else if (info.offset.x < -FAR) act(LATER) }
   return (
     <motion.article className="jd-card" style={{ x, rotate: tilt }} drag={busy ? false : 'x'} dragSnapToOrigin dragElastic={swipeYes ? 0.8 : { left: 0.8, right: 0.12 }} dragConstraints={{ left: 0, right: 0 }} onDragEnd={drop}
-      initial={{ opacity: 0, scale: .97, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={(way) => ({ opacity: 0, x: way * 460, transition: { duration: .24, ease: 'easeIn' } })}
+      // The horizontal swipe belongs to dragging (x is a live motion value). The card is replaced, not kept while an
+      // exit animation runs: a finished exit left the answered card invisible in the layout on 26 December.
+      initial={{ opacity: 0, scale: .97, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: 'spring', stiffness: 380, damping: 34 }} aria-label={`${clean(row.role)} at ${clean(row.company)}`} {...refAttrs(jobRef(row.app_id), `Jobs · ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`)}>
       {swipeYes ? <motion.span className="jd-stamp is-yes" style={{ opacity: yesInk }} aria-hidden="true">{yes.label}</motion.span> : null}
       <motion.span className="jd-stamp is-later" style={{ opacity: laterInk }} aria-hidden="true">Later</motion.span>
@@ -109,14 +111,12 @@ export function JobDeck({ rows, reload, runStop }) {
   const [front, setFront] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
-  const way = useRef(1)
   // The page's own read says which jobs still want an answer; the deck keeps no list of its own, so an Undo brings the card back.
   const row = rows.find((r) => r.app_id === front) ?? rows[0]
   if (!row) return null
   const act = async (action) => {
     if (busy) return
     setBusy(true); setError(null)
-    way.current = action.kind === 'task' ? 1 : -1
     try {
       await runJobAction(action, row.app_id, { runStop, after: reload })
       setFront(null)
@@ -127,7 +127,7 @@ export function JobDeck({ rows, reload, runStop }) {
     <div className={`jd${rest.length ? '' : ' is-one'}`}>
       <div className="jd-stage">
         {rest.length ? <span className="jd-under" aria-hidden="true" /> : null}
-        <AnimatePresence mode="popLayout" custom={way.current} initial={false}><Card key={row.app_id} row={row} act={act} busy={busy} error={error} /></AnimatePresence>
+        <Card key={row.app_id} row={row} act={act} busy={busy} error={error} />
       </div>
       {rest.length ? (
         <div className="jd-next">

@@ -284,6 +284,10 @@ export function rowView(row) {
     title = singleTitle(latest)
     detail = singleDetail(latest)
   }
+  // One hiring can have older postings: say when a line came from one, so it never reads as the current application.
+  if (asList(row?.items).some((item) => item?.earlier === true) && detail) {
+    detail = `${detail} (${count > 1 ? 'earlier applications included' : 'earlier application'})`
+  }
   return {
     title, detail,
     actor: clean(row?.actor ?? latest.actor),

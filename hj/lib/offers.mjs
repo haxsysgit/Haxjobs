@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
 import { acceptedOfferIds as everyAccepted } from './needs-state.mjs'
+import { effective, jobFamilies, readTimeline } from './timeline.mjs'
 
 export const OFFERS_SCHEMA = 'hax.offers/1'
 export const OFFERS_FILE = 'campaign/actions/offers.json'
@@ -28,16 +29,22 @@ export function recordOfferAnswer(root, { app_id, answer, by = 'owner', now = ne
   if (!appId || appId.length > 120 || /[\u0000-\u001f\u007f]/.test(appId)) throw new Error('offer answer needs a role app id')
   if (!OFFER_ANSWERS.includes(answer)) throw new Error('offer answer must be accepted or declined')
   if (by !== 'owner') throw new Error('only the owner can answer an offer')
+  // One hiring is one job: the answer is kept on the newest application in the chain, so every view shows it.
+  let canonical = appId
+  try {
+    const { events } = readTimeline(paths(root).timeline)
+    canonical = jobFamilies(effective(events)).headOf.get(appId) ?? appId
+  } catch { /* no timeline yet: keep the app id the caller gave */ }
   const at = noMs(now)
   const file = fileOf(root)
   mkdirSync(dirname(file), { recursive: true })
   return withLock(file, () => {
     const doc = readDoc(root)
-    doc.answers[appId] = { answer, by: 'owner', at }
+    doc.answers[canonical] = { answer, by: 'owner', at }
     const tmp = `${file}.${process.pid}.tmp`
     writeFileSync(tmp, JSON.stringify(doc, null, 2) + '\n', { mode: 0o600 })
     renameSync(tmp, file)
-    return { app_id: appId, answer, by: 'owner', at, file: OFFERS_FILE }
+    return { app_id: canonical, answer, by: 'owner', at, file: OFFERS_FILE }
   })
 }
 

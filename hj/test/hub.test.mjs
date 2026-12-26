@@ -148,6 +148,27 @@ test('033 hub: the watch runs of the days are included with their words and Hax 
   assert.ok(watches[0].at > watches[1].at, 'newest first')
 })
 
+test('one hiring, one job: an event on an earlier posting opens the newest job and says it came from an earlier one', () => {
+  const OLD = '2026-12-03-acme-cleaner-va1'
+  const NEW = '2026-12-10-acme-cleaner-va2'
+  const root = rootWith([
+    scored(OLD, '2026-12-03T09:00:00Z', 'Acme', 'Cleaner VA1'),
+    ev('2026-12-03T10:00:00Z', 'application/submitted', OLD, { submitted_at: '2026-12-03', treatment: 'T1', source: 'peoplehr', first_seen_at: '2026-12-03' }),
+    ev('2026-12-12T10:00:00Z', 'response/received', OLD, { kind: 'offer', received_at: '2026-12-12' }),
+    scored(NEW, '2026-12-10T09:00:00Z', 'Acme', 'Cleaner VA2'),
+    ev('2026-12-13T10:00:00Z', 'role/linked', NEW, { links_to: OLD, relation: 'continues', reason: 'The employer moved the hiring to a new system' }),
+  ])
+  const { items } = readHub(root, { now: NOW })
+  const offer = items.find((i) => i.kind === 'offer')
+  assert.ok(offer)
+  assert.equal(offer.app_id, NEW, 'the item opens the newest application')
+  assert.equal(offer.earlier, true, 'the view can say it came from an earlier application')
+  assert.equal(offer.role, 'Cleaner VA1', 'the words stay those of the posting the offer came on')
+  const scoredNew = items.find((i) => i.kind === 'scored' && i.role === 'Cleaner VA2')
+  assert.ok(scoredNew)
+  assert.equal(scoredNew.earlier, false)
+})
+
 test('033 hub: hj hub --json prints the read and refuses a bad --now', () => {
   const root = rootWith([scored('2026-12-14-acme-analyst', '2026-12-14T09:00:00Z', 'Acme', 'Analyst')])
   const env = { ...process.env, HJ_ROOT: root }

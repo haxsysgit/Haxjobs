@@ -115,8 +115,10 @@ part was left out, it names the file to read.
   `links_to` (the earlier app_id), `relation` (`continues` when the earlier history such as an interview or offer still
   stands behind it, `reposted` when it is a fresh application to the same job) and `reason` (what the employer said, with
   its message). Do not copy the earlier history onto the new role; the link shows it from both ends. With `continues` the
-  two are one job: the earlier one leaves Jobs and its 72 hours to send start on the day of the link. Fix the newer
-  role's own stale lines (a score or a date from before the move) with `timeline/corrected` or the owner's override. A
+  two are one job: every screen reads the chain as the newest application, the earlier one leaves Jobs and its 72 hours
+  to send start on the day of the link, and the earlier history shows on the newest job marked as an earlier
+  application. Fix the newer role's own stale lines (a score or a date from before the move) with
+  `timeline/corrected` or the owner's override. A
   carried-on job is already judged: no new score, case, cover or CV. Open its form, `site_fill`, then `site_fill` with
   `submit: true`, which stages the CV already sent and brings the owner's card.
 - **A form is one job, done in minutes.** With the form open, call `site_fill` before reading its pages, earlier forms or

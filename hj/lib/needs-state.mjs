@@ -2,7 +2,7 @@
 // keeps these reads free of an import loop with foryou.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { effective, readTimeline } from './timeline.mjs'
+import { effective, jobFamilies, readTimeline } from './timeline.mjs'
 
 /** Need ids currently snoozed and still in the future. */
 export function snoozedNeedIds(root, now = new Date()) {
@@ -27,15 +27,20 @@ export function snoozedNeedIds(root, now = new Date()) {
 /** Role ids whose offer the person accepted: the offers file plus owner-recorded offer outcomes (accepted). */
 export function acceptedOfferIds(root) {
   const out = new Set()
+  // An offer answered on an earlier application of the same hiring is still answered for the current one.
+  let headOf = new Map()
+  let evs = []
+  try {
+    evs = effective(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events)
+    headOf = jobFamilies(evs).headOf
+  } catch { /* no timeline yet */ }
+  const canonical = (id) => headOf.get(String(id)) ?? String(id)
   try {
     const doc = JSON.parse(readFileSync(join(root, 'campaign', 'actions', 'offers.json'), 'utf8'))
-    for (const [id, v] of Object.entries(doc?.answers ?? {})) if (v?.answer === 'accepted') out.add(id)
+    for (const [id, v] of Object.entries(doc?.answers ?? {})) if (v?.answer === 'accepted') out.add(canonical(id))
   } catch { /* no offers file yet */ }
-  try {
-    const evs = effective(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events)
-    for (const e of evs) {
-      if (e?.event === 'outcome/recorded' && (e.outcome === 'accepted' || (e.outcome === 'offer' && e.by === 'owner')) && e.app_id) out.add(String(e.app_id))
-    }
-  } catch { /* no timeline yet */ }
+  for (const e of evs) {
+    if (e?.event === 'outcome/recorded' && (e.outcome === 'accepted' || (e.outcome === 'offer' && e.by === 'owner')) && e.app_id) out.add(canonical(e.app_id))
+  }
   return out
 }

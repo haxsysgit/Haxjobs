@@ -10,6 +10,9 @@ import { join, dirname } from 'node:path'
 import { withLock } from './lock.mjs'
 import { traceGate } from './trace.mjs'
 import { labelsForLine } from './labels.mjs'
+import { jobFamilies, joinFamilies } from './jobfamily.mjs'
+
+export { jobFamilies, joinFamilies } from './jobfamily.mjs'
 
 // Lines before this date were written by hand or by jq under older rules (by "claude", no
 // model, fewer fields). They stay as written; only their structure is checked.
@@ -531,6 +534,16 @@ export function carriedOn(events) {
   return out
 }
 
+/**
+ * The effective timeline with every application carried on in a newer one moved onto the newer application (one
+ * hiring, one job). The newest application keeps its own id; a moved line carries `carried_from` so a view can name
+ * the earlier application. Use this for every current-job view; leave the raw records for evidence and history.
+ */
+export function joinedEvents(events) {
+  const eff = effective(events)
+  return joinFamilies(eff, jobFamilies(eff))
+}
+
 /** Latest event per role, as in the AGENTS.md jq query (ties: the later line wins). Corrections applied. */
 export function inFlight(events) {
   events = effective(events)
@@ -626,11 +639,15 @@ const REPLY = new Set(['interview/scheduled'])
  * (scored SKIP), held (put aside, Plan 013.5 E), saved (kept to come back to, Plan 013.5 G), other (a lead or outreach with no
  * score). Each row carries what the next step needs.
  */
-export function roleStates(events, now = new Date(), { contactIds = null } = {}) {
+export function roleStates(events, now = new Date(), { contactIds = null, joined = false } = {}) {
+  events = effective(events)
+  // Plan (26 December 2026): one hiring is one job. `joined` folds every `role/linked continues` chain onto its
+  // newest application, so a current-state read does not count an older application as a second job or miss the
+  // history (an interview, an offer) recorded on it.
+  if (joined) events = joinFamilies(events, jobFamilies(events))
   const onHold = heldIds(events, now)
   const isContact = (id) => contactIds instanceof Set ? contactIds.has(id) : Array.isArray(contactIds) ? contactIds.includes(id) : false
   const saves = savedLines(events)
-  events = effective(events)
   const roles = new Map()
   for (const e of events) { const r = roles.get(e.app_id) ?? []; r.push(e); roles.set(e.app_id, r) }
   const out = []
@@ -640,7 +657,7 @@ export function roleStates(events, now = new Date(), { contactIds = null } = {})
     if (!evs.some((e) => JOB_EVENTS.has(e.event))) continue // a strategy note or outreach-only row, not a role
     const kinds = new Set(evs.map((e) => e.event))
     const score = evs.filter((e) => e.event === 'role/scored').at(-1)
-    const sent = evs.find((e) => SENT.has(e.event))
+    const sent = evs.filter((e) => SENT.has(e.event)).at(-1)
     const replies = evs.filter((e) => (e.event === 'response/received' && e.kind !== 'acknowledged' && e.kind !== 'no_response') || REPLY.has(e.event))
     // Plan 035: an offer is heard back, not closed. What closes a role is the latest thing heard: a non-offer outcome,
     // or a rejection reply. A later offer (outcome or reply) overrides an earlier rejection; a later rejection closes.
