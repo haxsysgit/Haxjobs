@@ -1490,6 +1490,8 @@ const safeCvPdf = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]+(?:\/[
 /** Where a base CV's PDF is, from the person's index or their `campaign/cv/send/<name>/` folder. */
 export function cvPdfPath(root, name, { index = null } = {}) {
   const idx = index ?? readCvIndex(root)
+  // An explicit null or false in the person's index says this CV has no PDF, even if a send folder holds one.
+  if (Object.prototype.hasOwnProperty.call(idx?.[name] ?? {}, 'pdf') && (idx[name].pdf === null || idx[name].pdf === false)) return null
   const given = idx?.[name]?.pdf
   if (safeCvPdf(given) && existsSync(join(root, 'campaign', 'cv', given))) return given
   const send = join(root, 'campaign', 'cv', 'send')
