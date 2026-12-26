@@ -18,6 +18,21 @@ import { normalise } from './facts.mjs'
 
 const FLOOR = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'assess', 'floor.json'), 'utf8'))
 const STATES = new Set(['met', 'partial', 'missing'])
+
+/** The evidence input, as the tool shows it. */
+export const EVIDENCE_INPUT = Object.freeze({
+  type: 'object', required: ['requirements'],
+  properties: { requirements: {
+    type: 'array', description: 'One list with an entry for every requirement and then every duty in the facts, each once. Duties go in this list too',
+    items: { type: 'object', required: ['text'], properties: {
+      text: { type: 'string', description: 'The same words as in the facts' },
+      state: { description: 'Needed for a requirement', oneOf: [{ type: 'string', enum: [...STATES] }, { type: 'null' }] },
+      cites: { type: ['array', 'null'], description: 'Where the record shows it, such as achievement/reporting#reports. Needed for met and partial', items: { type: 'string' } },
+      missing: { type: ['string', 'null'], description: 'What is not there, in a sentence. Needed for partial and missing' },
+      floor: { type: ['boolean', 'null'], description: 'True for a basic everyone who applies would have' },
+    } },
+  } },
+})
 const wordRe = (w) => new RegExp('(?:^|[^a-z])' + String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z])', 'i')
 
 function skillWords(model) {
