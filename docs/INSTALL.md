@@ -89,9 +89,46 @@ The HaxJobs browser extension and native helper are in `harness/browser/`. They 
 the extension is not packaged or in a store. See `harness/browser/README.md`. Signed-in, high-sensitivity sites run in
 human mode and stop on security checks.
 
+## Keep the checkout and app updated automatically
+
+The public `main` branch is the one source of app code. On a computer with user systemd services, install the local
+auto-updater once from the repository root:
+
+```bash
+node harness/dsh/bin/auto-update.mjs install
+```
+
+It runs every 10 minutes and does the update in the background:
+
+- it fetches `origin/main` and moves this checkout forward only when it is on `main` with no uncommitted changes. If a
+  work branch is using the checkout or it has uncommitted changes, it waits and does nothing;
+- it installs the `hj` or UI shell packages again if their lockfile changed;
+- when app code changed since the newest version, it runs the version tests and cuts a new numbered version. Commits
+  that only change docs or workflows do not make a version;
+- it switches the live app to the new version only when the live app is closed and the background worker is not
+  running a job. The next start of the app then uses the new version. It waits rather than interrupt a run or an
+  application.
+
+If a test or dependency install fails, the version in use is left alone. The reason is written to the log:
+
+```bash
+journalctl --user -u haxjobs-auto-update.service
+```
+
+Check or remove the timer with:
+
+```bash
+node harness/dsh/bin/auto-update.mjs status
+node harness/dsh/bin/auto-update.mjs uninstall
+```
+
+If you keep the app open for a long time, you can also pick the newer version in Settings. The timer will switch to it
+on its next pass after the app is closed. This automates updates from this source checkout only. It does not change
+the DSH copy, build an installer or update a packaged desktop app; those belong to packaging work.
+
 ## Not yet done
 
-- A signed desktop app, one-click installer and automatic updates.
+- A signed desktop app, one-click installer and automatic updates for packaged installs.
 - A finished fresh-account onboarding path in the app.
 - A published extension and a supported DSH version matrix.
 - A hosted or multi-user service.

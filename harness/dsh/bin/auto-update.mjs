@@ -1,0 +1,326 @@
+#!/usr/bin/env node
+// Local auto-updater for a source checkout of HaxJobs.
+//
+// It keeps the checkout on public main, makes a numbered version when the app code changed, and switches to that
+// version when the live app is closed and the background worker is not running a job. A running app keeps its own
+// copy; the new version is used from the next start. Nothing here changes the DSH copy or the person's records.
+//
+//   node harness/dsh/bin/auto-update.mjs run        one update pass (the systemd timer runs this)
+//   node harness/dsh/bin/auto-update.mjs install    write and enable the user timer on this computer
+//   node harness/dsh/bin/auto-update.mjs status     show the timer and its last run
+//   node harness/dsh/bin/auto-update.mjs uninstall  stop and remove the user timer
+import { spawnSync } from 'node:child_process'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { cut, currentNumber, useVersion, versions } from './release.mjs'
+import { runtimeHome } from './dsh-app.mjs'
+import { openPerson } from '../../../hj/lib/home.mjs'
+import { queueCounts } from '../../../hj/lib/wakequeue.mjs'
+
+export const REPO = resolve(import.meta.dirname, '..', '..', '..')
+/** What a version is made of, the same list release.mjs uses. */
+export const PARTS = ['harness', 'hj', 'campaign/bin', '.agents']
+/** The packages this checkout runs and tests from. Other lockfiles do not affect the auto-updated app. */
+export const INSTALL_DIRS = ['hj', 'harness/dsh/haxjobs/hj-shell']
+export const UNIT_SERVICE = 'haxjobs-auto-update.service'
+export const UNIT_TIMER = 'haxjobs-auto-update.timer'
+
+const q = (value) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(value) ? value : `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
+
+function exec(cmd, args, { cwd = REPO, env = process.env, allowFail = false } = {}) {
+  const result = spawnSync(cmd, args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  if (result.error || result.status !== 0) {
+    if (allowFail) return result
+    const detail = (result.stderr || result.error?.message || '').trim().slice(0, 500)
+    throw new Error(`${cmd} ${args.slice(0, 3).join(' ')}: ${detail}`)
+  }
+  return result
+}
+
+function git(repo, args, options = {}) {
+  return exec('git', ['-C', repo, ...args], options)
+}
+
+/** Whether any app-code file differs between two commits. Docs and workflows alone do not need a new version. */
+export function productChanged(repo, from, to) {
+  if (!from) return true
+  const result = git(repo, ['diff', '--quiet', `${from}..${to}`, '--', ...PARTS], { allowFail: true })
+  if (result.status === 0) return false
+  if (result.status === 1) return true
+  throw new Error(`git diff ${from}..${to}: ${(result.stderr || '').trim().slice(0, 300)}`)
+}
+
+/** Which installed package folders need npm ci for these changed files. */
+export function installDirsForLockChanges(files) {
+  const changed = new Set(files)
+  return INSTALL_DIRS.filter((dir) => changed.has(`${dir}/package-lock.json`))
+}
+
+/** Plain sentences for the update, taken from the commit subjects that touched app code. */
+export function saysFor(repo, from, to, env = process.env) {
+  let output = ''
+  if (from) {
+    const ancestor = git(repo, ['merge-base', '--is-ancestor', from, to], { env, allowFail: true })
+    output = ancestor.status === 0
+      ? git(repo, ['log', '--reverse', '--format=%s', `${from}..${to}`, '--', ...PARTS], { env }).stdout
+      : ''
+  } else {
+    output = git(repo, ['log', '--reverse', '-n', '8', '--format=%s', to, '--', ...PARTS], { env }).stdout
+  }
+  let lines = output.trim().split('\n').map((line) => line.trim()).filter(Boolean)
+  if (!lines.length) {
+    const subject = git(repo, ['log', '-1', '--format=%s', to], { env }).stdout.trim()
+    if (subject) lines = [subject]
+  }
+  if (!lines.length) lines = ['Automatic update']
+  return lines.slice(-8).map((line) => (line.length > 160 ? `${line.slice(0, 157)}...` : line))
+}
+
+/** Where serve.mjs writes the live app's sign-in link while it is open. */
+export function openMarkerPath({ home = homedir(), env = process.env } = {}) {
+  const dir = env.HAXJOBS_OPEN_DIR?.trim() || join(home, '.dsh', 'haxjobs-open')
+  return join(dir, 'Haxjobs.url')
+}
+
+/**
+ * A version may be switched in only when the live app is closed and the worker is not running a job. A running app
+ * would keep its old copy anyway; waiting keeps a run or an application that is in progress untouched.
+ */
+export function safeToSwitch({ home = homedir(), env = process.env, now = new Date() } = {}) {
+  if (existsSync(openMarkerPath({ home, env }))) return { ok: false, why: 'the live HaxJobs app is open' }
+  try {
+    const appHome = env.HAXJOBS_HOME?.trim() || join(home, '.haxjobs')
+    const person = openPerson(appHome)
+    if (person) {
+      const counts = queueCounts(person.dir, { now })
+      if (counts.active_running > 0) return { ok: false, why: 'the background worker is running a job' }
+    }
+  } catch (error) {
+    return { ok: false, why: `the worker state could not be read: ${error.message}` }
+  }
+  return { ok: true, why: null }
+}
+
+/** The two user unit files. Kept as a function so a test can read them without writing anything. */
+export function unitTexts({ repo = REPO, home = homedir(), node = process.execPath, env = process.env } = {}) {
+  const appHome = env.HAXJOBS_HOME?.trim() || join(home, '.haxjobs')
+  const script = join(repo, 'harness', 'dsh', 'bin', 'auto-update.mjs')
+  const path = [dirname(node), '/usr/local/bin', '/usr/bin', '/bin'].join(':')
+  const service = `# HaxJobs local auto-update. Generated by harness/dsh/bin/auto-update.mjs install.
+[Unit]
+Description=Keep HaxJobs and its numbered versions up to date
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=${q(repo)}
+Environment=${q(`HAXJOBS_HOME=${appHome}`)}
+Environment=${q(`PATH=${path}`)}
+ExecStart=${q(node)} ${q(script)} run
+TimeoutStartSec=20min
+Nice=10
+NoNewPrivileges=true
+SyslogIdentifier=haxjobs-auto-update
+`
+  const timer = `# HaxJobs local auto-update timer. Generated by harness/dsh/bin/auto-update.mjs install.
+[Unit]
+Description=Check for HaxJobs updates every 10 minutes
+
+[Timer]
+OnActiveSec=2min
+OnUnitActiveSec=10min
+AccuracySec=1min
+Unit=${UNIT_SERVICE}
+
+[Install]
+WantedBy=timers.target
+`
+  return { service, timer }
+}
+
+export function unitPaths({ home = homedir(), env = process.env, configHome = null } = {}) {
+  const base = configHome?.trim() || env.XDG_CONFIG_HOME?.trim() || join(home, '.config')
+  const dir = join(base, 'systemd', 'user')
+  return { dir, service: join(dir, UNIT_SERVICE), timer: join(dir, UNIT_TIMER) }
+}
+
+function systemctl(args, options = {}) {
+  return exec('systemctl', ['--user', ...args], options)
+}
+
+/** One update pass. Exported for tests; the CLI runs it with the real repository and homes. */
+export async function run({
+  repo = REPO,
+  home = homedir(),
+  env = process.env,
+  log = (line) => console.log(line),
+  now = new Date(),
+} = {}) {
+  const say = (message) => log(`auto-update: ${message}`)
+  const lock = join(runtimeHome({ env, home }), 'auto-update.lock')
+  mkdirSync(dirname(lock), { recursive: true })
+  let fd = null
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      fd = openSync(lock, 'wx')
+      writeFileSync(lock, `${process.pid}\n`)
+      break
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      let pid = 0
+      let stale = false
+      try { pid = Number(readFileSync(lock, 'utf8').trim()) } catch { pid = 0 }
+      try { stale = Date.now() - statSync(lock).mtimeMs > 45 * 60 * 1000 } catch { stale = true }
+      let alive = false
+      if (Number.isInteger(pid) && pid > 0) {
+        try { process.kill(pid, 0); alive = true } catch (error2) { alive = error2.code === 'EPERM' }
+      }
+      if (alive && !stale) {
+        say('another update is already running; skipping')
+        return { status: 'busy' }
+      }
+      rmSync(lock, { force: true })
+    }
+  }
+  if (fd === null) {
+    say('another update is already running; skipping')
+    return { status: 'busy' }
+  }
+  try {
+    return await runLocked({ repo, home, env, say, now })
+  } finally {
+    closeSync(fd)
+    rmSync(lock, { force: true })
+  }
+}
+
+async function runLocked({ repo, home, env, say, now }) {
+  const branch = git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { env, allowFail: true })
+  if (branch.status !== 0 || branch.stdout.trim() !== 'main') {
+    say(`the checkout is on ${branch.status === 0 ? branch.stdout.trim() : 'a detached commit'}; skipping`)
+    return { status: 'skipped', why: 'not on main' }
+  }
+  const dirty = git(repo, ['status', '--porcelain'], { env }).stdout.trim()
+  if (dirty) {
+    say('the checkout has uncommitted changes; skipping')
+    return { status: 'skipped', why: 'dirty checkout' }
+  }
+
+  git(repo, ['fetch', 'origin', 'main'], { env })
+  const before = git(repo, ['rev-parse', 'HEAD'], { env }).stdout.trim()
+  const remote = git(repo, ['rev-parse', 'origin/main'], { env }).stdout.trim()
+  if (before !== remote) {
+    const canMove = git(repo, ['merge-base', '--is-ancestor', before, remote], { env, allowFail: true }).status === 0
+    if (!canMove) {
+      say('local main has commits that are not on origin/main; skipping')
+      return { status: 'skipped', why: 'local main is not behind origin/main' }
+    }
+    git(repo, ['merge', '--ff-only', 'origin/main'], { env })
+    say(`checkout moved to ${git(repo, ['rev-parse', '--short', 'HEAD'], { env }).stdout.trim()}`)
+  }
+
+  const at = git(repo, ['rev-parse', 'HEAD'], { env }).stdout.trim()
+  let latest = versions({ env, home }).at(-1) ?? null
+  if (!latest || latest.commit !== at) {
+    if (latest && !productChanged(repo, latest.commit, at)) {
+      say('new commits do not change app code; no new version needed')
+    } else {
+      const from = latest?.commit ?? null
+      const changed = from
+        ? git(repo, ['diff', '--name-only', `${from}..${at}`], { env }).stdout.trim().split('\n').filter(Boolean)
+        : []
+      const dirs = from ? installDirsForLockChanges(changed) : [...INSTALL_DIRS]
+      for (const dir of dirs) {
+        say(`installing dependencies in ${dir}`)
+        exec('npm', ['ci', '--prefix', dir, '--no-audit', '--no-fund'], { cwd: repo, env })
+      }
+      const says = saysFor(repo, from, at, env)
+      say(`making a version from ${at.slice(0, 8)}: ${says.join('; ')}`)
+      const made = await cut({ repo, commit: at, says, env, home, now })
+      latest = made
+      say(`made version ${made.number} with ${made.tests} tests passed`)
+    }
+  }
+
+  if (!latest) return { status: 'no-version' }
+  const current = currentNumber({ env, home })
+  if (current === latest.number) {
+    say(`version ${latest.number} is in use; up to date`)
+    return { status: 'current', version: latest.number }
+  }
+  if (current && current > latest.number) {
+    say(`version ${current} is newer than version ${latest.number}; leaving it`)
+    return { status: 'newer', version: current }
+  }
+  const inMain = git(repo, ['merge-base', '--is-ancestor', latest.commit, at], { env, allowFail: true }).status === 0
+  if (!inMain) {
+    say(`version ${latest.number} was cut from a commit that is not in main; not switching`)
+    return { status: 'skipped', why: 'version is not from main' }
+  }
+  const safe = safeToSwitch({ home, env, now })
+  if (!safe.ok) {
+    say(`version ${latest.number} is ready; waiting to switch because ${safe.why}`)
+    return { status: 'waiting', version: latest.number }
+  }
+  const used = useVersion(latest.number, { how: 'auto', env, home, now })
+  say(`version ${used.to} will be used from the next app start`)
+  return { status: 'switched', version: used.to }
+}
+
+function install({ home = homedir(), env = process.env, node = process.execPath, repo = REPO } = {}) {
+  const paths = unitPaths({ home, env })
+  const texts = unitTexts({ repo, home, node, env })
+  mkdirSync(paths.dir, { recursive: true })
+  writeFileSync(paths.service, texts.service)
+  writeFileSync(paths.timer, texts.timer)
+  systemctl(['daemon-reload'], { env })
+  systemctl(['enable', '--now', UNIT_TIMER], { env })
+  console.log(`HaxJobs auto-update installed.\n  timer: ${paths.timer}\n  service: ${paths.service}\nIt runs every 10 minutes and logs to: journalctl --user -u ${UNIT_SERVICE}`)
+}
+
+function uninstall({ home = homedir(), env = process.env } = {}) {
+  const paths = unitPaths({ home, env })
+  systemctl(['disable', '--now', UNIT_TIMER], { env, allowFail: true })
+  rmSync(paths.timer, { force: true })
+  rmSync(paths.service, { force: true })
+  systemctl(['daemon-reload'], { env, allowFail: true })
+  console.log('HaxJobs auto-update removed. Versions already made are kept.')
+}
+
+function status({ env = process.env } = {}) {
+  const timer = spawnSync('systemctl', ['--user', 'list-timers', UNIT_TIMER, '--no-pager'], { env, stdio: 'inherit' })
+  spawnSync('systemctl', ['--user', 'status', UNIT_SERVICE, '--no-pager', '-n', '12'], { env, stdio: 'inherit' })
+  return timer.status ?? 0
+}
+
+async function main([command = 'run']) {
+  if (command === 'run') {
+    await run()
+    return
+  }
+  if (command === 'install') {
+    install()
+    return
+  }
+  if (command === 'uninstall') {
+    uninstall()
+    return
+  }
+  if (command === 'status') {
+    process.exitCode = status()
+    return
+  }
+  throw new Error('use run, install, status or uninstall')
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    await main(process.argv.slice(2))
+  } catch (error) {
+    console.error(`auto-update: ${error.message}`)
+    process.exitCode = 1
+  }
+}
