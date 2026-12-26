@@ -1223,7 +1223,7 @@ const TOOLS = [
   },
   {
     name: 'draft_company',
-    description: "Record the company facts the agent read from the employer's own pages: each with a quote in a saved source on the employer's domain (not a job board), a kind (product, customer, work, news, people), and no run of eight words copied from the advert. At least one fact must be about the product or the work. Writes draft/company.json. A dry run writes nothing.",
+    description: "Record the company facts the agent read from the employer's own pages: each with a quote in a saved source on the employer's domain (not a job board), a kind (product, customer, work, news, people), and no run of eight words copied from the advert. Cover what a covering letter would use: what they do, their scale or results, their customers and recent news; take the key numbers from the page. At least one fact must be about the product or the work. Writes draft/company.json. A dry run writes nothing.",
     inputSchema: { type: 'object', required: ['app_id', 'facts', 'model'], properties: { app_id: appId, facts: COMPANY_INPUT, by: { type: 'string', enum: ['agent', 'owner'] }, model: { type: 'string' }, dry_run: dryRun } },
   },
   {
