@@ -162,7 +162,7 @@ export async function testCommit({ repo = REPO, commit, runtime }) {
 }
 
 /** Makes the next version from a commit whose tests pass. It appears under its number only once it is whole. Nothing starts it. */
-export async function cut({ repo = REPO, commit = 'HEAD', says = [], test = testCommit, proven = null, now = new Date(), ...opts } = {}) {
+export async function cut({ repo = REPO, commit = 'HEAD', says = [], test = testCommit, proven = null, guard = null, now = new Date(), ...opts } = {}) {
   const words = says.map((s) => String(s).trim()).filter(Boolean)
   if (!words.length) throw new Error('release: say what is new for the person, in plain words: --says "..."')
   const full = run('git', ['-C', repo, 'rev-parse', '--verify', `${commit}^{commit}`])
@@ -173,6 +173,7 @@ export async function cut({ repo = REPO, commit = 'HEAD', says = [], test = test
   if (!existsSync(dshAt)) throw new Error(`release: HaxJobs has no copy of DSH ${dsh.dsh}, which that commit runs on. Make it with: node harness/dsh/bin/dsh-app.mjs take`)
   const result = await test({ repo, commit: full, runtime: runtimeHome(opts) })
   if (result.failed.length || !result.passed) throw new Error(`release: no version was made, because ${result.failed.length || 'all'} tests failed:\n  ${result.failed.slice(0, 10).join('\n  ')}`)
+  if (typeof guard === 'function') await guard({ repo, commit: full, passed: result.passed })
   const number = Math.max(0, ...versions(opts).map((v) => v.number)) + 1
   const folder = folderOf(number, opts)
   const part = `${folder}.part-${process.pid}`

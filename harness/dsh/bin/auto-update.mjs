@@ -26,6 +26,8 @@ export const PARTS = ['harness', 'hj', 'campaign/bin', '.agents']
 export const INSTALL_DIRS = ['hj', 'harness/dsh/haxjobs/hj-shell']
 export const UNIT_SERVICE = 'haxjobs-auto-update.service'
 export const UNIT_TIMER = 'haxjobs-auto-update.timer'
+/** A new change waits this long on main so a work lane can cut its own version first. */
+export const SETTLE_MS = 10 * 60 * 1000
 
 const q = (value) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(value) ? value : `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`)
 
@@ -151,6 +153,11 @@ function systemctl(args, options = {}) {
   return exec('systemctl', ['--user', ...args], options)
 }
 
+/** How much longer a new main commit should settle before the updater cuts a version itself. */
+export function settlingMs(commitMs, now = Date.now(), settleMs = SETTLE_MS) {
+  return Math.max(0, settleMs - (now - commitMs))
+}
+
 /** One update pass. Exported for tests; the CLI runs it with the real repository and homes. */
 export async function run({
   repo = REPO,
@@ -228,7 +235,19 @@ async function runLocked({ repo, home, env, say, now }) {
     if (latest && !productChanged(repo, latest.commit, at)) {
       say('new commits do not change app code; no new version needed')
     } else {
+      const waitFor = safeToSwitch({ home, env, now })
+      if (!waitFor.ok) {
+        say(`new app code is on main but has no version yet; waiting because ${waitFor.why}`)
+        return { status: 'waiting', why: waitFor.why }
+      }
+      const madeAt = Number(git(repo, ['show', '-s', '--format=%ct', at], { env }).stdout.trim()) * 1000
+      const waitMs = settlingMs(madeAt, now.getTime())
+      if (waitMs > 0) {
+        say(`new app code is still settling; no version made yet (about ${Math.ceil(waitMs / 60000)} min left)`)
+        return { status: 'settling', waitMinutes: Math.ceil(waitMs / 60000) }
+      }
       const from = latest?.commit ?? null
+      const priorNumber = latest?.number ?? 0
       const changed = from
         ? git(repo, ['diff', '--name-only', `${from}..${at}`], { env }).stdout.trim().split('\n').filter(Boolean)
         : []
@@ -239,7 +258,31 @@ async function runLocked({ repo, home, env, say, now }) {
       }
       const says = saysFor(repo, from, at, env)
       say(`making a version from ${at.slice(0, 8)}: ${says.join('; ')}`)
-      const made = await cut({ repo, commit: at, says, env, home, now })
+      let made
+      try {
+        made = await cut({
+          repo,
+          commit: at,
+          says,
+          env,
+          home,
+          now,
+          guard: async () => {
+            const remote = git(repo, ['ls-remote', 'origin', 'refs/heads/main'], { env }).stdout.split(/\s+/)[0]
+            if (remote !== at) throw Object.assign(new Error('origin/main moved while the version tests ran; no version was made'), { code: 'auto_abort' })
+            const newest = versions({ env, home }).at(-1)
+            if (newest && newest.number > priorNumber) {
+              throw Object.assign(new Error(`version ${newest.number} was made while the version tests ran; no version was made`), { code: 'auto_abort' })
+            }
+          },
+        })
+      } catch (error) {
+        if (error.code === 'auto_abort') {
+          say(error.message)
+          return { status: 'deferred', why: error.message }
+        }
+        throw error
+      }
       latest = made
       say(`made version ${made.number} with ${made.tests} tests passed`)
     }
@@ -259,6 +302,14 @@ async function runLocked({ repo, home, env, say, now }) {
   if (!inMain) {
     say(`version ${latest.number} was cut from a commit that is not in main; not switching`)
     return { status: 'skipped', why: 'version is not from main' }
+  }
+  if (current) {
+    const currentVersion = versions({ env, home }).find((v) => v.number === current)
+    if (currentVersion && currentVersion.commit !== latest.commit
+      && git(repo, ['merge-base', '--is-ancestor', latest.commit, currentVersion.commit], { env, allowFail: true }).status === 0) {
+      say(`version ${latest.number} is older than version ${current} in code; not switching`)
+      return { status: 'older', version: current }
+    }
   }
   const safe = safeToSwitch({ home, env, now })
   if (!safe.ok) {

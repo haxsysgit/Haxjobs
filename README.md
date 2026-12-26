@@ -176,7 +176,7 @@ node campaign/bin/sync-skills.mjs --check
 node scripts/run-public-tests.mjs
 ```
 
-The public test suite runs 1363 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
+The public test suite runs 1397 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
 not available. `scripts/boundary-scan.mjs` checks the public boundary: private paths, real campaign material, secrets
 and machine-specific paths. With `--history`, it checks every commit's paths and content, not only the current tree,
 and rejects AI attribution in commit identities and messages.
