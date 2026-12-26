@@ -29,8 +29,10 @@ export const PARTS = ['harness', 'hj', 'campaign/bin', '.agents']
 const PACKAGES = ['hj/node_modules']
 /** Installed packages the tests need as well. */
 const TEST_PACKAGES = [...PACKAGES, 'harness/dsh/haxjobs/hj-shell/node_modules', 'harness/dsh/hj-conversation/node_modules', 'harness/dsh/hj-conversation/.vendor', 'harness/dsh/hj-sidebar/node_modules', 'harness/dsh/hj-sidebar/.vendor']
+// Public CI also runs the private model fixtures and the git-dependent new-person tests; a version copy has no
+// private fixtures and no git history, so those stay in the public checkout check.
 const TESTS = [
-  ['hj/test', 'hj/sites/test', 'hj/model/test', 'lab/fixtures/test'],
+  ['hj/test', 'hj/sites/test'],
   ['harness/dsh/haxjobs/test', 'harness/browser/test'],
   ['harness/dsh/hj-policy/test', 'harness/dsh/hax/test', 'campaign/test/feeds.test.mjs'],
 ]
