@@ -275,20 +275,26 @@ async function runLocked({ repo, home, env, say, now }) {
   const at = git(repo, ['rev-parse', 'HEAD'], { env }).stdout.trim()
   let latest = versions({ env, home }).at(-1) ?? null
   if (!latest || latest.commit !== at) {
+    let mayCut = true
     if (latest && !productChanged(repo, latest.commit, at)) {
       say('new commits do not change app code; no new version needed')
-    } else {
+      mayCut = false
+    }
+    if (mayCut) {
       const waitFor = safeToSwitch({ home, env, now })
       if (!waitFor.ok) {
         say(`new app code is on main but has no version yet; waiting because ${waitFor.why}`)
-        return { status: 'waiting', why: waitFor.why }
+        mayCut = false
+      } else {
+        const madeAt = Number(git(repo, ['show', '-s', '--format=%ct', at], { env }).stdout.trim()) * 1000
+        const waitMs = settlingMs(madeAt, now.getTime())
+        if (waitMs > 0) {
+          say(`new app code is still settling; no version made yet (about ${Math.ceil(waitMs / 60000)} min left)`)
+          mayCut = false
+        }
       }
-      const madeAt = Number(git(repo, ['show', '-s', '--format=%ct', at], { env }).stdout.trim()) * 1000
-      const waitMs = settlingMs(madeAt, now.getTime())
-      if (waitMs > 0) {
-        say(`new app code is still settling; no version made yet (about ${Math.ceil(waitMs / 60000)} min left)`)
-        return { status: 'settling', waitMinutes: Math.ceil(waitMs / 60000) }
-      }
+    }
+    if (mayCut) {
       const from = latest?.commit ?? null
       const priorNumber = latest?.number ?? 0
       const changed = from
@@ -322,12 +328,15 @@ async function runLocked({ repo, home, env, say, now }) {
       } catch (error) {
         if (error.code === 'auto_abort') {
           say(error.message)
-          return { status: 'deferred', why: error.message }
+          latest = versions({ env, home }).at(-1) ?? latest
+        } else {
+          throw error
         }
-        throw error
       }
-      latest = made
-      say(`made version ${made.number} with ${made.tests} tests passed`)
+      if (made) {
+        latest = made
+        say(`made version ${made.number} with ${made.tests} tests passed`)
+      }
     }
   }
 
