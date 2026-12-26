@@ -88,6 +88,10 @@ second runtime.
 
 ## Product rules
 
+- **Person-neutral.** Code, shipped skills, Hax's instructions and example text never name a real person's employer,
+  job, profile, CV file, site host or one country's money and dates unless it is neutral public platform data or comes
+  from the open person's folder at run time. Tests use made-up names. The shared site registry holds platform patterns,
+  not one person's employers.
 - **Truth and provenance.** No invented metrics, employers, dates, grades, qualifications, results or technologies. A
   claim in an application must cite the applicant model or a dated source. Missing information stays unknown.
 - **The owner decides what leaves.** Submitting, declarations, credential reveal and sensitive mail need a host-issued
