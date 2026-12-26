@@ -176,7 +176,7 @@ node campaign/bin/sync-skills.mjs --check
 node scripts/run-public-tests.mjs
 ```
 
-The public test suite runs 1353 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
+The public test suite runs 1363 tests. Tests that need an installed DSH profile or a local Chrome skip when those are
 not available. `scripts/boundary-scan.mjs` checks the public boundary: private paths, real campaign material, secrets
 and machine-specific paths. With `--history`, it checks every commit's paths and content, not only the current tree,
 and rejects AI attribution in commit identities and messages.
@@ -185,9 +185,11 @@ Small, focused pull requests are how work lands. One change per branch, with pro
 requests and pushes to `main` run the `public` workflow: the boundary scan, generated-file and skills checks, and the
 public tests. `main` is protected, so every change lands through a pull request and a passing `public` check. Pushing
 a version tag such as `v0.2.0` runs the `release` workflow, which repeats the checks and creates a GitHub release.
-Releases are source snapshots until packaging is built. See
-[CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md) and
-[CI and releases](docs/CI.md).
+Releases are source snapshots until packaging is built. On a computer with user systemd services,
+`node harness/dsh/bin/auto-update.mjs install` runs a timer that keeps the checkout and the live app on the newest
+tested version; see [automatic local updates](docs/INSTALL.md#keep-the-checkout-and-app-updated-automatically). See
+[CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), [CI and releases](docs/CI.md)
+and the [developer install](docs/INSTALL.md).
 
 ## Licence
 
