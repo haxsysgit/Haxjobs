@@ -40,7 +40,8 @@ const forbiddenContent = [
   [/\bghp_[A-Za-z0-9]{20,}\b/, 'a GitHub token'],
   [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/, 'a GitHub fine-grained token'],
   [/\bAKIA[0-9A-Z]{16}\b/, 'an AWS access key'],
-  [/\bsk-[A-Za-z0-9]{20,}\b/, 'an API key'],
+  [/\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}\b/, 'an API key'],
+  [/\b(?:api[_-]?key|secret[_-]?key)\s*[:=]\s*['"][A-Za-z0-9_-]{20,}['"]/i, 'an API key assignment'],
   [/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/, 'a Slack token'],
 ]
 const allowContent = new Set(['LICENSE', 'scripts/boundary-scan.mjs'])
