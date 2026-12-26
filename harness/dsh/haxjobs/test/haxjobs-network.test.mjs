@@ -64,7 +64,7 @@ function fixtures() {
         next: { action: 'send a connection request', due: '2026-12-20' },
       },
       {
-        id: 'p7', name: 'Fay Agency', role: 'Branch Consultant', company: 'Blue Arrow', kind: 'agency_recruiter',
+        id: 'p7', name: 'Fay Agency', role: 'Branch Consultant', company: 'Exampleco28', kind: 'agency_recruiter',
         found: { via: 'public_source', reason: 'Branch page', on: '2026-11-28' },
         connected: false, apps: [], stage: 'found', messages_without_reply: 0,
         history: [{ stage: 'found', at: '2026-11-28T09:00:00Z' }],
@@ -76,13 +76,13 @@ function fixtures() {
     roles: {
       a1: { app_id: 'a1', company: 'Acme', role: 'Backend Engineer', score: 88, verdict: 'APPLY', url: 'https://x.test/a1' },
       a2: { app_id: 'a2', company: 'Acme', role: 'Data Engineer', score: 71, verdict: 'APPLY' },
-      a3: { app_id: 'a3', company: 'Blue Arrow', role: 'Kitchen Porter', score: 50, verdict: 'MAYBE' },
+      a3: { app_id: 'a3', company: 'Exampleco28', role: 'Kitchen Porter', score: 50, verdict: 'MAYBE' },
       a4: { app_id: 'a4', company: 'Acme', role: 'Staff Engineer', score: 80, verdict: 'APPLY' },
     },
   }
   const agencies = [
     {
-      id: 'blue-arrow-lewisham', agency: 'Blue Arrow', branch: 'Lewisham', desks: ['cleaning', 'facilities'],
+      id: 'exampleco28-lewisham', agency: 'Exampleco28', branch: 'Lewisham', desks: ['cleaning', 'facilities'],
       phone: '020 8852 7494', email: 'lewisham@bluearrow.example', checked_at: '2026-11-30',
       checked_url: 'https://www.bluearrow.example/lewisham',
       registration: { status: 'registered', account: 'MyBlue (dai@example.com)', step: 'DBS cleared', documents_asked: ['passport', 'proof of address'] },
@@ -261,7 +261,7 @@ test('shapeNetwork joins roles, keeps unknown apps without inventing a title and
 
 test('shapeNetwork groups companies and links their people, jobs, events and agencies', () => {
   const network = shapeNetwork(fixtures())
-  assert.deepEqual(network.companies.map((c) => c.id), ['acme', 'beta-ltd', 'blue-arrow', 'delta'])
+  assert.deepEqual(network.companies.map((c) => c.id), ['acme', 'beta-ltd', 'delta', 'exampleco28'])
   const acme = network.companiesById.acme
   assert.equal(acme.name, 'Acme')
   assert.deepEqual(acme.people.map((p) => p.id), ['p1', 'p4', 'p5', 'p2'])
@@ -269,9 +269,9 @@ test('shapeNetwork groups companies and links their people, jobs, events and age
   assert.deepEqual(acme.events.map((e) => e.id), ['2026-12-15-acme-ai-night'])
   assert.deepEqual(acme.agencies.map((a) => a.id), ['acme-london'])
 
-  const blue = network.companiesById['blue-arrow']
+  const blue = network.companiesById['exampleco28']
   assert.deepEqual(blue.people.map((p) => p.id), ['p7'])
-  assert.deepEqual(blue.agencies.map((a) => a.id), ['blue-arrow-lewisham'])
+  assert.deepEqual(blue.agencies.map((a) => a.id), ['exampleco28-lewisham'])
   assert.deepEqual(network.companiesById['beta-ltd'].events.map((e) => e.id), ['2026-12-20-winter-fair'])
   assert.equal(network.companiesById.delta.name, 'Delta')
 })
@@ -302,7 +302,7 @@ test('shapeNetwork builds jobs from contacts and agency put_forward, ordered by 
   assert.equal(network.jobsById.a3.stageLabel, 'To reach')
   assert.equal(network.jobsById.a3.nextDue, null)
   assert.equal(network.jobsById.a3.focusPersonId, null)
-  assert.deepEqual(network.jobsById.a3.agencies.map((a) => a.id), ['blue-arrow-lewisham'])
+  assert.deepEqual(network.jobsById.a3.agencies.map((a) => a.id), ['exampleco28-lewisham'])
   assert.equal(network.jobsById.ghost.company, null)
   assert.equal(network.jobsById.ghost.role, null)
   assert.equal(network.jobsById.ghost.nextDue, '2026-12-08')
@@ -343,10 +343,10 @@ test('shapeNetwork sorts events, splits past and upcoming and links event people
 
 test('shapeNetwork shapes agencies, keeping what was said on calls as written', () => {
   const network = shapeNetwork(fixtures())
-  const branch = network.agencies.find((a) => a.id === 'blue-arrow-lewisham')
-  assert.equal(branch.agency, 'Blue Arrow')
+  const branch = network.agencies.find((a) => a.id === 'exampleco28-lewisham')
+  assert.equal(branch.agency, 'Exampleco28')
   assert.equal(branch.branch, 'Lewisham')
-  assert.equal(branch.label, 'Blue Arrow Lewisham')
+  assert.equal(branch.label, 'Exampleco28 Lewisham')
   assert.deepEqual(branch.desks, ['cleaning', 'facilities'])
   assert.equal(branch.checkedOn, '2026-11-30')
   assert.equal(branch.checkedUrl, 'https://www.bluearrow.example/lewisham')
@@ -356,8 +356,8 @@ test('shapeNetwork shapes agencies, keeping what was said on calls as written', 
   assert.equal(branch.calls[0].nextStep, 'ring next week')
   assert.equal(branch.calls[0].said, 'Called 020 7946 0958; no roles yet')
   assert.equal(branch.lastCall, '2026-11-30')
-  assert.deepEqual(branch.putForward, [{ app_id: 'a3', company: 'Blue Arrow', role: 'Kitchen Porter' }])
-  assert.deepEqual(branch.companies, ['Blue Arrow'])
+  assert.deepEqual(branch.putForward, [{ app_id: 'a3', company: 'Exampleco28', role: 'Kitchen Porter' }])
+  assert.deepEqual(branch.companies, ['Exampleco28'])
   for (const key of ['phone', 'email', 'account']) assert.equal(key in branch, false, key)
   assert.equal('account' in branch.registration, false)
   const none = network.agencies.find((a) => a.id === 'acme-london')
@@ -372,7 +372,7 @@ test('034 S1: shapeNetwork carries the way-ins read', () => {
   const wayins = { ways: [
     {
       app_id: '2026-12-14-beta-data-engineer', company: 'Beta', role: 'Data Engineer', state: 'open',
-      track: { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' },
+      track: { id: 'example-analysis', name: 'Data and analysis', agent: 'hax-track-example-analysis' },
       next: { action: 'Find the people behind the job', due: '2026-12-16' }, people: [],
       plan: { opener: 'Hi Sam, call 020 7946 0958 or sam@beta.test', opener_reason: 'wrote about agents' },
     },

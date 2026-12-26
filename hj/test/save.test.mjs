@@ -20,23 +20,23 @@ const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
 const base = (event, app_id, ts, extra) => ({ ts, event, app_id, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'claude-opus-5-5', ...extra })
-const scored = (app, ts, company, extra = {}) => base('role/scored', app, ts, { company, role: 'Cleaner', url: `https://x.test/${app}`, first_seen_at: ts.slice(0, 10), verdict: 'APPLY', score: 70, track: 't_operations', ...extra })
+const scored = (app, ts, company, extra = {}) => base('role/scored', app, ts, { company, role: 'Cleaner', url: `https://x.test/${app}`, first_seen_at: ts.slice(0, 10), verdict: 'APPLY', score: 70, track: 't_example', ...extra })
 const T = '2026-11-23T10:00:00Z'
 const NOW = new Date('2026-11-27T10:00:00Z')
 const WHO = { by: 'owner', model: 'owner' }
 
-const A = '2026-11-23-mitie-cleaner-1' // scored APPLY, past its 72 hours
+const A = '2026-11-23-exampleco8-cleaner-1' // scored APPLY, past its 72 hours
 const B = '2026-11-23-ocs-host-2'      // scored APPLY, a form half filled
-const S = '2026-11-23-mitie-host-3'    // sent
-const H = '2026-11-23-anabas-porter-4' // on hold
+const S = '2026-11-23-exampleco8-host-3'    // sent
+const H = '2026-11-23-exampleco16-porter-4' // on hold
 
 function campaign() {
   const root = mkdtempSync(join(tmpdir(), 'hj-save-'))
   made.push(root)
   writePerson(root)
   const lines = [
-    scored(A, T, 'Mitie'), scored(B, T, 'OCS'), scored(S, T, 'Mitie'), scored(H, T, 'Anabas'),
-    base('application/submitted', S, T, { submitted_at: '2026-11-23', treatment: 'T1', source: 'mitie', first_seen_at: '2026-11-23' }),
+    scored(A, T, 'Exampleco8'), scored(B, T, 'OCS'), scored(S, T, 'Exampleco8'), scored(H, T, 'Exampleco16'),
+    base('application/submitted', S, T, { submitted_at: '2026-11-23', treatment: 'T1', source: 'exampleco8', first_seen_at: '2026-11-23' }),
     base('hold/set', H, T, { reason: 'held by the owner' }),
   ]
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
@@ -100,13 +100,13 @@ test('a sent role, a held role and a role already saved are refused, and nothing
 // title, and was told to "name the roles to save". A new job has no ID yet, so the save makes one.
 test('a new job is saved from its link, employer and title, with no ID made up first', () => {
   const root = campaign()
-  const job = { reason: 'found today', company: 'Isembard', role: 'Forward Deployed Engineer', ...WHO, now: NOW }
+  const job = { reason: 'found today', company: 'Exampleco24', role: 'Forward Deployed Engineer', ...WHO, now: NOW }
   const london = saveRoles(root, { ...job, url: 'https://jobs.test/london' })
-  assert.deepEqual(london.saved, ['2026-11-27-isembard-forward-deployed-engineer'])
+  assert.deepEqual(london.saved, ['2026-11-27-exampleco24-forward-deployed-engineer'])
   assert.equal(roleStates(events(root), NOW).find((x) => x.app_id === london.saved[0]).url, 'https://jobs.test/london')
   // The same title in another city is another job, not the one already saved.
   const dallas = saveRoles(root, { ...job, url: 'https://jobs.test/dallas' })
-  assert.deepEqual(dallas.saved, ['2026-11-27-isembard-forward-deployed-engineer-2'])
+  assert.deepEqual(dallas.saved, ['2026-11-27-exampleco24-forward-deployed-engineer-2'])
   assert.throws(() => saveRoles(root, { ...job, url: 'https://jobs.test/london' }), /already saved/)
   assert.throws(() => saveRoles(root, { reason: 'x', ...WHO, now: NOW }), /name the roles.*url, company and role/)
 })
@@ -166,7 +166,7 @@ test('the brief and hj next show saved roles in their own section, and a saved m
 test('hj save, hj save list and hj unsave on the command line', () => {
   const root = campaign()
   const run = (...a) => execFileSync('node', [HJ, ...a], { cwd: root, encoding: 'utf8' })
-  assert.match(run('save', A, '--reason', 'apply after the weekend', '--by', 'owner', '--model', 'owner'), /saved 1: 2026-11-23-mitie-cleaner-1/)
+  assert.match(run('save', A, '--reason', 'apply after the weekend', '--by', 'owner', '--model', 'owner'), /saved 1: 2026-11-23-exampleco8-cleaner-1/)
   assert.match(run('save', 'list'), /1 saved:[\s\S]*apply after the weekend/)
   assert.match(run('timeline', 'status'), /1 saved/)
   assert.match(run('timeline', 'status', '--state', 'saved'), /saved/)

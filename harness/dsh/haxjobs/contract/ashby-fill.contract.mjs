@@ -14,9 +14,9 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const URL = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
-const APP = '2026-11-02-juro-ai-engineer'
-// The two long answers are the packed answers in the archived Juro role's answers.md (the fixture stages that send/
+const URL = 'https://jobs.ashbyhq.com/exampleco3/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
+const APP = '2026-11-02-example-job-7'
+// The two long answers are the packed answers in the archived Exampleco3 role's answers.md (the fixture stages that send/
 // folder for the pack cutover), so submit's pack verification checks what was actually packed, as a real run must.
 const ANSWERS = {
   'Name': 'Sam Okafor',
@@ -36,13 +36,13 @@ function setup() {
   const base = mkdtempSync(join(tmpdir(), 'hj-ashby-contract-'))
   const made = makeOwner({ home: join(base, 'home') })
   const work = made.folder
-  // The recorded Juro fixture is a rehearsal role whose send/ folder was never staged. Stage it the way a real
+  // The recorded Exampleco3 fixture is a rehearsal role whose send/ folder was never staged. Stage it the way a real
   // submission now requires (hj pack commit writes application/staged with the send/ hash); runHj keeps it a clean
   // timeline write, and pack verification can then check the fill against the packed answers.md.
   const packSha = sendSha(work, APP)
-  if (!packSha) throw new Error('ashby fixture: the archived Juro role has no send/ folder to stage')
+  if (!packSha) throw new Error('ashby fixture: the archived Exampleco3 role has no send/ folder to stage')
   runHj(['timeline', 'add', 'application/staged', '--app', APP, '--by', 'agent', '--model', 'deepseek-flash',
-    '--fields', JSON.stringify({ company: 'Juro', role: 'AI Engineer', url: URL, track: 't_ai', cv_variant: 'ai-agents', claim_states_used: ['user_reported'], pack_sha: packSha, profile: 'ai-agents' })],
+    '--fields', JSON.stringify({ company: 'Exampleco3', role: 'AI Engineer', url: URL, track: 't_ai', cv_variant: 'llm-applications', claim_states_used: ['user_reported'], pack_sha: packSha, profile: 'llm-applications' })],
   made.home, { cwd: work })
   const trace = join(base, 'sites-trace.jsonl')
   const patch = join(base, 'sites.yml')

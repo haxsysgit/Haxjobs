@@ -31,7 +31,7 @@ function rootWith() {
   mkdirSync(join(root, 'campaign', 'surfaces'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'surfaces', 'policy.json'), JSON.stringify({ retired_emails: [], never_reintroduce: [] }))
   mkdirSync(join(root, 'model', 'track'), { recursive: true })
-  writeFileSync(join(root, 'model', 'track', 'data-analysis.json'), JSON.stringify({ id: 'track/data-analysis', values: { name: 'Data and analysis', branches: ['Data engineer'], state: 'active', agent: 'hax-track-data-analysis' }, meta: {}, history: [] }))
+  writeFileSync(join(root, 'model', 'track', 'example-analysis.json'), JSON.stringify({ id: 'track/example-analysis', values: { name: 'Data and analysis', branches: ['Data engineer'], state: 'active', agent: 'hax-track-example-analysis' }, meta: {}, history: [] }))
   return root
 }
 

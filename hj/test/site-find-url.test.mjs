@@ -12,7 +12,7 @@ const SERVER = join(ROOT, 'hj', 'bin', 'hj-mcp.mjs')
 const DEMO = join(ROOT, 'lab', 'fixtures', 'demo')
 const ENV = { ...process.env, HJ_ROOT: DEMO }
 const LINKEDIN = 'https://www.linkedin.com/in/someone/'
-const ASHBY = 'https://jobs.ashbyhq.com/elevenlabs/123/application'
+const ASHBY = 'https://jobs.ashbyhq.com/exampleco27/123/application'
 
 test('023: site find on a URL names the action and its skills, in text and in JSON', () => {
   const r = JSON.parse(execFileSync(process.execPath, [CLI, 'site', 'find', LINKEDIN, '--json'], { cwd: ROOT, env: ENV, encoding: 'utf8' }))

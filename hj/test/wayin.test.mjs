@@ -40,21 +40,21 @@ function rootWith(lines = [], tracks = []) {
 const scored = (app, company, role, extra = {}) => line('role/scored', app, { company, role, url: 'https://x.test/' + app, first_seen_at: '2026-11-20', verdict: 'APPLY', score: 70, ...extra })
 const sent = (app, extra = {}) => line('application/submitted', app, { submitted_at: '2026-11-20', treatment: 'T1', source: 'x.test', first_seen_at: '2026-11-20', ...extra })
 
-const DATA_TRACK = { id: 'data-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-data-analysis', order: 1 } }
+const DATA_TRACK = { id: 'example-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-example-analysis', order: 1 } }
 const AI_TRACK = { id: 'ai-operations', values: { name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'], state: 'active', agent: 'hax-track-ai-operations', order: 2 } }
 
 test('034 S1: a sent career job opens a way in with its track agent and next step; other roles stay out', () => {
   const career = '2026-11-20-acme-data-engineer'
-  const hands = '2026-11-20-sodexo-cleaning-operative'
+  const hands = '2026-11-20-exampleco15-cleaning-operative'
   const rule29 = '2026-11-20-humanoid-ai-data-collector'
   const notSent = '2026-11-20-beta-analyst'
   const binned = '2026-11-20-gamma-engineer'
   const root = rootWith([
     scored(career, 'Acme', 'Data Engineer', { class: 'career' }),
     sent(career),
-    scored(hands, 'Sodexo', 'Cleaning Operative', { class: 'hands-on', profile: 'cleaning' }),
+    scored(hands, 'Exampleco15', 'Cleaning Operative', { class: 'hands-on', profile: 'cleaning' }),
     sent(hands),
-    scored(rule29, 'Humanoid', 'AI Data Collector', { class: 'career', profile: 'ai-agents' }),
+    scored(rule29, 'Humanoid', 'AI Data Collector', { class: 'career', profile: 'llm-applications' }),
     sent(rule29),
     scored(notSent, 'Beta', 'Analyst', { class: 'career', profile: 'analysis' }),
     scored(binned, 'Gamma', 'Software Engineer', { class: 'career' }),
@@ -70,8 +70,8 @@ test('034 S1: a sent career job opens a way in with its track agent and next ste
   assert.equal(way.company, 'Acme')
   assert.equal(way.role, 'Data Engineer')
   assert.equal(way.state, 'open')
-  assert.deepEqual(way.track, { id: 'data-analysis', name: 'Data and analysis', agent: 'hax-track-data-analysis' })
-  assert.equal(way.agent, 'hax-track-data-analysis')
+  assert.deepEqual(way.track, { id: 'example-analysis', name: 'Data and analysis', agent: 'hax-track-example-analysis' })
+  assert.equal(way.agent, 'hax-track-example-analysis')
   assert.equal(way.next.action, 'Find the people behind the job')
   assert.equal(way.due, '2026-11-23')
   assert.equal(way.overdue, true)
@@ -88,15 +88,15 @@ test('034 S1: a sent career job opens a way in with its track agent and next ste
 
 test('034 S1: the job track matches by id, profile, branch phrase or shared words, and none means Hax', () => {
   const tracks = [
-    { id: 'data-analysis', name: 'Data and analysis', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-data-analysis' },
+    { id: 'example-analysis', name: 'Data and analysis', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-example-analysis' },
     { id: 'ai-operations', name: 'AI operations', branches: ['AI operations', 'Agent operations'], state: 'active', agent: 'hax-track-ai-operations' },
     { id: 'old', name: 'Old track', branches: ['Data engineer'], removed: true },
   ]
-  assert.equal(trackForRole(tracks, { role: 'Data Engineer' })?.id, 'data-analysis')
+  assert.equal(trackForRole(tracks, { role: 'Data Engineer' })?.id, 'example-analysis')
   assert.equal(trackForRole(tracks, { role: 'Associate Backend Engineer' }), null)
-  assert.equal(trackForRole(tracks, { track: 'track/data-analysis', role: 'Anything' })?.id, 'data-analysis')
-  const fakeProfiles = { out_of_scope: [], profiles: [{ id: 'ai-agents', name: 'AI and agent engineering', kind: 'office', covers: ['Applied AI Engineer'], signals: [], strong_signals: [] }] }
-  assert.equal(trackForRole(tracks, { profile: 'ai-agents', role: 'Applied AI Engineer', profiles: fakeProfiles })?.id, 'ai-operations')
+  assert.equal(trackForRole(tracks, { track: 'track/example-analysis', role: 'Anything' })?.id, 'example-analysis')
+  const fakeProfiles = { out_of_scope: [], profiles: [{ id: 'llm-applications', name: 'AI and agent engineering', kind: 'office', covers: ['Applied AI Engineer'], signals: [], strong_signals: [] }] }
+  assert.equal(trackForRole(tracks, { profile: 'llm-applications', role: 'Applied AI Engineer', profiles: fakeProfiles })?.id, 'ai-operations')
 })
 
 test('034 S1: opening writes one record, bin and restore change the read, and a dry run writes nothing', () => {
@@ -126,7 +126,7 @@ test('034 S1: a sent job opens its way in through the job_sent operation and the
   const out = runOp(root, 'job_sent', { app_id: app }, { by: 'owner', model: 'haxjobs-app', now: NOW })
   assert.equal(out.wrote, true)
   assert.equal(out.way.app_id, app)
-  assert.equal(out.way.track.id, 'data-analysis')
+  assert.equal(out.way.track.id, 'example-analysis')
   assert.equal(out.way.next.action, 'Find the people behind the job')
   assert.ok(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.some((e) => e.event === 'application/submitted' && e.app_id === app))
   assert.ok(readFileSync(wayInFile(root, app), 'utf8').includes('"opened"'))
@@ -188,7 +188,7 @@ test('034 correction: a job packed (staged) opens its people work before it is s
   const read = readWayIns(root, { now: NOW })
   assert.deepEqual(read.ways.map((w) => w.app_id), [app])
   assert.equal(read.ways[0].state, 'open')
-  assert.equal(read.ways[0].track.id, 'data-analysis')
+  assert.equal(read.ways[0].track.id, 'example-analysis')
   assert.equal(read.ways[0].next.action, 'Find the people behind the job')
   assert.equal(read.ways[0].opened_on, '2026-11-20')
   assert.equal(careerSentJob(root, app, { now: NOW })?.submitted_on, null)

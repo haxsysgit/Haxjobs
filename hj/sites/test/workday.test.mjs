@@ -1,4 +1,4 @@
-// Plan 024 slice 4: Workday's form (Use My Last Application) from the Williams Lea fill record, its sign-in and pages.
+// Plan 024 slice 4: Workday's form (Use My Last Application) from the Exampleco30 fill record, its sign-in and pages.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,13 +7,13 @@ import * as workday from '../workday.mjs'
 import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'workday', 'williams-lea-operator.json'), 'utf8'))
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'workday', 'exampleco30-operator.json'), 'utf8'))
 const fields = workday.readForm(PAGE.root).fields
 const answers = Object.fromEntries(fields
   .filter((f) => f.kind !== 'checkbox')
   .map((f) => [f.label, f.kind === 'file' ? '/tmp/sam-okafor-cv.pdf' : f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'Prefer not to say' : 'Fixture answer']))
 
-test('024: Workday reads the Williams Lea form with every field', () => {
+test('024: Workday reads the Exampleco30 form with every field', () => {
   const form = workday.readForm(PAGE.root)
   assert.equal(form.page, 'form')
   assert.equal(form.fields.length, 25)

@@ -14,9 +14,9 @@ const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-record
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const DEV = join(REPO, 'harness', 'dsh', 'haxjobs', 'dev.patch.yml')
 const PTC = join(REPO, 'harness', 'dsh', 'haxjobs', 'contract', 'profile-ptc.patch.yml')
-const BROWSE = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66'
+const BROWSE = 'https://jobs.ashbyhq.com/exampleco3/572a6fb9-7a31-455f-a701-ab6dd8598f66'
 const APPLICATION = `${BROWSE}/application`
-const EPLOY = 'https://jobs.ocs.com/vacancies/68796/cleaner.html'
+const EPLOY = 'https://jobs.example-site-5.test/vacancies/68796/cleaner.html'
 
 function fixtureFor(kind, base) {
   return kind === 'owner' ? makeOwner({ home: join(base, 'home') }) : makeNewPerson({ home: join(base, 'home') })

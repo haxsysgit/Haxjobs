@@ -14,7 +14,7 @@ const OVERLAY = join(REPO, 'lab', 'dsh-test', 'overlay.yml')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const ECHO = join(import.meta.dirname, 'echo-plugin', 'index.js')
-const URL = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
+const URL = 'https://jobs.ashbyhq.com/exampleco3/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
 
 function composition() {
   const home = mkdtempSync(join(tmpdir(), 'hj-contract-'))
@@ -66,7 +66,7 @@ test('022: a plugin sees a browser call inside real DSH and its line reaches the
     assert.equal(nav[0].url, URL)
     assert.equal(nav[0].parent, false)
     assert.ok(rows.some((row) => row.injected), 'the plugin injected its line')
-    assert.match(r.final, /\[contract\] saw https:\/\/jobs\.ashbyhq\.com\/juro\//)
+    assert.match(r.final, /\[contract\] saw https:\/\/jobs\.ashbyhq\.com\/exampleco3\//)
     const tokens = tokensOf(r.events)
     assert.ok(tokens.input > 0, 'the run reported its tokens')
     t.diagnostic(`tokens: ${JSON.stringify(tokens)}`)

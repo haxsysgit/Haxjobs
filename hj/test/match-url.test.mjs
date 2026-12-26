@@ -122,7 +122,7 @@ test('023: an employer record never takes a shared site away (human mode holds o
     writeFileSync(join(person.dir, 'campaign', 'sites', 'employers.json'), JSON.stringify({
       employers: [
         { name: 'Gap Ltd', kind: 'employer', platform: 'teamtailor', careers_url: 'https://www.linkedin.com/company/gap/jobs/' },
-        { name: 'Intellect', kind: 'agency', platform: 'recruiterflow', careers_url: 'https://jobs.ocs.com/vacancies/' },
+        { name: 'Intellect', kind: 'agency', platform: 'recruiterflow', careers_url: 'https://jobs.example-site-5.test/vacancies/' },
       ],
     }))
     const li = matchUrl('https://www.linkedin.com/in/someone/', { root: person.dir })

@@ -84,10 +84,10 @@ test('Plan 012: sent roles are grouped by the posting check and the city from ro
 test('Plan 015 A: sent roles are counted by how they were found; older lines are read from the source and the inbox file', () => {
   const u = (n) => `https://example.test/jobs/${n}`
   const evs = [
-    ev('2026-11-27T09:00:00Z', 'role/scored', 'f1', { url: u(1), found_via: 'traverse:mitie' }),
+    ev('2026-11-27T09:00:00Z', 'role/scored', 'f1', { url: u(1), found_via: 'traverse:exampleco8' }),
     ev('2026-11-27T09:05:00Z', 'application/submitted', 'f1', { submitted_at: '2026-11-27', treatment: 'T1', source: 'own_page' }),
     ev('2026-11-29T09:00:00Z', 'interview/scheduled', 'f1', { stage: 'intro_call', date: '2026-12-01', interviewer_role: 'manager' }),
-    ev('2026-11-27T10:00:00Z', 'role/scored', 'f2', { url: u(2), found_via: 'traverse:mitie' }),
+    ev('2026-11-27T10:00:00Z', 'role/scored', 'f2', { url: u(2), found_via: 'traverse:exampleco8' }),
     ev('2026-11-27T10:05:00Z', 'application/submitted', 'f2', { submitted_at: '2026-11-27', treatment: 'T1', source: 'own_page' }),
     // older lines: no found_via
     ev('2026-11-10T09:00:00Z', 'role/scored', 'o1', { url: u(3) }), // in a watch-tower inbox: a feed
@@ -103,16 +103,16 @@ test('Plan 015 A: sent roles are counted by how they were found; older lines are
   const r = report(evs, { inbox })
   const g = Object.fromEntries(r.groups.found_via.map((x) => [x.value, { sent: x.sent, positive: x.positive, interviews: x.interviews }]))
   assert.deepEqual(g, {
-    'traverse:mitie': { sent: 2, positive: 1, interviews: 1 },
+    'traverse:exampleco8': { sent: 2, positive: 1, interviews: 1 },
     'feed:ashby': { sent: 1, positive: 0, interviews: 0 },
     'traverse:ocs': { sent: 1, positive: 0, interviews: 0 },
     'board:indeed': { sent: 1, positive: 0, interviews: 0 },
     'not recorded': { sent: 1, positive: 0, interviews: 0 },
   })
-  assert.equal(r.groups.found_via[0].value, 'traverse:mitie', 'the way in with most sends comes first')
+  assert.equal(r.groups.found_via[0].value, 'traverse:exampleco8', 'the way in with most sends comes first')
   const text = asReportText(r)
   assert.match(text, /By how it was found:/)
-  assert.match(text, /traverse:mitie +sent +2 .*positive +1 \(50%\) +interviews +1/)
+  assert.match(text, /traverse:exampleco8 +sent +2 .*positive +1 \(50%\) +interviews +1/)
   // without an inbox the older feed and traversal lines cannot be told apart
   assert.equal(report(evs).groups.found_via.find((x) => x.value === 'not recorded').sent, 3)
 })
@@ -125,10 +125,10 @@ test('Plan 015 A: inboxIndex maps each url in the inbox files to the file that n
   const dir = mkdtempSync(join(tmpdir(), 'hj-inbox-'))
   mkdirSync(join(dir, 'inbox'))
   writeFileSync(join(dir, 'inbox', '2026-11-10.md'), '- [ ] Acme: AI Engineer | London | verified | https://jobs.ashbyhq.com/acme/1\n')
-  writeFileSync(join(dir, 'inbox', 'ocs-2026-11-19.md'), '- [ ] OCS: Cleaner | https://jobs.ocs.com/vacancies/2/cleaner.html (seen)\n- https://jobs.ashbyhq.com/acme/1\n')
+  writeFileSync(join(dir, 'inbox', 'ocs-2026-11-19.md'), '- [ ] OCS: Cleaner | https://jobs.example-site-5.test/vacancies/2/cleaner.html (seen)\n- https://jobs.ashbyhq.com/acme/1\n')
   const idx = inboxIndex(join(dir, 'inbox'))
   assert.equal(idx.get('https://jobs.ashbyhq.com/acme/1'), '2026-11-10.md')
-  assert.equal(idx.get('https://jobs.ocs.com/vacancies/2/cleaner.html'), 'ocs-2026-11-19.md')
+  assert.equal(idx.get('https://jobs.example-site-5.test/vacancies/2/cleaner.html'), 'ocs-2026-11-19.md')
   assert.equal(inboxIndex(join(dir, 'missing')).size, 0)
 })
 
@@ -138,7 +138,7 @@ test('Plan 015 B: an inbox line that says how the role was found is read as it s
   const { tmpdir } = await import('node:os')
   const { inboxIndex, foundViaOf } = await import('../lib/report.mjs')
   const dir = mkdtempSync(join(tmpdir(), 'hj-inbox-'))
-  writeFileSync(join(dir, '2026-11-27.md'), '- [ ] solve.ai: AI Engineer | London | 2.0h old | verified | found via sweep:ashby | https://jobs.ashbyhq.com/solve.ai/1\n- [ ] Juro: AI Engineer | London | age ? | verified | contact jobs@juro.com | found via board:hn | https://news.ycombinator.com/item?id=4601\n')
+  writeFileSync(join(dir, '2026-11-27.md'), '- [ ] solve.ai: AI Engineer | London | 2.0h old | verified | found via sweep:ashby | https://jobs.ashbyhq.com/solve.ai/1\n- [ ] Exampleco3: AI Engineer | London | age ? | verified | contact jobs@exampleco3.com | found via board:hn | https://news.ycombinator.com/item?id=4601\n')
   const idx = inboxIndex(dir)
   assert.equal(foundViaOf({ url: 'https://jobs.ashbyhq.com/solve.ai/1', source: 'ashby' }, idx), 'sweep:ashby', 'not feed:ashby: the board was swept, not watched')
   assert.equal(foundViaOf({ url: 'https://news.ycombinator.com/item?id=4601', source: 'email' }, idx), 'board:hn')
@@ -147,19 +147,19 @@ test('Plan 015 B: an inbox line that says how the role was found is read as it s
 test('Plan 014 S1: ways in are split by kind of work, and a way in with 8 or more sends and no positive reply is named keep or drop', () => {
   const evs = []
   const sent = (id, via, kind, positive = false) => {
-    evs.push(ev('2026-11-28T09:00:00Z', 'role/scored', id, { found_via: via, profile: kind === 'hands_on' ? 'cleaning' : 'ai-agents' }))
+    evs.push(ev('2026-11-28T09:00:00Z', 'role/scored', id, { found_via: via, profile: kind === 'hands_on' ? 'cleaning' : 'llm-applications' }))
     evs.push(ev('2026-11-28T09:05:00Z', 'application/submitted', id, { submitted_at: '2026-11-28', treatment: 'T1', source: 'x' }))
     if (positive) evs.push(ev('2026-11-29T09:00:00Z', 'response/received', id, { kind: 'intro_call', received_at: '2026-11-29' }))
   }
   for (let i = 0; i < 8; i++) sent(`a${i}`, 'feed:ashby', 'office')
-  for (let i = 0; i < 9; i++) sent(`m${i}`, 'traverse:mitie', 'hands_on', i === 0)
-  for (let i = 0; i < 3; i++) sent(`e${i}`, 'traverse:mitie', 'office')
+  for (let i = 0; i < 9; i++) sent(`m${i}`, 'traverse:exampleco8', 'hands_on', i === 0)
+  for (let i = 0; i < 3; i++) sent(`e${i}`, 'traverse:exampleco8', 'office')
   for (let i = 0; i < 7; i++) sent(`g${i}`, 'feed:greenhouse', 'office')
   const profileOf = ({ profile }) => ({ profile, kind: profile === 'cleaning' ? 'hands_on' : 'office' })
   const r = report(evs, { profileOf })
   const split = Object.fromEntries(r.groups.kind_found_via.map((x) => [x.value, x.sent]))
-  assert.deepEqual(split, { 'hands_on / traverse:mitie': 9, 'office / feed:ashby': 8, 'office / feed:greenhouse': 7, 'office / traverse:mitie': 3 })
-  assert.deepEqual(r.keep_or_drop.map((x) => [x.value, x.sent]), [['office / feed:ashby', 8]], 'mitie has a positive reply; greenhouse has fewer than 8 sends')
+  assert.deepEqual(split, { 'hands_on / traverse:exampleco8': 9, 'office / feed:ashby': 8, 'office / feed:greenhouse': 7, 'office / traverse:exampleco8': 3 })
+  assert.deepEqual(r.keep_or_drop.map((x) => [x.value, x.sent]), [['office / feed:ashby', 8]], 'exampleco8 has a positive reply; greenhouse has fewer than 8 sends')
   const text = asReportText(r)
   assert.match(text, /By kind of work and how it was found:/)
   assert.match(text, /Keep or drop \(8 or more sent, no positive reply; the owner decides\): office \/ feed:ashby \(8 sent\)/)

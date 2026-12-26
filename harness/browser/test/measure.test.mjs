@@ -91,12 +91,12 @@ test("an extension run takes the browser's own time from the helper log, so agen
 
 test('the table puts runs side by side, one row per run, with the observed columns', () => {
   const t = table([
-    { form: 'polyai', agent: 'claude-code', route: 'extension', elapsed_s: 90, calls: 6, browser_calls: 6, failures: 1, retries: 1, tool_ms: null, fields_right: '9/9', upload: 'yes' },
-    { form: 'polyai', agent: 'claude-code', route: 'claude-in-chrome', elapsed_s: 200, calls: 30, browser_calls: 28, failures: 0, retries: 0, tool_ms: null, fields_right: '9/9', upload: 'no' },
+    { form: 'exampleco18', agent: 'claude-code', route: 'extension', elapsed_s: 90, calls: 6, browser_calls: 6, failures: 1, retries: 1, tool_ms: null, fields_right: '9/9', upload: 'yes' },
+    { form: 'exampleco18', agent: 'claude-code', route: 'claude-in-chrome', elapsed_s: 200, calls: 30, browser_calls: 28, failures: 0, retries: 0, tool_ms: null, fields_right: '9/9', upload: 'no' },
   ])
   const rows = t.trim().split('\n')
   assert.match(rows[0], /^\| Form \| Agent \| Route \| Time \| Calls/)
   assert.equal(rows.length, 4)
-  assert.match(rows[2], /\| polyai \| claude-code \| extension \| 1m 30s \| 6 \|/)
+  assert.match(rows[2], /\| exampleco18 \| claude-code \| extension \| 1m 30s \| 6 \|/)
   assert.match(rows[3], /\| claude-in-chrome \| 3m 20s \| 30 \|/)
 })

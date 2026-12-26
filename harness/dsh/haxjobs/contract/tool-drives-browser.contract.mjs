@@ -12,8 +12,8 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const URL = 'https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
-const TITLE = 'AI Engineer @ Juro'
+const URL = 'https://jobs.ashbyhq.com/exampleco3/572a6fb9-7a31-455f-a701-ab6dd8598f66/application'
+const TITLE = 'AI Engineer @ Exampleco3'
 
 test('024: a HaxJobs tool can drive the browser through DSH', { timeout: 300000 }, async (t) => {
   const home = mkdtempSync(join(tmpdir(), 'hj-sites-contract-'))
@@ -41,7 +41,7 @@ test('024: a HaxJobs tool can drive the browser through DSH', { timeout: 300000 
         trace: ${JSON.stringify(trace)}
 `)
   try {
-    const brief = `Open ${URL} in the browser, then call the site_fill tool with app_id "juro-ai-engineer". Tell me the page and the questions site_fill returned, word for word, and nothing else.`
+    const brief = `Open ${URL} in the browser, then call the site_fill tool with app_id "exampleco3-ai-engineer". Tell me the page and the questions site_fill returned, word for word, and nothing else.`
     const r = runHeadless({ patches: [OVERLAY, patch], brief, cwd: work })
     assert.equal(r.code, 0, `DSH exited ${r.code}\n${r.stderr.slice(0, 3000)}`)
     assert.ok(existsSync(trace), 'the plugin wrote its trace')

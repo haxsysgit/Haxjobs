@@ -61,11 +61,11 @@ function sourcePack() {
 function targetPack() {
   const root = mkdtempSync(join(tmpdir(), 'hj-reconcile-to-')); made.push(root)
   writeJson(join(root, 'hax.person.json'), {
-    schema: 'hax.person/1', person: { id: 'test', full_name: 'Test Person', file_stem: 'Test_Person' }, campaign: { id: 'arinze-1' },
+    schema: 'hax.person/1', person: { id: 'test', full_name: 'Test Person', file_stem: 'Test_Person' }, campaign: { id: 'ada-1' },
     paths: { applicant_model: 'model/build.json', model_sources: 'model', answer_bank: 'bank.json', targeting: 'campaign/targeting.md', decisions: 'campaign/decisions.md', person_rules: 'rules.md', owner_actions: 'campaign/owner-actions.md', policy: 'campaign/surfaces/policy.json', cv_dir: 'campaign/cv', cv_style: 'campaign/cv/cv-style.html', applications: 'campaign/applications', timeline: 'campaign/timeline.jsonl', watch_inbox: 'campaign/watch/inbox' },
   })
-  const shared = [ev(APP(1), '2026-12-01T10:00:00Z', 'role/scored', { company: 'Acme', role: 'Role 1', url: 'https://acme.example/1', first_seen_at: '2026-12-01', verdict: 'MAYBE', score: 50, profile: 'default' }, 'arinze-1')]
-  const targetOnly = [ev(APP(3), '2026-12-03T10:00:00Z', 'role/scored', { company: 'Beta', role: 'Role 3', url: 'https://beta.example/3', first_seen_at: '2026-12-03', verdict: 'SKIP', score: 20, profile: 'default' }, 'arinze-1')]
+  const shared = [ev(APP(1), '2026-12-01T10:00:00Z', 'role/scored', { company: 'Acme', role: 'Role 1', url: 'https://acme.example/1', first_seen_at: '2026-12-01', verdict: 'MAYBE', score: 50, profile: 'default' }, 'ada-1')]
+  const targetOnly = [ev(APP(3), '2026-12-03T10:00:00Z', 'role/scored', { company: 'Beta', role: 'Role 3', url: 'https://beta.example/3', first_seen_at: '2026-12-03', verdict: 'SKIP', score: 20, profile: 'default' }, 'ada-1')]
   mkdirSync(join(root, 'campaign'), { recursive: true })
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), [...shared, ...targetOnly].map(line).join(''))
   makeModel(root, 1, {}, [{ revision: 1, date: '2026-12-01', source: 'source/owner-2026-12-01', action: 'added', paths: ['person/name'], why: 'first' }])
@@ -101,13 +101,13 @@ test('reconcile: dry run writes nothing; apply merges timeline, model, bank, rul
   const events = readTimeline(join(to, 'campaign', 'timeline.jsonl')).events
   assert.equal(events.length, 4)
   assert.equal(events[2].app_id, APP(2))
-  assert.equal(events[2].campaign_id, 'arinze-1', 'appended events use the canonical id')
+  assert.equal(events[2].campaign_id, 'ada-1', 'appended events use the canonical id')
   assert.equal(events[3].event, 'application/staged')
   const manifest = loadPerson(to)
   assert.deepEqual(manifest.campaign.aliases, ['c1'])
   assert.equal(manifest.paths.person_rules, join(to, 'campaign', 'person-rules.md'))
   assert.equal(manifest.paths.decisions, join(to, 'campaign', 'surfaces', 'DECISIONS.md'))
-  assert.equal(check(join(to, 'campaign', 'timeline.jsonl'), 'arinze-1', { aliases: ['c1'] }).errors.length, 0)
+  assert.equal(check(join(to, 'campaign', 'timeline.jsonl'), 'ada-1', { aliases: ['c1'] }).errors.length, 0)
   const model = JSON.parse(readFileSync(join(to, 'model', 'build.json'), 'utf8'))
   assert.equal(model.revision, 2)
   const bank = JSON.parse(readFileSync(join(to, 'bank.json'), 'utf8'))
@@ -141,13 +141,13 @@ test('reconcile: a missing target or conflicting application content refuses bef
 test('manifest aliases validate: bad alias lists are refused and validate/check accept the old id', async () => {
   const { validate } = await import('../lib/timeline.mjs')
   const e = ev(APP(1), '2026-12-01T10:00:00Z', 'role/scored', { company: 'Acme', role: 'R', url: 'https://acme.example/1', first_seen_at: '2026-12-01', verdict: 'MAYBE', score: 40, profile: 'default' })
-  assert.deepEqual(validate(e, 'arinze-1'), ['campaign_id must be "arinze-1"'])
-  assert.deepEqual(validate(e, 'arinze-1', { aliases: ['c1'] }), [])
+  assert.deepEqual(validate(e, 'ada-1'), ['campaign_id must be "ada-1"'])
+  assert.deepEqual(validate(e, 'ada-1', { aliases: ['c1'] }), [])
   const root = mkdtempSync(join(tmpdir(), 'hj-alias-')); made.push(root)
-  writeJson(join(root, 'hax.person.json'), { schema: 'hax.person/1', person: { id: 'test', full_name: 'Test Person', file_stem: 'Test_Person' }, campaign: { id: 'arinze-1', aliases: ['c1'] }, paths: { applicant_model: 'm.json', model_sources: 'model', answer_bank: 'b.json', targeting: 't.md', decisions: 'd.md', person_rules: 'r.md', owner_actions: 'o.md', policy: 'p.json', cv_dir: 'cv', cv_style: 'cv/s.html', applications: 'a', timeline: 't.jsonl', watch_inbox: 'w' } })
+  writeJson(join(root, 'hax.person.json'), { schema: 'hax.person/1', person: { id: 'test', full_name: 'Test Person', file_stem: 'Test_Person' }, campaign: { id: 'ada-1', aliases: ['c1'] }, paths: { applicant_model: 'm.json', model_sources: 'model', answer_bank: 'b.json', targeting: 't.md', decisions: 'd.md', person_rules: 'r.md', owner_actions: 'o.md', policy: 'p.json', cv_dir: 'cv', cv_style: 'cv/s.html', applications: 'a', timeline: 't.jsonl', watch_inbox: 'w' } })
   assert.deepEqual(loadPerson(root).campaign.aliases, ['c1'])
-  writeJson(join(root, 'hax.person.json'), { ...JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8')), campaign: { id: 'arinze-1', aliases: ['arinze-1'] } })
+  writeJson(join(root, 'hax.person.json'), { ...JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8')), campaign: { id: 'ada-1', aliases: ['ada-1'] } })
   assert.throws(() => loadPerson(root), /aliases repeats the canonical/)
-  writeJson(join(root, 'hax.person.json'), { ...JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8')), campaign: { id: 'arinze-1', aliases: 'c1' } })
+  writeJson(join(root, 'hax.person.json'), { ...JSON.parse(readFileSync(join(root, 'hax.person.json'), 'utf8')), campaign: { id: 'ada-1', aliases: 'c1' } })
   assert.throws(() => loadPerson(root), /aliases must be a list/)
 })

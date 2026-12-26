@@ -18,7 +18,7 @@ const NOW = new Date('2026-12-15T10:00:00Z')
 const W = { by: 'owner', model: 'haxjobs-app', now: NOW }
 const line = (event, app_id, extra = {}) => JSON.stringify({ ts: '2026-11-20T10:00:00Z', event, app_id, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', ...extra })
 const APP = '2026-11-20-acme-data-engineer'
-const TRACK = { id: 'data-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst'], state: 'active', agent: 'hax-track-data-analysis', order: 1 } }
+const TRACK = { id: 'example-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst'], state: 'active', agent: 'hax-track-example-analysis', order: 1 } }
 
 function root() {
   const r = mkdtempSync(join(tmpdir(), 'hj-person-ops-'))

@@ -16,7 +16,7 @@ const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
 const OCS = JSON.parse(readFileSync(join(PAGES, 'eploy', 'ocs-cleaner-dagenham.json'), 'utf8'))
 const REGISTER = JSON.parse(readFileSync(join(PAGES, 'eploy', 'registration.json'), 'utf8'))
-const APP = '2026-11-19-ocs-cleaner-dagenham-68796'
+const APP = '2026-11-19-example-job-12'
 const ANSWERS = Object.fromEntries(eploy.readForm(OCS.root).fields
   .filter((f) => f.kind !== 'file')
   .map((f) => [f.label, f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'Prefer not to say' : 'Fixture answer']))

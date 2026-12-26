@@ -38,7 +38,7 @@ function campaign() {
   writeFileSync(join(root, 'campaign', 'cv', 'office.md'), '# CV\n')
   writeFileSync(join(root, 'campaign', 'profiles.json'), JSON.stringify({
     schema: 'hax.profiles/1', gates: {}, out_of_scope: [],
-    profiles: [{ id: 'ai-agents', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] }],
+    profiles: [{ id: 'llm-applications', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] }],
     assess,
   }, null, 1))
   return root
@@ -66,7 +66,7 @@ function chain(root) {
   writeRecord(root, ID, 'legitimacy', { verdict: 'pass', class_hint: null, rules: [{ id: 'employer_unconfirmed', result: 'pass', evidence: 'confirmed' }], failed: [], flags: [], source: { verdict: 'verified', rules: [] } }, at('2026-12-11T18:00:10Z'))
   writeRecord(root, ID, 'class', { class: 'career' }, at('2026-12-11T18:00:20Z'))
   writeRecord(root, ID, 'gates', { verdict: 'pass', gates: [], open_questions: [], stopped_at: null, form: 'not read' }, at('2026-12-11T18:00:30Z'))
-  writeRecord(root, ID, 'evidence', { profile: 'ai-agents', requirements: [
+  writeRecord(root, ID, 'evidence', { profile: 'llm-applications', requirements: [
     { text: 'Cook well', floor: false, state: 'missing', cites: [], missing: 'no cooking' },
     { text: 'Build reports', floor: false, state: 'partial', cites: ['achievement/acme#report'], missing: 'not at scale' },
   ], duties: [] }, at('2026-12-11T18:00:40Z'))
@@ -162,7 +162,7 @@ test('slice 9: the against needs three reasons on the candidate facts, and a dis
   writeRecord(root, strong, 'legitimacy', { verdict: 'pass', class_hint: null, rules: [{ id: 'employer_unconfirmed', result: 'pass', evidence: 'confirmed' }], failed: [], flags: [] }, at('2026-12-11T18:00:10Z'))
   writeRecord(root, strong, 'class', { class: 'career' }, at('2026-12-11T18:00:20Z'))
   writeRecord(root, strong, 'gates', { verdict: 'pass', gates: [], open_questions: [], stopped_at: null, form: 'not read' }, at('2026-12-11T18:00:30Z'))
-  writeRecord(root, strong, 'evidence', { profile: 'ai-agents', requirements: [{ text: 'Build reports', floor: false, state: 'met', cites: ['achievement/acme#report'] }], duties: [] }, at('2026-12-11T18:00:40Z'))
+  writeRecord(root, strong, 'evidence', { profile: 'llm-applications', requirements: [{ text: 'Build reports', floor: false, state: 'met', cites: ['achievement/acme#report'] }], duties: [] }, at('2026-12-11T18:00:40Z'))
   const s = saveScore(root, strong, { model: 'deepseek-flash' })
   assert.equal(s.data.verdict, 'APPLY')
   assert.equal(s.data.review_required, true)

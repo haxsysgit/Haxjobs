@@ -56,7 +56,7 @@ test('032 S4: mergeWatchInbox sums read counts, de-duplicates roles by URL, sums
     at: '2026-12-14T08:00:00Z',
     read: { boards: 194, sites: 0, notices: 0 },
     roles: [
-      { app_id: null, company: 'Checkout.com', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/checkout.com/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
+      { app_id: null, company: 'example-site-6.test', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/example-site-6.test/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
       { app_id: null, company: 'Elastic', role: 'Software Engineer II', url: 'https://jobs.elastic.co/jobs?gh_jid=1', place: 'United Kingdom', pay: null, hours: null, first_look: 'fits', note: '', source: 'greenhouse:elastic' },
     ],
     dropped: [{ reason: 'Under 35 hours a week', count: 5 }],
@@ -71,8 +71,8 @@ test('032 S4: mergeWatchInbox sums read counts, de-duplicates roles by URL, sums
     read: { boards: 0, sites: 15, notices: 2 },
     roles: [
       // the same role again by URL, and a new one
-      { app_id: null, company: 'Checkout.com', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/checkout.com/1/', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
-      { app_id: null, company: 'Mitie', role: 'Cleaner', url: 'https://careers.mitie.com/jobs/1', place: 'London', pay: '£13.00 an hour', hours: '20 h/wk', first_look: 'fits', note: '', source: 'traverse:mitie' },
+      { app_id: null, company: 'example-site-6.test', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/example-site-6.test/1/', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
+      { app_id: null, company: 'Exampleco8', role: 'Cleaner', url: 'https://careers.example-site-3.test/jobs/1', place: 'London', pay: '£13.00 an hour', hours: '20 h/wk', first_look: 'fits', note: '', source: 'traverse:exampleco8' },
     ],
     dropped: [{ reason: 'Under 35 hours a week', count: 3 }, { reason: 'Outside your places', count: 4 }],
   })
@@ -80,7 +80,7 @@ test('032 S4: mergeWatchInbox sums read counts, de-duplicates roles by URL, sums
   assert.equal(second.run, 'traverse')
   assert.equal(second.at, '2026-12-14T08:05:00Z')
   assert.deepEqual(second.read, { boards: 194, sites: 15, notices: 2 })
-  assert.deepEqual(second.roles.map((r) => r.company), ['Checkout.com', 'Elastic', 'Mitie'])
+  assert.deepEqual(second.roles.map((r) => r.company), ['example-site-6.test', 'Elastic', 'Exampleco8'])
   assert.deepEqual(Object.keys(second.roles[0]).sort(), ROLE_KEYS)
   assert.deepEqual(second.dropped, [{ reason: 'Under 35 hours a week', count: 8 }, { reason: 'Outside your places', count: 4 }])
   // the stored file is the contract shape
@@ -121,7 +121,7 @@ test('032 S4: CLI hj watch inbox --json reads the latest day, a named day, and r
   const root = tempRoot()
   mergeWatchInbox(root, {
     day: '2026-12-14', run: 'morning', at: '2026-12-14T08:00:00Z', read: { boards: 194, sites: 15, notices: 3 },
-    roles: [{ app_id: null, company: 'Checkout.com', role: 'Data Analyst', url: 'https://jobs.ashbyhq.com/checkout.com/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' }],
+    roles: [{ app_id: null, company: 'example-site-6.test', role: 'Data Analyst', url: 'https://jobs.ashbyhq.com/example-site-6.test/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' }],
     dropped: [{ reason: 'Under 35 hours a week', count: 7 }],
   })
   const env = { ...process.env, HJ_ROOT: root, HAXJOBS_HOME: join(root, 'home') }
@@ -132,7 +132,7 @@ test('032 S4: CLI hj watch inbox --json reads the latest day, a named day, and r
   assert.equal(latest.status, 0, latest.stderr)
   const latestOut = JSON.parse(latest.stdout)
   assert.equal(latestOut.day, '2026-12-14')
-  assert.equal(latestOut.roles[0].company, 'Checkout.com')
+  assert.equal(latestOut.roles[0].company, 'example-site-6.test')
   const named = cli('watch', 'inbox', '--day', '2026-12-14', '--json')
   assert.equal(named.status, 0, named.stderr)
   assert.equal(JSON.parse(named.stdout).day, '2026-12-14')
@@ -161,9 +161,9 @@ function tmpRoot() {
 
 test('042 watch fix: urlKey treats case, scheme, trailing slashes and tracking parameters as the same posting', () => {
   const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
-  const lower = `https://jobs.ashbyhq.com/elevenlabs/${id}`
-  const upper = `https://jobs.ashbyhq.com/ElevenLabs/${id}/`
-  assert.equal(urlKey(lower), `jobs.ashbyhq.com/elevenlabs/${id}`)
+  const lower = `https://jobs.ashbyhq.com/exampleco27/${id}`
+  const upper = `https://jobs.ashbyhq.com/Exampleco27/${id}/`
+  assert.equal(urlKey(lower), `jobs.ashbyhq.com/exampleco27/${id}`)
   assert.equal(urlKey(upper), urlKey(lower))
   assert.equal(urlKey(`HTTP://Jobs.Example.com/Role/?utm_source=x&b=2&a=1&fbclid=y#apply`), 'jobs.example.com/role?a=1&b=2')
   assert.equal(urlKey('  https://example.com/role/?ref=abc&gclid=1  '), 'example.com/role')
@@ -175,22 +175,22 @@ test('042 watch fix: urlKey treats case, scheme, trailing slashes and tracking p
 test('042 watch fix: mergeWatchInbox collapses the same role when only the URL case or a trailing slash differs', () => {
   const root = tempRoot()
   const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
-  const role = (url) => ({ app_id: null, company: 'ElevenLabs', role: 'Software Engineer', url, place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:elevenlabs' })
-  mergeWatchInbox(root, { day: '2026-12-21', run: 'morning', at: '2026-12-21T08:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/elevenlabs/${id}`)], dropped: [] })
-  const merged = mergeWatchInbox(root, { day: '2026-12-21', run: 'evening', at: '2026-12-21T20:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/ElevenLabs/${id}/`)], dropped: [] })
+  const role = (url) => ({ app_id: null, company: 'Exampleco27', role: 'Software Engineer', url, place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:exampleco27' })
+  mergeWatchInbox(root, { day: '2026-12-21', run: 'morning', at: '2026-12-21T08:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/exampleco27/${id}`)], dropped: [] })
+  const merged = mergeWatchInbox(root, { day: '2026-12-21', run: 'evening', at: '2026-12-21T20:00:00Z', read: { boards: 1 }, roles: [role(`https://jobs.ashbyhq.com/Exampleco27/${id}/`)], dropped: [] })
   assert.equal(merged.roles.length, 1, 'the two URL spellings are one role')
-  assert.equal(merged.roles[0].url, `https://jobs.ashbyhq.com/elevenlabs/${id}`)
+  assert.equal(merged.roles[0].url, `https://jobs.ashbyhq.com/exampleco27/${id}`)
 })
 
 
 test('042 watch fix: timelineIndex matches the same posting in another case and keeps the Eploy vacancy key', () => {
   const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
   const text = [
-    { ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-elevenlabs-software-engineer', url: `https://jobs.ashbyhq.com/elevenlabs/${id}`, verdict: 'APPLY' },
+    { ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-exampleco27-software-engineer', url: `https://jobs.ashbyhq.com/exampleco27/${id}`, verdict: 'APPLY' },
     { ts: '2026-11-20T10:00:00Z', event: 'role/scored', app_id: '2026-11-20-ocs-cleaner', url: 'https://ocsservices.eploy.net/vacancies/12345/cleaner-london', verdict: 'MAYBE' },
   ].map((x) => JSON.stringify(x)).join('\n') + '\n'
   const idx = timelineIndex(text)
-  assert.match(idx(`https://jobs.ashbyhq.com/ElevenLabs/${id}/`), /^already in the timeline: 2026-11-02-elevenlabs-software-engineer, role\/scored \(APPLY\)/)
+  assert.match(idx(`https://jobs.ashbyhq.com/Exampleco27/${id}/`), /^already in the timeline: 2026-11-02-exampleco27-software-engineer, role\/scored \(APPLY\)/)
   assert.match(idx('https://ocsservices.eploy.net/vacancies/12345/another-slug/?utm_source=x'), /^already in the timeline: 2026-11-20-ocs-cleaner, role\/scored \(MAYBE\)/)
   assert.equal(idx('https://ocsservices.eploy.net/vacancies/99999/other'), null)
 })

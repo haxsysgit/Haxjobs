@@ -36,8 +36,8 @@ const OBJECTS = {
   'preference/contract.json': object('preference/contract', { type: 'permanent' }),
   'experience/acme.json': object('experience/acme', { employer: 'Acme', title: 'Engineer', summary: 'Built the thing.' }),
   'project/booking-app.json': object('project/booking-app', { name: 'Booking app', purpose: 'Halls book rooms.' }),
-  'achievement/booking-app-shipped.json': object('achievement/booking-app-shipped', { of: 'project/booking-app', title: 'Booking app shipped', summary: 'It is in use.', details: [{ key: 'in-use', text: 'The hall team uses it.', skills: ['skill/javascript'], themes: ['ai-agents'] }] }),
-  'skill/javascript.json': object('skill/javascript', { name: 'JavaScript', kind: 'language', themes: ['ai-agents'] }),
+  'achievement/booking-app-shipped.json': object('achievement/booking-app-shipped', { of: 'project/booking-app', title: 'Booking app shipped', summary: 'It is in use.', details: [{ key: 'in-use', text: 'The hall team uses it.', skills: ['skill/javascript'], themes: ['llm-applications'] }] }),
+  'skill/javascript.json': object('skill/javascript', { name: 'JavaScript', kind: 'language', themes: ['llm-applications'] }),
   'view/direction.json': object('view/direction', { topic: 'direction', words: 'I want to build things that are used.', said_on: '2026-12-01' }),
   'gap/usage.json': object('gap/usage', { what: 'No usage numbers', kind: 'information_missing' }),
 }

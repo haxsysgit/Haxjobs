@@ -171,7 +171,7 @@ test('a slowed overlay timer does not hold up a click', async (t) => {
   }
 })
 
-// Slice 8 (PolyAI runs, 2026-11-14): with Chrome behind another window, Input.dispatchMouseEvent took about
+// Slice 8 (Exampleco18 runs, 2026-11-14): with Chrome behind another window, Input.dispatchMouseEvent took about
 // 5 s for a click and a fill. A mouse move is a continuous event Chrome holds for the next frame, and a window
 // nobody can see paints no frames; the press that follows is discrete and goes at once, taking the move with
 // it. So the move is sent but not waited on for more than a moment.
@@ -194,7 +194,7 @@ test('a mouse move the hidden window holds back does not hold up a click or a fi
   }
 })
 
-// Slice 8 live drill (Juro, 2026-11-14): in a tab Chrome counts as hidden (opened in the background, or its
+// Slice 8 live drill (Exampleco3, 2026-11-14): in a tab Chrome counts as hidden (opened in the background, or its
 // window covered by another), mouse input from the debugger never reaches the page: clicks returned and
 // nothing was pressed. On a hidden page the click goes to the element itself, as page events.
 test('on a hidden page a click still lands, dispatched on the element', async (t) => {

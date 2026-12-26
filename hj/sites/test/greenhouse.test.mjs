@@ -1,4 +1,4 @@
-// Plan 024 slice 4: Greenhouse's form from the Wireless Logic fill record, every field with its kind.
+// Plan 024 slice 4: Greenhouse's form from the Exampleco32 fill record, every field with its kind.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,7 +7,7 @@ import * as greenhouse from '../greenhouse.mjs'
 import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'greenhouse', 'wireless-logic-l1.json'), 'utf8'))
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'greenhouse', 'exampleco32-l1.json'), 'utf8'))
 const ANSWERS = {
   'First Name': 'Sam',
   'Last Name': 'Okafor',
@@ -21,10 +21,10 @@ const ANSWERS = {
   'What are your salary expectations?': 'Open to discussion',
   'What is your notice period/availability to start?': 'Immediately',
   'LinkedIn Profile': 'https://www.linkedin.com/in/sam-okafor',
-  'By selecting YES, I consent to receive recruiting SMS messages from Wireless Logic at the phone number provided on my job application.': 'No',
+  'By selecting YES, I consent to receive recruiting SMS messages from Exampleco32 at the phone number provided on my job application.': 'No',
 }
 
-test('024: Greenhouse reads the Wireless Logic form with every field', () => {
+test('024: Greenhouse reads the Exampleco32 form with every field', () => {
   const form = greenhouse.readForm(PAGE.root)
   assert.equal(form.page, 'form')
   assert.equal(form.fields.length, 13)
@@ -46,7 +46,7 @@ test('024: a full Greenhouse plan answers every field and never clicks Submit', 
 
 test('024: the SMS consent is a question the plan can answer No to', () => {
   const form = greenhouse.readForm(PAGE.root)
-  const no = greenhouse.planFill(form.fields, { ...ANSWERS, 'By selecting YES, I consent to receive recruiting SMS messages from Wireless Logic at the phone number provided on my job application.': 'No' })
+  const no = greenhouse.planFill(form.fields, { ...ANSWERS, 'By selecting YES, I consent to receive recruiting SMS messages from Exampleco32 at the phone number provided on my job application.': 'No' })
   const sms = no.steps.find((s) => s.label.startsWith('By selecting YES'))
   assert.equal(sms.action, 'click')
   assert.equal(sms.value, 'No')

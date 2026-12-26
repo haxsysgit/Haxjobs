@@ -60,17 +60,17 @@ function fixture(id) {
 }
 
 const FIXTURES = [
-  ['2026-12-09-humanoid-ai-data-collector', 'operator'],
-  ['2026-11-27-lilt-ai-training-contributor-welsh-remote', 'gig'],
-  ['2026-12-02-ocs-cleaner-central-london-70972', 'hands-on'],
-  ['2026-11-23-mitie-cleaning-and-waste-operative-106910', 'hands-on'],
-  ['2026-12-03-serco-operational-support-officer', 'hands-on'],
-  ['2026-12-08-elevenlabs-content-operations-audiobooks', 'career'],
-  ['2026-11-30-kroo-junior-data-protection-analyst-london', 'career'],
-  ['2026-12-08-london-ambulance-assistant-digital-support-analyst', 'career'],
-  ['2026-11-02-faculty-full-stack-software-engineer', 'career'],
-  ['2026-11-27-cognition-forward-deployed-engineer-london', 'career'],
-  ['2026-11-18-lawhive-data-analyst', 'career'],
+  ['2026-12-09-example-job-29', 'operator'],
+  ['2026-11-27-example-job-22', 'gig'],
+  ['2026-12-02-example-job-25', 'hands-on'],
+  ['2026-11-23-example-job-18', 'hands-on'],
+  ['2026-12-03-example-job-26', 'hands-on'],
+  ['2026-12-08-example-job-27', 'career'],
+  ['2026-11-30-example-job-24', 'career'],
+  ['2026-12-08-example-job-28', 'career'],
+  ['2026-11-02-example-job-6', 'career'],
+  ['2026-11-27-example-job-20', 'career'],
+  ['2026-11-18-example-job-11', 'career'],
 ]
 
 test('slice 6: every fixture lands in the class the plan names', async () => {

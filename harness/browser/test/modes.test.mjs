@@ -11,7 +11,7 @@ const text = (r) => r.content.filter((c) => c.type === 'text').map((c) => c.text
 
 test('038: new_page names the site, bot sensitivity, mode, sign-in and action skill for a low site', async () => {
   const s = server()
-  const out = text(await s.call('new_page', { url: 'https://jobs.ashbyhq.com/juro/abc/application' }))
+  const out = text(await s.call('new_page', { url: 'https://jobs.ashbyhq.com/exampleco3/abc/application' }))
   assert.match(out, /Site: ashby · bot sensitivity low · mode fast · sign-in none · skill site-ashby-apply/)
 })
 
@@ -25,7 +25,7 @@ test('038: a medium site runs the medium (paced) mode and names account sign-in'
 })
 
 test('038: matchUrl activates mode and sign-in from the registry', () => {
-  const eploy = matchUrl('https://careers.anabas.co.uk/vacancies/136/cleaning-operative-va136.html')
+  const eploy = matchUrl('https://careers.example-site-2.test/vacancies/136/cleaning-operative-va136.html')
   assert.equal(eploy.mode, 'fast')
   assert.equal(eploy.sign_in, 'google')
   assert.deepEqual(eploy.skills, ['site-eploy-apply'])

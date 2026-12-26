@@ -1,6 +1,6 @@
-# Data Analyst, Lawhive
+# Data Analyst, Exampleco19
 
-Source: https://jobs.ashbyhq.com/lawhive/8eb5a0ba-6477-45ff-af70-d254b6dbabbe
+Source: https://jobs.ashbyhq.com/exampleco19/8eb5a0ba-6477-45ff-af70-d254b6dbabbe
 Feed: Ashby public posting API, fetched 2026-11-19. Location: London, Hybrid, FullTime. Published: 2026-11-16T17:26:12.244+00:00. Pay: £80K – £100K.
 
 Salary: £80,000-£100,000 + share options
@@ -9,22 +9,22 @@ Location: London/Hybrid, 2 days per week onsite
 
 
 
-ABOUT LAWHIVE
+ABOUT EXAMPLECO19
 
-Lawhive is a global, AI-native law firm. Operating in the US and UK, we’ve built our own agentic operating system for legal services.
+Exampleco19 is a global, AI-native law firm. Operating in the US and UK, we’ve built our own agentic operating system for legal services.
 
 We partner with leading Main Street law firms to give lawyers and back-office teams the AI platform, marketing, and operational support to grow faster than they could alone. Our specialized AI agent for legal work, Lawrence, works alongside lawyers, putting human legal judgment right where it belongs: at the center of every matter.
 
 We most recently raised a $60M Series B at a $685M valuation, from investors including Google Ventures, TQ Ventures, Mitch Rales, Balderton Capital and Premier League footballers Harry Maguire and Reece James. In the last few years we've hit milestone after milestone, raising over $110M in funding. Today, we're on track to exceed $100 million in annual revenue, and we have offices in London, New York, Austin, and Phoenix.
 
-So if you want your work to have real, tangible impact as we redefine an entire industry, Lawhive is where you can make it happen.
+So if you want your work to have real, tangible impact as we redefine an entire industry, Exampleco19 is where you can make it happen.
 
 
 
 
-DATA AT LAWHIVE
+DATA AT EXAMPLECO19
 
-The Data team partners across Product, Marketing, Finance, Engineering, Operations and AI to build an analytics foundation and help Lawhive make better, data-informed decisions.
+The Data team partners across Product, Marketing, Finance, Engineering, Operations and AI to build an analytics foundation and help Exampleco19 make better, data-informed decisions.
 
 Over the next 12 months, we're focused on:
 
@@ -119,6 +119,6 @@ WE OFFER
 
 
 
-DIVERSITY AT LAWHIVE
+DIVERSITY AT EXAMPLECO19
 
-At Lawhive we know that diversity of thought is critical to delivering outlier outcomes. We're always working to build a diverse, inclusive team. We're not yet where we want to be, but as we scale we'll only increase our focus on this.
+At Exampleco19 we know that diversity of thought is critical to delivering outlier outcomes. We're always working to build a diverse, inclusive team. We're not yet where we want to be, but as we scale we'll only increase our focus on this.

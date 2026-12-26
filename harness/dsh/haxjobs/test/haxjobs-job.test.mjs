@@ -109,7 +109,7 @@ test('033 S4: a job view for each stage: found, checked, packed, sent and ended;
 
   const packed = jobView(base({
     stage: 'packed', stage_n: 4, tab: 'ready', state: 'Ready to send.',
-    papers: [{ name: 'cv.md', text: '# CV\n' }, { name: 'cover.md', text: 'Cover\n' }, { name: 'answers.md', text: 'Answers\n' }, { name: 'SEND.md', text: '| Field | Answer | Autonomy |\n| --- | --- | --- |\n| Name | Arinze | Agent fills |\n' }],
+    papers: [{ name: 'cv.md', text: '# CV\n' }, { name: 'cover.md', text: 'Cover\n' }, { name: 'answers.md', text: 'Answers\n' }, { name: 'SEND.md', text: '| Field | Answer | Autonomy |\n| --- | --- | --- |\n| Name | Ada | Agent fills |\n' }],
   }))
   assert.equal(packed.stageLabel, 'People')
   assert.equal(packed.stepOf, 5)
@@ -349,7 +349,7 @@ test('033 owner day: fit notes read as a page: no header, no gates, no model pat
   const { fitForReading, postingForReading } = await import('../hj-shell/app/v3/job.js')
   const md = [
     '# Fit: Acme, Data Engineer', '', '- app_id: 2026-12-01-acme-data-engineer', '- url: https://x.test', '',
-    '## Verdict: APPLY, 70', '', 'Reasons:', '1. Built the pipeline (achievement/vigilis-operations-system#core-stack).', '',
+    '## Verdict: APPLY, 70', '', 'Reasons:', '1. Built the pipeline (achievement/example-project#core-stack).', '',
     '## Gates', '', '| Gate | Result |', '|---|---|', '| Pay | not a gate (person rules 1) |', '',
     '## Requirement map', '', '| Requirement | Evidence | State |', '|---|---|---|', '| SQL | achievement/x#y | met |', '',
     '## Open questions for the owner', '', 'None.',
@@ -378,12 +378,12 @@ test('037: a packed or sent role does not keep an old failed-score alert after t
 })
 
 test('Owner 23 Dec: A job lists the linked application once, as a row that opens it, not again in the story', () => {
-  const words = 'Carries on your earlier application: Anabas, Evening Cleaning Operative VA2895'
+  const words = 'Carries on your earlier application: Exampleco16, Evening Cleaning Operative VA2895'
   const view = jobView(base({
     story: [{ on: '2026-12-23', when: '23 Dec', text: words }, { on: '2026-11-26', when: '26 Nov', text: 'Checked: skip' }],
-    linked: [{ app_id: '2026-11-23-anabas-evening-cleaning-operative-va2895', relation: 'continues', direction: 'from', words, reason: 'New recruitment system' }, { app_id: 'not an id', words: 'x' }],
+    linked: [{ app_id: '2026-11-23-example-job-16', relation: 'continues', direction: 'from', words, reason: 'New recruitment system' }, { app_id: 'not an id', words: 'x' }],
   }))
-  assert.deepEqual(view.linked, [{ appId: '2026-11-23-anabas-evening-cleaning-operative-va2895', words, reason: 'New recruitment system' }])
+  assert.deepEqual(view.linked, [{ appId: '2026-11-23-example-job-16', words, reason: 'New recruitment system' }])
   assert.deepEqual(view.story.map((s) => s.text), ['Checked: skip'])
   assert.deepEqual(jobView(base()).linked, [])
 })

@@ -9,8 +9,8 @@ import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
 const load = (name) => JSON.parse(readFileSync(join(PAGES, name), 'utf8'))
-const FORM = load('indeed/muji-form.json')
-const REVIEW = load('indeed/muji-review.json')
+const FORM = load('indeed/exampleco2-form.json')
+const REVIEW = load('indeed/exampleco2-review.json')
 
 test('024: Indeed Apply is a human site; the CV is not planned and Next is passed through', () => {
   assert.equal(indeed.human, true)

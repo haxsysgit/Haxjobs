@@ -30,7 +30,7 @@ test('refs: stable builders, round-trip parsing and human fallback labels', () =
     [modelRef('person/identity.full_name'), 'model:person/identity.full_name', 'model', 'person/identity.full_name', null, null],
     [ruleRef('12'), 'rule:12', 'rule', '12', null, null],
     [bankRef('question/right-to-work'), 'bank:question/right-to-work', 'bank', 'question/right-to-work', null, null],
-    [trackRef('data-analysis'), 'track:data-analysis', 'track', 'data-analysis', null, null],
+    [trackRef('example-analysis'), 'track:example-analysis', 'track', 'example-analysis', null, null],
     [runRef('session-abc', 2), 'run:session-abc#step:2', 'run', 'session-abc', 'step', '2'],
     [permissionRef('email'), 'permission:email', 'permission', 'email', null, null],
   ]
@@ -84,7 +84,7 @@ test('refs: fallback descriptions read as records a person can recognise', () =>
   assert.match(describeRef('model:person/identity.full_name'), /You · Model person\/identity.full_name/)
   assert.match(describeRef('rule:12'), /You · Person rule 12/)
   assert.match(describeRef('bank:question/rtw'), /You · Answer bank question\/rtw/)
-  assert.match(describeRef('track:data-analysis'), /Team · Track data-analysis/)
+  assert.match(describeRef('track:example-analysis'), /Team · Track example-analysis/)
   assert.match(describeRef('run:session-1#step:2'), /Under the desk · Run session-1 · Step 2/)
   assert.match(describeRef('permission:email'), /You · Permission email/)
   assert.equal(describeRef('bad:x'), '')

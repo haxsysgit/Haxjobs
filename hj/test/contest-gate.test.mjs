@@ -78,7 +78,7 @@ function fixture() {
   // an inbox role with no timeline line yet
   writeWatchInbox(root, '2026-12-14', {
     run: 'morning', at: '2026-12-14T08:00:00Z', read: { boards: 100, sites: 0, notices: 0 },
-    roles: [{ app_id: null, company: 'Checkout.com', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/checkout.com/7c43', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' }],
+    roles: [{ app_id: null, company: 'example-site-6.test', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/example-site-6.test/7c43', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' }],
     dropped: [],
   })
   return { root, STOPPED, FOLDER }
@@ -251,16 +251,16 @@ test('032 S4: CLI hj op plan/run contest_gate parses --gate and --words and logs
 
 test('032 S4: check_role is the assess-only task for an inbox role not yet in the timeline, and nothing is written', () => {
   const { root } = fixture()
-  const id = inboxAppId('2026-12-14', 'Checkout.com', 'Data Analyst, Operations Analytics')
+  const id = inboxAppId('2026-12-14', 'example-site-6.test', 'Data Analyst, Operations Analytics')
   const before = readFileSync(join(root, 'campaign', 'timeline.jsonl'), 'utf8')
   const plan = planOp(root, 'check_role', { app_id: id }, { now: NOW })
   assert.equal(plan.kind, 'task')
   assert.equal(plan.label, 'Check it')
-  assert.equal(plan.title, 'Checking Checkout.com, Data Analyst, Operations Analytics')
+  assert.equal(plan.title, 'Checking example-site-6.test, Data Analyst, Operations Analytics')
   assert.equal(plan.result, `campaign/applications/${id}/assess.md`)
   assert.equal(plan.exists, false)
-  assert.match(plan.prompt, /^Check Test's role Checkout\.com, Data Analyst, Operations Analytics/)
-  assert.match(plan.prompt, /posting_save 2026-12-14-checkout-com-data-analyst-operations-analytics --url/)
+  assert.match(plan.prompt, /^Check Test's role example-site-6\.test, Data Analyst, Operations Analytics/)
+  assert.match(plan.prompt, /posting_save 2026-12-14-example-site-6-test-data-analyst-operations-analytics --url/)
   assert.match(plan.prompt, /assess_status/)
   assert.match(plan.prompt, /assess_facts/)
   assert.match(plan.prompt, /assess_second/)
@@ -271,7 +271,7 @@ test('032 S4: check_role is the assess-only task for an inbox role not yet in th
   assert.match(plan.prompt, /assess_score/)
   assert.match(plan.prompt, /assess_against/)
   assert.match(plan.prompt, /assess_review/)
-  assert.match(plan.prompt, /assess_commit 2026-12-14-checkout-com-data-analyst-operations-analytics --found-via feed:ashby --model/)
+  assert.match(plan.prompt, /assess_commit 2026-12-14-example-site-6-test-data-analyst-operations-analytics --found-via feed:ashby --model/)
   assert.match(plan.prompt, /Do not draft, pack, apply for or send anything/)
   assert.match(plan.prompt, /never subagent_fork/)
   assert.match(plan.prompt, /End with log_entry/)
@@ -308,14 +308,14 @@ test('032 S4: Get it ready drafts a checked role before it packs', () => {
 
 test('032 S4: a found inbox role can be put aside or kept for later, and brought back, before it is checked', () => {
   const { root } = fixture()
-  const id = inboxAppId('2026-12-14', 'Checkout.com', 'Data Analyst, Operations Analytics')
+  const id = inboxAppId('2026-12-14', 'example-site-6.test', 'Data Analyst, Operations Analytics')
   const aside = runOp(root, 'not_for_me', { app_id: id }, W)
   assert.equal(aside.wrote, true)
   assert.deepEqual(aside.held, [id])
   let row = readJobs(root, { tab: 'aside', now: NOW }).rows.find((r) => r.app_id === id)
   assert.ok(row, 'the inbox role is in Put aside')
   assert.equal(row.ended.kind, 'not_for_me')
-  assert.equal(row.company, 'Checkout.com')
+  assert.equal(row.company, 'example-site-6.test')
   const back = runOp(root, 'bring_back', { app_id: id }, W)
   assert.equal(back.wrote, true)
   row = readJobs(root, { tab: 'new', now: NOW }).rows.find((r) => r.app_id === id)

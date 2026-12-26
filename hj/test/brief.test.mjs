@@ -85,7 +85,7 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
     writeFileSync(join(root, 'campaign', 'owner-actions.md'), [
       '# Owner actions with deadlines',
       '',
-      '- [ ] 2026-11-08 23:11 | 2026-10-21-civil-service-fast-stream-2027 | Fast Stream online tests | https://example.com/tests | source: email 2026-11-01',
+      '- [ ] 2026-11-08 23:11 | 2026-10-21-example-job-2 | Fast Stream online tests | https://example.com/tests | source: email 2026-11-01',
       '- [x] 2026-11-05 09:00 | 2026-11-01-acme-ai-engineer | Old task already done | https://example.com/done | source: email',
       '',
     ].join('\n'))
@@ -108,7 +108,7 @@ test('brief: roles in flight, deadlines, today\'s inbox, unanswered questions an
     assert.equal(r.outcomes.filter((o) => o.app_id === APP_C).length, 1)
     assert.equal(r.outcomes.find((o) => o.app_id === APP_C).event, 'outcome/recorded')
     assert.equal(r.owner_actions.total, 1)
-    assert.equal(r.owner_actions.items[0].app_id, '2026-10-21-civil-service-fast-stream-2027')
+    assert.equal(r.owner_actions.items[0].app_id, '2026-10-21-example-job-2')
     assert.equal(r.owner_actions.items[0].deadline, '2026-11-08 23:11')
     assert.equal(r.handoff.doing, 'Drafting Acme answers')
 

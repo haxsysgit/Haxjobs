@@ -33,11 +33,11 @@ const run = (cwd, args, env) => {
 }
 
 test('personId and fileStem: the first name makes the folder, the full name the file stem', () => {
-  assert.equal(personId('Arinze Elenasulu'), 'arinze')
+  assert.equal(personId('Ada Example'), 'ada')
   assert.equal(personId('Chloé Dupont'), 'chloe')
   assert.equal(personId("O'Brien Smith"), 'o-brien')
   assert.equal(personId('   '), 'person')
-  assert.equal(fileStem('Arinze Elenasulu'), 'Arinze_Elenasulu')
+  assert.equal(fileStem('Ada Example'), 'Ada_Example')
   assert.equal(fileStem('Chloé Dupont'), 'Chloe_Dupont')
   assert.equal(fileStem("O'Brien Smith"), 'O_Brien_Smith')
 })

@@ -174,7 +174,7 @@ test('UI-4 credential helpers: passwords, site marks and mask-name suggestions f
   assert.equal(suggestCredentialName('jobs.ashbyhq.com'), 'ashbyhq')
   assert.equal(suggestCredentialName('careers.acme.com', ['acme']), 'acme-2')
   assert.equal(siteMark({ name: 'acme', hosts: ['careers.acme.com'] }), 'AC')
-  assert.equal(siteMark({ name: 'ocs-group', hosts: ['careers.ocs.co.uk'] }), 'OG')
+  assert.equal(siteMark({ name: 'exampleco26', hosts: ['careers.ocs.co.uk'] }), 'EX')
   assert.equal(primaryHost({ hosts: ['careers.acme.com', 'jobs.acme.com'] }), 'careers.acme.com')
   assert.equal(credDay('2026-12-17T09:00:00Z'), '17 Dec 2026')
 })
@@ -379,7 +379,7 @@ test('033 S3: Track team is the roster from live sessions and tracks, never inve
   assert.match(team, /teamRoster\(\{ rows, tracks: tr\.forRoster, leadId, ways, jobs \}\)/)
   assert.match(shaping, /export function waysFrom/)
   assert.match(shaping, /export function wayWorkOf/)
-  assert.ok(!/ai-agents|Lovable|Basecamp|London Ambulance|Anabas/.test(team + shaping), 'no prototype sandbox names in the team code')
+  assert.ok(!/llm-applications|Exampleco20|Basecamp|London Ambulance|Exampleco16/.test(team + shaping), 'no prototype sandbox names in the team code')
   assert.ok(!team.includes('\u2014') && !shaping.includes('\u2014'), 'no em dashes in the team copy')
 })
 
@@ -411,7 +411,7 @@ test('033 S3: Under the desk has two levels, Stop and Undo, Resume, the raw swit
   assert.match(desk, /wayWorkRows\(ways\)/)
   assert.match(desk, /Jobs in hand/)
   assert.ok(!desk.includes('\u2014'), 'no em dashes in the Under the desk copy')
-  assert.ok(!/ai-agents|Lovable|Basecamp|London Ambulance|Anabas/.test(desk), 'no prototype sandbox names in Under the desk')
+  assert.ok(!/llm-applications|Exampleco20|Basecamp|London Ambulance|Exampleco16/.test(desk), 'no prototype sandbox names in Under the desk')
   const entry = readFileSync(join(DIR, 'entry.jsx'), 'utf8')
   assert.match(entry, /const runStop = async \(sessionId\)/)
   assert.match(entry, /const runResume = async \(sessionId\)/)
@@ -457,7 +457,7 @@ test('047: Jobs leads with the decisions, answers them in place, then replies, w
   assert.match(deck, /<FitReasons fit=\{fit\}/, 'the card holds the reasons')
   assert.doesNotMatch(deck, /setGone/, 'the deck keeps no list of its own, so an Undo brings the card back')
   assert.ok(!jobs.includes('\u2014'), 'no em dashes in the Jobs copy')
-  assert.ok(!/Local Government|Lovable|Middlesex|Basecamp|London Ambulance|Anabas|Mitie/.test(jobs), 'no prototype sandbox jobs in the Jobs code')
+  assert.ok(!/Local Government|Exampleco20|Middlesex|Basecamp|London Ambulance|Exampleco16|Exampleco8/.test(jobs), 'no prototype sandbox jobs in the Jobs code')
 })
 
 test('033 S4: A job reads the role and its papers, shows check fail detail, disputes it, sends and puts aside with Undo', () => {
@@ -484,7 +484,7 @@ test('033 S4: A job reads the role and its papers, shows check fail detail, disp
   assert.match(job, /Show the record/)
   assert.match(src('v3/PaperSheet.jsx'), /doc-sheet anim/)
   assert.ok(!job.includes('\u2014'), 'no em dashes in the A job copy')
-  assert.ok(!/Local Government|Lovable|Middlesex|Basecamp|London Ambulance|Anabas|Mitie/.test(job), 'no prototype sandbox jobs in the A job code')
+  assert.ok(!/Local Government|Exampleco20|Middlesex|Basecamp|London Ambulance|Exampleco16|Exampleco8/.test(job), 'no prototype sandbox jobs in the A job code')
   const entry = readFileSync(join(DIR, 'entry.jsx'), 'utf8')
   assert.match(entry, /import \{ JobsPage as V3JobsPage \} from '\.\/v3\/Jobs\.jsx'/)
   assert.match(entry, /import \{ JobPage as V3JobPage \} from '\.\/v3\/Job\.jsx'/)
@@ -557,7 +557,7 @@ test('033 S5: You has the track tree; Settings has the permissions rows; Track t
   const desk = src('v3/Desk.jsx')
   assert.match(desk, /tracksFrom\(state\.data\.tracks\)/)
   assert.match(team, /tracksFrom\(state\.data\.tracks\)/)
-  assert.ok(!/AI operations|Local Government|Lovable/.test(team + tracks), 'no prototype tracks in the code')
+  assert.ok(!/AI operations|Local Government|Exampleco20/.test(team + tracks), 'no prototype tracks in the code')
 })
 
 test('033 S5: the entry and parse know the track and permission ops; the Host starts a track agent on agree and stops it on remove', () => {
@@ -806,14 +806,14 @@ test('033 interface: job actions refresh the shared counts and a finished task c
 
 test('033 owner day: a short For you answer says which need it answers', async () => {
   const { replyWithContext } = await import('../hj-shell/app/foryou.js')
-  assert.equal(replyWithContext({ title: 'Call Adecco Barking' }, 'Tomorrow'), 'Tomorrow: Call Adecco Barking')
-  assert.equal(replyWithContext({ title: 'Call Adecco Barking' }, "I'll do it tomorrow: Call Adecco Barking."), "I'll do it tomorrow: Call Adecco Barking.")
+  assert.equal(replyWithContext({ title: 'Call Exampleco14 Barking' }, 'Tomorrow'), 'Tomorrow: Call Exampleco14 Barking')
+  assert.equal(replyWithContext({ title: 'Call Exampleco14 Barking' }, "I'll do it tomorrow: Call Exampleco14 Barking."), "I'll do it tomorrow: Call Exampleco14 Barking.")
   assert.equal(replyWithContext({}, 'Later'), 'Later')
 })
 
 test('033 owner day: why a person was found drops the move note, links and read dates', async () => {
   const { whyWords } = await import('../hj-shell/app/v3/networkView.js')
-  assert.equal(whyWords('Moved from contacts.jsonl: Named in closed Xelix AI Engineer posting, https://jobs.example.test/x (read 2026-10-26)'), 'Named in closed Xelix AI Engineer posting')
+  assert.equal(whyWords('Moved from contacts.jsonl: Named in closed Example Co AI Engineer posting, https://jobs.example.test/x (read 2026-10-26)'), 'Named in closed Example Co AI Engineer posting')
   assert.equal(whyWords('Leads the team the role sits in'), 'Leads the team the role sits in')
 })
 

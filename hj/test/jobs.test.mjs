@@ -54,7 +54,7 @@ function fixture() {
     score('2026-11-29-fit-analyst', '2026-11-29T10:00:00Z', { company: 'FitCo', role: 'Support Analyst', url: 'https://fit.test/1', first_seen_at: '2026-11-29', score: 61, profile: 'support', found_via: undefined }),
   ])
   addRole('2026-12-11-matched-analyst', [
-    score('2026-12-11-matched-analyst', '2026-12-11T10:00:00Z', { company: 'Matched Co', role: 'Analyst', url: 'https://boards.example/1', first_seen_at: '2026-12-11', score: 64, found_via: 'traverse:mitie' }),
+    score('2026-12-11-matched-analyst', '2026-12-11T10:00:00Z', { company: 'Matched Co', role: 'Analyst', url: 'https://boards.example/1', first_seen_at: '2026-12-11', score: 64, found_via: 'traverse:exampleco8' }),
   ])
   addRole('2026-12-13-drafted-analyst', [
     score('2026-12-13-drafted-analyst', '2026-12-13T10:00:00Z', { company: 'DraftCo', role: 'Data Analyst', url: 'https://draft.test/1', first_seen_at: '2026-12-13', score: 72 }),
@@ -114,8 +114,8 @@ function fixture() {
     score('2026-12-13-stopped-engineer', '2026-12-13T08:00:00Z', { company: 'Middlesex University', role: 'Data Engineer', url: 'https://jobs.ac.uk/job/1', first_seen_at: '2026-12-13', verdict: 'SKIP', score: 20, profile: 'software', found_via: 'feed:greenhouse', city: 'London' }),
   ])
   // A strategy note for a role that is not a job: it must not appear in jobs or counts.
-  addRole('2026-10-21-capgemini-graduate-2027', [
-    ev('strategy/observed', '2026-10-21-capgemini-graduate-2027', '2026-11-04T10:00:00Z', { observation: 'A note about the market' }),
+  addRole('2026-10-21-example-job-1', [
+    ev('strategy/observed', '2026-10-21-example-job-1', '2026-11-04T10:00:00Z', { observation: 'A note about the market' }),
   ])
   writeFileSync(join(root, 'campaign', 'timeline.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
 
@@ -168,9 +168,9 @@ function fixture() {
     run: 'morning', at: '2026-12-14T08:00:00Z',
     read: { boards: 194, sites: 15, notices: 3 },
     roles: [
-      { app_id: null, company: 'Checkout.com', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/checkout.com/7c43', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
-      { app_id: null, company: 'Funding Circle', role: 'Fraud Analyst', url: 'https://jobs.ashbyhq.com/fundingcircle/4158', place: 'London', pay: null, hours: null, first_look: 'check', note: 'KNOCKOUT? What is your eligibility to work in the UK?', source: 'ashby:fundingcircle' },
-      { app_id: null, company: 'Matched Co', role: 'Analyst', url: 'https://boards.example/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'traverse:mitie' },
+      { app_id: null, company: 'example-site-6.test', role: 'Data Analyst, Operations Analytics', url: 'https://jobs.ashbyhq.com/example-site-6.test/7c43', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'ashby:checkout' },
+      { app_id: null, company: 'Exampleco31', role: 'Fraud Analyst', url: 'https://jobs.ashbyhq.com/fundingcircle/4158', place: 'London', pay: null, hours: null, first_look: 'check', note: 'KNOCKOUT? What is your eligibility to work in the UK?', source: 'ashby:fundingcircle' },
+      { app_id: null, company: 'Matched Co', role: 'Analyst', url: 'https://boards.example/1', place: 'London', pay: null, hours: null, first_look: 'fits', note: '', source: 'traverse:exampleco8' },
     ],
     dropped: [{ reason: 'Under 35 hours a week', count: 7 }],
   })
@@ -227,7 +227,7 @@ test('032 S4: every tab returns the contract row shape, and only roles in that t
     }
   }
   // strategy-only and contact-only roles are not jobs
-  assert.ok(!seen.has('2026-10-21-capgemini-graduate-2027'))
+  assert.ok(!seen.has('2026-10-21-example-job-1'))
   assert.equal(seen.size, 19)
 })
 
@@ -272,10 +272,10 @@ test('032 S4: stages and tabs follow the timeline, and the counts line up with t
 test('032 S4: inbox roles become found rows in New with a derived app_id, matched to the timeline by URL so none is duplicated', () => {
   const root = fixture()
   const r = readJobs(root, { tab: 'new', now: NOW })
-  const checkout = r.rows.find((x) => x.company === 'Checkout.com')
+  const checkout = r.rows.find((x) => x.company === 'example-site-6.test')
   assert.ok(checkout)
-  assert.equal(checkout.app_id, inboxAppId('2026-12-14', 'Checkout.com', 'Data Analyst, Operations Analytics'))
-  assert.equal(checkout.app_id, '2026-12-14-checkout-com-data-analyst-operations-analytics')
+  assert.equal(checkout.app_id, inboxAppId('2026-12-14', 'example-site-6.test', 'Data Analyst, Operations Analytics'))
+  assert.equal(checkout.app_id, '2026-12-14-example-site-6-test-data-analyst-operations-analytics')
   assert.equal(checkout.stage, 'found')
   assert.equal(checkout.stage_label, 'Found')
   assert.equal(checkout.stage_n, 1)
@@ -293,7 +293,7 @@ test('032 S4: inbox roles become found rows in New with a derived app_id, matche
   assert.equal(matchedRows[0].stage, 'checked')
   assert.ok(!r.rows.some((x) => x.url === 'https://boards.example/1'))
   // deterministic slug
-  assert.equal(inboxAppId('2026-12-14', 'Checkout.com', 'Data Analyst, Operations Analytics'), inboxAppId('2026-12-14', 'checkout com', 'data analyst operations analytics'))
+  assert.equal(inboxAppId('2026-12-14', 'example-site-6.test', 'Data Analyst, Operations Analytics'), inboxAppId('2026-12-14', 'Example Site 6 Test', 'Data Analyst, Operations Analytics'))
 })
 
 test('032 S4: flags: past_72h, closes_soon, stopped_at_gate, asks_rtw; only the deadline and stopped flags are urgent', () => {
@@ -308,7 +308,7 @@ test('032 S4: flags: past_72h, closes_soon, stopped_at_gate, asks_rtw; only the 
   assert.match(worth.closes_when, /^Closes 15 Dec/)
   const stopped = readJobs(root, { tab: 'aside', now: NOW }).rows.find((r) => r.app_id === '2026-12-13-stopped-engineer')
   assert.ok(stopped.flags.some((f) => f.kind === 'stopped_at_gate' && f.urgent === true && f.label === 'Against your rules'))
-  const funding = readJobs(root, { tab: 'new', now: NOW }).rows.find((r) => r.company === 'Funding Circle')
+  const funding = readJobs(root, { tab: 'new', now: NOW }).rows.find((r) => r.company === 'Exampleco31')
   assert.ok(funding.flags.some((f) => f.kind === 'asks_rtw' && f.urgent === false))
   for (const tab of TAB_IDS) {
     for (const row of readJobs(root, { tab, now: NOW }).rows) {
@@ -485,12 +485,12 @@ test('032 S4: an older fit-only role gives one step, fit', () => {
 
 test('032 S4: A job detail for a found inbox role derives the job, and nulls assess, applying and after', () => {
   const root = fixture()
-  const id = inboxAppId('2026-12-14', 'Checkout.com', 'Data Analyst, Operations Analytics')
+  const id = inboxAppId('2026-12-14', 'example-site-6.test', 'Data Analyst, Operations Analytics')
   const d = jobDetail(root, id, { now: NOW })
   assert.equal(d.app_id, id)
-  assert.equal(d.company, 'Checkout.com')
+  assert.equal(d.company, 'example-site-6.test')
   assert.equal(d.role, 'Data Analyst, Operations Analytics')
-  assert.equal(d.url, 'https://jobs.ashbyhq.com/checkout.com/7c43')
+  assert.equal(d.url, 'https://jobs.ashbyhq.com/example-site-6.test/7c43')
   assert.equal(d.first_seen_at, '2026-12-14')
   assert.equal(d.stage, 'found')
   assert.equal(d.tab, 'new')

@@ -18,7 +18,7 @@ test('toClient speaks to the person: no rule numbers or tool names, "you" for "h
 })
 
 test('shortTitle takes the first clause and never ends in dots', () => {
-  assert.equal(shortTitle('Randstad asks you to set up the app. It needs your sign-in.'), 'Randstad asks you to set up the app')
+  assert.equal(shortTitle('Exampleco21 asks you to set up the app. It needs your sign-in.'), 'Exampleco21 asks you to set up the app')
   assert.ok(!shortTitle('x '.repeat(80)).endsWith('.'))
 })
 
@@ -86,12 +86,12 @@ test('answers carry operations: Later and Not this one on a go-ahead, Prepare me
   const root = mkdtempSync(join(tmpdir(), 'hj-today-'))
   try {
     writePerson(root)
-    const GO = '2026-12-05-acme-analyst', MEET = '2026-12-01-kroo-analyst'
+    const GO = '2026-12-05-acme-analyst', MEET = '2026-12-01-exampleco1-analyst'
     const steps = [
       { app_id: GO, state: 'to_send', step: 'packed; waiting for the owner to name it for sending. Due x', due: null },
       { app_id: MEET, state: 'replied', step: 'interview', due: '2026-12-09T14:00:00Z' },
     ]
-    const roles = new Map([[GO, { company: 'Acme', role: 'Analyst' }], [MEET, { company: 'Kroo', role: 'Analyst', reply: { kind: 'interview' } }]])
+    const roles = new Map([[GO, { company: 'Acme', role: 'Analyst' }], [MEET, { company: 'Exampleco1', role: 'Analyst', reply: { kind: 'interview' } }]])
     const by = (list, id) => Object.fromEntries(list.find((c) => c.app_id === id).answers.map((a) => [a.label, a]))
     let list = consultations(root, { now: NOW, steps, roles })
     const go = by(list, GO)

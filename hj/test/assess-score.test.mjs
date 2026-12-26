@@ -37,7 +37,7 @@ function campaign() {
   writeFileSync(join(root, 'campaign', 'profiles.json'), JSON.stringify({
     schema: 'hax.profiles/1', gates: { hands_on: { min_hours_per_week: 20, min_hourly_rate_gbp: 13.5, zero_hour_contract: 'refuse', licence: 'skip', why: 'test' } }, out_of_scope: [],
     profiles: [
-      { id: 'ai-agents', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] },
+      { id: 'llm-applications', name: 'AI', kind: 'office', covers: ['AI Engineer'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] },
       { id: 'software', name: 'Software', kind: 'office', covers: ['Software Engineer'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] },
       { id: 'hands', name: 'Hands', kind: 'hands_on', covers: ['Cleaner'], themes: [], lead_with: ['experience/acme'], cv: ['office.md'] },
     ],
@@ -66,7 +66,7 @@ function score(root, { facts = {}, legitimacy = pass, cls = 'career', gates = {}
   writeRecord(root, id, 'legitimacy', legitimacy, { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:00:10Z' })
   writeRecord(root, id, 'class', { class: cls }, { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:00:20Z' })
   writeRecord(root, id, 'gates', { verdict: 'pass', gates: [], open_questions: [], stopped_at: null, form: 'not read', ...gates }, { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:00:30Z' })
-  writeRecord(root, id, 'evidence', { profile: cls === 'operator' || cls === 'hands-on' ? 'hands' : 'ai-agents', requirements: [], duties: [], ...evidence }, { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:00:40Z' })
+  writeRecord(root, id, 'evidence', { profile: cls === 'operator' || cls === 'hands-on' ? 'hands' : 'llm-applications', requirements: [], duties: [], ...evidence }, { by: 'agent', model: 'deepseek-flash', ts: '2026-12-11T18:00:40Z' })
   return scoreOf(root, id)
 }
 
@@ -128,7 +128,7 @@ test('slice 9: stopgap R, T, H, W and K take every step', () => {
 
 test('slice 9: Humanoid scores 23 SKIP with the paid-hours question', async () => {
   const root = campaign()
-  const id = '2026-12-09-humanoid-ai-data-collector'
+  const id = '2026-12-09-example-job-29'
   const dir = join(root, 'campaign', 'applications', id)
   mkdirSync(join(dir, 'assess', 'sources'), { recursive: true })
   const fdir = join(FIX, id)

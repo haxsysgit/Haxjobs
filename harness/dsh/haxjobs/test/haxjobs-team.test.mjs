@@ -20,7 +20,7 @@ function task(over = {}) {
     startedAt: T0 - HOUR, running: false, ended: { reason: 'completed' }, turn: 1,
     steps: [
       { content: 'Read the posting', status: 'completed', actions: [{ id: 'a1', verb: 'read', target: 'posting.md' }, { id: 'a2', verb: 'run', target: 'node hj', failed: true }], more: 0 },
-      { content: 'Score it', status: 'in_progress', actions: [{ id: 'a3', verb: 'model', target: 'ai-agents' }], more: 0 },
+      { content: 'Score it', status: 'in_progress', actions: [{ id: 'a3', verb: 'model', target: 'llm-applications' }], more: 0 },
       { content: 'Write the log', status: 'pending', actions: [], more: 0 },
     ],
     before: { actions: [], more: 0 },
@@ -59,10 +59,10 @@ test('033 S3: workerOf reads the preset, and the state words cover working, wait
   assert.deepEqual(workerOf('hax-lead'), { kind: 'hax', trackId: null, preset: 'hax-lead' })
   assert.deepEqual(workerOf('hax-track-ai'), { kind: 'track', trackId: 'ai', preset: 'hax-track-ai' })
   assert.deepEqual(workerOf('hax-run-check'), { kind: 'run', trackId: null, preset: 'hax-run-check' })
-  assert.equal(iconForTrack('zebra', 'Cleaning and warehouse'), iconForTrack('zebra', 'Anything'), 'work words do not choose the icon')
+  assert.equal(iconForTrack('zebra', 'Example CV label'), iconForTrack('zebra', 'Anything'), 'work words do not choose the icon')
   assert.equal(iconForTrack('zebra', 'Anything', 'trackData'), 'trackData', 'a chosen icon is used')
   assert.equal(iconForTrack('zebra', 'Anything', 'nonsense'), iconForTrack('zebra', 'Anything'), 'an unknown chosen icon falls back to the steady one')
-  assert.equal(titleCase('ai-agents'), 'Ai Agents')
+  assert.equal(titleCase('llm-applications'), 'Llm Applications')
   assert.equal(STATE_WORD.working, 'Working')
   assert.equal(STATE_WORD.waiting, 'Waiting on you')
   assert.equal(STATE_WORD.listening, 'Listening')
@@ -113,7 +113,7 @@ test('033 S3: Track team is Hax first and one row per active track with its live
     { id: 'ai', name: 'AI engineering' },
     { id: 'software', name: 'Software and support' },
     { id: 'data', name: 'Data and analysis' },
-    { id: 'cleaning', name: 'Cleaning and warehouse', proposed: true },
+    { id: 'cleaning', name: 'Example CV label', proposed: true },
     { id: 'old', name: 'Old track', removed: true },
   ]
   const roster = teamRoster({ rows, tracks, leadId })
@@ -228,7 +228,7 @@ test('033 S3: recorded-session shapes: messages, helpers, files, steps and the r
   assert.equal(steps[0].status, 'done')
   assert.equal(steps[1].status, 'running')
   assert.deepEqual(steps[0].actions.map((a) => [a.say, a.failed]), [['Read: the saved advert', false], ['Ran a command', true]])
-  assert.equal(steps[1].actions[0].say, 'Read your record: ai agents')
+  assert.equal(steps[1].actions[0].say, 'Read your record: llm applications')
   // Without a task projection, the tool calls become one step.
   const fallback = stepsOf(null, EVENTS)
   assert.equal(fallback.length, 1)
