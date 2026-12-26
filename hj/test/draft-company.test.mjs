@@ -11,14 +11,14 @@ import { checkCompany, saveCompany } from '../lib/draft/company.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const APP = '2026-12-11-company-role'
-const POSTING = '# Posting\n\nSource: https://jobs.ashbyhq.com/acme/1\n\n---\n\nWe build humanoid robots for warehouse work and train them in our own labs every single day.\n'
-const SOURCE_OK = '# Source\n\nURL: https://acme.example/about\nRead: 2026-12-11 (read in the browser; wording unchanged)\n\n---\n\nWe build humanoid robots for warehouse work. Our customers run them in their own facilities.\n'
-const SOURCE_BOARD = '# Source\n\nURL: https://jobs.ashbyhq.com/acme/1\nRead: 2026-12-11 (read in the browser; wording unchanged)\n\n---\n\nWe build humanoid robots for warehouse work.\n'
+const POSTING = '# Posting\n\nSource: https://jobs.ashbyhq.com/acme/1\n\n---\n\nWe build example robots for warehouse work and train them in our own labs every single day.\n'
+const SOURCE_OK = '# Source\n\nURL: https://acme.example/about\nRead: 2026-12-11 (read in the browser; wording unchanged)\n\n---\n\nWe build example robots for warehouse work. Our customers run them in their own facilities.\n'
+const SOURCE_BOARD = '# Source\n\nURL: https://jobs.ashbyhq.com/acme/1\nRead: 2026-12-11 (read in the browser; wording unchanged)\n\n---\n\nWe build example robots for warehouse work.\n'
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 
 const good = () => ({ facts: [
-  { id: 'c1', kind: 'product', text: 'They build humanoid robots for warehouse work.', quote: 'We build humanoid robots for warehouse work.', source: 'sources/1-about.md' },
+  { id: 'c1', kind: 'product', text: 'They build example robots for warehouse work.', quote: 'We build example robots for warehouse work.', source: 'sources/1-about.md' },
   { id: 'c2', kind: 'customer', text: 'Their customers run the robots in their own facilities.', quote: 'Our customers run them in their own facilities.', source: 'sources/1-about.md' },
 ] })
 
@@ -51,15 +51,15 @@ test('slice 12: a quote from the job board is refused', () => {
 })
 
 test('slice 12: a quote that repeats eight words of the advert is refused', () => {
-  const source = '# Source\n\nURL: https://acme.example/about\n\n---\n\nWe build humanoid robots for warehouse work and train them in our own labs every single day.\n'
-  const input = { facts: [{ id: 'c1', kind: 'product', text: 'x', quote: 'We build humanoid robots for warehouse work and train them', source: 'sources/1-about.md' }] }
+  const source = '# Source\n\nURL: https://acme.example/about\n\n---\n\nWe build example robots for warehouse work and train them in our own labs every single day.\n'
+  const input = { facts: [{ id: 'c1', kind: 'product', text: 'x', quote: 'We build example robots for warehouse work and train them', source: 'sources/1-about.md' }] }
   const r = check(source, input)
   assert.equal(r.data, null)
   assert.match(r.problems.join('\n'), /repeats eight words/)
 })
 
 test('slice 12: a set with no product or work fact is refused', () => {
-  const input = { facts: [{ id: 'c1', kind: 'news', text: 'They raised money.', quote: 'We build humanoid robots', source: 'sources/1-about.md' }] }
+  const input = { facts: [{ id: 'c1', kind: 'news', text: 'They raised money.', quote: 'We build example-ai robots', source: 'sources/1-about.md' }] }
   const r = check(SOURCE_OK, input)
   assert.equal(r.data, null)
   assert.match(r.problems.join('\n'), /product or the work/)

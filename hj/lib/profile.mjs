@@ -55,7 +55,7 @@ export function checkAssess(a) {
     // Pay the person has not told us is unknown: null says so, and nothing pretends it was checked.
   } else if (!p || typeof p !== 'object' || Array.isArray(p)) out.push('assess.pay must be null or an object with target_min, acceptable_min, target_max and too_good_hourly')
   else {
-    for (const k of ['target_min', 'acceptable_min', 'target_max', 'too_good_hourly']) if (!isNum(p[k]) || p[k] < 0) out.push(`assess.pay.${k} must be a number of pounds`)
+    for (const k of ['target_min', 'acceptable_min', 'target_max', 'too_good_hourly']) if (!isNum(p[k]) || p[k] < 0) out.push(`assess.pay.${k} must be a non-negative number in the person's currency`)
     if (isNum(p.acceptable_min) && isNum(p.target_min) && p.acceptable_min > p.target_min) out.push('assess.pay.acceptable_min must not be above assess.pay.target_min')
     if (isNum(p.target_min) && isNum(p.target_max) && p.target_min > p.target_max) out.push('assess.pay.target_max must not be below assess.pay.target_min')
   }
@@ -270,8 +270,8 @@ export function asShowText(s, currency = s?.currency ?? null) {
 const WEEKS_A_YEAR = 52
 const SITES = ['office', 'public', 'industrial']
 const ZERO_HOUR = /\bzero[\s\-\u2010-\u2014]*hours?\b|\bzhc\b|\b0[\s\-\u2010-\u2014]*hours?\s+contract/i
-// The same contract in other words (OCS casual cleaner, 2026-11-26: "hours offered on an as-required basis" passed): no
-// hours promised (OCS writes "as‑required" with a non-breaking hyphen). Extra shifts "as required" on top of set hours are not this.
+// The same contract in other words (Example Co casual cleaner, 2026-11-26: "hours offered on an as-required basis" passed): no
+// hours promised (Example Co writes "as‑required" with a non-breaking hyphen). Extra shifts "as required" on top of set hours are not this.
 const NO_SET_HOURS = /\bno\s+(?:guaranteed|minimum|fixed|set|contracted)\s+hours\b|\bas[\s\-\u2010-\u2014]+and[\s\-\u2010-\u2014]+when\b|\bhours\b[^.;]{0,30}\bas[\s\-\u2010-\u2014]required\s+basis\b|^\W*casual\b[^.;]*\bas[\s\-\u2010-\u2014]required\b/i
 const LICENCE_GENERIC = new Set(['full', 'uk', 'valid', 'clean', 'current', 'licence', 'license', 'licensed', 'ticket', 'card', 'certificate', 'holder', 'required', 'essential', 'a', 'an', 'the', 'with', 'and', 'or', 'of'])
 

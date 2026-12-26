@@ -27,8 +27,8 @@ const ANSWERS = {
   'What is your base salary expectation for this role?': '45000',
   'Do you have the right to work long-term without visa sponsorship in the UK?': true,
   'Are you based in the UK?': true,
-  'Tell us about an AI or agent system you built and shipped at a company.': 'At Vigilis Pharmacy I was the only developer of the system the pharmacy runs its invoicing, stock and expiry checks on, with an agent built into it that the staff use day to day. I built the whole thing, from the OCR that reads supplier invoices to the FastAPI backend and the React screens, and it is still in use.',
-  'Link we can look at:': 'https://github.com/haxsysgit/Weaver',
+  'Tell us about an AI or agent system you built and shipped at a company.': 'At Example Pharmacy I was the only developer of the system the pharmacy runs its invoicing, stock and expiry checks on, with an agent built into it that the staff use day to day. I built the whole thing, from the OCR that reads supplier invoices to the FastAPI backend and the React screens, and it is still in use.',
+  'Link we can look at:': 'https://github.com/example/example-project',
   'Anything else you want us to know?': 'Happy to work shifts.',
 }
 

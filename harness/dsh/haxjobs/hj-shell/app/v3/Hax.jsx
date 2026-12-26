@@ -9,10 +9,11 @@ import { shapeForyou, parseQuestionId, isPrefixReply } from '../foryou.js'
 import { answerQuestion, op } from '../live.js'
 import { threadItems } from '../thread.js'
 import { answerForYouNeed } from './ForYou.jsx'
+import { dateFormat } from '../when.js'
 
 const KINDS = ['today', 'hax', 'you', 'time', 'action', 'live', 'view', 'deck', 'card', 'browser', 'error']
 const longDay = () => {
-  try { return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) } catch { return '' }
+  try { return dateFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()) } catch { return '' }
 }
 const openForYou = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-foryou')) } catch { /* ignore */ } }
 const OPEN_PLACE = (place) => { const key = { search: 'hj-hax', jobs: 'hj-jobs', job: 'hj-jobs', people: 'hj-people', you: 'hj-you', work: 'hj-desk', team: 'hj-team' }[place] || 'hj-jobs'; goPlace(key) }

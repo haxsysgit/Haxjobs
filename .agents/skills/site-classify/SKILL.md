@@ -25,7 +25,9 @@ host is there, load the skills it names and stop.
    can hide its id: leave it unconfirmed rather than guess. Check the board is this employer's: Greenhouse and Workable
    return the company name; for Ashby and Lever the company or domain appears in the descriptions. Same-name boards are
    common (`greenhouse:peak` is a Texas firm, not Peak AI).
-4. **Count UK roles** (London, United Kingdom, UK, England, cities) and count "Remote" separately (many are Remote - US).
+4. **Count roles in the person's places**, using their saved country, time zone and place filter rather than a fixed
+   country, and count "Remote" separately (many are Remote - US). A new person may have a different country and
+   different main cities.
 5. **Decide the kind:** `ats` for a shared system; `company_careers` with `platform: own_page` for the employer's own
    page (often JavaScript: read it in the browser); `agency` for recruitment (industry staffing & recruiting);
    `job_list` for lists like GitHub READMEs; `job_board` for Indeed-like sites; `unknown` when a plain request is

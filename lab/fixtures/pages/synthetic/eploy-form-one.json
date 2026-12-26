@@ -1,0 +1,359 @@
+{
+  "url": "https://jobs.example.test/vacancies/68796/cleaner.html",
+  "title": "Your Application - Cleaner - Example Group",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Your Application - Cleaner - Example Group",
+    "props": {
+      "url": "https://jobs.example.test/vacancies/68796/cleaner.html"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Your Application - Cleaner - Example Group",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "radiogroup",
+        "name": "Are you currently employed by Example Co directly?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f0a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f0b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f1",
+        "role": "radiogroup",
+        "name": "Have you previously worked for us?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f1a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f1b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f2",
+        "role": "radiogroup",
+        "name": "Are you employed by an agency working at an Example Co Site?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f2a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f2b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f3",
+        "role": "combobox",
+        "name": "What is your assigned sex?",
+        "props": {}
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "What is your gender identity?",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "combobox",
+        "name": "What is your sexual orientation?",
+        "props": {}
+      },
+      {
+        "ref": "f6",
+        "role": "combobox",
+        "name": "What is your age range?",
+        "props": {}
+      },
+      {
+        "ref": "f7",
+        "role": "combobox",
+        "name": "What is your religion or belief?",
+        "props": {}
+      },
+      {
+        "ref": "f8",
+        "role": "combobox",
+        "name": "What is your ethnicity?",
+        "props": {}
+      },
+      {
+        "ref": "f9",
+        "role": "combobox",
+        "name": "What is your nationality?",
+        "props": {}
+      },
+      {
+        "ref": "f10",
+        "role": "combobox",
+        "name": "Do you consider yourself to have a disability?",
+        "props": {}
+      },
+      {
+        "ref": "f11",
+        "role": "combobox",
+        "name": "Do you consider yourself to be neurodiverse?",
+        "props": {}
+      },
+      {
+        "ref": "f12",
+        "role": "combobox",
+        "name": "Are you currently serving in the British Armed Forces or are you a veteran, or a reservist?",
+        "props": {}
+      },
+      {
+        "ref": "f13",
+        "role": "textbox",
+        "name": "Address 1",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f14",
+        "role": "textbox",
+        "name": "Town",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f15",
+        "role": "textbox",
+        "name": "County",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f16",
+        "role": "combobox",
+        "name": "Country",
+        "props": {}
+      },
+      {
+        "ref": "f17",
+        "role": "textbox",
+        "name": "Postcode/EIR Code",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f18",
+        "role": "textbox",
+        "name": "Mobile Telephone No",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f19",
+        "role": "radiogroup",
+        "name": "Are you interested in being contacted about Flexible Shift Cover opportunities?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f19a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f19b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f20",
+        "role": "radiogroup",
+        "name": "Do you hold a current driving licence?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f20a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f20b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f21",
+        "role": "radiogroup",
+        "name": "Do you have the right to work in the UK?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f21a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f21b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f22",
+        "role": "radiogroup",
+        "name": "Do you require a work permit/sponsorship?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f22a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f22b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f23",
+        "role": "radiogroup",
+        "name": "Are there any restrictions to your visa?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f23a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f23b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f24",
+        "role": "combobox",
+        "name": "Please specificy",
+        "props": {}
+      },
+      {
+        "ref": "f25",
+        "role": "textbox",
+        "name": "What are your salary expectations?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f26",
+        "role": "textbox",
+        "name": "Current Notice Period",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f27",
+        "role": "button",
+        "name": "CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  },
+  "next": {
+    "google": "synthetic/eploy-form-one.json"
+  }
+}

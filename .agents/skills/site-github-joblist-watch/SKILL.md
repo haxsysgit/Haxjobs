@@ -1,6 +1,6 @@
 ---
 name: site-github-joblist-watch
-description: Read job lists kept on GitHub (SimplifyJobs New-Grad-Positions and similar READMEs) for UK graduate and junior software, AI and data roles. Use when looking for new-grad roles beyond the watch tower's boards, or when the owner mentions such a list.
+description: Read job lists kept on GitHub (SimplifyJobs New-Grad-Positions and similar READMEs) for graduate and junior roles in the person's places. Use when looking for new-grad roles beyond the watch tower's boards, or when the owner mentions such a list.
 metadata:
   site: github.com
   platform: github_job_list
@@ -10,7 +10,7 @@ metadata:
   version: 1
   proven:
     - date: 2026-11-05
-      run: SimplifyJobs/New-Grad-Positions, 152 UK rows (Databricks, Ocado, Sierra, RELX, Palantir, Graphcore)
+      run: SimplifyJobs/New-Grad-Positions, rows in the person's places
 ---
 
 # GitHub job lists
@@ -22,17 +22,17 @@ it with assess from the employer's posting, never from the list.
 
 | List | Use |
 |---|---|
-| `SimplifyJobs/New-Grad-Positions` (branch `dev`) | Yes. About 150 UK rows on 2026-11-05, updated several times a day; sections for software, AI and data |
-| `speedyapply/2026-AI-College-Jobs`, `speedyapply/2026-SWE-College-Jobs` | Rarely: one to three UK rows |
-| The internship lists in `campaign/sites/sources/legacy-haxjobs/Internship Job Boards 2026.txt` | No: US-centred and for interns (the watch tower drops "intern") |
+| `SimplifyJobs/New-Grad-Positions` (branch `dev`) | Yes. Several hundred rows, updated several times a day; filter to the person's places and the software, AI and data sections |
+| `speedyapply/2026-AI-College-Jobs`, `speedyapply/2026-SWE-College-Jobs` | A few rows in the person's places |
+| Local internship lists in the person's campaign | No: usually intern-only (the watch tower drops "intern") |
 
 ## Procedure
 
 1. Fetch the raw README: `https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/README.md`.
 2. The roles are HTML tables: split on `<tr>`, then on `<td`; strip tags. Columns: company, role,
    location, application link, age. A company cell of `↳` means "same company as the row above".
-3. Keep rows whose location says London, United Kingdom or UK. Drop titles the watch tower's
-   `title_exclude` would drop.
+3. Keep rows whose location is in the person's saved country and places, using the same place filter as the watch
+   tower. Drop titles the watch tower's `title_exclude` would drop. Do not assume London or the United Kingdom.
 4. Rows marked closed (a lock, or no link) are gone. A fire emoji marks a well-known company; it says
    nothing about the assessment.
 5. Check each kept row's company against `campaign/watch/sources.json` and the timeline, so the same role

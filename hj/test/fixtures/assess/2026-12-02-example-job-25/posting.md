@@ -17,7 +17,7 @@ About The Role:
 
 Shift Pattern: Monday, Tuesday, Saturday and Sunday 22:00 - 07:00
 
-As a Cleaner at OCS, you will play a crucial role in providing safe, clean environments in which our customers can thrive in their workspaces.
+As a Cleaner at Example Co, you will play a crucial role in providing safe, clean environments in which our customers can thrive in their workspaces.
 
 Key responsibilities:
 
@@ -51,15 +51,15 @@ The ideal candidate should meet the following criteria:
 
 About The Company:
 
-OCS UK & Ireland is a leading facilities management company with 50,000+ colleagues and a turnover in excess of £2bn. We deliver innovative, award-winning services within facilities management, hard services, cleaning, security and catering.
+Example Co UK & Ireland is a leading facilities management company with 50,000+ colleagues and a turnover in excess of £2bn. We deliver innovative, award-winning services within facilities management, hard services, cleaning, security and catering.
 
 Our mission is to make people and places the best they can be for our colleagues, customers and the communities we serve. Our commitment to doing business the right way is rooted in our TRUE values - Trust, Respect, Unity, and Empowerment.
 
-Why Work for OCS?
+Why Work for Example Co?
 
 ✅Award-Winning Employer: Ranked 36th on Glassdoor’s Best Companies to Work For 2025 — we value and motivate our people.
 
-🚀Digital Learning: The OCS Academy offers digital courses and resources to help you build skills and grow your career.
+🚀Digital Learning: The Example Co Academy offers digital courses and resources to help you build skills and grow your career.
 
 🙂 Retail Perks With our Hapi app, you can gain access to exclusive discounts, rewards and wellbeing resources.
 

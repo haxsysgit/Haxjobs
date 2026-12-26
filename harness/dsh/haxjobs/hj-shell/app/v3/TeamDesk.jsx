@@ -19,6 +19,7 @@ import { Bot } from '../Bot.jsx'
 import { COLOUR_NAMES, TONES, agentLooks } from '../../../../../../hj/lib/agent-looks.mjs'
 import { TONE_COLOURS } from '../bots.js'
 import CSS_TEAM from './team.css'
+import { dateFormat } from '../when.js'
 
 const FIELD_LABELS = [['team_name', 'Short name'], ['tone', 'Colour'], ['name', 'What it looks after'], ['kinds', 'Jobs it gets'], ['words', 'Only jobs that mention'], ['area', 'Its work in a few words'], ['purpose', 'Purpose'], ['instructions', 'Instructions']]
 
@@ -29,7 +30,7 @@ function formatWhen(value) {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
-  try { return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) } catch { return '' }
+  try { return dateFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(date) } catch { return '' }
 }
 
 // Plain words for a failed action. Route messages are stripped of their internal prefix and read like a sentence.

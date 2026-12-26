@@ -13,6 +13,8 @@ import { proposals } from './modelimprove.mjs'
 import { withModelWrite } from './modellease.mjs'
 import { modelConfirm, modelSet } from './modelset.mjs'
 import { sourceWords } from './v3read.mjs'
+import { currencyFor } from './place.mjs'
+import { moneyIn } from './place-format.mjs'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const has = (v) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)
@@ -50,11 +52,10 @@ export function wordsOf(v) {
 }
 
 const MONEY = /^preference\/pay\.(floor|target_min|target_max)$/
-const SIGNS = { GBP: '\u00a3', EUR: '\u20ac', USD: '$' }
 /** A value as the page shows it, where its plain words would read like a form. */
-function shown(path, v, model) {
+function shown(path, v, model, currency = null) {
   const yours = (t) => t.replace(/\bthe owner's\b/gi, 'your').replace(/\bthe owner\b/gi, 'you')
-  if (MONEY.test(path) && typeof v === 'number') return `${SIGNS[model.objects['preference/pay']?.values?.currency] ?? ''}${v.toLocaleString('en-GB')}`
+  if (MONEY.test(path) && typeof v === 'number') return moneyIn(v, currency)
   if (v && typeof v === 'object' && !Array.isArray(v)) {
     if (path.endsWith('.phone')) return [v.country_code, v.number].filter(Boolean).join(' ')
     if (path.endsWith('.postal_address')) return ['line1', 'line2', 'city', 'postcode', 'country'].map((k) => v[k]).filter(Boolean).join(', ')
@@ -117,6 +118,7 @@ const touches = (a, b) => a === b || a.startsWith(`${b}.`) || a.startsWith(`${b}
 
 export function youView(root, { now = new Date() } = {}) {
   const model = loadModel(root)
+  const currency = currencyFor(root)
   if (!model) throw new Error('your record could not be read')
   const objects = model.objects ?? {}
   const all = Object.values(objects)
@@ -178,7 +180,7 @@ export function youView(root, { now = new Date() } = {}) {
       for (const [f, v] of Object.entries(o.values ?? {})) {
         const path = `${o.id}.${f}`
         if (!has(v) || !live(o, f) || f === 'currency') continue
-        add(group, [path], { label: labelOf(path), value: shown(path, v, model), minor: !MAIN.test(path), parts: [{ path, label: labelOf(path), value: shown(path, v, model), edit: editing(f, v) }] })
+        add(group, [path], { label: labelOf(path), value: shown(path, v, model, currency), minor: !MAIN.test(path), parts: [{ path, label: labelOf(path), value: shown(path, v, model, currency), edit: editing(f, v) }] })
       }
     }
   }

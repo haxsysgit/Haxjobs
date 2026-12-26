@@ -10,7 +10,7 @@ import { loadProfiles, route, gate } from '../profile.mjs'
 import { get, loadModel } from '../model.mjs'
 import { postingGates, rightToWorkDates } from '../gates.mjs'
 
-// 033 owner day (OCS Rapid Response Cleaner: "Employment type: Fixed Term Contract" was read as no contract): when the
+// 033 owner day (Example Co Rapid Response Cleaner: "Employment type: Fixed Term Contract" was read as no contract): when the
 // facts leave the contract out, the advert's own labelled line says it.
 // A full-time post with no hours number clears the 20-hour minimum; it is read as 30 hours a week, never the 35 that
 // would open the long-hours rate line on a guess.
@@ -28,16 +28,7 @@ import { seniorityCheck } from '../seniority.mjs'
 import { writeRecord, readChain, requireStep } from './records.mjs'
 import { normalise } from './facts.mjs'
 import { countryFor } from '../place.mjs'
-
-const countryAliases = (country) => {
-  const words = String(country ?? '').trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  return [...new Set([country.toLowerCase(), words.map((w) => w[0]).join('').toLowerCase()])].filter((x) => x.length >= 2)
-}
-const inCountry = (text, country) => {
-  const t = String(text ?? '').toLowerCase()
-  return countryAliases(country).some((a) => new RegExp(`(^|[^a-z])${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i').test(t))
-}
+import { inCountry } from '../countries.mjs'
 
 const range = (v) => v === null || v === undefined ? undefined : typeof v === 'number' ? String(v) : v.lo === v.hi ? String(v.lo) : v.lo + '-' + v.hi
 // Plan 032 S4: the facts shape grew a workplace kind (office, public, industrial, hybrid, remote) and a location city;

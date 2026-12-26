@@ -548,7 +548,7 @@ function timeline(sub, { pos, opt }) {
       return
     }
     console.log(`added ${event} for ${opt.app} (line ${readTimeline(file).events.length})`)
-    // Plan 012.6: the fill record is written before Submit (2026-11-19, OCS 68653: refused after it); say so when it is missing.
+    // Plan 012.6: the fill record is written before Submit (2026-11-19, Example Co 68653: refused after it); say so when it is missing.
     if (event === 'application/submitted' && !existsSync(join(person.applications, opt.app, 'fill.json'))) console.log(`warning: ${opt.app} has no fill record (fill.json); if the agent filled the form, record it with hj bank seen --fields-file`)
     return
   }
@@ -734,7 +734,7 @@ function modelCmd(sub, { pos, opt }) {
     else if (u.items) console.log(asText(u))
     else console.log(`model revision ${u.revision}: ${u.total} usable values\n  by type: ${Object.entries(u.by_type).map(([k, n]) => `${k} ${n}`).join(', ')}\n  by usage: ${Object.entries(u.by_usage).map(([k, n]) => `${k} ${n}`).join(', ')}\n${u.hint}`)
   } else if (sub === 'get') {
-    if (!pos[0]) usage('model get needs a path, for example person/contact.email or achievement/weaver-evaluation#golden-set')
+    if (!pos[0]) usage('model get needs a path, for example person/contact.email or achievement/example-evaluation#golden-set')
     const r = get(root, pos[0])
     console.log(JSON.stringify(r, null, 1))
     if (!r.ok) process.exit(1)

@@ -4,9 +4,15 @@
 //   node harness/browser/bin/human.mjs clear <site>     only on the owner's word, after the owner has dealt with the check
 //   node harness/browser/bin/human.mjs open-hours <site|all> --until HH:MM [--reason "..."]   the owner's one-off exception
 import { createHuman } from '../lib/human.mjs'
+import { readPlace } from '../../../hj/lib/place.mjs'
+import { findRoot } from '../../../hj/lib/root.mjs'
 
 const [cmd = 'status', site] = process.argv.slice(2)
-const h = createHuman()
+let root = process.env.HAXJOBS_WORKSPACE || process.cwd()
+try { root = findRoot(root) } catch { /* no person folder nearby: UTC */ }
+let zone = 'UTC'
+try { zone = readPlace(root).timeZone || 'UTC' } catch { /* no saved place: UTC */ }
+const h = createHuman({ zone })
 if (cmd === 'status') {
   const s = h.status()
   for (const x of h.sites) {
@@ -24,5 +30,6 @@ if (cmd === 'status') {
   const arg = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : undefined }
   if (!site || !arg('until')) { console.error('usage: human.mjs open-hours <site|all> --until HH:MM [--reason "..."]'); process.exit(2) }
   const until = h.openHours(site, arg('until'), 'owner', arg('reason') ?? '')
-  console.log(`${site}: open outside the usual hours until ${until.toISOString()} (UK ${arg('until')}); every other rule still holds`)
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(until)
+  console.log(`${site}: open outside the usual hours until ${until.toISOString()} (${clock} ${zone}); every other rule still holds`)
 } else { console.error('usage: human.mjs status | clear <site> | open-hours <site|all> --until HH:MM'); process.exit(2) }

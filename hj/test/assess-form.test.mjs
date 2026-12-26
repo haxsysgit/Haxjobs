@@ -12,8 +12,8 @@ import { ashbyForm, readForm, isKnockout, formText, saveForm, saveSource } from 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
 const APP = '2026-12-09-example-job-29'
-const URL = 'https://jobs.ashbyhq.com/humanoid/5570dc3e-63cd-44f4-8ff2-b6979c25e868'
-const ashby = JSON.parse(readFileSync(join(HERE, 'fixtures', 'assess', 'responses', 'ashby-humanoid-form.json'), 'utf8'))
+const URL = 'https://jobs.ashbyhq.com/example-ai/5570dc3e-63cd-44f4-8ff2-b6979c25e868'
+const ashby = JSON.parse(readFileSync(join(HERE, 'fixtures', 'assess', 'responses', 'ashby-example-ai-form.json'), 'utf8'))
 const greenhouse = JSON.parse(readFileSync(join(HERE, 'fixtures', 'assess', 'responses', 'greenhouse-form.json'), 'utf8'))
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -31,7 +31,7 @@ function campaign() {
 
 test('slice 3: the Ashby form gives every field, options and all', async () => {
   let sent = null
-  const fields = await ashbyForm('humanoid', '5570dc3e-63cd-44f4-8ff2-b6979c25e868', { fetchImpl: async (url, init) => { sent = { url, init }; return reply(ashby) } })
+  const fields = await ashbyForm('example-ai', '5570dc3e-63cd-44f4-8ff2-b6979c25e868', { fetchImpl: async (url, init) => { sent = { url, init }; return reply(ashby) } })
   assert.match(sent.url, /jobs\.ashbyhq\.com\/api\/non-user-graphql/)
   assert.match(sent.init.body, /organizationHostedJobsPageName/)
   assert.equal(fields.length, 5)
@@ -61,11 +61,11 @@ test('slice 3: the watch tower still finds its knock-outs among all fields', () 
   assert.equal(isKnockout({ title: 'Why do you want this role?' }), false)
 })
 
-test('slice 3: form.md lists one question a line with its options, then the Humanoid fixture has five', async () => {
+test('slice 3: form.md lists one question a line with its options, then the Example AI fixture has five', async () => {
   const fields = (await readForm(URL, { fetchImpl: async () => reply(ashby) })).fields
   const text = formText(fields, { url: URL, how: 'Ashby application form', day: '2026-12-11' })
   assert.match(text, /^# Application form/m)
-  assert.match(text, /Source: https:\/\/jobs\.ashbyhq\.com\/humanoid\//)
+  assert.match(text, /Source: https:\/\/jobs\.ashbyhq\.com\/example-ai\//)
   assert.match(text, /Read: 2026-12-11 \(Ashby application form; wording unchanged\)/)
   assert.match(text, /^4\. What is your work authorization status[^\n]*\n   options:\n   - Authorized to work without employer sponsorship\n   - Authorized to work now/m)
   assert.equal(text.split('\n').filter((l) => /^\d+\. /.test(l)).length, 5)

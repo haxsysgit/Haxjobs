@@ -37,14 +37,14 @@ const walk = (value, fn) => {
 
 test('mask syntax and names: {{cred:name}} only, lower-case letters, digits and hyphens', () => {
   assert.equal(parseMask('{{cred:exampleco8}}'), 'exampleco8')
-  assert.equal(parseMask('{{cred:ocs-apply}}'), 'ocs-apply')
-  assert.match(maskOf('ocs'), MASK_RE)
+  assert.equal(parseMask('{{cred:example-co-apply}}'), 'example-co-apply')
+  assert.match(maskOf('example-co'), MASK_RE)
   for (const bad of ['exampleco8', '{{cred:Exampleco8}}', '{{cred:exampleco8}} ', 'x {{cred:exampleco8}}', '{{cred:}}', '{{cred:a--b}}', null, 42]) assert.equal(parseMask(bad), null, String(bad))
   assert.equal(looksLikeMask('{{cred:Exampleco8}}'), true)
   assert.equal(looksLikeMask('{{ cred:exampleco8}}'), true)
   assert.equal(looksLikeMask('a normal password'), false)
   assert.equal(isValidName('exampleco8'), true)
-  assert.equal(isValidName('ocs-2'), true)
+  assert.equal(isValidName('example-co-2'), true)
   assert.equal(isValidName('Exampleco8'), false)
   assert.equal(isValidName('a'.repeat(65)), false)
 })
@@ -124,9 +124,9 @@ test('set, update, remove and list: never a value in the list, and a new value c
   assert.equal(removeCredential(bank, 'exampleco8'), true)
   assert.equal(removeCredential(bank, 'exampleco8'), false)
   assert.throws(() => setCredential(bank, { name: 'Bad', hosts: ['x.com'], value: 'x' }), /lower-case/)
-  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: [], value: 'x' }), /host/)
-  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: ['not a host'], value: 'x' }), /host/)
-  assert.throws(() => setCredential(bank, { name: 'ocs', hosts: ['example-site-5.test'], value: '' }), /password/)
+  assert.throws(() => setCredential(bank, { name: 'example-co', hosts: [], value: 'x' }), /host/)
+  assert.throws(() => setCredential(bank, { name: 'example-co', hosts: ['not a host'], value: 'x' }), /host/)
+  assert.throws(() => setCredential(bank, { name: 'example-co', hosts: ['example-site-5.test'], value: '' }), /password/)
   assert.match(checkEntry(entry({ hosts: [] })).join(), /hosts/)
   assert.match(checkEntry(entry({ value: '' })).join(), /value/)
 })
@@ -154,12 +154,12 @@ test('markCredentialUsed updates last_used_at through updateBank', () => {
 })
 
 test('resolveMask: one host, not denied, a value of 8+ characters; a wrong host or missing entry is refused', () => {
-  const bank = bankWith(entry(), entry({ name: 'ocs', hosts: ['example-site-5.test'], value: 'ocs-password-1', login: 'owner@example.com' }))
+  const bank = bankWith(entry(), entry({ name: 'example-co', hosts: ['example-site-5.test'], value: 'example-co-password-1', login: 'owner@example.com' }))
   const ok = resolveMask(bank, '{{cred:exampleco8}}', 'https://careers.example-site-3.test/login')
   assert.equal(ok.value, PASSWORD)
   assert.equal(ok.mask, '{{cred:exampleco8}}')
   assert.equal(ok.length, PASSWORD.length)
-  assert.equal(resolveMask(bank, '{{cred:ocs}}', 'apply.example-site-5.test').name, 'ocs')
+  assert.equal(resolveMask(bank, '{{cred:example-co}}', 'apply.example-site-5.test').name, 'example-co')
   assert.throws(() => resolveMask(bank, '{{cred:exampleco8}}', 'evil.example'), /only for careers\.example-site-3\.test/)
   assert.throws(() => resolveMask(bank, '{{cred:nope}}', 'careers.example-site-3.test'), /no credential is saved/)
   assert.throws(() => resolveMask(bank, 'plain', 'careers.example-site-3.test'), /not a credential mask/)
@@ -173,11 +173,11 @@ test('resolveMask: one host, not denied, a value of 8+ characters; a wrong host 
 test('scrubber: bank values of 4+ characters come back as their mask in text and deep results; very short values stay', () => {
   const bank = bankWith(
     entry({ value: 's3cret-pass!' }),
-    entry({ name: 'ocs', hosts: ['example-site-5.test'], value: 'short' }),
+    entry({ name: 'example-co', hosts: ['example-site-5.test'], value: 'short' }),
     entry({ name: 'odd', hosts: ['odd.example'], value: 'a+b(c)[d]?' }),
   )
   assert.equal(scrubText('got s3cret-pass! and a+b(c)[d]? here', bank), 'got {{cred:exampleco8}} and {{cred:odd}} here')
-  assert.equal(scrubText('short is not scrubbed', bank), '{{cred:ocs}} is not scrubbed', 'a short bank password is scrubbed too')
+  assert.equal(scrubText('short is not scrubbed', bank), '{{cred:example-co}} is not scrubbed', 'a short bank password is scrubbed too')
   const tiny = bankWith(entry({ name: 'pin', hosts: ['pin.example'], value: '123' }))
   assert.equal(scrubText('123 is not scrubbed', tiny), '123 is not scrubbed', 'values under four characters are left alone')
   assert.equal(scrubText('s3cret-pass!s3cret-pass!', bank), '{{cred:exampleco8}}{{cred:exampleco8}}')
@@ -216,7 +216,7 @@ test('hj cred set, show and remove refuse an agent shell without a terminal, and
   const file = join(home, 'credentials.json')
   writeBank(bankWith(entry()), file)
   const before = readFileSync(file, 'utf8')
-  const set = cli(['cred', 'set', 'ocs', '--host', 'example-site-5.test'], { home, input: 'secret-password!\n' })
+  const set = cli(['cred', 'set', 'example-co', '--host', 'example-site-5.test'], { home, input: 'secret-password!\n' })
   assert.equal(set.status, 1)
   assert.match(set.stderr, /needs a terminal|terminal/)
   assert.equal(set.stdout.includes('secret-password!'), false)
@@ -235,10 +235,10 @@ test('hj cred set, show and remove refuse an agent shell without a terminal, and
 test('hj cred list reads the dev bank when HAXJOBS_HOME points there, and nothing is created for an unknown name', () => {
   const home = temp('hj-cred-derived-')
   const file = join(home, 'credentials.json')
-  writeBank(bankWith(entry({ name: 'ocs', hosts: ['example-site-5.test'] })), file)
+  writeBank(bankWith(entry({ name: 'example-co', hosts: ['example-site-5.test'] })), file)
   assert.equal(defaultBankPath({ home, platform: 'linux' }), join(home, 'credentials.json'))
   const r = cli(['cred', 'list'], { home })
-  assert.match(r.stdout, /\{\{cred:ocs\}\}/)
+  assert.match(r.stdout, /\{\{cred:example-co\}\}/)
   assert.equal(r.stdout.includes(PASSWORD), false)
 })
 

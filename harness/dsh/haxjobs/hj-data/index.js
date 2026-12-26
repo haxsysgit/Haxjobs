@@ -3225,7 +3225,7 @@ export function startWatchScheduler({
     if (useQueue && await strategyLook(at)) return
     const state = readScheduleState(root)
     const hours = user.watch.hours
-    const due = watchSlotDue(at, state.last_slot, hours)
+    const due = watchSlotDue(at, state.last_slot, hours, zoneFor(root))
     // Plan 042 S9: when useQueue is on, the app and the worker share one saved wake queue and one worker state, so a
     // slot is claimed once and a live lease keeps them from running the same look twice.
     if (useQueue) {
@@ -3540,7 +3540,7 @@ export function apply(ctx, config = {}) {
         const chats = { ...teamMail.chats(), ...(keeper.homeId ? { hax: keeper.homeId } : {}) }
         await Promise.all(Object.entries(chats).map(async ([id, sessionId]) => {
           const info = await sessionRolloverInfo(sessionId, { sessions: sessions(), sessionQuery: serviceOf(ctx, 'sessionQuery'), agents: ctx.agents, zone: zoneFor(root) }).catch(() => null)
-          if (info) agents[id] = chatUsage(info.events, day)
+          if (info) agents[id] = chatUsage(info.events, day, zoneFor(root))
         }))
         return { schema: 'hax.teamusage/1', day, agents }
       },

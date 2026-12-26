@@ -103,7 +103,7 @@ test('033 check-new-jobs: Always puts aside what code rules out and queues up to
     old,
     role({ company: 'Outlier', role: 'AI Trainer', url: 'https://jobs.example/outlier' }),
     role({ company: 'Beta', role: 'Risk Analyst', url: 'https://jobs.example/beta', note: 'KNOCKOUT? Must have unrestricted right to work in the UK' }),
-    role({ company: 'Exampleco26', role: 'Cleaner', url: 'https://jobs.example/ocs', hours: 15, pay: '£14.80 per hour' }),
+    role({ company: 'Exampleco26', role: 'Cleaner', url: 'https://jobs.example/example-co', hours: 15, pay: '£14.80 per hour' }),
     role({ company: 'Acme', role: 'Data Analyst', url: 'https://jobs.example/a' }),
     role({ company: 'Bravo', role: 'Data Analyst', url: 'https://jobs.example/b' }),
     role({ company: 'Charlie', role: 'Data Analyst', url: 'https://jobs.example/c' }),

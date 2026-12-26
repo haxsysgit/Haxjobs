@@ -1,5 +1,5 @@
-// Plan 024 slice 3: Eploy's adapter over recorded pages: the OCS form, the Bidvest form, the registration page, and
-// a multi-page form's Next control. Labels and kinds only; no real answer is in a recorded page.
+// Plan 024 slice 3: Eploy's adapter over synthetic forms: two employers' forms, the registration page, and a
+// multi-page form's Next control. Labels and kinds only; no real answer is in a fixture.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,29 +9,29 @@ import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
 const load = (name) => JSON.parse(readFileSync(join(PAGES, name), 'utf8'))
-const OCS = load('eploy/ocs-cleaner-dagenham.json')
-const BIDVEST = load('eploy/bidvest-register-form.json')
-const REGISTER = load('eploy/registration.json')
+const FORM_ONE = load('synthetic/eploy-form-one.json')
+const FORM_TWO = load('synthetic/eploy-form-two.json')
+const REGISTER = load('synthetic/eploy-registration.json')
 
 const answersFor = (fields) => Object.fromEntries(fields.map((f) => [
   f.label,
   f.kind === 'file' ? '/tmp/sam-okafor-cv.pdf' : f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'Prefer not to say' : 'Fixture answer',
 ]))
 
-test('024: Eploy reads the OCS and Bidvest forms with every field', () => {
-  const ocs = eploy.readForm(OCS.root)
-  assert.equal(ocs.page, 'form')
-  assert.equal(ocs.fields.length, 28)
-  assert.equal(ocs.fields.filter((f) => f.kind === 'yes_no').length, 8)
-  assert.ok(ocs.fields.some((f) => f.label === 'CV' && f.kind === 'file'))
-  const bidvest = eploy.readForm(BIDVEST.root)
-  assert.equal(bidvest.page, 'form')
-  assert.equal(bidvest.fields.length, 14)
-  assert.ok(bidvest.fields.some((f) => f.label === 'Your CV' && f.kind === 'file'))
+test('024: Eploy reads both synthetic forms with every field', () => {
+  const one = eploy.readForm(FORM_ONE.root)
+  assert.equal(one.page, 'form')
+  assert.equal(one.fields.length, 28)
+  assert.equal(one.fields.filter((f) => f.kind === 'yes_no').length, 8)
+  assert.ok(one.fields.some((f) => f.label === 'CV' && f.kind === 'file'))
+  const two = eploy.readForm(FORM_TWO.root)
+  assert.equal(two.page, 'form')
+  assert.equal(two.fields.length, 14)
+  assert.ok(two.fields.some((f) => f.label === 'Your CV' && f.kind === 'file'))
 })
 
 test('024: a full Eploy plan answers every field and never clicks Submit', () => {
-  for (const page of [OCS, BIDVEST]) {
+  for (const page of [FORM_ONE, FORM_TWO]) {
     const fields = eploy.readForm(page.root).fields
     const plan = eploy.planFill(fields, answersFor(fields))
     assert.deepEqual(plan.questions, [], page.url)

@@ -156,7 +156,7 @@
       {
         "ref": "f15",
         "role": "checkbox",
-        "name": "I consent to Mitie processing my data under the privacy policy",
+        "name": "I consent to Example Co processing my data under the privacy policy",
         "props": {
           "checked": false,
           "required": true

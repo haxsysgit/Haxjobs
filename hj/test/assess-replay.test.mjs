@@ -36,7 +36,7 @@ function campaign() {
   copyFileSync(join(FIX, APP, 'posting.md'), join(dir, 'posting.md'))
   copyFileSync(join(FIX, APP, 'assess', 'form.md'), join(dir, 'assess', 'form.md'))
   copyFileSync(join(FIX, APP, 'assess', 'sources', '1-glassdoor-pay.md'), join(dir, 'assess', 'sources', '1-glassdoor-pay.md'))
-  append(join(root, 'campaign', 'timeline.jsonl'), { ts: '2026-12-09T12:00:00Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'claude-opus-5-5', company: 'Humanoid', role: 'AI Data Collector', url: 'https://jobs.ashbyhq.com/humanoid/1', first_seen_at: '2026-12-09', verdict: 'APPLY', score: 72, profile: 'operator', found_via: 'feed:ashby' }, { campaignId: 'c1' })
+  append(join(root, 'campaign', 'timeline.jsonl'), { ts: '2026-12-09T12:00:00Z', event: 'role/scored', app_id: APP, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'claude-opus-5-5', company: 'Example AI', role: 'AI Data Collector', url: 'https://jobs.ashbyhq.com/example-ai/1', first_seen_at: '2026-12-09', verdict: 'APPLY', score: 72, profile: 'operator', found_via: 'feed:ashby' }, { campaignId: 'c1' })
   return { root, dir }
 }
 
@@ -69,6 +69,6 @@ test('slice 10 review: a verdict the missing parts could still change is open, n
   assert.ok(!r.disagreements.some((d) => d.app_id === LAW))
   // Exampleco1 has no title or pay points: with E and Q at their most it reaches MAYBE, never APPLY, so it still disagrees.
   assert.ok(r.disagreements.some((d) => d.app_id === EXAMPLECO1))
-  // Humanoid can gain only Q (10) and stays a SKIP whatever the employer check says: still a disagreement.
+  // Example AI can gain only Q (10) and stays a SKIP whatever the employer check says: still a disagreement.
   assert.ok(r.disagreements.some((d) => d.app_id === APP && d.new === 'SKIP'))
 })

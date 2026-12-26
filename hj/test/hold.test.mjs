@@ -36,7 +36,7 @@ const LINES = [
   scored('2026-11-23-exampleco8-cleaner-2', T, 'Exampleco8'),
   scored('2026-11-23-exampleco8-host-3', T, 'Exampleco8'),
   base('application/submitted', '2026-11-23-exampleco8-host-3', T, { submitted_at: '2026-11-23', treatment: 'T1', source: 'exampleco8', first_seen_at: '2026-11-23' }),
-  scored('2026-11-23-ocs-cleaner-4', T, 'OCS'),
+  scored('2026-11-23-example-co-cleaner-4', T, 'Example Co'),
 ]
 
 test('E: hold/set and hold/lifted are timeline events that need a reason', () => {
@@ -52,7 +52,7 @@ test('E: what is held: the latest hold not lifted, not past its date, and not an
     base('hold/set', '2026-11-23-exampleco8-cleaner-1', '2026-11-23T11:00:00Z', { reason: 'r' }),
     base('hold/set', '2026-11-23-exampleco8-cleaner-2', '2026-11-23T11:00:00Z', { reason: 'r' }),
     base('hold/lifted', '2026-11-23-exampleco8-cleaner-2', '2026-11-23T12:00:00Z', { reason: 'go' }),
-    base('hold/set', '2026-11-23-ocs-cleaner-4', '2026-11-23T11:00:00Z', { reason: 'r', until: '2026-11-24' }),
+    base('hold/set', '2026-11-23-example-co-cleaner-4', '2026-11-23T11:00:00Z', { reason: 'r', until: '2026-11-24' }),
   ]
   assert.deepEqual([...heldIds(ev, NOW)].sort(), ['2026-11-23-exampleco8-cleaner-1'], 'lifted, and past its date, are not held')
   const replied = [...ev, base('response/received', '2026-11-23-exampleco8-cleaner-1', '2026-11-23T15:00:00Z', { kind: 'interview', received_at: '2026-11-23' })]
@@ -70,20 +70,20 @@ test('E: setHold by company holds only the roles still to send, one line each, a
   assert.equal(list.length, 2)
   assert.match(list[0].reason, /keep these on hold/)
   assert.throws(() => setHold(root, { ids: ['2026-11-23-nobody-1'], reason: 'r', by: 'agent', model: 'm' }), /not in the timeline/)
-  assert.throws(() => setHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], by: 'agent', model: 'm' }), /reason/)
+  assert.throws(() => setHold(root, { ids: ['2026-11-23-example-co-cleaner-4'], by: 'agent', model: 'm' }), /reason/)
 })
 
 test('E: a dry run writes nothing, and a lift brings the role back', () => {
   const root = campaign(LINES)
-  const dry = setHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'r', by: 'agent', model: 'm', dryRun: true })
-  assert.deepEqual(dry.held, ['2026-11-23-ocs-cleaner-4'])
+  const dry = setHold(root, { ids: ['2026-11-23-example-co-cleaner-4'], reason: 'r', by: 'agent', model: 'm', dryRun: true })
+  assert.deepEqual(dry.held, ['2026-11-23-example-co-cleaner-4'])
   assert.equal(readTimeline(join(root, 'campaign', 'timeline.jsonl')).events.length, LINES.length)
-  setHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'r', by: 'agent', model: 'm' })
+  setHold(root, { ids: ['2026-11-23-example-co-cleaner-4'], reason: 'r', by: 'agent', model: 'm' })
   assert.equal(listHolds(root).length, 1)
-  const l = liftHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'owner: go ahead', by: 'owner', model: 'owner' })
-  assert.deepEqual(l.lifted, ['2026-11-23-ocs-cleaner-4'])
+  const l = liftHold(root, { ids: ['2026-11-23-example-co-cleaner-4'], reason: 'owner: go ahead', by: 'owner', model: 'owner' })
+  assert.deepEqual(l.lifted, ['2026-11-23-example-co-cleaner-4'])
   assert.equal(listHolds(root).length, 0)
-  assert.throws(() => liftHold(root, { ids: ['2026-11-23-ocs-cleaner-4'], reason: 'r', by: 'agent', model: 'm' }), /not in the bin/)
+  assert.throws(() => liftHold(root, { ids: ['2026-11-23-example-co-cleaner-4'], reason: 'r', by: 'agent', model: 'm' }), /not in the bin/)
 })
 
 test('E: held roles leave hj next, status and the brief, and are counted once', () => {
@@ -92,7 +92,7 @@ test('E: held roles leave hj next, status and the brief, and are counted once', 
     base('hold/set', '2026-11-23-exampleco8-cleaner-2', '2026-11-23T11:00:00Z', { reason: 'r' })])
   const n = nextSteps(root, { now: NOW })
   assert.ok(!n.steps.some((s) => s.app_id.startsWith('2026-11-23-exampleco8-cleaner')))
-  assert.ok(n.steps.some((s) => s.app_id === '2026-11-23-ocs-cleaner-4'))
+  assert.ok(n.steps.some((s) => s.app_id === '2026-11-23-example-co-cleaner-4'))
   assert.equal(n.counts.held, 2)
   const { events } = readTimeline(join(root, 'campaign', 'timeline.jsonl'))
   const s = status(events, NOW)
@@ -128,7 +128,7 @@ test('hj bin is the same command as hj hold, in the owner\'s word (person rules 
 test('033 owner day, rule 27: roles past their 72 hours go in the bin; sent, saved and fresh roles stay', () => {
   const root = campaign([
     ...LINES,
-    base('role/saved', '2026-11-23-ocs-cleaner-4', T, { reason: 'owner: later', kind: 'apply_later' }),
+    base('role/saved', '2026-11-23-example-co-cleaner-4', T, { reason: 'owner: later', kind: 'apply_later' }),
     scored('2026-11-27-exampleco16-fresh-5', '2026-11-27T09:00:00Z', 'Exampleco16'),
   ])
   const later = new Date('2026-11-28T10:00:00Z')

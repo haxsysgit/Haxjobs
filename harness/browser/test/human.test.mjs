@@ -2,9 +2,11 @@
 // clock and the waits are the test's own, so the pace is checked exactly and nothing sleeps. Proofs 1, 3 and 4.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, readFileSync, readdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { writePerson } from '../../../hj/test/helpers.mjs'
 import { createBrowserServer } from '../lib/server.mjs'
 import { createHuman, checkPace, highSites, checkOf, searchOf, DEFAULT_REGISTRY } from '../lib/human.mjs'
 import { HUMAN_DOMAINS } from '../extension/core.js'
@@ -14,6 +16,26 @@ const REGISTRY = JSON.parse(readFileSync(DEFAULT_REGISTRY, 'utf8'))
 const LI = 'https://www.linkedin.com/search/results/people/?keywords=ai%20recruiter'
 const work = mkdtempSync(join(tmpdir(), 'hax-human-'))
 test.after(() => rmSync(work, { recursive: true, force: true }))
+
+test('056: the human command reads the saved time zone, not UK time', () => {
+  const base = mkdtempSync(join(tmpdir(), 'hax-human-zone-'))
+  try {
+    const home = join(base, 'home')
+    const person = join(home, 'people', 'sample')
+    mkdirSync(join(person, 'campaign'), { recursive: true })
+    writePerson(person)
+    writeFileSync(join(person, 'campaign', 'settings.json'), JSON.stringify({
+      schema: 'hax.settings/1',
+      place: { time_zone: 'Pacific/Auckland', country: 'New Zealand', currency: 'NZD' },
+    }, null, 2) + '\n')
+    const bin = join(import.meta.dirname, '..', 'bin', 'human.mjs')
+    const out = execFileSync(process.execPath, [bin, 'open-hours', 'linkedin', '--until', '23:59'], {
+      cwd: person, env: { ...process.env, HOME: base, HAXJOBS_HOME: home }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    assert.match(out, /Pacific\/Auckland/)
+    assert.doesNotMatch(out, /\bUK\b/)
+  } finally { rmSync(base, { recursive: true, force: true }) }
+})
 
 // A registry whose LinkedIn pace is the real one, with any field replaced.
 const registryWith = (change = (p) => p) => ({ sites: REGISTRY.sites.map((s) => (s.platform === 'linkedin' ? { ...s, pace: change(structuredClone(s.pace)) } : s)) })

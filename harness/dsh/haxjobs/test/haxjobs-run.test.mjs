@@ -21,7 +21,7 @@ const offeredBrowser = [...new Set([...BROWSER_TOOLS_SRC.matchAll(/tool\('([a-z_
 
 const sampleRole = {
   app_id: '2026-11-20-example-job-13',
-  company: 'OCS',
+  company: 'Example Co',
   role: 'Cleaning Operative',
 }
 const sampleRoles = [sampleRole]
@@ -73,30 +73,30 @@ test('H2 words: every hj tool offered by hj-mcp has words, and old today is gone
 test('H2 words: timeline_add, model_get, op_run, foryou_tell, pack_tailor and roles read in words', () => {
   assert.deepEqual(
     hjSay('mcp__hj__timeline_add', { app_id: sampleRole.app_id, event: 'application/submitted' }, { roles: sampleRoles }),
-    { say: 'Wrote to your timeline: sent: OCS, Cleaning Operative', write: true },
+    { say: 'Wrote to your timeline: sent: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(
     hjSay('mcp__hj__timeline_add', { app_id: sampleRole.app_id, event: 'response/received', fields: { kind: 'interview' } }, { roles: sampleRoles }),
-    { say: 'Wrote to your timeline: an interview invitation: OCS, Cleaning Operative', write: true },
+    { say: 'Wrote to your timeline: an interview invitation: Example Co, Cleaning Operative', write: true },
   )
   assert.equal(
     hjSay('mcp__hj__timeline_add', { app_id: sampleRole.app_id, event: 'response/received', kind: 'offer' }, { roles: sampleRoles }).say,
-    'Wrote to your timeline: an offer: OCS, Cleaning Operative',
+    'Wrote to your timeline: an offer: Example Co, Cleaning Operative',
   )
   assert.deepEqual(hjSay('mcp__hj__model_get', { path: 'preference/location' }), { say: 'Read your record: location', write: false })
-  assert.deepEqual(hjSay('mcp__hj__model_get', { path: 'experience/mera.summary' }), { say: 'Read your record: mera', write: false })
+  assert.deepEqual(hjSay('mcp__hj__model_get', { path: 'experience/example-co.summary' }), { say: 'Read your record: example co', write: false })
   assert.deepEqual(hjSay('mcp__hj__model_set', { path: 'person/contact.email' }), { say: 'Changed your record: contact', write: true })
   assert.deepEqual(
     hjSay('mcp__hj__op_run', { name: 'prepare_interview', app_id: sampleRole.app_id }, { roles: sampleRoles }),
-    { say: 'Took up the interview prep: OCS, Cleaning Operative', write: true },
+    { say: 'Took up the interview prep: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(
     hjSay('mcp__hj__op_run', { name: 'prepare_role', app_id: sampleRole.app_id }, { roles: sampleRoles }),
-    { say: 'Started preparing the role: OCS, Cleaning Operative', write: true },
+    { say: 'Started preparing the role: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(
     hjSay('mcp__hj__op_run', { name: 'walk_application', app_id: sampleRole.app_id }, { roles: sampleRoles }),
-    { say: 'Started walking you through the application: OCS, Cleaning Operative', write: true },
+    { say: 'Started walking you through the application: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(hjSay('mcp__hj__op_run', { name: 'change_fact' }), { say: 'Started changing a fact', write: true })
   assert.deepEqual(hjSay('mcp__hj__op_run', { name: 'onboard_read' }), { say: 'Started reading your material', write: true })
@@ -112,7 +112,7 @@ test('H2 words: timeline_add, model_get, op_run, foryou_tell, pack_tailor and ro
   assert.ok(!clipped.say.includes('\u2014'))
   assert.deepEqual(
     hjSay('mcp__hj__pack_tailor', { app_id: sampleRole.app_id, text: 'CV' }, { roles: sampleRoles }),
-    { say: 'Tailored the CV: OCS, Cleaning Operative', write: true },
+    { say: 'Tailored the CV: Example Co, Cleaning Operative', write: true },
   )
 })
 
@@ -123,22 +123,22 @@ test('H2 words: timeline event words cover the current events and response kinds
     ...(kind ? { fields: { kind } } : {}),
   }, { roles: sampleRoles }).say
   const expected = {
-    'role/scored': 'Wrote to your timeline: scored: OCS, Cleaning Operative',
-    'role/traced': "Wrote to your timeline: checked on the employer's site: OCS, Cleaning Operative",
-    'application/staged': 'Wrote to your timeline: packed: OCS, Cleaning Operative',
-    'application/submitted': 'Wrote to your timeline: sent: OCS, Cleaning Operative',
-    'interview/scheduled': 'Wrote to your timeline: interview booked: OCS, Cleaning Operative',
-    'hold/set': 'Wrote to your timeline: put aside: OCS, Cleaning Operative',
-    'hold/lifted': 'Wrote to your timeline: back in play: OCS, Cleaning Operative',
-    'role/saved': 'Wrote to your timeline: kept for later: OCS, Cleaning Operative',
-    'role/unsaved': 'Wrote to your timeline: off the later list: OCS, Cleaning Operative',
-    'strategy/observed': 'Wrote to your timeline: a note: OCS, Cleaning Operative',
-    'outreach/sent': 'Wrote to your timeline: a message sent: OCS, Cleaning Operative',
-    'lead/received': 'Wrote to your timeline: a lead came in: OCS, Cleaning Operative',
-    'contact/found': 'Wrote to your timeline: a person found: OCS, Cleaning Operative',
-    'contact/connected': 'Wrote to your timeline: a person connected: OCS, Cleaning Operative',
-    'referral/received': 'Wrote to your timeline: a referral came in: OCS, Cleaning Operative',
-    'timeline/corrected': 'Wrote to your timeline: a correction: OCS, Cleaning Operative',
+    'role/scored': 'Wrote to your timeline: scored: Example Co, Cleaning Operative',
+    'role/traced': "Wrote to your timeline: checked on the employer's site: Example Co, Cleaning Operative",
+    'application/staged': 'Wrote to your timeline: packed: Example Co, Cleaning Operative',
+    'application/submitted': 'Wrote to your timeline: sent: Example Co, Cleaning Operative',
+    'interview/scheduled': 'Wrote to your timeline: interview booked: Example Co, Cleaning Operative',
+    'hold/set': 'Wrote to your timeline: put aside: Example Co, Cleaning Operative',
+    'hold/lifted': 'Wrote to your timeline: back in play: Example Co, Cleaning Operative',
+    'role/saved': 'Wrote to your timeline: kept for later: Example Co, Cleaning Operative',
+    'role/unsaved': 'Wrote to your timeline: off the later list: Example Co, Cleaning Operative',
+    'strategy/observed': 'Wrote to your timeline: a note: Example Co, Cleaning Operative',
+    'outreach/sent': 'Wrote to your timeline: a message sent: Example Co, Cleaning Operative',
+    'lead/received': 'Wrote to your timeline: a lead came in: Example Co, Cleaning Operative',
+    'contact/found': 'Wrote to your timeline: a person found: Example Co, Cleaning Operative',
+    'contact/connected': 'Wrote to your timeline: a person connected: Example Co, Cleaning Operative',
+    'referral/received': 'Wrote to your timeline: a referral came in: Example Co, Cleaning Operative',
+    'timeline/corrected': 'Wrote to your timeline: a correction: Example Co, Cleaning Operative',
   }
   for (const [event, say] of Object.entries(expected)) assert.equal(eventSay(event), say, event)
   for (const [kind, words] of Object.entries({
@@ -152,14 +152,14 @@ test('H2 words: timeline event words cover the current events and response kinds
     no_response: 'no response',
     reply: 'a reply',
   })) {
-    assert.equal(eventSay('response/received', kind), `Wrote to your timeline: ${words}: OCS, Cleaning Operative`, kind)
+    assert.equal(eventSay('response/received', kind), `Wrote to your timeline: ${words}: Example Co, Cleaning Operative`, kind)
   }
-  assert.equal(eventSay('response/received'), 'Wrote to your timeline: a response: OCS, Cleaning Operative')
-  assert.equal(eventSay('outcome/recorded', 'offer'), 'Wrote to your timeline: closed, offer: OCS, Cleaning Operative')
-  assert.equal(eventSay('outcome/recorded'), 'Wrote to your timeline: closed: OCS, Cleaning Operative')
+  assert.equal(eventSay('response/received'), 'Wrote to your timeline: a response: Example Co, Cleaning Operative')
+  assert.equal(eventSay('outcome/recorded', 'offer'), 'Wrote to your timeline: closed, offer: Example Co, Cleaning Operative')
+  assert.equal(eventSay('outcome/recorded'), 'Wrote to your timeline: closed: Example Co, Cleaning Operative')
   assert.equal(
     hjSay('mcp__hj__timeline_add', { app_id: sampleRole.app_id, event: 'outcome/recorded', fields: { outcome: 'offer' } }, { roles: sampleRoles }).say,
-    'Wrote to your timeline: closed, offer: OCS, Cleaning Operative',
+    'Wrote to your timeline: closed, offer: Example Co, Cleaning Operative',
     'the timeline stores an outcome in fields.outcome',
   )
 })
@@ -184,14 +184,14 @@ test('H2 words: roles resolve from an array or a map, and roleTitle is the fallb
   assert.equal(roleTitle(null), '')
   assert.deepEqual(
     hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: sampleRoles }),
-    { say: 'Saved the advert: OCS, Cleaning Operative', write: true },
+    { say: 'Saved the advert: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(
     hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: { [sampleRole.app_id]: sampleRole } }),
-    { say: 'Saved the advert: OCS, Cleaning Operative', write: true },
+    { say: 'Saved the advert: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(
-    hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: [{ app_id: sampleRole.app_id, company: 'OCS' }] }),
+    hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: [{ app_id: sampleRole.app_id, company: 'Example Co' }] }),
     { say: 'Saved the advert: Example job', write: true },
   )
   assert.deepEqual(hjSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }), { say: 'Saved the advert: Example job', write: true })
@@ -255,7 +255,7 @@ test('H2 words: browserSay opens a host, names the page and falls back to a bare
 
 test('H2 words: toolSay routes hj and browser names and keeps unknown tools honest', () => {
   assert.deepEqual(toolSay('mcp__hj__posting_save', { app_id: sampleRole.app_id }, { roles: sampleRoles }), {
-    say: 'Saved the advert: OCS, Cleaning Operative', write: true, kind: 'hj',
+    say: 'Saved the advert: Example Co, Cleaning Operative', write: true, kind: 'hj',
   })
   assert.deepEqual(toolSay('mcp__hj__brief', {}), { say: 'Read the brief', write: false, kind: 'hj' })
   assert.deepEqual(toolSay('mcp__browser__take_snapshot', {}), { say: 'Read the page', write: false, kind: 'browser' })
@@ -357,9 +357,9 @@ test('H2 run: receiptLines folds repeated lines, resolves roles and keeps app_id
     { tool: 'foryou_tell', args: { text: 'Referees needed', app_id: sampleRole.app_id } },
   ]
   assert.deepEqual(receiptLines(writes, { roles: sampleRoles }), [
-    { say: 'Wrote to your timeline: sent: OCS, Cleaning Operative', app_id: sampleRole.app_id },
+    { say: 'Wrote to your timeline: sent: Example Co, Cleaning Operative', app_id: sampleRole.app_id },
     { say: 'Changed your record: location', app_id: null },
-    { say: 'Saved the advert: OCS, Cleaning Operative', app_id: sampleRole.app_id },
+    { say: 'Saved the advert: Example Co, Cleaning Operative', app_id: sampleRole.app_id },
     { say: 'Saved the advert', app_id: null },
     { say: 'Added a note to Needs you: Referees needed', app_id: sampleRole.app_id },
   ])
@@ -368,7 +368,7 @@ test('H2 run: receiptLines folds repeated lines, resolves roles and keeps app_id
   assert.deepEqual(receiptLines([null, { args: {} }, { tool: 7 }]), [])
   assert.deepEqual(
     receiptLines([{ tool: 'posting_save', args: { app_id: sampleRole.app_id } }], { roles: { [sampleRole.app_id]: sampleRole } }),
-    [{ say: 'Saved the advert: OCS, Cleaning Operative', app_id: sampleRole.app_id }],
+    [{ say: 'Saved the advert: Example Co, Cleaning Operative', app_id: sampleRole.app_id }],
   )
 })
 
@@ -420,14 +420,14 @@ test('H2 run: runHeaderModel hides the lead talk, shows runs and links a job onl
   assert.equal(emptyTask.name, 'Talk with Hax')
 
   const doneRun = runHeaderModel({
-    task: { label: 'Applying to OCS', item: sampleRole.app_id, steps: [] },
+    task: { label: 'Applying to Example Co', item: sampleRole.app_id, steps: [] },
     summary: { title: 'ignored' },
     status: { running: false },
     role: sampleRole,
   })
   assert.deepEqual(doneRun, {
-    show: true, name: 'Applying to OCS', state: 'done', statusLabel: 'Done', tone: 'done',
-    job: { app_id: sampleRole.app_id, label: 'OCS, Cleaning Operative' }, canStop: false,
+    show: true, name: 'Applying to Example Co', state: 'done', statusLabel: 'Done', tone: 'done',
+    job: { app_id: sampleRole.app_id, label: 'Example Co, Cleaning Operative' }, canStop: false,
   })
   const stepped = runHeaderModel({ task: { title: 'Morning', steps: [{ text: 'Read mail', status: 'completed' }] }, status: {} })
   assert.equal(stepped.show, true)
@@ -468,8 +468,8 @@ test('H2 run: runHeaderModel hides the lead talk, shows runs and links a job onl
     role: { app_id: '2026-01-01-other-job', company: 'Other', role: 'Job' },
   })
   assert.deepEqual(wrongRole.job, { app_id: sampleRole.app_id, label: 'Example job' })
-  assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: { [sampleRole.app_id]: sampleRole } }).job.label, 'OCS, Cleaning Operative')
-  assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: [sampleRole] }).job.label, 'OCS, Cleaning Operative')
+  assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: { [sampleRole.app_id]: sampleRole } }).job.label, 'Example Co, Cleaning Operative')
+  assert.equal(runHeaderModel({ task: { item: sampleRole.app_id }, status: {}, role: [sampleRole] }).job.label, 'Example Co, Cleaning Operative')
 
   const contact = runHeaderModel({ task: { label: 'Email Jane', item: 'contact:jane-doe', steps: [] }, status: {}, role: sampleRole })
   assert.equal(contact.show, true)

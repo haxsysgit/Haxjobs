@@ -111,7 +111,7 @@ function fixture() {
     ev('outcome/recorded', '2026-11-30-closed-analyst', '2026-12-11T10:00:00Z', { outcome: 'withdrawn', reason: 'Role pulled' }),
   ])
   addRole('2026-12-13-stopped-engineer', [
-    score('2026-12-13-stopped-engineer', '2026-12-13T08:00:00Z', { company: 'Middlesex University', role: 'Data Engineer', url: 'https://jobs.ac.uk/job/1', first_seen_at: '2026-12-13', verdict: 'SKIP', score: 20, profile: 'software', found_via: 'feed:greenhouse', city: 'London' }),
+    score('2026-12-13-stopped-engineer', '2026-12-13T08:00:00Z', { company: 'Example University', role: 'Data Engineer', url: 'https://jobs.ac.uk/job/1', first_seen_at: '2026-12-13', verdict: 'SKIP', score: 20, profile: 'software', found_via: 'feed:greenhouse', city: 'London' }),
   ])
   // A strategy note for a role that is not a job: it must not appear in jobs or counts.
   addRole('2026-10-21-example-job-1', [
@@ -132,11 +132,11 @@ function fixture() {
 
   // the stopped-at-gates role: an assess chain in its folder, no later steps
   mk('2026-12-13-stopped-engineer')
-  writeFileSync(join(appDir('2026-12-13-stopped-engineer'), 'posting.md'), '# Posting\n\nSource: https://jobs.ac.uk/job/1\nFetched: 2026-12-13\n\n---\n\nData Engineer at Middlesex University.\n')
+  writeFileSync(join(appDir('2026-12-13-stopped-engineer'), 'posting.md'), '# Posting\n\nSource: https://jobs.ac.uk/job/1\nFetched: 2026-12-13\n\n---\n\nData Engineer at Example University.\n')
   json(join(appDir('2026-12-13-stopped-engineer'), 'assess', 'facts.json'), {
     schema: 'hax.assess/1', app_id: '2026-12-13-stopped-engineer', step: 'facts', ts: '2026-12-13T08:10:00Z', by: 'agent', model: 'deepseek-flash',
     data: {
-      employer: { name: 'Middlesex University' }, title: 'Data Engineer',
+      employer: { name: 'Example University' }, title: 'Data Engineer',
       workplace: { kind: 'office', city: 'London' }, location: { city: 'London' }, place: { city: 'London', quote: 'Location: London' },
       pay: { quote: '£43,811', min: 43811, max: 43811, unit: 'year' }, hours: { quote: null, per_week: null },
       duties: [{ text: 'Build data pipelines', type: 'build' }], requirements: [], needs_second: [],
@@ -523,14 +523,14 @@ test('032 S4: A job detail refuses a bad id and an unknown role, and tolerates a
 
 test('032 S4: A job detail opens a folder-only stopped role with its chain and stopped gate', () => {
   const root = fixture()
-  const id = '2026-12-12-middlesex-data-engineer'
+  const id = '2026-12-12-example-university-data-engineer'
   const dir = join(root, 'campaign', 'applications', id)
   mkdirSync(join(dir, 'assess'), { recursive: true })
-  writeFileSync(join(dir, 'posting.md'), '# Posting\n\nSource: https://jobs.ac.uk/job/mdx\nFetched: 2026-12-12\n\n---\n\nData Engineer at Middlesex University. Location: London.\n')
+  writeFileSync(join(dir, 'posting.md'), '# Posting\n\nSource: https://jobs.ac.uk/job/mdx\nFetched: 2026-12-12\n\n---\n\nData Engineer at Example University. Location: London.\n')
   writeFileSync(join(dir, 'assess', 'facts.json'), JSON.stringify({
     schema: 'hax.assess/1', app_id: id, step: 'facts', ts: '2026-12-12T01:38:00Z', by: 'agent', model: 'deepseek-flash',
     data: {
-      employer: { name: 'Middlesex University' }, title: 'Data Engineer',
+      employer: { name: 'Example University' }, title: 'Data Engineer',
       workplace: { kind: 'office', city: 'London' }, location: { city: 'London' }, place: { city: 'London', quote: 'Location: London' },
       pay: { min: null, max: null, unit: null }, hours: { per_week: null },
       duties: [{ text: 'Build data pipelines', type: 'build' }], requirements: [], needs_second: [],
@@ -549,7 +549,7 @@ test('032 S4: A job detail opens a folder-only stopped role with its chain and s
   }, null, 2))
   const d = jobDetail(root, id, { now: NOW })
   assert.equal(d.stage, 'checked')
-  assert.equal(d.company, 'Middlesex University')
+  assert.equal(d.company, 'Example University')
   assert.equal(d.role, 'Data Engineer')
   assert.equal(d.assess.stopped_at, 'gates')
   const gatesStep = d.assess.steps.find((s) => s.step === 'gates')

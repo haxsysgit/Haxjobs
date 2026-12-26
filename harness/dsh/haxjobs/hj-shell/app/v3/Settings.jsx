@@ -15,6 +15,7 @@ import { YouConnectors } from './Connectors.jsx'
 import { CredentialsTab } from './Credentials.jsx'
 import { cleanLabel, permissionRef, refAttrs } from './ask.js'
 import { THEMES } from './themes.js'
+import { dateFormat } from '../when.js'
 import { TeamSection } from './SettingsTeam.jsx'
 import { ChatSection } from './SettingsChat.jsx'
 import { PartsSection } from './Parts.jsx'
@@ -235,6 +236,10 @@ function PersonSection({ state, navigate }) {
   }, [place.country, place.time_zone, place.currency])
   const savePlace = async () => {
     setPlaceErr(null)
+    if (!placeCountry.trim() || !placeZone.trim() || !placeCurrency.trim()) {
+      setPlaceErr('Enter a country, time zone and currency together.')
+      return
+    }
     try {
       await settingsOwner({ place: { country: placeCountry, time_zone: placeZone, currency: placeCurrency } })
       await reloadV3(['settings', 'watch'])
@@ -339,13 +344,13 @@ function SearchSection({ state, navigate }) {
           {times.map((h) => <label key={h} className="hjs-check"><input type="checkbox" checked={hours.includes(h)} disabled={busy || !schedule} onChange={() => toggleHour(h)} /><span>{String(h).padStart(2, '0')}:00</span></label>)}
         </div>
       </Row>
-      <Row id="search-waiting" title="Follow up after no reply" desc={waitingDays === null || waitingDays === undefined ? 'Not set yet. Hax asks in Setup.' : `Hax waits ${waitingDays} day${waitingDays === 1 ? '' : 's'} before suggesting a follow-up.`}>
+      <Row id="search-waiting" title="Follow up after no reply" desc={waitingDays === null || waitingDays === undefined ? 'Not set yet. Set it here, and Hax waits that many days before suggesting a follow-up.' : `Hax waits ${waitingDays} day${waitingDays === 1 ? '' : 's'} before suggesting a follow-up.`}>
         <div className="hjs-ctlrow">
           <input className="hjs-num" type="number" min="0" max="365" aria-label="Days before a follow-up" value={waitInput} disabled={busy} onChange={(e) => setWaitInput(e.target.value)} />
           <button type="button" className="hjs-btn" disabled={busy || waitInput === '' || !Number.isInteger(Number(waitInput)) || Number(waitInput) < 0 || Number(waitInput) > 365} onClick={() => save({ waiting: { reply_days: Number(waitInput) } }, 'Follow-up days saved.')}>Save</button>
         </div>
       </Row>
-      <Row id="search-checks" title="Checks after each look" desc={checksPerLook === null || checksPerLook === undefined ? 'Not set yet. Hax asks in Setup.' : `Hax checks up to ${checksPerLook} new role${checksPerLook === 1 ? '' : 's'} after each look, cheapest checks first.`}>
+      <Row id="search-checks" title="Checks after each look" desc={checksPerLook === null || checksPerLook === undefined ? 'Not set yet. Set it here, and Hax checks that many new roles after each look, cheapest checks first.' : `Hax checks up to ${checksPerLook} new role${checksPerLook === 1 ? '' : 's'} after each look, cheapest checks first.`}>
         <div className="hjs-ctlrow">
           <input className="hjs-num" type="number" min="0" max="50" aria-label="Checks per look" value={checksInput} disabled={busy} onChange={(e) => setChecksInput(e.target.value)} />
           <button type="button" className="hjs-btn" disabled={busy || checksInput === '' || !Number.isInteger(Number(checksInput)) || Number(checksInput) < 0 || Number(checksInput) > 50} onClick={() => save({ watch: { checks_per_look: Number(checksInput) } }, 'Checks per look saved.')}>Save</button>
@@ -665,7 +670,7 @@ function Approvals({ state }) {
           <div className="hjs-list-head">Active approvals</div>
           {grants.map((g) => (
             <div className="hjs-row" key={g.grant_id || g.id} data-setting={`approval-grant-${g.grant_id || g.id}`}>
-              <div className="hjs-row-main"><div className="hjs-row-title"><b>{g.summary || g.type || 'Approval'}</b></div><p>{g.type === 'submit' ? 'Submit application' : g.type === 'declaration' ? 'Declaration' : g.type === 'sign_in' ? 'Sign in' : g.type === 'standing_rule' ? 'Standing rule' : 'Mail action'} · once · {g.expires_at ? new Date(g.expires_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'soon'}</p></div>
+              <div className="hjs-row-main"><div className="hjs-row-title"><b>{g.summary || g.type || 'Approval'}</b></div><p>{g.type === 'submit' ? 'Submit application' : g.type === 'declaration' ? 'Declaration' : g.type === 'sign_in' ? 'Sign in' : g.type === 'standing_rule' ? 'Standing rule' : 'Mail action'} · once · {g.expires_at ? dateFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(g.expires_at)) : 'soon'}</p></div>
               <div className="hjs-row-control"><button type="button" className="hjs-btn" onClick={async () => { try { await approvalOwner({ action: 'revoke', grant_id: g.grant_id }); await reloadV3(['approvals']); showUndo({ text: 'Approval revoked.' }) } catch (e) { console.warn('haxjobs: revoke did not finish', e) } }}>Revoke</button></div>
             </div>
           ))}
@@ -675,7 +680,7 @@ function Approvals({ state }) {
         <>
           <div className="hjs-list-head">Recent decisions</div>
           <div className="hjs-history">
-            {history.map((h, i) => <div className="hjs-history-row" key={`${h.at || 'x'}-${i}`}><span>{HISTORY_WORD[h.event] || h.event || 'Update'}{h.summary ? ` · ${h.summary}` : ''}</span><span>{h.at ? new Date(h.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>)}
+            {history.map((h, i) => <div className="hjs-history-row" key={`${h.at || 'x'}-${i}`}><span>{HISTORY_WORD[h.event] || h.event || 'Update'}{h.summary ? ` · ${h.summary}` : ''}</span><span>{h.at ? dateFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(h.at)) : ''}</span></div>)}
           </div>
         </>
       ) : null}
@@ -753,7 +758,7 @@ function PrivacySection({ state, navigate }) {
       <Row id="privacy-local" title="Local-only search" desc={about ? `Your search lives in ${about.person.folder} on this computer.` : 'Your search lives in your person folder on this computer.'} badge="Local only" />
       <Row id="privacy-training" title="Model training" desc={about?.privacy?.training || 'HaxJobs has no training pipeline. What you send goes to the model provider you connected.'} badge="No training" />
       <Row id="privacy-data" title="What Hax sends to the model" desc="Conversations and tool results go to the model provider you connected. Your person folder stays local." />
-      <Row id="privacy-export" title="Backups and export" desc={last ? `Last backup: ${last.files ?? '?'} files, ${last.at ? new Date(last.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : last.name}. Stored in ${about?.storage?.backups || 'the app home'}; mail and secrets are left out.` : 'Create a full copy of your person folder in the app home. Mail and secrets are left out.'}>
+      <Row id="privacy-export" title="Backups and export" desc={last ? `Last backup: ${last.files ?? '?'} files, ${last.at ? dateFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(last.at)) : last.name}. Stored in ${about?.storage?.backups || 'the app home'}; mail and secrets are left out.` : 'Create a full copy of your person folder in the app home. Mail and secrets are left out.'}>
         <button type="button" className="hjs-btn" disabled={busy} onClick={backup}>{busy ? 'Saving…' : 'Create backup'}</button>
       </Row>
       <Row id="privacy-mail" title="Mail and documents" desc={about ? `${about.mail.accounts} mail account${about.mail.accounts === 1 ? '' : 's'}, ${about.mail.records} stored record${about.mail.records === 1 ? '' : 's'}. Mail stays local and is left out of snapshots. Hax never replies or deletes.` : 'Gmail access is read and sort only. Mail stays local and is left out of snapshots.'} />
@@ -765,7 +770,7 @@ function PrivacySection({ state, navigate }) {
   )
 }
 
-const madeOn = (v) => new Date(v.made_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+const madeOn = (v) => dateFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(v.made_at))
 
 /** Plan 054: the numbered version in use, one that is waiting, and the one to go back to. A change restarts HaxJobs. */
 function VersionRows({ version }) {

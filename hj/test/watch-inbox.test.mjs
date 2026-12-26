@@ -187,10 +187,10 @@ test('042 watch fix: timelineIndex matches the same posting in another case and 
   const id = 'c7d59014-b918-4c15-ae33-79f5c9f2cf9f'
   const text = [
     { ts: '2026-11-02T10:00:00Z', event: 'role/scored', app_id: '2026-11-02-exampleco27-software-engineer', url: `https://jobs.ashbyhq.com/exampleco27/${id}`, verdict: 'APPLY' },
-    { ts: '2026-11-20T10:00:00Z', event: 'role/scored', app_id: '2026-11-20-ocs-cleaner', url: 'https://ocsservices.eploy.net/vacancies/12345/cleaner-london', verdict: 'MAYBE' },
+    { ts: '2026-11-20T10:00:00Z', event: 'role/scored', app_id: '2026-11-20-example-co-cleaner', url: 'https://ocsservices.eploy.net/vacancies/12345/cleaner-london', verdict: 'MAYBE' },
   ].map((x) => JSON.stringify(x)).join('\n') + '\n'
   const idx = timelineIndex(text)
   assert.match(idx(`https://jobs.ashbyhq.com/Exampleco27/${id}/`), /^already in the timeline: 2026-11-02-exampleco27-software-engineer, role\/scored \(APPLY\)/)
-  assert.match(idx('https://ocsservices.eploy.net/vacancies/12345/another-slug/?utm_source=x'), /^already in the timeline: 2026-11-20-ocs-cleaner, role\/scored \(MAYBE\)/)
+  assert.match(idx('https://ocsservices.eploy.net/vacancies/12345/another-slug/?utm_source=x'), /^already in the timeline: 2026-11-20-example-co-cleaner, role\/scored \(MAYBE\)/)
   assert.equal(idx('https://ocsservices.eploy.net/vacancies/99999/other'), null)
 })

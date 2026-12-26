@@ -517,7 +517,7 @@ const TOOLS = [
   {
     name: 'profile_gates',
     description: "Set the gates a hands-on profile needs (Plan 021), on the person's word: the fewest hours a week, the lowest hourly rate, whether a zero-hour contract is refused or allowed, and whether a licence the model lacks is named or skipped.",
-    inputSchema: { type: 'object', required: ['min_hours', 'min_rate', 'zero_hour', 'licence', 'why'], properties: { min_hours: { type: 'number' }, min_rate: { type: 'number', description: 'Pounds an hour' }, zero_hour: { type: 'string', enum: ['refuse', 'allow'] }, licence: { type: 'string', enum: ['name_missing', 'skip'] }, office_rate: { type: 'number' }, why: { type: 'string', description: "The person's own words" }, dry_run: dryRun } },
+    inputSchema: { type: 'object', required: ['min_hours', 'min_rate', 'zero_hour', 'licence', 'why'], properties: { min_hours: { type: 'number' }, min_rate: { type: 'number', description: 'An hourly rate in the person\'s currency' }, zero_hour: { type: 'string', enum: ['refuse', 'allow'] }, licence: { type: 'string', enum: ['name_missing', 'skip'] }, office_rate: { type: 'number' }, why: { type: 'string', description: "The person's own words" }, dry_run: dryRun } },
   },
   {
     name: 'onboard_positioning',
@@ -654,8 +654,8 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['profile'], properties: {
       profile: { type: 'string', description: 'The profile id, from profile_route' },
       hours: { type: ['number', 'string'], description: 'Hours a week, or a range such as 16-25' },
-      rate: { type: ['number', 'string'], description: 'The hourly rate in pounds, or a range' },
-      salary: { type: ['number', 'string'], description: 'A yearly salary in pounds, when the posting gives no hourly rate' },
+      rate: { type: ['number', 'string'], description: "The hourly rate in the person's currency, or a range" },
+      salary: { type: ['number', 'string'], description: "A yearly salary in the person's currency, when the posting gives no hourly rate" },
       contract: { type: 'string', description: "The contract as the posting words it, for example 'Permanent, part time' or 'Zero hours'" },
       licence: { type: 'string', description: 'A licence, ticket or card the posting asks for, as it words it' },
       site: { type: 'string', enum: ['office', 'public', 'industrial'], description: "Where the work is (person rules 23): a company's offices, a public site (shop, station, hotel, hospital, cinema) or a warehouse, depot or industrial site. An office passes the rate gate from the office line in profiles.json." },
@@ -888,7 +888,7 @@ const TOOLS = [
     name: 'model_set',
     description: "Change one field of the applicant model the way AGENTS.md says (Plan 013.5 D): the source (reused by source_id, or written from the owner's words), the value, the old value into history, the meta, the revision, the CHANGES.jsonl lines and the build, in one step. Omit value and give usage, status or usage_note to correct only the classification (where a value may go) while the value stands; path may be an object id to correct its default meta; that writes a usage_changed or corrected line and no value history. Refuses when expect is given and the old value differs; if the build refuses, every file is put back. Returns the files that cite the path (sent ones marked). Never edit model files with a script instead.",
     inputSchema: { type: 'object', required: ['path', 'why'], properties: {
-      path: { type: 'string', description: 'A field path, such as experience/mera.summary or person/contact.email' },
+      path: { type: 'string', description: 'A field path, such as experience/example-co.summary or person/contact.email' },
       value: { description: 'The new value (text, number, list or object); omit it to correct only usage, status or usage_note' },
       expect: { description: 'The value it has now, exactly. Needed whenever it already has one, so a change made in another chat is seen and not lost' },
       from_email: { type: 'boolean', description: 'True when the source is an email you read, so the fact is not put down as something they said' }, source: { type: 'string', description: "The owner's words (a new source object is written), or where the fact came from" },
@@ -927,7 +927,7 @@ const TOOLS = [
     name: 'model_history',
     description: 'Record a value change that is already in the model in the object\'s history, without changing the value (a repair when the change was made outside the tool). The current value is the guard; it appends the entry with the day it happened, raises the revision, logs corrected in CHANGES.jsonl and builds. Use model_set for the actual change.',
     inputSchema: { type: 'object', required: ['path', 'on', 'was', 'now', 'why'], properties: {
-      path: { type: 'string', description: 'A field path, such as experience/wework.end' },
+      path: { type: 'string', description: 'A field path, such as experience/example-workplace.end' },
       on: { type: 'string', description: 'The day the earlier change happened, YYYY-MM-DD' },
       was: { description: 'The old value' }, now: { description: 'The current value; refused if the model holds anything else' },
       source: { type: 'string' }, source_id: { type: 'string' }, source_name: { type: 'string' },
@@ -963,7 +963,7 @@ const TOOLS = [
   },
   {
     name: 'model_get',
-    description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/vigilis, achievement/weaver-evaluation#golden-set), with its source, status and usage.',
+    description: 'One object, field or detail of the applicant model by path (person/contact.email, experience/example-co, achievement/example-evaluation#golden-set), with its source, status and usage.',
     inputSchema: { type: 'object', required: ['path'], properties: { path: { type: 'string' } } },
   },
   {
