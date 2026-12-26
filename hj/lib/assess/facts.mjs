@@ -18,6 +18,8 @@ const DATA = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'assess', 'wo
 const NO_BAR = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'assess', 'no-bar.json'), 'utf8'))
 export const DUTY_TYPES = Object.keys(DATA.types)
 export const GROUPS = DATA.groups
+/** Plain words for the allowed duty types, shown with the facts tool so `operate` is not used for ordinary work. */
+export const DUTY_TYPE_GUIDE = 'Duty type: build (write or maintain software, systems or code); analyse (diagnose, investigate, test or measure); decide (plan, choose, lead or manage); support (help, assist, train or troubleshoot for people); operate (teleoperate, CCTV, radio, console or machine operation only); label (label, tag, annotate or keep records); collect (gather or capture data, stock or information); physical (clean, cook, move or do hands-on work); front (reception, hosting or front of house).'
 const TYPES = new Set(DUTY_TYPES)
 const ENTRY = new Set(['none', 'low', 'degree', 'years'])
 const CONTRACT = new Set(['permanent', 'fixed-term', 'contractor', 'agency', 'zero-hours', 'unknown'])
@@ -121,7 +123,32 @@ export const FACT_SHAPES = Object.freeze({
   workplace: { reads: ['value', 'kind'], needs: ['value', 'site', 'quote'], like: '{ "value": "on-site", "site": "office", "quote": null }' },
   place: { reads: ['city'], needs: ['city', 'quote'], like: '{ "city": "Leeds", "quote": null }' },
 })
-export const FACT_SHAPE_WORDS = Object.entries(FACT_SHAPES).map(([name, s]) => `${name} ${s.like}`).join('; ')
+
+/** The whole facts input, as the tool shows it. The allowed words are the ones the check below uses. */
+const words = { type: ['string', 'null'] }
+const oneOfThese = (set) => ({ oneOf: [{ type: 'string', enum: [...set] }, { type: 'null' }] })
+const part = (properties, description) => ({ type: ['object', 'null'], ...(description ? { description } : {}), properties })
+export const FACTS_INPUT = Object.freeze({
+  type: 'object', required: ['employer', 'title', 'duties'],
+  description: 'What the advert says. Every quote is copied word for word from it. Use null, or leave a part out, for what it does not say',
+  properties: {
+    employer: { type: 'object', required: ['name'], properties: { name: { type: 'string' }, domain: { ...words, description: 'Their own website, such as acme.example; the posting\'s source URL is used when it is left out' } } },
+    title: { type: 'string' },
+    duties: { type: 'array', description: 'What the person would do: at least three. ' + DUTY_TYPE_GUIDE, items: { type: 'object', required: ['text', 'type'], properties: { text: { type: 'string', description: 'Copied from the advert' }, type: { type: 'string', enum: DUTY_TYPES, description: DUTY_TYPE_GUIDE } } } },
+    requirements: { type: 'array', description: 'What they ask for', items: { type: 'object', required: ['text'], properties: { text: { type: 'string', description: 'Copied from the advert' } } } },
+    entry_bar: part({ value: oneOfThese(ENTRY), quote: words }, 'The experience or degree asked for'),
+    pay: part({ quote: words, source: { ...words, description: 'The saved source it is in, when that is not the advert' } }),
+    hours: part({ quote: words }),
+    schedule: part({ quote: words, shifts: { type: ['array', 'null'], description: 'Pairs such as ["09:00", "17:00"]', items: { type: 'array', items: { type: 'string' } } }, rota: { type: ['boolean', 'null'] } }),
+    contract: part({ value: oneOfThese(CONTRACT), quote: words }),
+    workplace: part({ value: oneOfThese(WORKPLACE), site: oneOfThese(SITE), quote: words }),
+    place: part({ city: words, quote: words }),
+    travel_away: part({ value: oneOfThese(TRAVEL), quote: words }),
+    process: part({ quote: words }, 'How they choose people'),
+    reviews: part({ quote: words, count_quote: words, source: words }),
+    terms_quote: words, contact_quote: words,
+  },
+})
 
 function checkShapes(problems, input) {
   for (const [name, { reads, like }] of Object.entries(FACT_SHAPES)) {
@@ -152,7 +179,7 @@ export async function checkFacts({ posting, input, form = null, sources = {}, ur
   checkShapes(problems, input)
 
   const duties = listOf(input.duties)
-  if (duties.length < 3) problems.push('at least three duties are needed (or every duty sentence when the posting has fewer)')
+  if (duties.length < 3) problems.push('at least three duties are needed')
   duties.forEach((d, i) => {
     if (!d || typeof d.text !== 'string' || !d.text.trim()) problems.push('duties[' + i + '].text is required')
     else checkQuote(problems, 'duties[' + i + '].text', d.text, [places[0]])
@@ -206,6 +233,9 @@ export async function checkFacts({ posting, input, form = null, sources = {}, ur
 
   const computed = { ...input }
   computed.employer = { ...employer }
+  if (!computed.employer.domain && url) {
+    try { computed.employer.domain = new URL(url).hostname.replace(/^www\./, '') } catch { /* a non-URL source leaves the domain to the agent */ }
+  }
   computed.duties = duties.map((d) => ({ text: d.text, type: d.type, lexicon: lexiconOf(d.text) }))
   computed.requirements = requirements.map((r) => ({ text: r.text }))
   computed.entry_bar = { ...entry, lexicon: entryLexicon(entry.quote), ...(entryLexicon(entry.quote) === 'years' ? { years: yearsAsked(entry.quote)?.years ?? null } : {}) }

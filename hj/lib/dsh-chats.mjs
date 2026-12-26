@@ -92,7 +92,7 @@ export function turnsOf({ header, events }) {
     if (typeof e.time === 'number') t.end = Math.max(t.end, e.time)
     if (e.type === 'step/start') t.steps++
     else if (e.type === 'llm/retry') t.retries++
-    else if (e.type === 'assistant/message') { if (d.usage) t.usage.push({ in: (d.usage.inputTokens ?? 0) + (d.usage.cacheReadTokens ?? 0) + (d.usage.cacheWriteTokens ?? 0), out: d.usage.outputTokens ?? 0 }) }
+    else if (e.type === 'assistant/message') { if (d.usage) t.usage.push({ in: (d.usage.inputTokens ?? 0) + (d.usage.cacheReadTokens ?? 0) + (d.usage.cacheWriteTokens ?? 0), again: d.usage.cacheReadTokens ?? 0, out: d.usage.outputTokens ?? 0 }) }
     else if (e.type === 'tool/call') begin(d.callId, d.name, d.arguments, e.time)
     else if (e.type === 'tool/result') finish(d.message?.toolCallId, d.message?.isError, d.message?.content)
     else if (e.type === 'tool/ptc-dispatch-start') begin(d.subCallId, d.name, d.arguments, e.time, d.rootCallId)

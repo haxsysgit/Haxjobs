@@ -10,6 +10,18 @@ import { writeRecord, readChain, requireExtra } from '../assess/records.mjs'
 import { normalise } from '../assess/facts.mjs'
 
 const KINDS = new Set(['product', 'customer', 'work', 'news', 'people'])
+
+/** The company facts input, as the tool shows it. */
+export const COMPANY_INPUT = Object.freeze({
+  type: 'object', required: ['facts'],
+  properties: { facts: {
+    type: 'array', items: { type: 'object', required: ['id', 'kind', 'text', 'quote', 'source'], properties: {
+      id: { type: 'string', description: 'Such as c1, each one different' }, kind: { type: 'string', enum: [...KINDS] },
+      text: { type: 'string', description: 'The fact in your own words' }, quote: { type: 'string', description: 'Copied word for word from the saved source' },
+      source: { type: 'string', description: 'The file assess_source saved, such as sources/1-about.md' },
+    } },
+  } },
+})
 const BOARD = /(^|\.)(ashbyhq\.com|greenhouse\.io|lever\.co|workable\.com|smartrecruiters\.com|recruitee\.com|teamtailor\.com|pinpointhq\.com|workday\.com)$/i
 const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, '') } catch { return null } }
 const grams = (s, n = 8) => { const w = normalise(s).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean); const out = new Set(); for (let i = 0; i + n <= w.length; i++) out.add(w.slice(i, i + n).join(' ')); return out }
