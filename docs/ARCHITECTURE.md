@@ -11,23 +11,25 @@ safety rules.
 | `hj/` | Domain engine: CLI and MCP tools, applicant model, profiles and gates, assess, case, draft, pack, mail, watch, state, data audit. |
 | `harness/` | DSH bundles and the app: the HaxJobs bundle, the Hax lead bundle, the interface shell, the browser extension and its native helper. |
 | `campaign/bin/` | Product tooling that operates on a person's campaign folder: watch, lint, sources, discovery, skills sync. Code, not campaign data. |
-| `lab/fixtures/` | Synthetic fixtures, recorded pages and test helpers. |
+| `lab/` | Synthetic fixtures, recorded public pages and test helpers. |
 | `.agents/skills/` | Playbooks loaded by Hax and track agents. `.claude/skills/` is a synced copy. |
+| `scripts/` | Developer install, doctor, boundary scan and public test runner. |
 | `docs/` | Product story, architecture and roadmap. |
 
 ## The data boundary
 
 One person's world lives in a person folder, by default under `~/.haxjobs/people/<id>`, separate from the code checkout:
 
-- `hax.person.json` — the manifest naming every file of the person's pack;
+- `hax.person.json`: the manifest naming every file of the person's pack;
 - the applicant model (`model/` source and built JSON), answer bank and rules;
 - applications and their prepared material;
 - the append-only timeline and canonical state;
 - mail, documents, contacts, watch state and playbooks.
 
 Secrets and mail credentials live in the app home outside the person folder. The public repository carries no real
-person's data. Tests and fixtures are synthetic; a developer can run the app against their own private folder without
-copying it into the repo.
+person's search: no campaign data, mail, CVs, documents, run logs or secrets. Tests and fixtures use synthetic examples
+and recorded public job-site pages; a developer can run the app against their own private folder without copying it
+into the repo.
 
 The campaign folder is not a database shared by all users. It is one person's durable record, inspectable and
 exportable, with an audit trail. The state layer rebuilds projections from the timeline, model and files; checks detect
@@ -59,12 +61,19 @@ Safety is enforced in code, not only in prompts:
   warned and migrated.
 - **Append-only timeline.** Corrections are new events; readers use one effective view; protected fields cannot be
   overridden by callers.
+- **Guard.** The app's parts are listed in `harness/dsh/surfaces.json`. While a safety part is missing, `hj-guard`
+  limits Hax to reading, talking, planning and retrying the part; the app does not open without the guard. A newly
+  chosen version falls back to the one before if a core or safety part fails to start.
 
 ## Packaging status
 
 HaxJobs is currently a source-linked DSH profile, not a packaged installer. The public repository carries no
 hard-coded checkout paths: bundle patch rows resolve local packages, plugins by relative path, and the MCP server,
 browser helper, skill folder and workspaces from environment variables. `scripts/install-profile.mjs` writes a
-profile that links this checkout, and `scripts/doctor.mjs` checks a developer install. A signed installer, third-party
-notices, supported DSH versions and a desktop shell are the remaining packaging work in Plan 044. See
-[INSTALL.md](INSTALL.md) and [ROADMAP.md](ROADMAP.md).
+profile that links this checkout, and `scripts/doctor.mjs` checks a developer install. A signed installer, supported
+DSH versions, a standalone desktop shell and automatic updates are still ahead. See [INSTALL.md](INSTALL.md) and
+[ROADMAP.md](ROADMAP.md).
+
+The app runs on the DSH version pinned in `harness/dsh/proven-dsh.json`. `harness/dsh/bin/dsh-app.mjs` can keep a locked
+copy of that DSH in HaxJobs' own home, so an update of the desktop app cannot change the app. `harness/dsh/bin/release.mjs`
+keeps numbered, locked app versions with a way back. Both are developer tools in this repository today.

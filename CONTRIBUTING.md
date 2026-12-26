@@ -37,12 +37,15 @@ node scripts/boundary-scan.mjs
 node scripts/run-public-tests.mjs
 ```
 
-`scripts/boundary-scan.mjs --history` also refuses AI attribution in commit identities and trailers. `scripts/run-public-tests.mjs` runs the deterministic public test baseline. It uses synthetic fixtures and does not need
-DeepSeek Harness, Chrome or a real campaign. Browser, DSH and owner-campaign integration tests are local-only for now.
+`scripts/boundary-scan.mjs --history` also refuses AI attribution in commit identities and trailers.
+`scripts/run-public-tests.mjs` runs the public test baseline. It uses synthetic fixtures and recorded public pages and
+does not need a real campaign. Tests that need an installed DSH profile or a local Chrome skip when those are not
+available; integration tests against a real browser profile are local only.
 
 ## What is not in the public repository
 
-- Real campaign data, mail, CVs, documents, model build output, logs and private plans.
+- Real campaign data, mail, CVs, documents, model build output, run logs, browser comparison records, site proof
+  histories and private plans.
 - Secrets and `.env` files.
 - The founder's operating environment (live search, browser profile, private planning workspace).
 

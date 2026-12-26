@@ -4,6 +4,8 @@ HaxJobs is a domain harness for job search and career work. It is not a job boar
 mass-application bot. It is the system that connects finding roles, checking them, preparing applications, acting in
 the person's browser and mail under their rules, following up and learning.
 
+The person using HaxJobs is called the owner in the code, data and docs. They decide what leaves the house.
+
 ## Who it is for
 
 The primary user is one person running a serious, sustained search, often across more than one kind of work at once,
@@ -20,14 +22,15 @@ person is going for; its branches are the job families inside it.
 
 Places in the app:
 
-- **For you** — what is happening in the search and what needs the person.
-- **Hax** — the conversation with the lead agent.
-- **Track team** — the track agents and their lines of work.
-- **Under the desk** — work in progress: runs, tool actions and the trail.
-- **Jobs** and **A job** — the roles and one role's story: why it fits, what was prepared, what happened.
-- **Network** — contacts, agencies, events and the ways into a role.
-- **You** — the applicant model, settings, permissions and model health.
-- **Needs you** — the owner's decision queue, behind the bell in every top bar.
+- **For you:** what is happening in the search and what needs the person.
+- **Hax:** the conversation with the lead agent.
+- **Team:** Hax, the track agents and their lines of work. **Under the desk** sits under Team and shows runs, tool
+  actions and the trail.
+- **Jobs** and **A job:** the roles and one role's story: why it fits, what was prepared, what happened.
+- **Network:** contacts, agencies, events and the ways into a role.
+- **You:** the applicant model, settings, permissions and model health.
+- **Needs you:** the owner's decision queue, a button beside **Notifications** in the top bar. Notifications is the
+  general activity feed.
 
 The applicant model is the centre. It holds the person's work history, claims and evidence, preferences, constraints,
 answers and history. The model is built from source files, not edited as generated JSON; every value carries its source,
@@ -64,5 +67,7 @@ status and how an agent may use it.
 
 ## Current stage
 
-HaxJobs is in early product development. The core search is running privately; the repository is being made current
-and safe for contributors. The roadmap and current gaps are in [ROADMAP.md](ROADMAP.md).
+HaxJobs is in active development. This repository carries the working product code and the public tests. The app is
+installed from source today, not as a signed desktop app. Clean-slate onboarding and packaging are still being built.
+The maintainer's own search and private plans stay outside this repository. The roadmap and current gaps are in
+[ROADMAP.md](ROADMAP.md).

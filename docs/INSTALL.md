@@ -12,8 +12,16 @@ it, not for a non-technical user's first run yet.
 - **Chrome** for the HaxJobs browser extension (optional for the app shell and tests).
 - A DeepSeek account signed in through DSH for model runs.
 
-The pinned DSH version is in `harness/dsh/proven-dsh.json`. The upgrade loop and compatibility notes are in
-`harness/dsh/README.md`; the status summary is in [ROADMAP.md](ROADMAP.md).
+The pinned DSH version is in `harness/dsh/proven-dsh.json`. The scripts for trying a candidate DSH release and checking
+the app's surfaces are in `harness/dsh/bin/`; the current status is in [ROADMAP.md](ROADMAP.md).
+
+On first run HaxJobs uses the installed DSH when it matches the pinned version. To give HaxJobs a locked copy of its own,
+so an update of the desktop app cannot change what HaxJobs runs on:
+
+```bash
+node harness/dsh/bin/dsh-app.mjs take
+node harness/dsh/bin/dsh-app.mjs status
+```
 
 ## Install the profile
 
@@ -26,7 +34,7 @@ node scripts/doctor.mjs --profile Haxjobs
 ```
 
 `install-profile.mjs` writes `$HAXJOBS_DSH_HOME/profiles/Haxjobs/package.json` with links to this checkout's local
-bundles (`hax`, `haxjobs`, `haxjobs-web`, `hj-conversation`, `hj-sidebar`), copies the profile's own patch layer, and
+bundles (`hax`, `haxjobs`, `haxjobs-web`, `hj-conversation`, `hj-sidebar`, `hj-policy`), copies the profile's own patch layer, and
 runs `pnpm install` in the profile folder. HaxJobs' own DSH home is `~/.local/share/haxjobs/dsh-home` by default; the
 desktop app's `DSH_HOME` is not used. It never installs globally and refuses to replace a different existing profile
 unless `--force` is passed.
@@ -38,8 +46,8 @@ node scripts/install-profile.mjs --profile Haxjobs --home /path/to/haxjobs-dsh-h
 node scripts/install-profile.mjs --profile Haxjobs --no-install   # write files only
 ```
 
-`HaxjobsDev` is the development profile name the maintainer uses for the sandbox (`~/.haxjobs-dev`); `Haxjobs` is the
-default for a fresh developer install.
+`Haxjobs` is the default for a fresh developer install. A development profile such as `HaxjobsDev` can be installed
+with a throwaway person folder; never point a development profile at a real search.
 
 ## Create a person folder
 
@@ -51,9 +59,8 @@ local walkthroughs (`cd lab/fixtures/demo && node ../../../hj/bin/hj.mjs brief`)
 node hj/bin/hj.mjs init "Your Name"
 ```
 
-The app starts in Setup when onboarding is not finished. Clean-slate onboarding is still in development; for now a new
-person folder can be inspected through the CLI and the app shell, and synthetic fixtures under `lab/fixtures/` show the
-shape of a populated folder.
+Clean-slate onboarding is still being built. For now, a new person folder can be inspected through the CLI and the app
+shell, and synthetic fixtures under `lab/fixtures/` show the shape of a populated folder.
 
 ## Run the app
 
@@ -75,7 +82,6 @@ The profile's patch rows resolve the checkout, the active workspace and the tool
 | `HAXJOBS_WORKSPACE` / `HJ_WORKSPACE` | the person folder a session runs in | set by `serve.mjs` |
 | `HJ_CODE` / `HAXJOBS_ROOT` | checkout root for the MCP server and browser helper | `process.cwd()` |
 | `HAXJOBS_TOOLS` | folder holding `node_modules/chrome-devtools-mcp` | `$HOME/hax-tools` |
-| `HAXJOBS_LINKEDIN_PROFILE` | your own LinkedIn profile slug, so its views do not count as profile views | unset |
 
 ## Browser extension and helper
 
