@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { mkdirSync } from 'node:fs'
-import * as mitie from '../../../../hj/sites/mitie.mjs'
+import * as ownPage from '../../../../hj/sites/own-page.mjs'
 import { makeOwner } from '../../../../lab/fixtures/make.mjs'
 import { runHeadless, OVERLAY } from './run.mjs'
 
@@ -15,9 +15,9 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'mitie', 'cleaner-107831.json'), 'utf8'))
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'own-page', 'form.json'), 'utf8'))
 const URL = PAGE.url
-const APP = '2026-11-27-mitie-cleaner-107831'
+const APP = '2026-01-02-example-cleaner-1'
 function setup() {
   const base = mkdtempSync(join(tmpdir(), 'hj-declaration-review-'))
   const made = makeOwner({ home: join(base, 'home') })
@@ -26,7 +26,9 @@ function setup() {
   mkdirSync(send, { recursive: true })
   writeFileSync(join(send, 'Sam_Okafor_CV.pdf'), '%PDF-1.4\nfixture\n')
   const cv = join(send, 'Sam_Okafor_CV.pdf')
-  const fields = mitie.readForm(PAGE.root).fields
+  mkdirSync(join(work, 'campaign', 'sites'), { recursive: true })
+  writeFileSync(join(work, 'campaign', 'sites', 'employers.json'), JSON.stringify({ employers: [{ name: 'Example Ltd', kind: 'employer', platform: 'own_page', careers_url: 'https://careers.example.com/' }] }))
+  const fields = ownPage.readForm(PAGE.root).fields
   const ANSWERS = Object.fromEntries(fields.filter((f) => f.kind !== 'checkbox').map((f) => [f.label, f.kind === 'file' ? cv : f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'LinkedIn' : 'Fixture answer']))
   const trace = join(base, 'sites-trace.jsonl')
   const patch = join(base, 'sites.yml')

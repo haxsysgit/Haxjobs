@@ -95,6 +95,7 @@ function employerSite(root, hostname, registry) {
 function sharedSite(hostname, pathname, registry) {
   let best = null
   for (const site of registry.sites ?? []) {
+    if (site.employer_only === true) continue
     for (const m of site.match ?? []) {
       if (!hostGlobMatches(hostname, m.host)) continue
       if (m.path !== undefined && !pathPrefixMatches(pathname, m.path)) continue
@@ -159,13 +160,31 @@ export function findSite(root, { host = null, platform = null } = {}) {
     const flat = String(entry).split(' / ').map((e) => e.trim().split('/')[0].replace(/^www\./, ''))
     return flat.some((h) => h && !/[<*]/.test(h) && !/\s/.test(h) && h.endsWith('.' + wanted))
   })
-  const sites = registry.sites.filter((s) => (platform ? s.platform === platform : wanted ? matches(s.hosts) : false))
-  const platforms = new Set(sites.map((s) => s.platform))
   const employerFile = join(paths(root).sites, 'employers.json')
-  const employers = existsSync(employerFile)
-    ? JSON.parse(readFileSync(employerFile, 'utf8')).employers.filter((e) => {
+  const employerRows = existsSync(employerFile)
+    ? (JSON.parse(readFileSync(employerFile, 'utf8')).employers ?? [])
+    : []
+  let sites = registry.sites.filter((s) => (platform ? s.platform === platform : wanted ? matches(s.hosts) : false))
+  const platforms = new Set(sites.map((s) => s.platform))
+  // An employer's own page can be named only in this person's file (`platform: own_page` and its careers host), so
+  // it still finds its generic site and skill when no shared entry names that employer.
+  if (!platform && wanted && !sites.length) {
+    const ownPlatforms = new Set(employerRows.filter((e) => {
+      const own = [hostOf(e.careers_url), hostOf(e.website)].filter(Boolean)
+      return e.platform && own.some((h) => h === wanted || h.endsWith(`.${wanted}`))
+    }).map((e) => e.platform))
+    if (ownPlatforms.size) {
+      sites = registry.sites.filter((s) => ownPlatforms.has(s.platform))
+      for (const s of sites) platforms.add(s.platform)
+    }
+  }
+  const employers = employerRows
+    ? employerRows.filter((e) => {
         const own = [hostOf(e.website), hostOf(e.careers_url)].filter(Boolean)
-        return (e.platform && platforms.has(e.platform)) || (wanted && own.some((h) => h === wanted || h.endsWith('.' + wanted)))
+        const ownHost = wanted && own.some((h) => h === wanted || h.endsWith('.' + wanted))
+        // A generic employer-page platform is shared by many unrelated hosts, so list only this company for it.
+        const generic = sites.some((s) => s.employer_only === true)
+        return ownHost || (!generic && e.platform && platforms.has(e.platform))
       })
     : []
   const skills = [...new Set(sites.flatMap((s) => s.skills ?? []))]

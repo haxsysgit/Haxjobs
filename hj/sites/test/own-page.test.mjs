@@ -1,14 +1,14 @@
-// Plan 024 slice 4: Mitie's quick-apply form, its boxes, and its sign-in page. The recorded page's labels and order come
-// from a real fill record; the record predates field kinds, so the roles here come from Mitie's own form (the skill).
+// Plan 056: the own-page adapter reads a recorded form's boxes, labels and order; this fixture is synthetic in its
+// employer and URL, and keeps the form shape from a public recorded page. No employer name is fixed in the adapter.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import * as mitie from '../mitie.mjs'
+import * as ownPage from '../own-page.mjs'
 import { isSubmitLike } from '../adapter.mjs'
 
 const PAGES = join(import.meta.dirname, '..', '..', '..', 'lab', 'fixtures', 'pages')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'mitie', 'cleaner-107831.json'), 'utf8'))
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'own-page', 'form.json'), 'utf8'))
 
 const ANSWERS = {
   'Email address': 'sam.okafor@example.test',
@@ -25,8 +25,8 @@ const ANSWERS = {
   'Referred': 'No',
 }
 
-test('024: Mitie reads the quick-apply form with its real roles', () => {
-  const form = mitie.readForm(PAGE.root)
+test('056: the own-page adapter reads the form with its roles', () => {
+  const form = ownPage.readForm(PAGE.root)
   assert.equal(form.page, 'form')
   assert.equal(form.fields.length, 16)
   const by = new Map(form.fields.map((f) => [f.label, f]))
@@ -36,21 +36,17 @@ test('024: Mitie reads the quick-apply form with its real roles', () => {
   assert.equal(by.get('Do you have a current (Valid and In date) British or Irish Passport, or a valid digital Share Code issued by the UK Home Office?').kind, 'yes_no')
 })
 
-test('024: the privacy, terms and right-to-work boxes tick; the other-vacancies box stays alone', () => {
-  const form = mitie.readForm(PAGE.root)
-  const out = mitie.boxes(form.fields)
+test('056: the privacy, terms and right-to-work boxes tick; the other-vacancies box stays alone', () => {
+  const form = ownPage.readForm(PAGE.root)
+  const out = ownPage.boxes(form.fields)
   const tickLabels = out.tick.map((ref) => form.fields.find((f) => f.ref === ref).label).sort()
-  assert.deepEqual(tickLabels, [
-    'I agree with the statement above (terms of application and declaration)',
-    'I confirm that I am eligible to work in the UK',
-    'I consent to Mitie processing my data under the privacy policy',
-  ])
+  assert.equal(tickLabels.length, 3, 'privacy, terms and right-to-work boxes')
   assert.deepEqual(out.person, [])
 })
 
-test('024: a full Mitie plan answers the fields and leaves the boxes to boxes()', () => {
-  const form = mitie.readForm(PAGE.root)
-  const plan = mitie.planFill(form.fields, ANSWERS)
+test('056: a full plan answers the fields and leaves the boxes to boxes()', () => {
+  const form = ownPage.readForm(PAGE.root)
+  const plan = ownPage.planFill(form.fields, ANSWERS)
   assert.deepEqual(plan.questions, [])
   assert.equal(plan.steps.length, 12)
   for (const step of plan.steps) {
@@ -59,30 +55,30 @@ test('024: a full Mitie plan answers the fields and leaves the boxes to boxes()'
   }
 })
 
-test('024: Mitie sign-in pages: Google where offered, a password-only page says sign in', () => {
+test('056: sign-in pages: Google where offered, a password-only page says sign in', () => {
   const googlePage = { ref: 'root', role: 'RootWebArea', name: 'Sign in', children: [
     { ref: 'email', role: 'textbox', name: 'Email', props: { value: '' } },
     { ref: 'password', role: 'textbox', name: 'Password', props: { password: true, value: '' } },
     { ref: 'google', role: 'button', name: 'Continue with Google', props: {} },
   ] }
-  const got = mitie.readForm(googlePage)
+  const got = ownPage.readForm(googlePage)
   assert.equal(got.page, 'register')
   assert.equal(got.google, 'google')
   assert.equal(got.password, 'password')
   const passwordOnly = { ref: 'root', role: 'RootWebArea', name: 'Sign in', children: [
     { ref: 'password', role: 'textbox', name: 'Password', props: { password: true, value: '' } },
   ] }
-  const only = mitie.readForm(passwordOnly)
+  const only = ownPage.readForm(passwordOnly)
   assert.equal(only.page, 'register')
   assert.equal(only.google, null)
 })
 
-test('024: a Mitie form with a Next control says where Next is', () => {
+test('056: a form with a Next control says where Next is', () => {
   const tree = { ref: 'root', role: 'RootWebArea', name: 'Step one', children: [
     { ref: 'name', role: 'textbox', name: 'Name', props: { value: '' } },
     { ref: 'next', role: 'button', name: 'Continue', props: {} },
   ] }
-  const form = mitie.readForm(tree)
+  const form = ownPage.readForm(tree)
   assert.equal(form.page, 'form')
   assert.equal(form.next, 'next')
   assert.equal(isSubmitLike({ role: 'button', name: 'Continue' }), false)

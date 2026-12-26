@@ -1,11 +1,11 @@
-// Plan 024 slice 4 proof: the Mitie adapter through site_fill. A recorded quick-apply form, the terms/privacy/right-to-work
+// Plan 024 slice 4 and Plan 056: the own-page adapter through site_fill. A recorded quick-apply form, the terms/privacy/right-to-work
 // boxes ticked by code, every field read back, no Submit click.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import * as mitie from '../../../../hj/sites/mitie.mjs'
+import * as ownPage from '../../../../hj/sites/own-page.mjs'
 import { makeOwner } from '../../../../lab/fixtures/make.mjs'
 import { runHeadless, OVERLAY } from './run.mjs'
 
@@ -13,18 +13,20 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..', '..')
 const RECORDED_BIN = join(REPO, 'harness', 'browser', 'bin', 'hax-browser-recorded-mcp.mjs')
 const PAGES = join(REPO, 'lab', 'fixtures', 'pages')
 const SITES = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-sites', 'index.js')
-const PAGE = JSON.parse(readFileSync(join(PAGES, 'mitie', 'cleaner-107831.json'), 'utf8'))
-const APP = '2026-11-27-mitie-cleaner-107831'
+const PAGE = JSON.parse(readFileSync(join(PAGES, 'own-page', 'form.json'), 'utf8'))
+const APP = '2026-01-02-example-cleaner-1'
 
-test('024: Mitie declarations stage for the host owner card before any tick or fill', { timeout: 300000 }, async (t) => {
-  const base = mkdtempSync(join(tmpdir(), 'hj-mitie-contract-'))
+test('024 and 056: own-page declarations stage for the host owner card before any tick or fill', { timeout: 300000 }, async (t) => {
+  const base = mkdtempSync(join(tmpdir(), 'hj-own-page-contract-'))
   const made = makeOwner({ home: join(base, 'home') })
   const work = made.folder
   const send = join(work, 'campaign', 'applications', APP, 'send')
   mkdirSync(send, { recursive: true })
   writeFileSync(join(send, 'Sam_Okafor_CV.pdf'), '%PDF-1.4\nfixture\n')
   const cv = join(send, 'Sam_Okafor_CV.pdf')
-  const fields = mitie.readForm(PAGE.root).fields
+  mkdirSync(join(work, 'campaign', 'sites'), { recursive: true })
+  writeFileSync(join(work, 'campaign', 'sites', 'employers.json'), JSON.stringify({ employers: [{ name: 'Example Ltd', kind: 'employer', platform: 'own_page', careers_url: 'https://careers.example.com/' }] }))
+  const fields = ownPage.readForm(PAGE.root).fields
   const answers = Object.fromEntries(fields
     .filter((f) => f.kind !== 'checkbox')
     .map((f) => [f.label, f.kind === 'file' ? cv : f.kind === 'yes_no' ? true : f.kind === 'choice' ? 'LinkedIn' : 'Fixture answer']))

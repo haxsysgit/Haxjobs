@@ -1,14 +1,14 @@
 ---
-name: site-mitie-apply
-description: Apply on Mitie's own careers site where site_fill fills the form; this is the judgement around the adapter. Use when a role is on Mitie's site.
-platform: mitie_careers
+name: site-own-page-apply
+description: Apply on an employer's own careers site where site_fill fills the form; this is the judgement around the adapter. Use when a role is on an employer's own page named in the person's employers file.
+platform: own_page
 bot_sensitivity: medium
 mode: medium
 sign_in: google
-adapter: hj/sites/mitie.mjs
+adapter: hj/sites/own-page.mjs
 ---
 
-# Mitie: what the adapter leaves to you
+# An employer's own page: what the adapter leaves to you
 
 Call `site_fill` with the role's `app_id` and your answers. It signs in with Google where offered, fills the quick-apply or corporate form (following Next), ticks the terms,
 privacy and right-to-work boxes and reads back. This is for when it stops.
@@ -36,7 +36,7 @@ Mode **medium** (bot sensitivity medium): the browser paces actions; scripts, `f
 
 ## What a strange page means
 
-- The Apply Now modal stuck on Loading: reload the advert and try again (2026-11-27).
+- The Apply Now modal stuck on Loading: reload the advert and try again.
 - "Access Denied" while the owner works somewhere: stop for that role.
 - The submit page's "This application has ..." line means it is in; do not send it twice. If a form is still there
   after Submit, stop and tell the owner.

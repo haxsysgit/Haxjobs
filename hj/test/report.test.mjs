@@ -85,10 +85,10 @@ test('Plan 015 A: sent roles are counted by how they were found; older lines are
   const u = (n) => `https://example.test/jobs/${n}`
   const evs = [
     ev('2026-11-27T09:00:00Z', 'role/scored', 'f1', { url: u(1), found_via: 'traverse:mitie' }),
-    ev('2026-11-27T09:05:00Z', 'application/submitted', 'f1', { submitted_at: '2026-11-27', treatment: 'T1', source: 'mitie_careers' }),
+    ev('2026-11-27T09:05:00Z', 'application/submitted', 'f1', { submitted_at: '2026-11-27', treatment: 'T1', source: 'own_page' }),
     ev('2026-11-29T09:00:00Z', 'interview/scheduled', 'f1', { stage: 'intro_call', date: '2026-12-01', interviewer_role: 'manager' }),
     ev('2026-11-27T10:00:00Z', 'role/scored', 'f2', { url: u(2), found_via: 'traverse:mitie' }),
-    ev('2026-11-27T10:05:00Z', 'application/submitted', 'f2', { submitted_at: '2026-11-27', treatment: 'T1', source: 'mitie_careers' }),
+    ev('2026-11-27T10:05:00Z', 'application/submitted', 'f2', { submitted_at: '2026-11-27', treatment: 'T1', source: 'own_page' }),
     // older lines: no found_via
     ev('2026-11-10T09:00:00Z', 'role/scored', 'o1', { url: u(3) }), // in a watch-tower inbox: a feed
     ev('2026-11-10T09:05:00Z', 'application/submitted', 'o1', { submitted_at: '2026-11-10', treatment: 'T1', source: 'ashby' }),

@@ -1,10 +1,10 @@
-// Mitie's adapter (Plan 024): the shared contract, plus Mitie's sign-in page (Continue with Google; a password-only
-// page is the person's) and a Next control on the corporate full form.
+// An employer's own careers page (Plan 024, generalised by Plan 056): the shared contract, plus a sign-in page
+// (Continue with Google; a password-only page is the person's) and a Next control on a full form.
 import { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack, readForm as read } from './adapter.mjs'
 
 export { boxes, isSubmitLike, labelOf, parseSnapshot, planFill, readBack }
-export const platform = 'mitie_careers'
-export const skill = 'site-mitie-apply'
+export const platform = 'own_page'
+export const skill = 'site-own-page-apply'
 
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim()
 const walk = (node, out = []) => {

@@ -15,7 +15,7 @@ const copy = () => structuredClone(REG)
 test('023: every site has a match list of host globs, and no prose', () => {
   assert.ok(Array.isArray(REG.sites) && REG.sites.length > 0)
   for (const s of REG.sites) {
-    assert.ok(Array.isArray(s.match) && s.match.length, `${s.platform}: no match`)
+    assert.ok(Array.isArray(s.match) && (s.match.length || s.employer_only === true), `${s.platform}: no match`)
     for (const m of s.match) {
       assert.equal(typeof m.host, 'string', `${s.platform}: a match host must be a string`)
       assert.ok(m.host.trim(), `${s.platform}: an empty match host`)
