@@ -315,6 +315,41 @@ test('032 S2: an interview invitation and an offer not yet answered are urgent, 
   assert.ok(replies.some((i) => /Interview invitation from Acme/.test(i.title) && i.go.place === 'job'))
 })
 
+test('one hiring, one job: Needs you asks about the newest application and finds the offer made on the earlier one', () => {
+  const root = tempRoot()
+  const tl = join(root, 'campaign', 'timeline.jsonl')
+  const line = (e) => JSON.stringify({ campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'test', ...e })
+  const OLD = '2026-11-23-acme-evening-cleaner-va1'
+  const NEW = '2026-11-26-acme-cleaner-va2'
+  const events = [
+    { ts: '2026-11-23T10:00:00Z', event: 'role/scored', app_id: OLD, company: 'Acme', role: 'Evening Cleaner VA1', url: 'https://x.test/va1', first_seen_at: '2026-11-23', verdict: 'APPLY', score: 60 },
+    { ts: '2026-11-23T11:00:00Z', event: 'application/submitted', app_id: OLD, submitted_at: '2026-11-23', treatment: 'T1', source: 'peoplehr', first_seen_at: '2026-11-23' },
+    { ts: '2026-11-26T10:00:00Z', event: 'role/scored', app_id: NEW, company: 'Acme', role: 'Cleaner VA2', url: 'https://x.test/va2', first_seen_at: '2026-11-26', verdict: 'APPLY', score: 70 },
+    { ts: '2026-12-23T22:06:00Z', event: 'role/linked', app_id: NEW, links_to: OLD, relation: 'continues', reason: 'The employer moved the hiring to a new system' },
+    { ts: '2026-12-24T01:08:00Z', event: 'application/submitted', app_id: NEW, submitted_at: '2026-12-24', treatment: 'T1', source: 'eploy', first_seen_at: '2026-11-26' },
+    { ts: '2026-12-22T15:50:00Z', event: 'response/received', app_id: OLD, kind: 'offer', received_at: '2026-12-22' },
+    { ts: '2026-12-24T08:01:00Z', event: 'response/received', app_id: NEW, kind: 'acknowledged', received_at: '2026-12-24' },
+  ]
+  writeFileSync(tl, events.map(line).join('\n') + '\n')
+  const at = new Date('2026-12-26T12:00:00Z')
+  const r = foryou(root, { now: at })
+  assertShape(r)
+  const offer = r.needs.find((n) => n.title === 'An offer from Acme')
+  assert.ok(offer, 'the offer recorded on the earlier application is still a live need')
+  assert.equal(offer.app_id, NEW, 'the need opens the newest application')
+  assert.equal(offer.id, `today:${NEW}`)
+  assert.equal(offer.say, 'Cleaner VA2', 'the need names the current posting')
+  assert.equal(offer.urgent, true)
+  assert.equal(offer.urgent_why, 'Offer not answered')
+  assert.equal(offer.job_state, 'tracking', 'the derived job state sees the offer too')
+  assert.equal(offer.job_next, 'Offer received; decide with Hax')
+  assert.ok(!r.needs.some((n) => n.app_id === OLD), 'the carried application is not a second need')
+  const offerItem = r.items.find((i) => i.source === 'reply' && i.title === 'Offer from Acme')
+  assert.ok(offerItem)
+  assert.equal(offerItem.go.app_id, NEW, 'the activity opens the newest application')
+  assert.equal(offerItem.say, 'For Evening Cleaner VA1.', 'the activity keeps the posting the email came on')
+})
+
 test('032 S2: two owner actions for the same role get two stable, distinct need ids', () => {
   const root = tempRoot()
   writeFileSync(join(root, 'campaign', 'owner-actions.md'), [

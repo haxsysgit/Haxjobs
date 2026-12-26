@@ -3,7 +3,7 @@
 // "Hax, from your mail" for anything read from mail. Events the owner did and strategy notes are left out; a corrected
 // event uses its correction. Read-only and tolerant of a missing timeline, watch folder or contact book.
 import { paths } from './root.mjs'
-import { readTimeline, effective } from './timeline.mjs'
+import { readTimeline, effective, jobFamilies } from './timeline.mjs'
 import { readTracks } from './tracks.mjs'
 import { loadProfiles, profileOf } from './profile.mjs'
 import { trackForRole, careerSentJob } from './wayin.mjs'
@@ -137,6 +137,9 @@ export function readHub(root, { now = new Date(), days = HUB_DAYS, limit = HUB_L
   const cutoff = nowMs - Math.max(0, Number(days) || HUB_DAYS) * DAY
   const timeline = (() => { try { return readTimeline(paths(root).timeline).events } catch { return [] } })()
   const events = effective(timeline)
+  // One hiring is one job: an event on an earlier application opens the newest one; its own role and company stay,
+  // because the event did happen on that posting.
+  const headOf = jobFamilies(events).headOf
   const meta = jobMeta(events)
   const contacts = contactBook(root)
   const tracks = (() => { try { return readTracks(root, { now: at }).tracks } catch { return [] } })()
@@ -151,19 +154,23 @@ export function readHub(root, { now = new Date(), days = HUB_DAYS, limit = HUB_L
   for (const e of events) {
     const mapped = itemOfEvent(e)
     if (!mapped || typeof e.ts !== 'string') continue
-    const ms = Date.parse(e.ts)
+    // A reply belongs to when it came, not when it was typed into the timeline (the same rule as roleStates).
+    const arrived = e.event === 'response/received' && typeof e.arrived_at === 'string' && Number.isFinite(Date.parse(e.arrived_at)) ? e.arrived_at : null
+    const at = arrived ?? e.ts
+    const ms = Date.parse(at)
     if (!Number.isFinite(ms) || ms < cutoff || ms > nowMs) continue
     const contactId = cleanOrNull(e.contact_id) ?? (e.event === 'contact/found' ? cleanOrNull(e.app_id) : null)
     const rawApp = roleId(e.app_id)
     const appId = rawApp && rawApp !== contactId ? rawApp : null
+    const headApp = appId ? (headOf.get(appId) ?? appId) : null
     const contact = contactId ? contacts.get(contactId) ?? null : null
     const job = appId ? meta.get(appId) ?? null : null
     const company = cleanOrNull(e.company) ?? cleanOrNull(contact?.company) ?? cleanOrNull(job?.company)
     const role = cleanOrNull(e.role) ?? cleanOrNull(contact?.role) ?? cleanOrNull(job?.role)
     const name = cleanOrNull(e.name) ?? cleanOrNull(contact?.name)
     items.push({
-      at: e.ts, kind: mapped.kind, words: mapped.words ?? null,
-      app_id: appId, contact_id: contactId,
+      at, kind: mapped.kind, words: mapped.words ?? null,
+      app_id: headApp, source_app_id: appId, earlier: Boolean(headApp && appId && headApp !== appId), contact_id: contactId,
       company, role, name,
       actor: actorFor(e, appId),
     })

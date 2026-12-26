@@ -25,7 +25,7 @@ function radialTexture(THREE, stops) {
   return texture
 }
 
-export function HaxMascot3D({ busy = false, label = 'Hax, your job-search companion. Say hello.' }) {
+export function HaxMascot3D({ busy = false, label = 'Hax, your job-search companion. Say hello.', onOpen = null }) {
   const canvasRef = useRef(null)
   const boopRef = useRef(null)
   const busyRef = useRef(busy)
@@ -375,7 +375,7 @@ export function HaxMascot3D({ busy = false, label = 'Hax, your job-search compan
     <>
       <style>{CSS_HAX3D}</style>
       <button type="button" className={`hax3d${failed ? ' is-fallback' : ''}`} aria-label={label}
-        title="Say hello to Hax" onClick={() => boopRef.current?.()}>
+        title={onOpen ? 'Open the conversation with Hax' : 'Say hello to Hax'} onClick={() => { boopRef.current?.(); onOpen?.() }}>
         <canvas ref={canvasRef} className="hax3d-canvas" aria-hidden="true" />
         {failed ? <span className="hax3d-fallback" aria-hidden="true"><Mark size={56} /></span> : null}
       </button>

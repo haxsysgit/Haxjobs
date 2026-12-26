@@ -93,6 +93,19 @@ test('033 hub: same-kind rows by the same actor within an hour fold into one row
   assert.equal(rows[0].count, 3)
 })
 
+test('26 Dec: a line from an earlier application of the same hiring says so, and one from the current application does not', () => {
+  const { foldItems, rowView } = loadClient().shape
+  const earlier = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Evening Cleaner VA1', earlier: true, words: 'rejection' })]))
+  assert.equal(plain(rowView(earlier[0])).detail, 'said no (earlier application)')
+  const current = plain(foldItems([item({ kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Cleaner VA2', earlier: false, words: 'rejection' })]))
+  assert.equal(plain(rowView(current[0])).detail, 'said no')
+  const grouped = plain(foldItems([
+    item({ at: '2026-12-16T11:00:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Anabas', role: 'Cleaner VA2', earlier: true, words: 'rejection' }),
+    item({ at: '2026-12-16T10:40:00Z', kind: 'rejection', actor: 'Hax, from your mail', company: 'Mitie', role: 'Cleaner', earlier: false, words: 'rejection' }),
+  ]))
+  assert.equal(plain(rowView(grouped[0])).detail, 'Anabas, Mitie (earlier applications included)')
+})
+
 test('033 hub: rows newer than the last visit are unread and sit above the quiet divider', () => {
   const { foldItems, splitByLastSeen, inboxBlocks, readSeen, writeSeen, seenKey, lastSeenLabel } = loadClient().shape
   const rows = plain(foldItems([

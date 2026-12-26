@@ -615,7 +615,7 @@ test('Owner 23 Dec: a job that carries on an earlier application shows the link 
   assert.deepEqual(plain.linked, [])
 })
 
-test('Owner 23 Dec: a job carried on in a newer posting is one job: the older row leaves the lists but still opens, and the 72 hours start at the link', () => {
+test('Owner 26 Dec: a job carried on in a newer posting is one job: the older row leaves the lists, its offer history reads on the newer row, and the older row still opens', () => {
   const root = fixture()
   // The worth role (first seen 11 Dec, so past its 72 hours on 14 Dec) carries on the offer role from 14 Dec.
   const line = ev('role/linked', '2026-12-12-worth-analyst', '2026-12-14T08:00:00Z', { links_to: '2026-12-06-offer-analyst', relation: 'continues', reason: 'The employer asked for a resubmit on the new posting' })
@@ -623,8 +623,14 @@ test('Owner 23 Dec: a job carried on in a newer posting is one job: the older ro
   const all = TAB_IDS_ALL.flatMap((tab) => readJobs(root, { tab, now: NOW }).rows.map((r) => r.app_id))
   assert.ok(!all.includes('2026-12-06-offer-analyst'), 'the carried-on job is not a second row')
   assert.ok(all.includes('2026-12-12-worth-analyst'))
-  const worth = readJobs(root, { tab: "worth", now: NOW }).rows.find((r) => r.app_id === '2026-12-12-worth-analyst')
-  assert.ok(!(worth.flags ?? []).some((f) => f.kind === 'past_72h'), 'the clock starts when the employer moved the hiring')
+  const head = readJobs(root, { tab: 'back', now: NOW }).rows.find((r) => r.app_id === '2026-12-12-worth-analyst')
+  assert.ok(head, 'the offer history recorded on the earlier application shows on the newer one')
+  assert.equal(head.stage, 'offer')
+  assert.equal(head.answer, 'Offer received.')
+  assert.ok(!(head.flags ?? []).some((f) => f.kind === 'past_72h'), 'the clock starts when the employer moved the hiring')
+  const headDetail = jobDetail(root, '2026-12-12-worth-analyst', { now: NOW })
+  assert.ok(headDetail.story.some((s) => s.text.startsWith('Earlier application: ')), 'the story names the earlier application')
+  assert.ok(!readJobs(root, { tab: 'worth', now: NOW }).rows.some((r) => r.app_id === '2026-12-12-worth-analyst'))
   assert.equal(jobDetail(root, '2026-12-06-offer-analyst', { now: NOW }).linked[0].app_id, '2026-12-12-worth-analyst')
   const reposted = fixture()
   appendFileSync(join(reposted, 'campaign', 'timeline.jsonl'), JSON.stringify({ ...line, relation: 'reposted' }) + '\n')
@@ -642,4 +648,19 @@ test('Owner 23 Dec: the Jobs universe leaves a carried-on job out of rows and ti
   assert.equal(after.timeline_roles, before.timeline_roles - 1)
   assert.equal(after.rows.filter((r) => r.source === 'timeline').length, after.timeline_roles)
   assert.deepEqual(after.carried, ['2026-12-06-offer-analyst'])
+})
+
+test('Owner 26 Dec: answering the offer on an earlier application keeps the answer on the newest one, so every view shows it', async () => {
+  const root = fixture()
+  const OLD = '2026-12-06-offer-analyst'
+  const NEW = '2026-12-12-worth-analyst'
+  appendFileSync(join(root, 'campaign', 'timeline.jsonl'), JSON.stringify(ev('role/linked', NEW, '2026-12-14T08:00:00Z', { links_to: OLD, relation: 'continues', reason: 'The employer asked for a resubmit on the new posting' })) + '\n')
+  const { recordOfferAnswer, readOfferAnswers } = await import('../lib/offers.mjs')
+  const out = recordOfferAnswer(root, { app_id: OLD, answer: 'accepted', by: 'owner', now: NOW })
+  assert.equal(out.app_id, NEW)
+  assert.equal(readOfferAnswers(root, NEW).answer, 'accepted')
+  assert.equal(readOfferAnswers(root, OLD), null, 'the answer is not kept under the earlier application')
+  const head = readJobs(root, { tab: 'back', now: NOW }).rows.find((r) => r.app_id === NEW)
+  assert.equal(head.offer_answer, 'accepted')
+  assert.equal(jobDetail(root, OLD, { now: NOW }).offer_answer, 'accepted', 'the earlier application still shows the same hiring answer')
 })

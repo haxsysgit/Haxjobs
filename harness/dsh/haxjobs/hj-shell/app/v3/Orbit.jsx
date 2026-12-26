@@ -66,7 +66,7 @@ function paint(ctx, scale, colours, { turned, wave, focus, shown, sent, bodies }
   ctx.globalAlpha = 1
 }
 
-export function Orbit({ orbit, busy = false, onJob, onTab }) {
+export function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
   const box = useRef(null), canvas = useRef(null), els = useRef(new Map())
   const [pointed, setPointed] = useState(null), [ring, setRing] = useState(null)
   const live = useRef(null)
@@ -152,7 +152,7 @@ export function Orbit({ orbit, busy = false, onJob, onTab }) {
   return (
     <div className="orbit" ref={box} role="group" aria-label="The jobs employers have now. The closer to Hax, the closer to a job.">
       <canvas className="orbit-sky" ref={canvas} aria-hidden="true" />
-      <div className="orbit-hax"><HaxMascot3D busy={busy} /></div>
+      <div className="orbit-hax"><HaxMascot3D busy={busy} onOpen={onHax} label={onHax ? 'Hax, your job-search companion. Open the conversation.' : undefined} /></div>
       {orbit.named.map((job) => (
         <button key={job.id} type="button" className={`orbit-job is-${job.ring}${pointed === job.id ? ' is-on' : ''}`} style={{ opacity: 0 }}
           ref={(node) => { if (node) els.current.set(job.id, node); else els.current.delete(job.id) }}

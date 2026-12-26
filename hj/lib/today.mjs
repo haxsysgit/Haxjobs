@@ -255,7 +255,7 @@ export function report(events, roles, { now = new Date(), hours = 24 } = {}) {
 /** Today, in one read. */
 export function today(root, { now = new Date() } = {}) {
   const { events } = readTimeline(paths(root).timeline)
-  const states = roleStates(events, now)
+  const states = roleStates(events, now, { joined: true })
   const roles = new Map((Array.isArray(states) ? states : Object.values(states)).map((r) => [r.app_id, r]))
   const next = nextSteps(root, { now })
   const snoozed = snoozedNeedIds(root, now)

@@ -28,7 +28,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { display, paths } from './root.mjs'
-import { effective, readTimeline, roleStates } from './timeline.mjs'
+import { effective, joinedEvents, readTimeline, roleStates } from './timeline.mjs'
 import { readWatchInbox } from './watchinbox.mjs'
 import { inboxAppId } from './jobs.mjs'
 import { today, shortTitle } from './today.mjs'
@@ -206,8 +206,9 @@ export function buildMorning(root, { at = undefined, now = new Date(), dryRun = 
 
   const p = paths(root)
   const { events } = readTimeline(p.timeline)
-  const liveEvents = effective(events)
-  const states = roleStates(events, builtAt)
+  // One hiring is one job: a morning tells the newest application and its carried history once.
+  const liveEvents = joinedEvents(events)
+  const states = roleStates(events, builtAt, { joined: true })
   const roles = new Map((Array.isArray(states) ? states : Object.values(states)).map((r) => [r.app_id, r]))
   const day = today(root, { now: builtAt })
   const rep = day.report

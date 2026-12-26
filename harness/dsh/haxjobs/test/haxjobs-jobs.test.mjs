@@ -520,3 +520,17 @@ test('032 S4: loadJobs asks for the tab, and loadApp carries the jobs read', asy
     globalThis.fetch = original
   }
 })
+
+test('26 Dec: the decision card leaves no empty slot after an answer, and the Hax in the middle opens the conversation', () => {
+  const deck = source('v3/JobDeck.jsx')
+  assert.ok(!deck.includes('AnimatePresence'), 'an exit animation that does not finish leaves the answered card in the layout')
+  assert.match(deck, /<Card key=\{row\.app_id\} row=\{row\} act=\{act\} busy=\{busy\} error=\{error\} \/>/)
+  const orbit = source('v3/Orbit.jsx')
+  assert.match(orbit, /export function Orbit\(\{ orbit, busy = false, onJob, onTab, onHax \}\)/)
+  assert.match(orbit, /<HaxMascot3D busy=\{busy\} onOpen=\{onHax\}/)
+  const mascot = source('v3/HaxMascot3D.jsx')
+  assert.match(mascot, /onOpen = null/)
+  assert.match(mascot, /boopRef\.current\?\.\(\); onOpen\?\.\(\)/)
+  const hub = source('v3/Hub.jsx')
+  assert.match(hub, /onHax=\{\(\) => \{ setDeskTarget\(null\); goPlace\('hj-hax'\) \}\}/)
+})

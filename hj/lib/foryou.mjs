@@ -18,7 +18,7 @@ import { withLock } from './lock.mjs'
 import { truthOfNeeds } from './needs-truth.mjs'
 import { overdueWayNeeds } from './wayin.mjs'
 import { pendingAsk, readChecks } from './checks.mjs'
-import { readTimeline, effective } from './timeline.mjs'
+import { readTimeline, effective, jobFamilies } from './timeline.mjs'
 import { paths } from './root.mjs'
 import { showContacts } from './contact.mjs'
 import { readTrackProposals as awaitTrackProposals } from './tracks.mjs'
@@ -637,6 +637,11 @@ function gatherActivity(root, { now, state }) {
   // The timeline: replies, interviews, applications, outcomes, connected contacts, referrals and leads.
   let events = []
   try { events = effective(readTimeline(paths(root).timeline).events) } catch { events = [] }
+  // One hiring is one job: an event on an earlier application opens the newest one, while its own words keep the
+  // posting the event happened on.
+  const headOf = jobFamilies(events).headOf
+  const headId = (id) => (id ? (headOf.get(id) ?? id) : id)
+  const goJobNow = (id, fallback) => (id ? goJob(headId(id)) : fallback)
   const roles = roleBook(events)
   const nameOfRole = (appId, e = null) => {
     const r = roles.get(appId) ?? {}
@@ -660,7 +665,9 @@ function gatherActivity(root, { now, state }) {
     } catch { /* an unreadable event is left out */ }
   }
   for (const e of events) {
-    if (!e || typeof e.ts !== 'string' || !inWindow(e.ts)) continue
+    const arrived = e?.event === 'response/received' && typeof e.arrived_at === 'string' && Number.isFinite(Date.parse(e.arrived_at)) ? e.arrived_at : null
+    const at = arrived ?? e?.ts
+    if (!e || typeof at !== 'string' || !inWindow(at)) continue
     const appId = typeof e.app_id === 'string' && e.app_id ? e.app_id : null
     const contactId = typeof e.contact_id === 'string' && e.contact_id ? e.contact_id : null
     const isContactOnly = Boolean(contactId && (!appId || appId === contactId))
@@ -668,10 +675,10 @@ function gatherActivity(root, { now, state }) {
       const { label, company, role } = nameOfRole(appId, e)
       const when = e.submitted_at ?? e.ts.slice(0, 10)
       add({
-        id: `application:${e.ts}:${appId ?? 'role'}:submitted`, source: 'application', at: e.ts,
+        id: `application:${e.ts}:${appId ?? 'role'}:submitted`, source: 'application', at,
         title: `Applied to ${label}`,
         say: `${company && role ? `${role} at ${company}` : label}, sent ${when}${e.source ? ` via ${e.source}` : ''}.`,
-        app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('application'),
+        app_id: headId(appId), go: goJobNow(appId, defaultGoForSource('application')),
       })
     } else if (e.event === 'response/received') {
       const kind = e.kind === 'screen' ? 'intro_call' : e.kind
@@ -680,17 +687,17 @@ function gatherActivity(root, { now, state }) {
       const role = nameOfRole(appId, e).role
       const title = `${REPLY_KINDS[kind]} from ${who}`
       add({
-        id: `reply:${e.ts}:${appId ?? contactId ?? 'role'}:${kind}`, source: 'reply', at: e.ts,
+        id: `reply:${e.ts}:${appId ?? contactId ?? 'role'}:${kind}`, source: 'reply', at,
         title, say: role ? `For ${role}.` : (isContactOnly ? personLine(contactId, contactMap) : ''),
-        app_id: appId, go: isContactOnly ? { place: 'people', person_id: contactId } : appId ? goJob(appId) : defaultGoForSource('reply'),
+        app_id: isContactOnly ? appId : headId(appId), go: isContactOnly ? { place: 'people', person_id: contactId } : goJobNow(appId, defaultGoForSource('reply')),
       })
     } else if (e.event === 'interview/scheduled') {
       const { company, role, label } = nameOfRole(appId, e)
       add({
-        id: `reply:${e.ts}:${appId ?? 'role'}:interview`, source: 'reply', at: e.ts,
+        id: `reply:${e.ts}:${appId ?? 'role'}:interview`, source: 'reply', at,
         title: `Interview scheduled with ${company ?? label}`,
         say: `${role ? `${role}: ` : ''}${String(e.stage ?? 'interview').replace(/_/g, ' ')} on ${e.date ?? 'a date to confirm'}.`,
-        app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('reply'),
+        app_id: headId(appId), go: goJobNow(appId, defaultGoForSource('reply')),
       })
     } else if (e.event === 'outcome/recorded' && e.batch) {
       // One clear-out is one thing that happened, however many jobs were in it.
@@ -698,17 +705,17 @@ function gatherActivity(root, { now, state }) {
       batches.add(e.batch)
       const n = events.filter((x) => x?.batch === e.batch).length
       add({
-        id: `application:${e.ts}:${e.batch}:cleared`, source: 'application', at: e.ts,
+        id: `application:${e.ts}:${e.batch}:cleared`, source: 'application', at,
         title: `Closed ${n} ${n === 1 ? 'job' : 'jobs'} in one go`, say: e.reason ? clean(e.reason, 240) : '', app_id: null, go: defaultGoForSource('application'),
       })
     } else if (e.event === 'outcome/recorded') {
       const { label, company } = nameOfRole(appId, e)
       const outcome = String(e.outcome ?? 'updated')
       add({
-        id: `application:${e.ts}:${appId ?? 'role'}:outcome`, source: 'application', at: e.ts,
+        id: `application:${e.ts}:${appId ?? 'role'}:outcome`, source: 'application', at,
         title: { accepted: `You took the job at ${company ?? label}`, declined: `You turned down ${company ?? label}`, ghosted: `No reply from ${company ?? label}`, withdrawn: `You moved on from ${company ?? label}`, rejection: `${company ?? label} said no` }[outcome] ?? `Outcome for ${company ?? label}: ${outcome}`,
         say: e.reason ? clean(e.reason, 240) : `Recorded on ${e.ts.slice(0, 10)}.`,
-        app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('application'),
+        app_id: headId(appId), go: goJobNow(appId, defaultGoForSource('application')),
       })
     } else if (e.event === 'contact/connected') {
       const id = contactId ?? appId
@@ -716,27 +723,27 @@ function gatherActivity(root, { now, state }) {
       const who = personName(id, contactMap)
       const line = personLine(id, contactMap)
       add({
-        id: `contact:${e.ts}:${id}:connected`, source: 'contact', at: e.ts,
+        id: `contact:${e.ts}:${id}:connected`, source: 'contact', at,
         title: `Connected with ${who}`, say: line ? `${line}.` : 'Now connected.', app_id: id,
         go: { place: 'people', person_id: id },
       })
     } else if (e.event === 'referral/received') {
       const who = contactId ? personName(contactId, contactMap) : 'A contact'
       const { company, role, label } = nameOfRole(appId, e)
-      const go = isContactOnly || !appId ? (contactId ? { place: 'people', person_id: contactId } : defaultGoForSource('contact')) : goJob(appId)
+      const go = isContactOnly || !appId ? (contactId ? { place: 'people', person_id: contactId } : defaultGoForSource('contact')) : goJobNow(appId, defaultGoForSource('contact'))
       add({
-        id: `contact:${e.ts}:${appId ?? contactId ?? 'ref'}:referral`, source: 'contact', at: e.ts,
+        id: `contact:${e.ts}:${appId ?? contactId ?? 'ref'}:referral`, source: 'contact', at,
         title: `Referral from ${who}`,
         say: [company || label, role].filter(Boolean).join(', ') + (e.received_at ? ` on ${e.received_at}.` : '.'),
-        app_id: appId ?? null, go,
+        app_id: isContactOnly ? (appId ?? null) : (headId(appId) ?? null), go,
       })
     } else if (e.event === 'lead/received') {
       const label = [e.company, e.role].filter(Boolean).join(', ') || 'a new role'
       add({
-        id: `application:${e.ts}:${appId ?? 'lead'}:lead`, source: 'application', at: e.ts,
+        id: `application:${e.ts}:${appId ?? 'lead'}:lead`, source: 'application', at,
         title: `A lead came in: ${label}`,
         say: e.received_at ? `Received on ${e.received_at}.` : 'A recruiter wrote first.',
-        app_id: appId, go: appId ? goJob(appId) : defaultGoForSource('application'),
+        app_id: headId(appId), go: goJobNow(appId, defaultGoForSource('application')),
       })
     }
   }
@@ -804,7 +811,7 @@ export function foryou(root, { now = new Date(), truth: wantTruth = false } = {}
   const state = foryouState(root)
   // Plan 042 S1: each need that names a role also carries the one derived job state, so Needs you matches Jobs and A job.
   let jobStates = new Map()
-  try { jobStates = new Map(readJobStates(root, { now }).states.map((st) => [st.app_id, st])) } catch { jobStates = new Map() }
+  try { jobStates = new Map(readJobStates(root, { now, joined: true }).states.map((st) => [st.app_id, st])) } catch { jobStates = new Map() }
   const gathered = gatherNeeds(root, { now, state }).map((n) => ({ ...n, job_state: n.app_id ? (jobStates.get(n.app_id)?.state ?? null) : null, job_next: n.app_id ? (jobStates.get(n.app_id)?.next ?? null) : null }))
     // Plan 047 (owner, 21 December): a card asking the person to start preparing a role the agent is already preparing
     // is not their decision; the job page shows the work.
