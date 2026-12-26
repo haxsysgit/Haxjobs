@@ -59,12 +59,12 @@ Releases are source snapshots for now. HaxJobs is not yet packaged as a desktop 
 the developer install is in [INSTALL.md](INSTALL.md). Installers and packages will be added when packaging work is
 ready. The tags `v0.1.0` and `v0.1.1` are older tags from before this workflow and have no GitHub release.
 
-## Dependency updates and security
+## Security
 
-- Dependabot checks the five npm lockfiles and the GitHub Actions workflows once a week, and opens pull requests for
-  updates. Those pull requests go through the same `public` check.
 - Secret scanning and push protection are enabled. Push protection refuses a push that contains a recognised provider
-  secret. Dependabot alerts and security updates are enabled too.
+  secret.
+- Dependabot is turned off. There are no automatic dependency update pull requests or automatic security update pull
+  requests. Dependency updates are reviewed by hand.
 - The CI token can only read the repository. Only the release job may write, and only to create the release.
 
 ## Running the checks locally
