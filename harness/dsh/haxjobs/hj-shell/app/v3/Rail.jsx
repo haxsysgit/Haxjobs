@@ -1,4 +1,4 @@
-// Plan 033 stream B: the rail inside DSH's left column. For you, Hax, Team, Jobs and Network; You opens from the
+// Plan 033 stream B: the rail inside DSH's left column. For you, Hax, Workshop, Team, Jobs and Network; You opens from the
 // profile row at the bottom (the account/settings pattern the owner asked for, like Claude Code's bottom row). DSH
 // keeps the sidebar wrapper and its collapse; this fills the rows, brand and foot. Hax's key (`hj-hax`) selects DSH's
 // conversation panel and opens the lead/home session through the injected selectPanel wrapper; For you (`hj-hub`) is

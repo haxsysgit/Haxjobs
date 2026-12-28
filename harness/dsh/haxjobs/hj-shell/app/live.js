@@ -47,6 +47,11 @@ export async function youOwner(body) {
   return json(r)
 }
 
+export async function workshopOwner(body) {
+  const r = await globalThis.fetch('/haxjobs/workshop', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
+  return json(r)
+}
+
 export async function appOwner(body) {
   const r = await globalThis.fetch('/haxjobs/app', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
   return json(r)
