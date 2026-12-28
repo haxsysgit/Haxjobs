@@ -36,6 +36,7 @@ import { savePaper } from '../lib/paper.mjs'
 import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, listAll as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
+import * as discovery from '../lib/discovery.mjs'
 import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
@@ -556,6 +557,36 @@ const TOOLS = [
     name: 'onboard_notes',
     description: 'The notes Hax kept about what it did not ask, oldest first. Use them to choose the few questions that matter and to ask one or two later when a real role needs them.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'discovery_view',
+    description: 'The first conversation\'s working record: the goal in the person\'s words, hypotheses, questions still open and any first strategy. It is not a score, a step or a done flag. Use it before asking anything and after changing the record.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'discovery_goal',
+    description: 'Record the person\'s goal or mission in their own words. This is the aim; the strategy record says how to get there. Use once the person has said what they want, not to interview them.',
+    inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, source: { type: 'string', description: 'Where this goal came from: person, document or Hax hypothesis' }, confirmed: { type: 'boolean', description: 'True only when the person has confirmed it' }, dry_run: dryRun } },
+  },
+  {
+    name: 'discovery_hypothesis',
+    description: 'Record what Hax thinks about the person, kept apart from facts. It supports a later question or direction, and is never written into the applicant model as a fact.',
+    inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, about: { type: 'string', description: 'The model path or topic it is about, if any' }, evidence: { type: 'array', items: { type: 'string' }, description: 'The person\'s lines or model paths that support it' }, dry_run: dryRun } },
+  },
+  {
+    name: 'discovery_question',
+    description: 'Record the one question you are about to ask, and why it matters. Use only when the answer is not in the material, changes the first strategy or next action, and is grounded in the person\'s words. There is no fixed number of questions and no step count.',
+    inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, about: { type: 'string' }, why: { type: 'string', description: 'What decision the answer unlocks' }, dry_run: dryRun } },
+  },
+  {
+    name: 'discovery_answer',
+    description: 'Record the person\'s answer to one open discovery question, or defer it for later. Write any fact the answer establishes through model_add or model_set with their words as the source. Never invent an answer.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, answer: { type: 'string' }, status: { type: 'string', enum: ['answered', 'deferred'] }, dry_run: dryRun } },
+  },
+  {
+    name: 'discovery_strategy',
+    description: 'Link the first strategy record after it has been saved with strategy_save. It is refused while a discovery question is open. Readiness means a first strategy exists, not that onboarding is finished; discovery stays open.',
+    inputSchema: { type: 'object', required: ['strategy_id'], properties: { strategy_id: { type: 'string' }, dry_run: dryRun } },
   },
   {
     name: 'site_find',
@@ -1657,6 +1688,12 @@ async function runTool(name, a, root, person) {
     case 'onboard_finish': try { return finishOnboarding(root, { dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'discovery_view': return discovery.view(root)
+    case 'discovery_goal': try { return discovery.setGoal(root, { text: a.text, source: a.source ?? 'person', confirmed: a.confirmed === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'discovery_hypothesis': try { return discovery.addHypothesis(root, { text: a.text, about: a.about ?? null, evidence: a.evidence ?? [], dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'discovery_question': try { return discovery.ask(root, { text: a.text, about: a.about ?? null, why: a.why ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'discovery_answer': try { return discovery.answer(root, { id: a.id, answer: a.answer ?? null, status: a.status ?? 'answered', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'discovery_strategy': try { return discovery.linkStrategy(root, { id: a.strategy_id, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
     case 'onboard_view': return onboardView(root)
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
