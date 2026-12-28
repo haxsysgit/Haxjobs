@@ -898,3 +898,15 @@ test('Plan 043: For you shows the first Hax conversation before a first strategy
   assert.match(hub, /data\.discovery/)
   assert.match(hub, /Talk to Hax/)
 })
+
+test('Plan 043: Hax has a growing learning panel, not a progress bar or fake profile', () => {
+  const header = src('HaxHeader.jsx')
+  const panel = src('v3/DiscoveryPanel.jsx')
+  assert.match(header, /DiscoveryPanel/)
+  assert.match(header, /What Hax is learning/)
+  assert.match(header, /discovery/)
+  assert.match(panel, /Still open/)
+  assert.match(panel, /What Hax is working out/)
+  assert.ok(!/%/.test(panel), 'no progress percentage in the learning panel')
+  assert.ok(!/Hax is doing/.test(panel))
+})
