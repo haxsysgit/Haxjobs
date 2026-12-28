@@ -43,6 +43,34 @@ function Slip({ item, index = 0, waiting = false }) {
 
 function UseSlip({ item, index = 0, check, onTry }) {
   const tests = Array.isArray(item.tests) ? item.tests : []
+  const [changeOpen, setChangeOpen] = useState(false)
+  const [changeText, setChangeText] = useState('')
+  const [busy, setBusy] = useState('')
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [offConfirm, setOffConfirm] = useState(false)
+  const remember = (out) => { setChangeOpen(false); setChangeText(''); setOffConfirm(false); setNotice(out) }
+  const askHax = async (action) => {
+    if (busy) return
+    setBusy(action); setNotice(''); setError('')
+    try {
+      await workshopOwner({ action, jobId: item.key, ...(action === 'change' ? { text: changeText.trim() } : {}) })
+      remember('Hax has it. The card stays on Needs you.')
+    } catch (err) {
+      setError(String(err?.message ?? 'Hax is not open right now. Open Hax and send it there.').replace(/^workshopOwner: /, ''))
+    } finally { setBusy('') }
+  }
+  const turnOff = async () => {
+    if (busy) return
+    setBusy('off'); setNotice(''); setError('')
+    try {
+      await workshopOwner({ action: 'off', jobId: item.key })
+      remember('Turned off. It is in Recently finished.')
+      await reloadV3(['workshop']).catch(() => {})
+    } catch (err) {
+      setError(String(err?.message ?? 'It could not be turned off just now.').replace(/^workshopOwner: /, ''))
+    } finally { setBusy('') }
+  }
   return (
     <article className="ws-slip ws-use-slip" style={{ '--ws-i': index }}>
       <div className="ws-slip-copy">
@@ -63,10 +91,28 @@ function UseSlip({ item, index = 0, check, onTry }) {
             </ul>
           </details>
         ) : null}
-        <div className="ws-try-row">
+        <div className="ws-actions">
           <button type="button" className="ws-btn ws-try-btn" onClick={() => onTry(item.key)} disabled={Boolean(check?.loading)}>{check?.loading ? 'Checking...' : 'Check it again'}</button>
-          <span className="ws-note">Uses a made-up example. Nothing in your search changes.</span>
+          <button type="button" className="ws-btn" onClick={() => { setNotice(''); setError(''); setChangeOpen(!changeOpen) }} disabled={Boolean(busy)}>Ask Hax to change this</button>
+          <button type="button" className="ws-btn" onClick={() => askHax('repair')} disabled={Boolean(busy)}>{busy === 'repair' ? 'Sending...' : 'Ask Hax to repair it'}</button>
+          {offConfirm ? (
+            <span className="ws-off-confirm" role="group" aria-label="Turn this off">
+              <span>Turn it off now?</span>
+              <button type="button" className="ws-btn" onClick={turnOff} disabled={Boolean(busy)}>{busy === 'off' ? 'Turning off...' : 'Yes, turn it off'}</button>
+              <button type="button" className="ws-btn" onClick={() => setOffConfirm(false)} disabled={Boolean(busy)}>Keep it</button>
+            </span>
+          ) : <button type="button" className="ws-btn" onClick={() => { setNotice(''); setError(''); setOffConfirm(true) }} disabled={Boolean(busy)}>Turn off</button>}
+          <span className="ws-note">The made-up check changes nothing. A change or repair waits on Hax and your card on Needs you.</span>
         </div>
+        {changeOpen ? (
+          <form className="ws-change-form" onSubmit={(e) => { e.preventDefault(); askHax('change') }}>
+            <label htmlFor={`ws-change-${item.key}`} className="ws-sr">What should Hax change?</label>
+            <input id={`ws-change-${item.key}`} type="text" value={changeText} onChange={(e) => setChangeText(e.target.value)} maxLength={2000} placeholder="What should change?" disabled={Boolean(busy)} />
+            <button type="submit" className="ws-btn ws-ask-btn" disabled={Boolean(busy) || !changeText.trim()}>{busy === 'change' ? 'Sending...' : 'Send to Hax'}</button>
+          </form>
+        ) : null}
+        {notice ? <p className="ws-notice" role="status">{notice}</p> : null}
+        {error ? <p className="ws-ask-error" role="alert">{error}</p> : null}
         {check?.error ? <p className="ws-ask-error" role="alert">{check.error}</p> : null}
         {check?.result ? (
           <div className="ws-try-result" role="status">

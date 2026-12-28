@@ -54,7 +54,7 @@ import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../.
 import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
 import { homeFor, paths as rootPaths } from '../../../../hj/lib/root.mjs'
 import { createCreatorRunner } from './creator-runner.mjs'
-import { workshopTry } from '../../../../hj/lib/workshop.mjs'
+import { workshopTry, workshopOff, workshopAskPrompt, workshopRecordAsk } from '../../../../hj/lib/workshop.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
@@ -2532,7 +2532,7 @@ export function makeWorkshop({ port, tell, create = null, root = null, appHome =
       return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
-    if (body.action !== 'ask' && body.action !== 'try') return sendNode(res, 400, { ok: false, error: 'action must be ask or try' })
+    if (!['ask', 'try', 'off', 'change', 'repair'].includes(body.action)) return sendNode(res, 400, { ok: false, error: 'action must be ask, try, off, change or repair' })
     if (body.action === 'try') {
       if (!root) return sendNode(res, 409, { ok: false, error: 'The Workshop has no person open.' })
       try {
@@ -2542,26 +2542,54 @@ export function makeWorkshop({ port, tell, create = null, root = null, appHome =
         return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
       }
     }
+    const sendToHax = async (text) => {
+      let sent = false
+      try { if (typeof tell === 'function') sent = (await tell(text)) === true } catch { sent = false }
+      let sessionId = null
+      if (!sent && typeof create === 'function') {
+        try {
+          const made = await create({ title: 'Today' })
+          if (made?.agent && typeof made.agent.followup === 'function') {
+            made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text }], source: { kind: 'user' } })
+            sessionId = made.sessionId ?? null
+            sent = true
+          }
+        } catch { sent = false }
+      }
+      return { sent, sessionId }
+    }
+    if (body.action === 'off') {
+      if (!root) return sendNode(res, 409, { ok: false, error: 'The Workshop has no person open.' })
+      try {
+        const result = workshopOff(root, body.jobId, { ...(appHome ? { appHome } : {}), now: typeof now === 'function' ? now() : new Date(now) })
+        return sendNode(res, 200, { ok: true, action: 'off', ...result })
+      } catch (error) {
+        return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+      }
+    }
+    if (body.action === 'change' || body.action === 'repair') {
+      if (!root) return sendNode(res, 409, { ok: false, error: 'The Workshop has no person open.' })
+      const raw = typeof body.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : ''
+      if (raw.length > 2000) return sendNode(res, 413, { ok: false, error: 'That is longer than 2,000 characters. Keep it short.' })
+      let asked
+      try {
+        asked = workshopAskPrompt(root, body.jobId, body.action, { ...(appHome ? { appHome } : {}), now: typeof now === 'function' ? now() : new Date(now), text: raw })
+      } catch (error) {
+        return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+      }
+      const sent = await sendToHax(asked.prompt)
+      if (!sent.sent) return sendNode(res, 409, { ok: false, error: 'Hax is not open right now. Open Hax and send it there.' })
+      try { workshopRecordAsk(root, body.jobId, body.action, { ...(appHome ? { appHome } : {}), now: typeof now === 'function' ? now() : new Date(now) }) } catch (error) { console.warn('hj-data: could not record the Workshop ask', error?.message ?? error) }
+      return sendNode(res, 200, { ok: true, action: body.action, sent: true, ...(sent.sessionId ? { sessionId: sent.sessionId } : {}) })
+    }
     const raw = typeof body.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : ''
     if (!raw) return sendNode(res, 400, { ok: false, error: 'Write what you need Hax to look at.' })
     if (raw.length > 2000) return sendNode(res, 413, { ok: false, error: 'That is longer than 2,000 characters. Keep it short.' })
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(raw)) return sendNode(res, 400, { ok: false, error: 'That text has a character the app cannot keep.' })
     const text = `The person wrote this in the Workshop: ${raw}`
-    let sent = false
-    try { if (typeof tell === 'function') sent = (await tell(text)) === true } catch { sent = false }
-    let sessionId = null
-    if (!sent && typeof create === 'function') {
-      try {
-        const made = await create({ title: 'Today' })
-        if (made?.agent && typeof made.agent.followup === 'function') {
-          made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text }], source: { kind: 'user' } })
-          sessionId = made.sessionId ?? null
-          sent = true
-        }
-      } catch { sent = false }
-    }
-    if (!sent) return sendNode(res, 409, { ok: false, error: 'Hax is not open right now. Open Hax and send it there.' })
-    return sendNode(res, 200, { ok: true, action: 'ask', sent: true, ...(sessionId ? { sessionId } : {}) })
+    const sent = await sendToHax(text)
+    if (!sent.sent) return sendNode(res, 409, { ok: false, error: 'Hax is not open right now. Open Hax and send it there.' })
+    return sendNode(res, 200, { ok: true, action: 'ask', sent: true, ...(sent.sessionId ? { sessionId: sent.sessionId } : {}) })
   }
 }
 

@@ -3,11 +3,14 @@
 // applies it only after the person's yes and a verified grant. Nothing here creates a new tool, plugin or permission.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { addRecipe, proposeRecipe, readRecipe, updateRecipe } from './watchrecipes.mjs'
+import { addRecipe, proposeRecipe, readRecipe, removeRecipe, updateRecipe } from './watchrecipes.mjs'
 import { siteSet } from './write.mjs'
-import { addAgent, readRoster } from './agents.mjs'
+import { addAgent, readRoster, setAgentState } from './agents.mjs'
 import { paths } from './root.mjs'
 import { withLock } from './lock.mjs'
+import { rulesList, retireRule } from './person-rules.mjs'
+import { checkEmployers } from './campaign-sources.mjs'
+import { loadRegistry } from './sites.mjs'
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ROLE_FIELDS = ['id', 'name', 'team_name', 'purpose', 'instructions', 'area']
@@ -147,5 +150,58 @@ export function applyExtension(root, shape, payload, { now = new Date() } = {}) 
   if (shape === 'site') return applySite(root, payload, { now })
   if (shape === 'role') return applyRole(root, payload, { now })
   if (shape === 'skill') return applyGuide(root, payload, { now })
+  throw new Error(`no existing extension mechanism for shape "${shape}"`)
+}
+
+
+/** Turn one active extension off through its existing store, keeping a way back where that store already does. */
+export function turnOffExtension(root, shape, payload, { now = new Date() } = {}) {
+  if (shape === 'rule') {
+    const spec = payload?.rule
+    if (!plain(spec) || !text(spec.says)) throw new Error('the rule result has no rule words to turn off')
+    const found = rulesList(root).rules.find((r) => r.state === 'active' && clean(r.says) === clean(spec.says))
+    if (!found) throw new Error('that rule is not in force for this person')
+    retireRule(root, found.id, { words: 'Turned off in the Workshop', now, by: 'person' })
+    return { target: { id: found.id }, said: `Turned off the rule: ${found.says}` }
+  }
+  if (shape === 'source') {
+    const recipe = payload?.recipe
+    if (!plain(recipe) || !text(recipe.id)) throw new Error('the source result has no saved source to turn off')
+    const removed = removeRecipe(root, recipe.id, { by: 'person', model: 'haxjobs-host', now, summary: `Turned off the source "${clean(recipe.title)}" in the Workshop.` })
+    return { target: { id: recipe.id }, said: `Turned off the watch source "${removed.title}".` }
+  }
+  if (shape === 'site') {
+    const site = checkTextFields(payload?.site, SITE_FIELDS, 'the site result')
+    const file = join(paths(root).sites, 'employers.json')
+    const removed = withLock(file, () => {
+      if (!existsSync(file)) throw new Error('that site record is not saved for this person')
+      const doc = JSON.parse(readFileSync(file, 'utf8'))
+      const list = Array.isArray(doc.employers) ? doc.employers : []
+      const at = list.findIndex((e) => String(e?.name ?? '').trim().toLowerCase() === clean(site.name).toLowerCase())
+      if (at < 0) throw new Error('that site record is not saved for this person')
+      const [gone] = list.splice(at, 1)
+      const problems = checkEmployers(list, loadRegistry().sites.map((x) => x.platform))
+      if (problems.length) throw new Error(`the site record cannot be turned off safely: ${problems.join('; ')}`)
+      writeFileSync(file, JSON.stringify({ ...doc, employers: list }, null, 2) + '\n')
+      return gone
+    })
+    return { target: { name: clean(site.name) }, said: `Turned off the site record for "${clean(removed.name)}".` }
+  }
+  if (shape === 'role') {
+    const role = checkTextFields(payload?.role, ROLE_FIELDS, 'the role result')
+    setAgentState(root, { id: role.id, state: 'paused', why: 'Turned off in the Workshop', by: 'person', now })
+    return { target: { id: role.id }, said: `Paused the ${clean(role.name)} role.` }
+  }
+  if (shape === 'skill') {
+    const skill = skillOf(payload)
+    const from = dirname(skillFile(root, skill.id))
+    if (!existsSync(from)) throw new Error('that guide is not saved for this person')
+    const off = join(paths(root).root, '.agents', 'creator-off', 'skills')
+    mkdirSync(off, { recursive: true })
+    let to = join(off, skill.id)
+    if (existsSync(to)) to = `${to}-${Date.now()}`
+    renameSync(from, to)
+    return { target: { id: skill.id }, said: `Turned off the guide "${clean(skill.name)}".` }
+  }
   throw new Error(`no existing extension mechanism for shape "${shape}"`)
 }
