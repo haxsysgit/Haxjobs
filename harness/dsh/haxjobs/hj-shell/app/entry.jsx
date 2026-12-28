@@ -306,7 +306,7 @@ export function apply(ctx, config = {}) {
   // Plan 043: Setup is a separate first-run gate. It uses DSH's existing DeepSeek account sign-in and
   // write-only credential store; copy apps are rehearsals and skip it.
   if (typeof ctx.inject === 'function') {
-    ctx.inject(['remote', 'accountSignIn', 'accountUi'], (c) => {
+    ctx.inject(['remote', 'remote.credentials', 'remote.models', 'accountSignIn', 'accountUi'], (c) => {
       ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
         name: 'shell.overlay', id: 'hj-setup', order: -100, locale: NS,
         inject: () => ({ remote: c.remote, accountSignIn: c.accountSignIn, accountUi: c.accountUi }),

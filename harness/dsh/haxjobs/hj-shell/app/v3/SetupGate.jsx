@@ -7,9 +7,10 @@ import CSS_SETUP from './setup.css'
 
 const API_REF = 'DEEPSEEK_API_KEY'
 const configuredKey = (reply) => {
-  const entry = Array.isArray(reply)
-    ? reply.find((row) => row && (row.ref === API_REF || row.name === API_REF))
-    : reply?.[API_REF] ?? reply?.entries?.[API_REF] ?? reply?.credentials?.[API_REF] ?? reply?.credentials?.[API_REF.toLowerCase()]
+  const body = reply?.value ?? reply
+  const entry = Array.isArray(body)
+    ? body.find((row) => row && (row.ref === API_REF || row.name === API_REF))
+    : body?.[API_REF] ?? body?.entries?.[API_REF] ?? body?.credentials?.[API_REF] ?? body?.credentials?.[API_REF.toLowerCase()]
   return entry?.configured === true || entry?.set === true || entry?.present === true
 }
 
@@ -168,7 +169,7 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
           <p>For developers and headless use. The key is stored write-only through DeepSeek Harness; it is never shown again in HaxJobs.</p>
           <form className="hjs-setup-key" onSubmit={saveKey}>
             <label htmlFor="hjs-setup-key">DeepSeek API key</label>
-            <input id="hjs-setup-key" type="password" autoComplete="off" value={keyText} onChange={(e) => e.target.value} placeholder="sk-…" disabled={Boolean(busy)} />
+            <input id="hjs-setup-key" type="password" autoComplete="off" value={keyText} onChange={(e) => setKeyText(e.target.value)} placeholder="sk-…" disabled={Boolean(busy)} />
             <button type="submit" className="hjs-setup-second" disabled={Boolean(busy) || !keyText.trim()}>{busy === 'key' ? 'Saving…' : 'Use this key'}</button>
           </form>
         </section>
