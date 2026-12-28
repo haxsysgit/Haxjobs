@@ -43,7 +43,7 @@ export const READ_TOOLS = new Set([
   'onboard_gaps', 'onboard_notes', 'site_find', 'contact_show', 'contact_due', 'contact_route', 'way_show', 'scripts',
   'next', 'profile_list', 'profile_route', 'profile_gate', 'jobs_same', 'rules_list', 'rules_check', 'hold_list', 'agency', 'saved_list', 'op_list',
   'posting_gates', 'model_get', 'model_find', 'model_history', 'review_check', 'surface_due', 'runs_show', 'map_where', 'map_check',
-  'creator_catalogue', 'creator_guide', 'creator_jobs', 'creator_rule_check',
+  'creator_catalogue', 'creator_guide', 'creator_jobs', 'creator_rule_check', 'made_list',
   'model_audit', 'copies_old', 'modelling_plan', 'modelling_due', 'modelling_show', 'modelling_check', 'model_check', 'model_status',
   'assess_status', 'model_names', 'model_lease', 'mail_search', 'mail_thread', 'mail_message', 'mail_attachment',
   'mail_labels', 'mail_accounts', 'case_show', 'case_check', 'case_ready',
@@ -99,6 +99,8 @@ function opKind(name, args) {
 }
 
 export function toolKind(name, args = {}) {
+  if (name === 'made_list') return 'read'
+  if (name === 'made_tool') return 'hax'
   if (name === 'creator_route' || name === 'creator_present') return 'hax'
   if (name === 'creator_work') return 'creator'
   if (name === 'op_run') return opKind(String(args.name ?? args.op ?? ''), args)

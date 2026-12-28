@@ -43,7 +43,7 @@ export function holdsSecret(value) {
 
 /** Checks any value that is about to be kept: plain JSON only, short words, no message fields, no secrets. */
 export function assertSafe(value, { where = 'record', depth = 0 } = {}) {
-  if (depth > 8) bad(`${where} is nested too deeply`)
+  if (depth > 16) bad(`${where} is nested too deeply`)
   if (value === null || typeof value === 'boolean') return value
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) bad(`${where} holds a number that is not finite`)

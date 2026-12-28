@@ -158,7 +158,7 @@ test('the hj tools expose catalogue, route, jobs and work; Hax submits and Creat
   assert.ok(list.tools.some((t) => t.name === 'creator_guide'))
   assert.equal(list.result.isError, false)
   const catalogue = JSON.parse(list.result.content[0].text)
-  assert.equal(catalogue.shapes.filter((s) => s.open).map((s) => s.id).join(','), 'rule,source,site,role,skill')
+  assert.equal(catalogue.shapes.filter((s) => s.open).map((s) => s.id).join(','), 'rule,source,site,role,skill,tool')
 
   const routed = call('creator_route', JOB, place)
   assert.equal(routed.result.isError, false, routed.result.content[0].text)

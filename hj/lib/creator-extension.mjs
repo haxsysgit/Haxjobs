@@ -11,6 +11,7 @@ import { withLock } from './lock.mjs'
 import { rulesList, retireRule } from './person-rules.mjs'
 import { checkEmployers } from './campaign-sources.mjs'
 import { loadRegistry } from './sites.mjs'
+import { checkTool, applyTool, turnOffTool, normaliseToolDraft } from './made-tools.mjs'
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const ROLE_FIELDS = ['id', 'name', 'team_name', 'purpose', 'instructions', 'area']
@@ -141,6 +142,7 @@ export function checkExtension(root, shape, payload, { now = new Date() } = {}) 
   if (shape === 'site') return checkSite(root, payload)
   if (shape === 'role') return checkRole(root, payload)
   if (shape === 'skill') return checkGuide(root, payload)
+  if (shape === 'tool') return checkTool(root, payload, { now })
   throw new Error(`no existing extension check for shape "${shape}"`)
 }
 
@@ -150,6 +152,7 @@ export function applyExtension(root, shape, payload, { now = new Date() } = {}) 
   if (shape === 'site') return applySite(root, payload, { now })
   if (shape === 'role') return applyRole(root, payload, { now })
   if (shape === 'skill') return applyGuide(root, payload, { now })
+  if (shape === 'tool') return applyTool(root, payload, { now })
   throw new Error(`no existing extension mechanism for shape "${shape}"`)
 }
 
@@ -202,6 +205,10 @@ export function turnOffExtension(root, shape, payload, { now = new Date() } = {}
     if (existsSync(to)) to = `${to}-${Date.now()}`
     renameSync(from, to)
     return { target: { id: skill.id }, said: `Turned off the guide "${clean(skill.name)}".` }
+  }
+  if (shape === 'tool') {
+    const draft = normaliseToolDraft(root, payload)
+    return turnOffTool(root, draft.id, { now })
   }
   throw new Error(`no existing extension mechanism for shape "${shape}"`)
 }

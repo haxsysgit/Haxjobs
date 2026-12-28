@@ -69508,6 +69508,8 @@ var HJ_WORDS = {
   creator_present: { say: () => "Put a rule card on Needs you" },
   creator_jobs: { read: true, say: (a) => a?.id ? "Read the extension job" : "Read the extension jobs" },
   creator_work: { say: (a) => "Worked on an extension job" },
+  made_list: { read: true, say: () => "Listed the made tools" },
+  made_tool: { say: (a) => joinBits("Used a made tool", a?.name ?? "") },
   scripts: { read: true, say: () => "Listed the scripts" }
 };
 function hjTools() {

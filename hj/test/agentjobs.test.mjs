@@ -145,11 +145,11 @@ test('Hax and Creator Hax cannot do each other’s job, and nobody can set the h
 
 test('wrong, missing and unopened shapes go back to Hax with the allowed shapes; nothing is stored', () => {
   const { router } = openTest()
-  fails(() => router.submit(HAX, jobInput({ shape: 'tool' })), 'shape_unavailable', /made-tool frame/)
+  fails(() => router.submit(HAX, jobInput({ shape: 'candidate' })), 'shape_unavailable', /last resort/)
   fails(() => router.submit(HAX, jobInput({ shape: 'plugin' })), 'shape_not_allowed')
   fails(() => router.submit(HAX, jobInput({ shape: undefined })), 'shape_required')
-  const bad = fails(() => router.submit(HAX, jobInput({ shape: 'tool' })), 'shape_unavailable')
-  assert.deepEqual(bad.details.allowed, ['rule', 'source', 'site', 'role', 'skill'])
+  const bad = fails(() => router.submit(HAX, jobInput({ shape: 'candidate' })), 'shape_unavailable')
+  assert.deepEqual(bad.details.allowed, ['rule', 'source', 'site', 'role', 'skill', 'tool'])
   assert.equal(router.list(HOST).length, 0)
   assert.equal(existsSync(router.events), false, 'a refused job is not stored')
 })
@@ -372,5 +372,5 @@ test('the registry is generic: a test agent and job type can be registered witho
   fails(() => router.submit({ actor: 'reviewer', person: PERSON }, reviewInput), 'actor_not_allowed')
   assert.equal(router.list(HOST).length, 1)
   assert.equal(router.catalogue().routes.length, 2)
-  assert.equal(router.catalogue().shapes.filter((s) => s.open).map((s) => s.id).join(','), 'rule,source,site,role,skill')
+  assert.equal(router.catalogue().shapes.filter((s) => s.open).map((s) => s.id).join(','), 'rule,source,site,role,skill,tool')
 })

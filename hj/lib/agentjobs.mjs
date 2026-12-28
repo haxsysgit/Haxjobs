@@ -64,10 +64,9 @@ export const CAPABILITIES = Object.freeze({
     mechanism: 'existing skills',
   }),
   tool: Object.freeze({
-    open: false, title: 'A made tool',
+    open: true, title: 'A made tool',
     plain: 'A small helper program for this person',
-    mechanism: 'made-tool frame',
-    reason: 'waits for the made-tool frame (Plan 055 and 053b slice 7b)',
+    mechanism: 'made-tool frame (haxjobs.tool/1)',
   }),
   view: Object.freeze({
     open: false, title: 'A page',
@@ -87,7 +86,7 @@ export const DEFAULT_AGENTS = Object.freeze({
   hax: Object.freeze({ id: 'hax', role: 'job-search', submits: Object.freeze(['extension']), accepts: Object.freeze([]) }),
   'creator-hax': Object.freeze({
     id: 'creator-hax', role: 'creator', submits: Object.freeze([]), accepts: Object.freeze(['extension']),
-    shapes: Object.freeze(['rule', 'source', 'site', 'role', 'skill']),
+    shapes: Object.freeze(['rule', 'source', 'site', 'role', 'skill', 'tool']),
   }),
 })
 
@@ -98,7 +97,7 @@ export const DEFAULT_ROUTES = Object.freeze([
 const INPUT_FIELDS = new Set([
   'type', 'need', 'why', 'shape', 'evidence', 'reads', 'contacts', 'acceptance', 'constraints', 'priority', 'extension',
 ])
-const RESULT_FIELDS = new Set(['card', 'tests', 'revision', 'rule', 'recipe', 'site', 'role', 'skill'])
+const RESULT_FIELDS = new Set(['card', 'tests', 'revision', 'rule', 'recipe', 'site', 'role', 'skill', 'tool'])
 const CARD_FIELDS = new Set(['noticed', 'change', 'reads', 'contacts', 'checked'])
 const PLAIN_TERMS = [
   /\bplugins?\b/i, /\bcordis\b/i, /\bmcp\b/i, /\bmanifests?\b/i, /\bschemas?\b/i, /\bjson\b/i,
@@ -502,7 +501,7 @@ export function openRouter({
       if (tests.some((test) => test.ok !== true)) bad('a tested result needs every test to pass; use fail for a failed build', 'tests_failed')
       const revision = result.revision === undefined ? null : slug(result.revision, 'revision', 64)
       const extras = {}
-      for (const key of ['rule', 'recipe', 'site', 'role', 'skill']) {
+      for (const key of ['rule', 'recipe', 'site', 'role', 'skill', 'tool']) {
         if (result[key] === undefined) continue
         const value = safe(result[key], `result.${key}`)
         if (!isPlain(value)) bad(`result.${key} must be a plain object`)

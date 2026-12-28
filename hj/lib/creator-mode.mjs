@@ -7,6 +7,7 @@ import { requestApproval, readApprovals, verifyGrant as verifyApprovalGrant, con
 import { draftRule, agreeRule } from './person-rules.mjs'
 import { applyExtension, checkExtension } from './creator-extension.mjs'
 import { recordExtensionActivated } from './creator-extensions.mjs'
+import { normaliseToolDraft } from './made-tools.mjs'
 
 export const CREATOR_PRESET = 'creator-hax'
 export const CREATOR_GUIDE = [
@@ -18,17 +19,18 @@ export const CREATOR_GUIDE = [
   '- rule: the existing additive person rules. An extra check, ask or flag for this person only. It may tighten, never loosen the baseline, permissions, sending or spending.',
   '- source: the existing watch and source code. A place to watch for roles, with its hosts and fields.',
   '- site: the existing site recipes and skills. How to read or help with one site; human mode and site policy always apply; no credentials in a recipe.',
+  '- tool: a made tool behind haxjobs.tool/1. A small program in the person\'s folder, in its own box, with a manifest and its own test. It never loads into the app or DSH and it adds no client code.',
   '- role: the existing team agents. A specialist helper with its own focus and only existing tools.',
   '- skill: the existing skills. Written guidance for a sector or task.',
   '',
-  'Shapes not open yet: a made tool (waits for Plan 055), a page (waits for a renderer), and a candidate (shipped code, owner only).',
+  'Shapes not open yet: a page (waits for a renderer), and a candidate (shipped code, owner only).',
   '',
   'For each job:',
   '1. Read it with creator_jobs (action show, id) and check its need, evidence, reads, contacts and acceptance tests.',
   '2. Accept it with creator_work action accept, then start action start.',
   '3. Build the smallest change that satisfies the acceptance tests, using the existing mechanism for its shape. For a rule, write the draft in the existing person-rule form and check it with creator_rule_check. Do not add a new shape, do not edit the person record directly, do not run shell commands and do not change files directly; in this slice those tools are refused.',
   '4. Test on a made-up person or a fixture. Every test must pass. The card must be plain words for the person: what you noticed, what you would change, what it reads, what it contacts, and how you checked it. Never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card.',
-  '5. Return the result with creator_work action finish, with the card, tests and a revision, and the draft for the shape: a rule, recipe, site, role or skill (its guide words go in skill.guide). Hax presents a tested extension with creator_present, and the host puts it in force only after the person presses Yes. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
+  '5. Return the result with creator_work action finish, with the card, tests and a revision, and the draft for the shape: a rule, recipe, site, role, skill (its guide words go in skill.guide) or tool (its manifest, source lines and test lines). Hax presents a tested extension with creator_present, and the host puts it in force only after the person presses Yes. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
   '6. Do not approve, activate, grant or remove an extension; those are host actions after the person\'s decision. Do not submit a new job; only Hax routes jobs for the person. Do not touch the person\'s search record or another person\'s data.',
   '',
   'The router records every state. If a tool refuses a call, nothing changed; tell Hax what was refused and why, in plain words.',
@@ -40,7 +42,7 @@ export function creatorPersona() {
     '',
     'You are Creator Hax, the builder mode for HaxJobs. Hax, the job-search agent, is the person\'s face: it decides what this person\'s search needs and routes one typed job to you. You do not decide their search need, you do not talk to the person directly, and you do not change their search record.',
     '',
-    'Use creator_jobs to read queued and accepted jobs; creator_guide for the builder guide; creator_rule_check to check a rule draft; creator_work to accept, start, finish, fail or return a job. You have only the tools Creator Hax needs. You cannot submit a job, approve a change, activate an extension, run shell commands or change files directly.',
+    'Use creator_jobs to read queued and accepted jobs; creator_guide for the builder guide; creator_rule_check to check a rule draft; creator_work to accept, start, finish, fail or return a job. You have only the tools Creator Hax needs. You cannot submit a job, approve a change, activate an extension, run shell commands or change files directly. A made tool is written through the creator_work finish result; the host writes and boxes it after the person\'s yes.',
     '',
     'For the first wave, build only what Hax routed: a personal rule on existing additive rules, a new source or site recipe, a specialist role, or a guide. Test it on made-up data or a fixture. Return plain card words for the person; never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card. A refusal changes nothing: say what was refused and why.',
     '',
@@ -87,8 +89,8 @@ export async function ensureCreatorPreset(agentPresets) {
 }
 
 
-const RESULT_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill' }
-const SHAPE_NOUN = { rule: 'rule', source: 'source', site: 'site', role: 'role', skill: 'guide' }
+const RESULT_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill', tool: 'tool' }
+const SHAPE_NOUN = { rule: 'rule', source: 'source', site: 'site', role: 'role', skill: 'guide', tool: 'tool' }
 
 function routerAt(root, appHome = homeFor(root)) {
   return openRouter({ appHome })
@@ -162,11 +164,13 @@ export function creatorWork(root, person, args = {}) {
       const job = router.read(host('hax', person), id)
       const field = RESULT_FIELD[job.shape]
       if (field) {
-        const spec = args.result?.[field]
+        let spec = args.result?.[field]
         if (!spec) throw new Error(`a ${job.shape} result needs ${field}`)
+        if (job.shape === 'tool') spec = normaliseToolDraft(root, { tool: spec })
         if (job.shape === 'rule') creatorRuleCheck(root, { rule: spec })
         else checkExtension(root, job.shape, { [field]: spec })
-      } else if (['rule', 'recipe', 'site', 'role', 'skill'].some((f) => args.result?.[f] !== undefined)) {
+        args.result = { ...args.result, [field]: spec }
+      } else if (['rule', 'recipe', 'site', 'role', 'skill', 'tool'].some((f) => args.result?.[f] !== undefined)) {
         throw new Error(`shape "${job.shape}" has no extension result in this first wave`)
       }
       return router.finishTested(me, id, args.result)
@@ -263,7 +267,8 @@ export function creatorActivateRule(root, person, { jobId, approval, grantId, no
     target = shape === 'source' ? { id: applied?.recipe?.id ?? null }
       : shape === 'site' ? { name: applied?.site ?? null }
         : shape === 'role' ? { id: applied?.agent?.id ?? null }
-          : shape === 'skill' ? { id: applied?.skill?.id ?? null } : null
+          : shape === 'skill' ? { id: applied?.skill?.id ?? null }
+          : shape === 'tool' ? { id: applied?.tool?.id ?? null } : null
   }
   recordExtensionActivated(homeFor(root), {
     person, extension: job.extension, job: active.id, shape,

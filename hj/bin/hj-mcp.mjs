@@ -13,6 +13,7 @@ import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from '
 import { findRoot, paths, modelRevision, display, archiveInfo, homeFor } from '../lib/root.mjs'
 import { EVIDENCE_KINDS, SHAPE_ORDER, STATUSES } from '../lib/agentjobs.mjs'
 import { creatorCatalogue, creatorGuide, creatorJobs, creatorPresent, creatorRoute, creatorRuleCheck, creatorWork } from '../lib/creator-mode.mjs'
+import { listMadeTools, callMadeTool } from '../lib/made-tools.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM, boundaryEvent } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -1011,8 +1012,22 @@ const TOOLS = [
   },
   {
     name: 'creator_catalogue',
-    description: 'What Creator Hax can build for this person now: the open shapes (a personal rule, a new source, a site recipe, a specialist role, a guide), what each is for, and what waits for later. Read it before routing an extension request. Read only.',
+    description: 'What Creator Hax can build for this person now: the open shapes (a personal rule, a new source, a site recipe, a specialist role, a guide, a made tool), what each is for, and what waits for later. Read it before routing an extension request. Read only.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'made_list',
+    description: 'List the made tools in use for this person: what each reads, what it may contact, what tools it offers and how to call them. Read only. A made tool lives in the person\'s folder behind haxjobs.tool/1; it never loads into the app or DSH.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'made_tool',
+    description: 'Call one tool offered by a made tool that is in use for this person. Use made_list first. The call runs in the tool\'s own box with only its declared reads; it never loads into the app and it cannot reach the person\'s full record or the network. Hax may use a made tool; Creator Hax and a person never call it directly.',
+    inputSchema: { type: 'object', required: ['tool_id', 'name'], properties: {
+      tool_id: { type: 'string', description: 'The made tool id from made_list' },
+      name: { type: 'string', description: 'The offered tool name from made_list' },
+      input: { type: 'object', description: 'The input the offered tool declares' },
+    } },
   },
   {
     name: 'creator_guide',
@@ -1025,7 +1040,7 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['need', 'why', 'shape', 'evidence', 'reads', 'contacts', 'acceptance'], properties: {
       need: { type: 'string', description: 'One plain paragraph: what this person\'s search needs' },
       why: { type: 'string', description: 'Why it matters, in plain words' },
-      shape: { type: 'string', enum: ['rule', 'source', 'site', 'role', 'skill'], description: 'The shape you chose: rule, source, site, role or skill' },
+      shape: { type: 'string', enum: ['rule', 'source', 'site', 'role', 'skill', 'tool'], description: 'The shape you chose: rule, source, site, role, skill or tool' },
       evidence: { type: 'array', items: { type: 'object', required: ['kind', 'ref'], properties: { kind: { type: 'string', enum: [...EVIDENCE_KINDS] }, ref: { type: 'string' }, says: { type: 'string' } } }, description: 'References only, never message text or secrets' },
       reads: { type: 'array', items: { type: 'string' }, description: 'What the extension may read' },
       contacts: { type: 'array', items: { type: 'string' }, description: 'What it may contact; empty when nothing outside HaxJobs' },
@@ -1070,7 +1085,7 @@ const TOOLS = [
   },
   {
     name: 'creator_work',
-    description: 'Creator Hax only. Accept one routed job, start building, finish it with a plain card, passing tests and the draft for its shape (a rule, source recipe, site record, role or guide), fail it with a reason, or return it to Hax when another shape fits. Hax cannot call this tool. Nothing becomes active here; the host activates after the person says yes and a grant checks.',
+    description: 'Creator Hax only. Accept one routed job, start building, finish it with a plain card, passing tests and the draft for its shape (a rule, source recipe, site record, role, guide or made tool), fail it with a reason, or return it to Hax when another shape fits. Hax cannot call this tool. Nothing becomes active here; the host activates after the person says yes and a grant checks.',
     inputSchema: { type: 'object', required: ['action', 'id'], properties: {
       action: { type: 'string', enum: ['accept', 'start', 'finish', 'fail', 'return'] },
       id: { type: 'string' },
@@ -1095,6 +1110,7 @@ const TOOLS = [
         site: { type: 'object', description: 'For a site: the employer record and key=value changes' },
         role: { type: 'object', description: 'For a role: the existing team agent fields' },
         skill: { type: 'object', description: 'For a guide: the person\'s own skill id, name, description and guide words' },
+        tool: { type: 'object', description: 'For a made tool: id, name, purpose, reads, contacts, offered tools with plain input schemas, source lines and test lines' },
       } },
     } },
   },
@@ -1824,6 +1840,8 @@ async function runTool(name, a, root, person) {
       break
     }
     case 'creator_catalogue': return creatorCatalogue(root)
+    case 'made_list': return listMadeTools(root)
+    case 'made_tool': { try { return await callMadeTool(root, { id: a.tool_id, tool: a.name, input: a.input ?? {} }) } catch (err) { fail(err.message) } break }
     case 'creator_guide': return creatorGuide(root)
     case 'creator_route': {
       const who = person?.person?.id
