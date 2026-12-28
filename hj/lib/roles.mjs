@@ -14,9 +14,13 @@ import { paths } from './root.mjs'
 import { COLOUR_NAMES, withLooks } from './agent-looks.mjs'
 import { assignJob, notesNow, readProposals, readRoster, releaseJob } from './agents.mjs'
 import { readJob, updateJob } from './jobteam.mjs'
+import { CREATOR_PRESET } from './creator-mode.mjs'
+export { CREATOR_PRESET }
 
 export const AGENT_ENV = 'DSH_HAX_AGENT'
 const TRACK_PRESET = 'hax-track-'
+/** Native tools Creator Hax may call. Its own router tools arrive as mcp__hj__ tools and are judged below. */
+export const CREATOR_NATIVE_TOOLS = new Set(['run_code', 'ask_user_question', 'todo_write', 'update_plan', 'wrap_up', 'present', 'skill', 'read', 'glob', 'grep', 'read_image'])
 const JOB_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** `hax-track-ai-software` and `ai-software` are the same agent; everything else is Hax. */
@@ -24,7 +28,11 @@ export const agentName = (value) => {
   const v = String(value ?? '').trim()
   return v.startsWith(TRACK_PRESET) ? v.slice(TRACK_PRESET.length) : v || 'hax'
 }
-export const agentOfPreset = (preset) => (String(preset ?? '').startsWith(TRACK_PRESET) ? agentName(preset) : 'hax')
+export const agentOfPreset = (preset) => {
+  const value = String(preset ?? '')
+  if (value === CREATOR_PRESET) return CREATOR_PRESET
+  return value.startsWith(TRACK_PRESET) ? agentName(value) : 'hax'
+}
 
 // ----- the tools -----
 
@@ -35,6 +43,7 @@ export const READ_TOOLS = new Set([
   'onboard_gaps', 'onboard_notes', 'site_find', 'contact_show', 'contact_due', 'contact_route', 'way_show', 'scripts',
   'next', 'profile_list', 'profile_route', 'profile_gate', 'jobs_same', 'rules_list', 'rules_check', 'hold_list', 'agency', 'saved_list', 'op_list',
   'posting_gates', 'model_get', 'model_find', 'model_history', 'review_check', 'surface_due', 'runs_show', 'map_where', 'map_check',
+  'creator_catalogue', 'creator_guide', 'creator_jobs',
   'model_audit', 'copies_old', 'modelling_plan', 'modelling_due', 'modelling_show', 'modelling_check', 'model_check', 'model_status',
   'assess_status', 'model_names', 'model_lease', 'mail_search', 'mail_thread', 'mail_message', 'mail_attachment',
   'mail_labels', 'mail_accounts', 'case_show', 'case_check', 'case_ready',
@@ -87,6 +96,8 @@ function opKind(name, args) {
 }
 
 export function toolKind(name, args = {}) {
+  if (name === 'creator_route') return 'hax'
+  if (name === 'creator_work') return 'creator'
   if (name === 'op_run') return opKind(String(args.name ?? args.op ?? ''), args)
   // The base CVs are the person's; a CV inside a job's own folder belongs to that job.
   if (name === 'cv_edit' && !jobsNamed(args).length) return 'hax'
@@ -147,6 +158,13 @@ const LEAD_COMMANDS = new Set(['timeline', 'lead', 'job', 'op'])
 
 function judge(root, { agent, kind, what, ids = [], leads = false }) {
   if (kind === 'read' || kind === 'talk') return null
+  if (kind === 'creator') {
+    if (agent === CREATOR_PRESET) return null
+    return refuse('role-creator', `${what} is Creator Hax's tool, not ${agent === 'hax' ? 'Hax' : agent}'s. Hax routes a job with creator_route; Creator Hax builds it. Nothing was changed.`)
+  }
+  if (agent === CREATOR_PRESET) {
+    return refuse('role-creator', `${what} is not one of Creator Hax's tools. Creator Hax reads a job, builds it with its own tools and returns the result; it does not use Hax's job-search tools or change the person's record. Nothing was changed.`)
+  }
   if (kind === 'closed') return refuse('role-closed', `${what} no longer makes an agent. Nothing was changed. Hax reads team_review and suggests one with team_propose.`)
   if (kind === 'person') return refuse('role-person', `${what} is the person's own choice, made in the app. Nothing was changed. Ask them to do it there.`)
   if (agent === 'hax') return kind === 'job' && !leads ? workRefusal(root, ids) : null
@@ -219,6 +237,7 @@ const realOf = (file) => {
 
 /** Why this agent may not write this file directly, or null. */
 export function fileRefusal(root, { agent = 'hax', file, cwd = null } = {}) {
+  if (agent === CREATOR_PRESET) return refuse('role-creator', 'Creator Hax may not change files directly. It builds through its own tools and returns a job result. Nothing was changed.')
   if (typeof file !== 'string' || !file) return null
   const base = realOf(paths(root).root)
   const rel = relative(base, realOf(isAbsolute(file) ? file : join(cwd ?? base, file)))
@@ -244,6 +263,7 @@ const TEAM_CODE = /hj\/lib\/(?:agents|team-life|roles|jobteam|permissions|tracks
  * stops an agent hiding who it is, and changing by hand a file it could not change with a tool.
  */
 export function shellRefusal(root, { agent = 'hax', command = '', cwd = null } = {}) {
+  if (agent === CREATOR_PRESET) return refuse('role-creator', 'Creator Hax may not run shell commands. It builds through its own tools and returns a job result. Nothing was run.')
   const text = String(command)
   if (STAMP.test(text)) return refuse('role-identity', 'a command may not change or hide which agent is running it. Nothing was run.')
   let at = cwd ?? paths(root).root
@@ -305,6 +325,9 @@ function teamNews(root, now = Date.now()) {
 /** The live role text for one agent, read from the roster at each step, so an edit on the Team page reaches it at once. */
 export function roleText(root, { agent, helper = false } = {}) {
   if (!agent) return ''
+  if (agent === CREATOR_PRESET) {
+    return ['# Your role: Creator Hax', '', 'You are Creator Hax, the dedicated HaxJobs builder mode. Hax, the job-search agent, decides what this person\'s search needs and routes one job to you. You do not decide their search need and you do not change their search record.', '', 'Use creator_jobs to read queued jobs, creator_guide for the builder guide, and creator_work to accept, start, finish, fail or return a job. You cannot submit a job, approve a change, activate an extension, run shell commands or change files directly.', '', 'Build the smallest extension that meets the job using the existing mechanism for its shape. Test it. Return plain card words for the person and the test result; Hax shows the card. Never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card.', '', 'A refusal changes nothing. Tell Hax what was refused and why.'].join('\n')
+  }
   if (agent === 'hax') {
     let saved = []
     try { saved = readRoster(root).agents.filter((a) => a.state !== 'removed') } catch { saved = [] }

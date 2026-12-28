@@ -319,6 +319,12 @@ test('the real HaxJobs app starts on the copy, with its guard, and the live app 
       }
       assert.ok(parts, `the guard route did not answer:\n${output}`)
       assert.deepEqual(parts.limited, [], 'every safety part is working on the copy')
+      const opened = await globalThis.fetch(`http://127.0.0.1:${plan.port}/haxjobs/creator`, {
+        method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'open' }),
+      }).then((r) => r.json())
+      assert.equal(opened.ok, true, `the app could not open Creator Hax: ${opened.error ?? ''}`)
+      assert.equal(opened.agentPreset, 'creator-hax')
+      assert.match(opened.sessionId, /^(?:session|haxjobs)-/)
       const byId = Object.fromEntries(parts.parts.map((p) => [p.id, p]))
       assert.equal(byId['hj-guard']?.state, 'working')
       assert.equal(byId['hj-policy']?.state, 'working')

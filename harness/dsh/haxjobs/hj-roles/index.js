@@ -3,7 +3,7 @@
 // before the tool runs. It stamps the agent's name on every shell command, where `hj` applies the same rules, and gives
 // a running agent the instructions saved on the Team page, read again at each step. The rules are hj/lib/roles.mjs.
 import { teamTools } from './talk.mjs'
-import { AGENT_ENV, agentOfPreset, fileRefusal, roleText, shellRefusal, toolRefusal } from '../../../../hj/lib/roles.mjs'
+import { AGENT_ENV, CREATOR_NATIVE_TOOLS, CREATOR_PRESET, agentOfPreset, fileRefusal, roleText, shellRefusal, toolRefusal } from '../../../../hj/lib/roles.mjs'
 
 export const name = 'hj-roles'
 export const inject = ['agents', 'tools']
@@ -42,6 +42,7 @@ export function decide(root, { agent, tool, args = {}, cwd = null }) {
   if (id === 'site_fill') return toolRefusal(root, { agent, tool: id, args })
   if (SHELL_TOOLS.has(id)) return shellRefusal(root, { agent, command: args.command, cwd: args.workdir ?? cwd })
   if (FILE_TOOLS.has(id)) return fileRefusal(root, { agent, file: args.file_path ?? args.path ?? args.filePath, cwd })
+  if (agent === CREATOR_PRESET && !CREATOR_NATIVE_TOOLS.has(id)) return { rule: 'role-creator', reason: `${id} is not one of Creator Hax's tools. It builds through its own router tools and returns a job result. Nothing was changed.` }
   return null
 }
 
