@@ -14,6 +14,7 @@ export const TOOL_ACTIVATION_SCHEMA = 'haxjobs.tool.activation/1'
 export const TOOLS_DIR = 'tools'
 export const OFF_DIR = 'tools-off'
 const RUNNER = join(dirname(fileURLToPath(import.meta.url)), 'made-tool-runner.mjs')
+const NODE_BIN = existsSync('/usr/bin/node') ? '/usr/bin/node' : process.execPath
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const LIMITS = { source: 160, test: 80, reads: 24, tools: 12, input: 48 }
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -102,7 +103,7 @@ function boxArgs(root, draft, toolDir, mode) {
   if (existsSync(bwrap)) {
     const args = ['--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--tmpfs', '/home', '--tmpfs', '/root',
       '--unshare-net', '--die-with-parent', '--new-session', '--chdir', '/tmp/haxbox/work',
-      '--tmpfs', '/tmp', '--dir', '/tmp/haxbox', '--dir', '/tmp/haxbox/work', '--dir', '/tmp/haxbox/data', '--bind', toolDir, '/tmp/haxbox/work', '--ro-bind', RUNNER, '/tmp/haxbox/runner.mjs', '--ro-bind', process.execPath, '/tmp/haxbox/node']
+      '--tmpfs', '/tmp', '--dir', '/tmp/haxbox', '--dir', '/tmp/haxbox/work', '--dir', '/tmp/haxbox/data', '--bind', toolDir, '/tmp/haxbox/work', '--ro-bind', RUNNER, '/tmp/haxbox/runner.mjs', '--ro-bind', NODE_BIN, '/tmp/haxbox/node']
     for (const r of readPaths) if (existsSync(r.from)) args.push('--ro-bind', r.from, r.to)
     args.push('--clearenv')
     for (const [k, v] of Object.entries(environment)) args.push('--setenv', k, v)
@@ -113,7 +114,7 @@ function boxArgs(root, draft, toolDir, mode) {
   // model, but it cannot promise the no-network box; the frame records that and the tool is not enabled in production.
   const allow = ['--permission', `--allow-fs-read=${toolDir}`, `--allow-fs-write=${toolDir}`, `--allow-fs-read=${RUNNER}`]
   for (const r of readPaths) if (existsSync(r.from)) allow.push(`--allow-fs-read=${r.from}`)
-  return { command: process.execPath, args: [...allow, RUNNER, join(toolDir, 'tool.mjs'), mode], env: environment }
+  return { command: NODE_BIN, args: [...allow, RUNNER, join(toolDir, 'tool.mjs'), mode], env: environment }
 }
 
 function writeDraft(dir, draft) {
