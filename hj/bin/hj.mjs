@@ -3278,7 +3278,7 @@ if (!cliReadOnly()) {
 }
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
 if (cmd === 'where') whereCmd(parse(all))
-else if (cmd === 'discovery') { const sub = rest[0] || 'show'; if (sub !== 'show') usage('discovery needs show'); const v = discoveryView(findRoot()); console.log(parse(all).json ? JSON.stringify(v, null, 1) : (v.ready ? `First strategy: ${v.strategy?.id ?? ''}. Goal: ${v.goal?.text ?? ''}` : (v.goal ? `Goal: ${v.goal.text}. ${v.open.length} open question${v.open.length === 1 ? '' : 's'}.` : 'No first conversation notes yet.'))) }
+else if (cmd === 'discovery') { const mode = sub || 'show'; if (mode !== 'show') usage('discovery needs show'); const v = discoveryView(findRoot()); console.log(parse(all).opt.json ? JSON.stringify(v, null, 1) : (v.ready ? `First strategy: ${v.strategy?.id ?? ''}. Goal: ${v.goal?.text ?? ''}` : (v.goal ? `Goal: ${v.goal.text}. ${v.open.length} open question${v.open.length === 1 ? '' : 's'}.` : 'No first conversation notes yet.'))) }
 else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
 else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
 else if (cmd === 'import') importCmd(sub, parse(all, ['replace']))
