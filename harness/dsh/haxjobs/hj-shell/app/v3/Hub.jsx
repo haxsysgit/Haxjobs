@@ -72,19 +72,19 @@ function linkProps(link, label) {
 }
 
 /** Plan 043: the first Hax conversation is visible from For you, with no fake progress and no empty dashboard. */
-function DiscoveryBanner({ discovery, openHax }) {
-  if (!discovery || discovery.ready) return null
-  const goal = discovery.goal?.text || ''
-  const open = Array.isArray(discovery.open) ? discovery.open.length : 0
+function ElicitationBanner({ elicitation, openHax }) {
+  if (!elicitation || elicitation.ready) return null
+  const goal = elicitation.goal?.text || ''
+  const open = Array.isArray(elicitation.open) ? elicitation.open.length : 0
   return (
-    <section className="hub-discovery" aria-label="Getting to know you">
-      <div className="hub-discovery-copy">
+    <section className="hub-elicitation" aria-label="Getting to know you">
+      <div className="hub-elicitation-copy">
         <span className="hub-kicker">Hax is getting to know you</span>
         <h2>{goal ? 'Your goal so far' : 'Start with what you have'}</h2>
         <p>{goal ? `“${goal}”` : 'Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes.'}</p>
-        <p className="hub-discovery-note">{open ? `${open} question${open === 1 ? '' : 's'} still open. Hax will ask when the answer changes what it does next.` : 'No first strategy yet. Keep talking with Hax, or give it something to read.'}</p>
+        <p className="hub-elicitation-note">{open ? `${open} question${open === 1 ? '' : 's'} still open. Hax will ask when the answer changes what it does next.` : 'No first strategy yet. Keep talking with Hax, or give it something to read.'}</p>
       </div>
-      <button type="button" className="btn primary hub-discovery-act" onClick={openHax}><Mark size={16} /> Talk to Hax</button>
+      <button type="button" className="btn primary hub-elicitation-act" onClick={openHax}><Mark size={16} /> Talk to Hax</button>
     </section>
   )
 }
@@ -360,7 +360,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   return (
     <V3Frame title="For you" place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
-      <DiscoveryBanner discovery={data.discovery} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
+      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">

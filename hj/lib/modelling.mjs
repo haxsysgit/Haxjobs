@@ -18,7 +18,7 @@ import { loadProfiles, profileOf } from './profile.mjs'
 import { modelAudit } from './modelaudit.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 import { POSITIVE } from './report.mjs'
-import { view as discoveryView } from './discovery.mjs'
+import { view as elicitationView } from './elicitation.mjs'
 import { mayGoOut, resolve } from '../model/lib/objects.mjs'
 import { commitAll } from './git.mjs'
 import { withLock } from './lock.mjs'
@@ -458,7 +458,7 @@ export function asPlanText({ plan, audit }) {
  */
 export function modellingDue(root, { now = new Date(), asked = false } = {}) {
   const plan = modellingShow(root)
-  const discovered = discoveryView(root)
+  const discovered = elicitationView(root)
   const reasons = []
   if (!plan && discovered.ready) reasons.push({ kind: 'no_plan', message: 'a first strategy exists and there is no modelling plan' })
   if (plan) {
@@ -503,7 +503,7 @@ export function modellingDue(root, { now = new Date(), asked = false } = {}) {
     due: reasons.length > 0,
     at: new Date(now).toISOString(),
     plan: plan ? { revision: plan.revision, written: plan.written, model_revision: plan.model_revision, agreed: plan.agreed?.by ?? null } : null,
-    discovery_ready: discovered.ready,
+    elicitation_ready: discovered.ready,
     reasons,
   }
 }

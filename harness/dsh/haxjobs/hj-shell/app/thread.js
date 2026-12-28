@@ -15,7 +15,7 @@ const WORDS = {
   mcp__hj__draft_read: 'Read the draft', mcp__hj__draft_write: 'Wrote the draft', mcp__hj__draft_commit: 'Committed the draft',
   mcp__hj__pack: 'Packed the application', mcp__hj__pack_commit: 'Staged the application',
   mcp__hj__log_entry: 'Wrote the log', mcp__hj__profile_list: 'Read your lines',
-  mcp__hj__discovery_view: 'Checked what Hax understands', mcp__hj__discovery_goal: 'Recorded your goal', mcp__hj__discovery_question: 'Recorded a question', mcp__hj__discovery_answer: 'Recorded an answer', mcp__hj__discovery_strategy: 'Linked the first strategy',
+  mcp__hj__elicitation_view: 'Checked what Hax understands', mcp__hj__elicitation_goal: 'Recorded your goal', mcp__hj__elicitation_question: 'Recorded a question', mcp__hj__elicitation_answer: 'Recorded an answer', mcp__hj__elicitation_strategy: 'Linked the first strategy',
   mcp__hj__document_text: 'Read the document', mcp__hj__foryou_tell: 'Added a note to Needs you', mcp__hj__foryou_headline: 'Wrote the For you headline', mcp__hj__need_frame: 'Worded a Needs you card', mcp__hj__stale_check: 'Checked Needs you for anything out of date', mcp__hj__stale_settle: 'Settled an out-of-date item', mcp__hj__stale_undo: 'Brought an item back to Needs you', mcp__hj__handoff: 'Wrote the handoff',
   mcp__hj__mail_search: 'Searched the mail', mcp__hj__mail_thread: 'Read a mail thread', mcp__hj__mail_message: 'Read a message',
   mcp__hj__mail_attachment: 'Saved an attachment', mcp__hj__mail_labels: 'Read the mail labels', mcp__hj__mail_label_create: 'Created a mail label',

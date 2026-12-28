@@ -1,4 +1,4 @@
-// Plan 043: the real trial found that Hax saved a first strategy draft but did not link it into discovery.
+// Plan 043: the real trial found that Hax saved a first strategy draft but did not link it into elicitation.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -8,9 +8,9 @@ import { test } from 'node:test'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
 
-test('the discovery skill says to link the first strategy draft before presenting it', () => {
-  const skill = read('.agents/skills/discovery/SKILL.md')
-  assert.match(skill, /Immediately call `discovery_strategy`/)
+test('the elicitation skill says to link the first strategy draft before presenting it', () => {
+  const skill = read('.agents/skills/elicitation/SKILL.md')
+  assert.match(skill, /Immediately call `elicitation_strategy`/)
   assert.match(skill, /even though the strategy is still a draft/)
-  assert.equal(read('.claude/skills/discovery/SKILL.md'), skill)
+  assert.equal(read('.claude/skills/elicitation/SKILL.md'), skill)
 })

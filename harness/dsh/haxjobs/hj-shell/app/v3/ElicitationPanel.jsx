@@ -1,17 +1,17 @@
 // Plan 043: the first conversation's working side panel. It shows what Hax has been told and what it still needs to
 // learn. It is not a score, a progress bar or a profile form. The chat with Hax is where the person answers.
 import React from 'react'
-import CSS_DISCOVERY from './discovery.css'
+import CSS_ELICITATION from './elicitation.css'
 
-export function DiscoveryPanel({ discovery, onClose }) {
-  if (!discovery) return null
-  const goal = discovery.goal?.text || ''
-  const hypotheses = Array.isArray(discovery.hypotheses) ? discovery.hypotheses : []
-  const open = Array.isArray(discovery.open) ? discovery.open : []
-  const strategy = discovery.strategy || null
+export function ElicitationPanel({ elicitation, onClose }) {
+  if (!elicitation) return null
+  const goal = elicitation.goal?.text || ''
+  const hypotheses = Array.isArray(elicitation.hypotheses) ? elicitation.hypotheses : []
+  const open = Array.isArray(elicitation.open) ? elicitation.open : []
+  const strategy = elicitation.strategy || null
   return (
     <>
-      <style>{CSS_DISCOVERY}</style>
+      <style>{CSS_ELICITATION}</style>
       <aside className="hax-learning" aria-label="What Hax is learning">
         <header className="hax-learning-head">
           <div>

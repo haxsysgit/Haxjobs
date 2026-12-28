@@ -7,7 +7,7 @@ import { applyThemeToDocument, normaliseTheme, schemeOf, themeOf } from './theme
 import { dateFormat } from '../when.js'
 import { setPlace } from '../place.js'
 
-const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'discovery', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'team', 'strategies', 'paths', 'research', 'jobteam', 'permissions', 'runtime', 'approvals', 'watch', 'settings', 'about', 'hub', 'reports', 'workshop']
+const KEYS = ['brief', 'model', 'rules', 'bank', 'documents', 'accounts', 'foryou', 'today', 'roles', 'profiles', 'people', 'agencies', 'events', 'wayin', 'next', 'saves', 'holds', 'elicitation', 'mail', 'mailPermissions', 'mailPeople', 'mailActivity', 'jobs', 'jobsNew', 'morning', 'tracks', 'team', 'strategies', 'paths', 'research', 'jobteam', 'permissions', 'runtime', 'approvals', 'watch', 'settings', 'about', 'hub', 'reports', 'workshop']
 const READ_ARGS = {
   jobsNew: ['jobs', '&tab=new'],
   morning: ['morning', null],
