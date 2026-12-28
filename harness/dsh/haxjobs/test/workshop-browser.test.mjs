@@ -10,6 +10,7 @@ import { copyCode, makeCreatorCopy, startCopy, CODE } from '../../bin/creator-co
 import { makeLive } from './creator-fixture.mjs'
 import { openRouter } from '../../../../hj/lib/agentjobs.mjs'
 import { creatorPresent } from '../../../../hj/lib/creator-mode.mjs'
+import { addRecipe } from '../../../../hj/lib/watchrecipes.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -26,6 +27,7 @@ function seed(copy) {
   router.accept(c, active.id); router.startBuilding(c, active.id)
   router.finishTested(c, active.id, { card: CARD, tests: [{ name: 'A made-up board reads', ok: true, says: 'It reads the sample roles.' }], revision: 'r1', recipe: SOURCE })
   router.awaitYes({ actor: 'host', person }, active.id); router.activate({ actor: 'host', person }, active.id, { grant: { id: 'grant-ui' } })
+  addRecipe(join(home, 'people', person), SOURCE, { by: 'hax', model: 'haxjobs-creator', summary: 'Added for the browser test.' })
   const bench = router.submit(h, { need: 'Ask me before I contact any recruiter.', why: 'You have asked twice.', shape: 'rule', evidence: [{ kind: 'preference', ref: 'chat-2' }], reads: ['campaign/person-rules.md'], contacts: [], acceptance: ['A message waits for the person before it goes out.'] })
   router.accept(c, bench.id)
   const waiting = router.submit(h, { need: 'Never show me roles under my pay floor.', why: 'You keep correcting the recommendations.', shape: 'rule', evidence: [{ kind: 'preference', ref: 'chat-3' }], reads: ['campaign/person-rules.md'], contacts: [], acceptance: ['A role under the floor is left out.'] })
@@ -145,6 +147,39 @@ test('Workshop browser behaviour: live stage, Needs you, ask Hax stand-in, check
     const overflow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, inner: window.innerWidth }))
     assert.ok(overflow.width <= overflow.inner + 1, `mobile page overflows sideways: ${overflow.width} > ${overflow.inner}`)
     assert.ok(await page.getByRole('button', { name: 'Open Needs you' }).isVisible())
+    // Plan 053b slice 7: change, repair and turn off on the rendered in-use slip.
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.waitForTimeout(400)
+    const askedMore = []
+    await page.route('**/haxjobs/workshop', async (route) => {
+      const request = route.request()
+      if (request.method() === 'POST') {
+        const body = request.postDataJSON()
+        if (body?.action === 'change' || body?.action === 'repair') {
+          askedMore.push(body)
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, action: body.action, sent: true }) })
+        }
+      }
+      return route.continue()
+    })
+    await page.getByRole('button', { name: 'Ask Hax to change this' }).click()
+    await page.getByLabel('What should Hax change?').fill('Ask me before contacting a recruiter.')
+    await page.getByRole('button', { name: 'Send to Hax' }).click()
+    await page.getByText('Hax has it. The card stays on Needs you.', { exact: true }).waitFor({ timeout: 10000 })
+    await page.getByRole('button', { name: 'Ask Hax to repair it' }).click()
+    await page.getByText('Hax has it. The card stays on Needs you.', { exact: true }).waitFor({ timeout: 10000 })
+    assert.equal(askedMore.length, 2)
+    assert.equal(askedMore[0].action, 'change')
+    assert.equal(askedMore[0].jobId, seeded.active.id)
+    assert.equal(askedMore[0].text, 'Ask me before contacting a recruiter.')
+    assert.equal(askedMore[1].action, 'repair')
+    assert.equal(askedMore[1].jobId, seeded.active.id)
+    await page.unroute('**/haxjobs/workshop')
+    await page.screenshot({ path: join(shots, 'workshop-browser-controls-1280.png'), fullPage: false })
+    await page.getByRole('button', { name: 'Turn off' }).click()
+    await page.getByRole('button', { name: 'Yes, turn it off' }).click()
+    await page.getByText('Turned off', { exact: true }).waitFor({ timeout: 15000 })
+    assert.equal(await page.getByRole('button', { name: 'Check it again' }).count(), 0)
     // Only the fixture's documents/profiles reads fail; the Workshop itself must be clear.
     assert.deepEqual(badResponses.filter((url) => !/\/haxjobs\/read\?q=(documents|profiles)/.test(url)), [])
     assert.deepEqual(consoleErrors, [])

@@ -63,8 +63,16 @@
 .hj3 .ws-mark { display: inline-block; margin-right: 4px; padding: 1px 5px; border-radius: 5px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
 .hj3 .ws-mark.is-ok { background: var(--green-wash); color: var(--green); }
 .hj3 .ws-mark.is-bad { background: var(--red-wash); color: var(--red); }
-.hj3 .ws-try-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 10px; }
+.hj3 .ws-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.hj3 .ws-actions > .ws-note { flex: 1 1 100%; margin-top: 1px; }
 .hj3 .ws-try-btn { background: var(--blue-wash); border-color: var(--rule-2); color: var(--blue-ink); }
+.hj3 .ws-off-confirm { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 5px 8px; border: 1px solid var(--red); border-radius: 9px; background: var(--red-wash); }
+.hj3 .ws-off-confirm > span:first-child { font-size: 12px; color: var(--ink-2); }
+.hj3 .ws-change-form { display: flex; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.hj3 .ws-change-form input { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--rule-2); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; }
+.hj3 .ws-change-form input::placeholder { color: var(--ink-3); }
+.hj3 .ws-change-form input:focus-visible { outline: none; border-bottom-color: var(--action); box-shadow: 0 1px 0 var(--action); }
+.hj3 .ws-notice { margin: 8px 0 0; color: var(--green); font-size: 12px; line-height: 1.4; }
 .hj3 .ws-try-btn:disabled { opacity: .6; cursor: default; }
 .hj3 .ws-try-result { display: grid; gap: 5px; margin-top: 8px; padding: 9px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-2); animation: ws-fade 180ms ease both; }
 .hj3 .ws-try-result p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.4; }

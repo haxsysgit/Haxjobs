@@ -6,6 +6,7 @@ import { homeFor } from './root.mjs'
 import { requestApproval, readApprovals, verifyGrant as verifyApprovalGrant, consumeGrant } from './approvals.mjs'
 import { draftRule, agreeRule } from './person-rules.mjs'
 import { applyExtension, checkExtension } from './creator-extension.mjs'
+import { recordExtensionActivated } from './creator-extensions.mjs'
 
 export const CREATOR_PRESET = 'creator-hax'
 export const CREATOR_GUIDE = [
@@ -250,12 +251,26 @@ export function creatorActivateRule(root, person, { jobId, approval, grantId, no
     throw error
   }
   consumeGrant(root, { grant_id: grantId, type: 'standing_rule', payload: approval, now })
+  let applied
+  let target
   if (shape === 'rule') {
     const drafted = draftRule(root, approval.rule, { now, by: 'hax' })
     const agreed = agreeRule(root, drafted.rule.id, { words: 'Yes, add it', now, by: 'hax' })
-    return { job: active, rule: agreed.rule, said: agreed.said }
+    applied = { rule: agreed.rule, said: agreed.said }
+    target = { id: agreed.rule.id }
+  } else {
+    applied = applyExtension(root, shape, { [field]: approval[field] }, { now })
+    target = shape === 'source' ? { id: applied?.recipe?.id ?? null }
+      : shape === 'site' ? { name: applied?.site ?? null }
+        : shape === 'role' ? { id: applied?.agent?.id ?? null }
+          : shape === 'skill' ? { id: applied?.skill?.id ?? null } : null
   }
-  const applied = applyExtension(root, shape, { [field]: approval[field] }, { now })
+  recordExtensionActivated(homeFor(root), {
+    person, extension: job.extension, job: active.id, shape,
+    title: job.result?.card?.change ?? job.need ?? '',
+    target, reads: job.result?.card?.reads ?? [], contacts: job.result?.card?.contacts ?? '',
+    at: now,
+  })
   return { job: active, ...applied }
 }
 
