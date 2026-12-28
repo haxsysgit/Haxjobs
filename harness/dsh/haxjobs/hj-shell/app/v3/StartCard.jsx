@@ -59,10 +59,9 @@ export function StartCard({ useChat, useSession, inputActions }) {
   }
   if (!show || hasMessages) return null
   return (
-    <section className="hax-start" aria-label="Start with what you have">
+    <div className="hax-start" role="region" aria-label="Start with what you have">
       <style>{CSS_START}</style>
       <div className="hax-start-head">
-        <span className="hax-start-kicker">First conversation</span>
         <h2>Start with what you have.</h2>
         <p>Upload a CV, paste a profile, or just tell Hax what you are looking for. Hax will ask what it needs and start building your picture.</p>
       </div>
@@ -70,9 +69,9 @@ export function StartCard({ useChat, useSession, inputActions }) {
         <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}>{busy ? 'Uploading…' : 'Upload a CV'}</button>
         <button type="button" className="hax-start-btn" onClick={paste} disabled={busy}>Paste a profile</button>
         <button type="button" className="hax-start-btn" onClick={talk} disabled={busy}>Just talk</button>
-        <input ref={fileRef} className="hax-start-file" type="file" accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
+        <input ref={fileRef} className="hax-start-file" type="file" hidden accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
       </div>
       {error ? <p className="hax-start-error" role="alert">{error}</p> : null}
-    </section>
+    </div>
   )
 }
