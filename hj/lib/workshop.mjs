@@ -7,12 +7,12 @@ import { checkExtension } from './creator-extension.mjs'
 import { rulesFor, checkText } from './person-rules.mjs'
 
 const STAGE = Object.freeze({
-  requested: { label: 'Hax has asked the workshop for this', tone: 'working' },
-  accepted: { label: 'The workshop has picked it up', tone: 'working' },
-  building: { label: 'Being made', tone: 'working' },
-  tested: { label: 'Being checked', tone: 'working' },
-  awaiting_yes: { label: 'Waiting for your yes', tone: 'needs' },
-  active: { label: 'In use', tone: 'good' },
+  requested: { label: 'Hax has asked the workshop for this', tone: 'working', phase: 1 },
+  accepted: { label: 'The workshop has picked it up', tone: 'working', phase: 2 },
+  building: { label: 'Being made', tone: 'working', phase: 2 },
+  tested: { label: 'Being checked', tone: 'working', phase: 3 },
+  awaiting_yes: { label: 'Waiting for your yes', tone: 'needs', phase: 4 },
+  active: { label: 'In use', tone: 'good', phase: 5 },
   failed: { label: 'Could not be made', tone: 'bad' },
   returned: { label: 'Hax is trying another way', tone: 'quiet' },
   declined: { label: 'You said no', tone: 'quiet' },
@@ -26,7 +26,7 @@ const reasonOf = (job) => clean(job.reason ?? job.returned?.reason ?? job.note ?
 
 function itemOf(job) {
   const card = job.result?.card && typeof job.result.card === 'object' ? job.result.card : null
-  const stage = STAGE[job.status] ?? { label: 'In the workshop', tone: 'quiet' }
+  const stage = STAGE[job.status] ?? { label: 'In the workshop', tone: 'quiet', phase: 0 }
   const tests = Array.isArray(job.result?.tests)
     ? job.result.tests.filter((t) => t && typeof t === 'object' && typeof t.name === 'string')
       .map((t) => ({ name: clean(t.name), says: clean(t.says ?? ''), ok: t.ok === true }))
@@ -34,6 +34,7 @@ function itemOf(job) {
   return {
     key: job.id,
     stage: stage.label,
+    phase: stage.phase,
     tone: stage.tone,
     title: clean(card?.change) || clean(job.need) || 'Something for your search',
     noticed: clean(card?.noticed) || clean(job.why) || '',
@@ -96,11 +97,12 @@ export function workshopTry(root, jobId, { appHome = homeFor(root), now = new Da
   const spec = field ? job.result?.[field] : null
   if (!field || !spec) throw new Error('This thing has no checked version to try.')
   if (job.shape === 'rule') {
-    creatorRuleCheck(root, { rule: spec }, { now })
     const work = Array.isArray(spec.applies) ? spec.applies[0] : null
-    const lines = [{ name: 'The rule still fits your rules', ok: true, says: 'Hax checked it against the existing rule checks.' }]
     const active = work ? rulesFor(root, work) : []
-    if (active.length) {
+    const inForce = active.find((r) => r.says === clean(spec.says))
+    if (!inForce) creatorRuleCheck(root, { rule: spec }, { now })
+    const lines = [{ name: inForce ? 'The rule is still in force' : 'The rule still fits your rules', ok: true, says: inForce ? 'It is in your rules and applies to this work.' : 'Hax checked it against the existing rule checks.' }]
+    if (inForce) {
       const never = Array.isArray(spec.check?.never_words) ? spec.check.never_words : []
       const always = Array.isArray(spec.check?.always_words) ? spec.check.always_words : []
       const sample = [always.join(' '), `I will keep this sample short.`].filter(Boolean).join(' ')
