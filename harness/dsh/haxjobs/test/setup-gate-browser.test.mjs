@@ -46,6 +46,11 @@ test('Setup gate: a clean install asks for a DeepSeek account or key, not a care
     const link = await waitForLink(log, child)
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()
+    await page.route('**/haxjobs/setup', async (route) => {
+      const request = route.request()
+      if (request.method() === 'POST' && request.postDataJSON()?.action === 'check_model') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, action: 'check_model', provider: 'deepseek-official', model: 'deepseek-flash', reply: 'OK' }) })
+      return route.continue()
+    })
     await page.goto(link)
     await page.getByRole('heading', { name: /Let's get Hax running/ }).waitFor({ timeout: 20000 })
     await page.getByText('Use your DeepSeek account').waitFor()

@@ -19,6 +19,8 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
   const [host, setHost] = useState(null)
   const [checking, setChecking] = useState(true)
   const [ready, setReady] = useState(false)
+  const [verified, setVerified] = useState(false)
+  const [health, setHealth] = useState(null)
   const [account, setAccount] = useState(false)
   const [keySet, setKeySet] = useState(false)
   const [keyText, setKeyText] = useState('')
@@ -50,6 +52,20 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
     return signed || key
   }
 
+  const verifyConnection = async () => {
+    const res = await fetch('/haxjobs/setup', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ action: 'check_model' }) })
+    const body = await res.json().catch(() => null)
+    if (!res.ok || body?.ok === false) throw new Error(body?.error || 'The model could not be reached. Check the connection and try again.')
+    setHealth(body)
+    setVerified(true)
+    return body
+  }
+
+  const healthCheck = async () => {
+    setError(''); setBusy('health')
+    try { await verifyConnection() } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
+  }
+
   useEffect(() => {
     stop.current = false
     readHost().then(async (info) => {
@@ -59,23 +75,26 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
       let ok = await readModel().catch(() => false)
       // The account stream can arrive a moment after the app boots. Do not flash a gate at someone already signed in.
       if (!ok) { await new Promise((resolve) => setTimeout(resolve, 700)); if (!stop.current) ok = await readModel().catch(() => false) }
-      if (!stop.current) setChecking(false)
+      if (!stop.current) { if (ok) setVerified(true); setChecking(false) }
     }).catch(() => { if (!stop.current) setChecking(false) })
     return () => { stop.current = true }
   }, [])
 
   // The DSH account dialog is separate from this page. While it is open, watch for the credential to arrive.
   useEffect(() => {
-    if (!host || host.copy || ready || busy !== 'waiting') return undefined
+    if (!host || host.copy || ready || verified || busy !== 'waiting') return undefined
     let left = 25
     const timer = setInterval(async () => {
       left -= 1
       const ok = await readModel().catch(() => false)
-      if (ok) setBusy('')
+      if (ok) {
+        try { await verifyConnection() } catch (err) { setError(String(err?.message ?? err)) }
+        setBusy('')
+      }
       if (left <= 0) setBusy('')
     }, 900)
     return () => clearInterval(timer)
-  }, [host, ready, busy])
+  }, [host, ready, verified, busy])
 
   const signIn = () => {
     setError('')
@@ -98,6 +117,7 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
       try { await remote.models?.initializeDefaultModel?.() } catch { /* the default can be chosen later */ }
       const ok = await readModel()
       if (!ok) throw new Error('The key was saved, but the model still does not look ready. Check it again.')
+      await verifyConnection()
     } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
   }
 
@@ -117,11 +137,11 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
 
   const checkAgain = async () => {
     setError(''); setBusy('check')
-    try { await readModel() } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
+    try { const ok = await readModel(); if (ok && !verified) await verifyConnection() } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
   }
 
   if (!host || host.copy) return null
-  if (ready && host.personReady && !made) return null
+  if (verified && host.personReady && !made) return null
   if (made) return (
     <div className="hjs-setup-scrim hj3" data-theme={theme} data-hj-theme={themeId} role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <style>{CSS_SETUP}</style>
@@ -174,10 +194,12 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
           </form>
         </section>
         {!host.personReady ? <p className="hjs-setup-note">Your local workspace will be created after the model is ready.</p> : null}
+        {ready && !verified && !error ? <p className="hjs-setup-note">Checking the connection before we open Hax.</p> : null}
+        {health?.model ? <p className="hjs-setup-note">Connection works with {health.model}.</p> : null}
         {error ? <p className="hjs-setup-error" role="alert">{error}</p> : null}
         <div className="hjs-setup-foot">
           <span>{account ? 'DeepSeek account connected.' : keySet ? 'DeepSeek API key saved.' : 'No model connection yet.'}</span>
-          <button type="button" className="hjs-setup-link" onClick={checkAgain} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check again'}</button>
+          <span className="hjs-setup-foot-actions">{ready && !verified ? <button type="button" className="hjs-setup-link" onClick={healthCheck} disabled={Boolean(busy)}>{busy === 'health' ? 'Checking…' : 'Check connection'}</button> : null}<button type="button" className="hjs-setup-link" onClick={checkAgain} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check again'}</button></span>
         </div>
       </main>
     </div>
