@@ -2640,7 +2640,7 @@ export function makeApproval({ port, root, bankPath = defaultBankPath, now = () 
             if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
             try {
               const applied = creatorActivateRule(root, job.person, { jobId: job.job, approval: pendingReq.payload, grantId: out.grant.grant_id, now: now() })
-              return sendNode(res, 200, { ok: true, action: 'decide', decision: 'allow', request: out.request, rule: applied.rule, job: applied.job, said: applied.said })
+              return sendNode(res, 200, { ok: true, action: 'decide', decision: 'allow', request: out.request, ...applied })
             } catch (error) {
               return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
             }

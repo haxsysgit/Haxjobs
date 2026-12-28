@@ -1057,7 +1057,7 @@ const TOOLS = [
   },
   {
     name: 'creator_present',
-    description: 'Hax presents a tested rule job to the person. It asks the host to put the plain card on Needs you for the person\'s Yes or No; it never approves it and it does not put any rule in force. Call it after reading the tested job with creator_jobs.',
+    description: 'Hax presents a tested extension job to the person. It asks the host to put the plain card on Needs you for the person\'s Yes or No; it never approves it and it does not put any extension in force. Call it after reading the tested job with creator_jobs.',
     inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string', description: 'The tested rule job id' } } },
   },
   {
@@ -1070,7 +1070,7 @@ const TOOLS = [
   },
   {
     name: 'creator_work',
-    description: 'Creator Hax only. Accept one routed job, start building, finish it with a plain card and passing tests, fail it with a reason, or return it to Hax when another shape fits. Hax cannot call this tool. Nothing becomes active here; the host activates after the person says yes and a grant checks.',
+    description: 'Creator Hax only. Accept one routed job, start building, finish it with a plain card, passing tests and the draft for its shape (a rule, source recipe, site record, role or guide), fail it with a reason, or return it to Hax when another shape fits. Hax cannot call this tool. Nothing becomes active here; the host activates after the person says yes and a grant checks.',
     inputSchema: { type: 'object', required: ['action', 'id'], properties: {
       action: { type: 'string', enum: ['accept', 'start', 'finish', 'fail', 'return'] },
       id: { type: 'string' },
@@ -1091,6 +1091,10 @@ const TOOLS = [
           check: { type: 'object', properties: { never_words: { type: 'array', items: { type: 'string' } }, always_words: { type: 'array', items: { type: 'string' } }, most_words: { type: 'number' } } },
           reader_too: { type: 'boolean' }, replaces: { type: 'array', items: { type: 'string' } }, review_on: { type: 'string' },
         } },
+        recipe: { type: 'object', description: 'For a source: the existing watch recipe draft' },
+        site: { type: 'object', description: 'For a site: the employer record and key=value changes' },
+        role: { type: 'object', description: 'For a role: the existing team agent fields' },
+        skill: { type: 'object', description: 'For a guide: the person\'s own skill id, name, description and guide words' },
       } },
     } },
   },

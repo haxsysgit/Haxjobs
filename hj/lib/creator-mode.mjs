@@ -5,6 +5,7 @@ import { openRouter, AgentJobError, STATUSES } from './agentjobs.mjs'
 import { homeFor } from './root.mjs'
 import { requestApproval, readApprovals, verifyGrant as verifyApprovalGrant, consumeGrant } from './approvals.mjs'
 import { draftRule, agreeRule } from './person-rules.mjs'
+import { applyExtension, checkExtension } from './creator-extension.mjs'
 
 export const CREATOR_PRESET = 'creator-hax'
 export const CREATOR_GUIDE = [
@@ -26,7 +27,7 @@ export const CREATOR_GUIDE = [
   '2. Accept it with creator_work action accept, then start action start.',
   '3. Build the smallest change that satisfies the acceptance tests, using the existing mechanism for its shape. For a rule, write the draft in the existing person-rule form and check it with creator_rule_check. Do not add a new shape, do not edit the person record directly, do not run shell commands and do not change files directly; in this slice those tools are refused.',
   '4. Test on a made-up person or a fixture. Every test must pass. The card must be plain words for the person: what you noticed, what you would change, what it reads, what it contacts, and how you checked it. Never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card.',
-  '5. Return the result with creator_work action finish, with the card, tests and a revision; for a rule include the rule draft. Hax presents a tested rule with creator_present, and the host puts it in force only after the person presses Yes. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
+  '5. Return the result with creator_work action finish, with the card, tests and a revision, and the draft for the shape: a rule, recipe, site, role or skill (its guide words go in skill.guide). Hax presents a tested extension with creator_present, and the host puts it in force only after the person presses Yes. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
   '6. Do not approve, activate, grant or remove an extension; those are host actions after the person\'s decision. Do not submit a new job; only Hax routes jobs for the person. Do not touch the person\'s search record or another person\'s data.',
   '',
   'The router records every state. If a tool refuses a call, nothing changed; tell Hax what was refused and why, in plain words.',
@@ -84,6 +85,9 @@ export async function ensureCreatorPreset(agentPresets) {
   }
 }
 
+
+const RESULT_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill' }
+const SHAPE_NOUN = { rule: 'rule', source: 'source', site: 'site', role: 'role', skill: 'guide' }
 
 function routerAt(root) {
   return openRouter({ appHome: homeFor(root) })
@@ -155,10 +159,15 @@ export function creatorWork(root, person, args = {}) {
     if (action === 'start') return router.startBuilding(me, id)
     if (action === 'finish') {
       const job = router.read(host('hax', person), id)
-      if (job.shape === 'rule') {
-        if (!args.result?.rule) throw new Error('a rule result needs rule: the draft in the existing person-rule form')
-        creatorRuleCheck(root, { rule: args.result.rule })
-      } else if (args.result?.rule !== undefined) throw new Error('only a rule job returns a rule')
+      const field = RESULT_FIELD[job.shape]
+      if (field) {
+        const spec = args.result?.[field]
+        if (!spec) throw new Error(`a ${job.shape} result needs ${field}`)
+        if (job.shape === 'rule') creatorRuleCheck(root, { rule: spec })
+        else checkExtension(root, job.shape, { [field]: spec })
+      } else if (['rule', 'recipe', 'site', 'role', 'skill'].some((f) => args.result?.[f] !== undefined)) {
+        throw new Error(`shape "${job.shape}" has no extension result in this first wave`)
+      }
       return router.finishTested(me, id, args.result)
     }
     if (action === 'fail') return router.fail(me, id, { reason: args.reason })
@@ -180,22 +189,23 @@ export function creatorPresent(root, person, { id, now = new Date() } = {}) {
     if (error instanceof AgentJobError) throw new Error(plainError(error))
     throw error
   }
-  if (job.shape !== 'rule') throw new Error('only a rule card can be presented in this slice')
-  if (!job.result?.rule) throw new Error('the job has no rule draft to present')
-  creatorRuleCheck(root, { rule: job.result.rule }, { now })
+  const field = RESULT_FIELD[job.shape]
+  if (!field) throw new Error(`shape "${job.shape}" cannot be presented in this first wave`)
+  const spec = job.result?.[field]
+  if (!spec) throw new Error(`the job has no ${field} draft to present`)
+  if (job.shape === 'rule') creatorRuleCheck(root, { rule: spec }, { now })
+  else checkExtension(root, job.shape, { [field]: spec }, { now })
   const existing = readApprovals(root, { now }).requests.find((r) => r.type === 'standing_rule' && r.payload?.creator_job?.job === job.id && r.state === 'pending')
   let request = existing
   if (!request) {
     const card = job.result.card
-    const rule = job.result.rule
-    const covers = card.change
     const reads = Array.isArray(card.reads) ? card.reads.join('; ') : String(card.reads ?? '')
     const payload = {
       creator_job: { job: job.id, person: job.person, extension: job.extension, shape: job.shape, reads: job.reads, contacts: job.contacts },
-      rule,
-      title: 'Add this rule for you?',
+      [field]: spec,
+      title: `Add this ${SHAPE_NOUN[job.shape]} for you?`,
       sub: card.noticed,
-      covers,
+      covers: card.change,
       limits: `It reads: ${reads || 'your record'}. It contacts: ${card.contacts}`,
       not_covered: 'Other work outside these limits; applications, messages and spending always ask.',
       lasts: 'Until you turn it off; Hax asks again at review.',
@@ -204,7 +214,7 @@ export function creatorPresent(root, person, { id, now = new Date() } = {}) {
       deny: 'No, not now',
       card,
     }
-    const summary = `Add a rule: ${rule.says}`.slice(0, 220)
+    const summary = `Add a ${SHAPE_NOUN[job.shape]}: ${card.change}`.slice(0, 220)
     try { request = requestApproval(root, { type: 'standing_rule', summary, payload, by: 'hax', ttl_ms: 86400000, now }).request } catch (error) {
       throw new Error(String(error?.message ?? error))
     }
@@ -220,12 +230,16 @@ export function creatorPresent(root, person, { id, now = new Date() } = {}) {
   return { card: job.result.card, request_id: request.id, waiting: true, job: current }
 }
 
-/** On the person's Allow, the host verifies the grant, activates the job and puts the rule in force. */
+/** On the person's Allow, the host verifies the grant, activates the job and applies the extension. */
 export function creatorActivateRule(root, person, { jobId, approval, grantId, now = new Date() } = {}) {
   const id = String(jobId ?? '')
   if (!id || !grantId) throw new Error('job and grant are required')
   if (!approval || approval.creator_job?.job !== id || approval.creator_job?.person !== person) throw new Error('the approval card does not match this job')
-  creatorRuleCheck(root, { rule: approval.rule }, { now })
+  const shape = approval.creator_job?.shape
+  const field = RESULT_FIELD[shape]
+  if (!field || !approval[field]) throw new Error('the approval card does not hold the extension draft')
+  if (shape === 'rule') creatorRuleCheck(root, { rule: approval.rule }, { now })
+  else checkExtension(root, shape, { [field]: approval[field] }, { now })
   const verifyGrant = (grant, scope) => verifyApprovalGrant(root, { grant_id: grant?.id, type: 'standing_rule', payload: approval, now }).ok === true
   const router = openRouter({ appHome: homeFor(root), verifyGrant, now: () => now })
   const job = router.read(host('hax', person), id)
@@ -236,9 +250,13 @@ export function creatorActivateRule(root, person, { jobId, approval, grantId, no
     throw error
   }
   consumeGrant(root, { grant_id: grantId, type: 'standing_rule', payload: approval, now })
-  const drafted = draftRule(root, approval.rule, { now, by: 'hax' })
-  const agreed = agreeRule(root, drafted.rule.id, { words: 'Yes, add it', now, by: 'hax' })
-  return { job: active, rule: agreed.rule, said: agreed.said }
+  if (shape === 'rule') {
+    const drafted = draftRule(root, approval.rule, { now, by: 'hax' })
+    const agreed = agreeRule(root, drafted.rule.id, { words: 'Yes, add it', now, by: 'hax' })
+    return { job: active, rule: agreed.rule, said: agreed.said }
+  }
+  const applied = applyExtension(root, shape, { [field]: approval[field] }, { now })
+  return { job: active, ...applied }
 }
 
 /** On the person's No, the host marks the job declined and leaves the rules alone. */
