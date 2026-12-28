@@ -46,7 +46,7 @@
 
 - id: hax-label
   config:
-    label: Dev, a person folder
+    label: Development, made-up data
 
 - id: hj-data
   config:
