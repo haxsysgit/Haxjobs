@@ -1,16 +1,16 @@
-// Plan 043: discovery is a working record, not a questionnaire. Facts live in the model with their sources.
+// Plan 043: elicitation is a working record, not a questionnaire. Facts live in the model with their sources.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ensure, setGoal, addHypothesis, ask, answer, linkStrategy, linkFirst, openQuestions, view, read } from '../lib/discovery.mjs'
+import { ensure, setGoal, addHypothesis, ask, answer, linkStrategy, linkFirst, openQuestions, view, read } from '../lib/elicitation.mjs'
 import { writePerson } from './helpers.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
 const fixture = () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hax-discovery-')); made.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'hax-elicitation-')); made.push(dir)
   writePerson(dir)
   mkdirSync(join(dir, 'campaign', 'strategies'), { recursive: true })
   return dir
@@ -19,7 +19,7 @@ const fixture = () => {
 test('a new person has an empty working record, with no done state', () => {
   const root = fixture()
   const d = ensure(root)
-  assert.equal(d.schema, 'haxjobs.discovery/1')
+  assert.equal(d.schema, 'haxjobs.elicitation/1')
   assert.equal(d.goal, null)
   assert.deepEqual(d.questions, [])
   assert.equal(view(root).ready, false)

@@ -196,7 +196,7 @@ export const READS = Object.freeze({
   profiles: Object.freeze(['profile', 'list', '--json']),
   saves: Object.freeze(['save', 'list', '--json']),
   holds: Object.freeze(['hold', 'list', '--json']),
-  discovery: Object.freeze(['discovery', 'show', '--json']),
+  elicitation: Object.freeze(['elicitation', 'show', '--json']),
   modelling: Object.freeze(['modelling', 'show', '--json']),
   mail: Object.freeze(['mail', 'accounts', '--json']),
   mail_permissions: Object.freeze(['mail', 'permissions', '--json']),
@@ -3631,7 +3631,7 @@ export function apply(ctx, config = {}) {
     const quickRead = (q, input = {}) => runRead(q, { root, code, ...input, ...(q === 'workshop' ? {} : { exec: answers.exec }) })
     const runHjHere = (args, opts = {}) => runHj(args, { root, code, ...opts, exec: (...a) => answers.write(...a) })
     // The first page asks for these together; having them ready means it does not wait.
-    const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'next', 'discovery', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
+    const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'next', 'elicitation', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
     ready.unref?.()
     ctx.effect(() => () => clearTimeout(ready))
     const resource = makeResource({

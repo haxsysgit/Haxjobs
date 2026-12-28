@@ -35,7 +35,7 @@ import { addProfile, cutProfile, setGates, setupAssess } from '../lib/profile.mj
 import { savePaper } from '../lib/paper.mjs'
 import { add as documentAdd, text as documentText, listAll as documentList } from '../lib/document.mjs'
 import { note as addNote, notes as listNotes, gaps as onboardGaps } from '../lib/onboard.mjs'
-import * as discovery from '../lib/discovery.mjs'
+import * as elicitation from '../lib/elicitation.mjs'
 import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit } from '../lib/modelaudit.mjs'
@@ -533,33 +533,33 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
-    name: 'discovery_view',
+    name: 'elicitation_view',
     description: 'The first conversation\'s working record: the goal in the person\'s words, hypotheses, questions still open and any first strategy. It is not a score, a step or a done flag. Use it before asking anything and after changing the record.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
-    name: 'discovery_goal',
+    name: 'elicitation_goal',
     description: 'Record the person\'s goal or mission in their own words. This is the aim; the strategy record says how to get there. Use once the person has said what they want, not to interview them.',
     inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, source: { type: 'string', description: 'Where this goal came from: person, document or Hax hypothesis' }, confirmed: { type: 'boolean', description: 'True only when the person has confirmed it' }, dry_run: dryRun } },
   },
   {
-    name: 'discovery_hypothesis',
+    name: 'elicitation_hypothesis',
     description: 'Record what Hax thinks about the person, kept apart from facts. It supports a later question or direction, and is never written into the applicant model as a fact.',
     inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, about: { type: 'string', description: 'The model path or topic it is about, if any' }, evidence: { type: 'array', items: { type: 'string' }, description: 'The person\'s lines or model paths that support it' }, dry_run: dryRun } },
   },
   {
-    name: 'discovery_question',
+    name: 'elicitation_question',
     description: 'Record the one question you are about to ask, and why it matters. Use only when the answer is not in the material, changes the first strategy or next action, and is grounded in the person\'s words. There is no fixed number of questions and no step count.',
     inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, about: { type: 'string' }, why: { type: 'string', description: 'What decision the answer unlocks' }, dry_run: dryRun } },
   },
   {
-    name: 'discovery_answer',
-    description: 'Record the person\'s answer to one open discovery question, or defer it for later. Write any fact the answer establishes through model_add or model_set with their words as the source. Never invent an answer.',
+    name: 'elicitation_answer',
+    description: 'Record the person\'s answer to one open elicitation question, or defer it for later. Write any fact the answer establishes through model_add or model_set with their words as the source. Never invent an answer.',
     inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, answer: { type: 'string' }, status: { type: 'string', enum: ['answered', 'deferred'] }, dry_run: dryRun } },
   },
   {
-    name: 'discovery_strategy',
-    description: 'Link the first strategy record after it has been saved with strategy_save. It is refused while a discovery question is open. Readiness means a first strategy exists, not that onboarding is finished; discovery stays open.',
+    name: 'elicitation_strategy',
+    description: 'Link the first strategy record after it has been saved with strategy_save. It is refused while an elicitation question is open. Readiness means a first strategy exists, not that onboarding is finished; elicitation stays open.',
     inputSchema: { type: 'object', required: ['strategy_id'], properties: { strategy_id: { type: 'string' }, dry_run: dryRun } },
   },
   {
@@ -1483,7 +1483,7 @@ async function runTool(name, a, root, person) {
     case 'strategy_starters': return strategyHax.starters()
     case 'strategy_show': try { return strategyHax.showForHax(root, a.id) ?? fail(`there is no strategy "${a.id}"`) } catch (err) { fail(err.message) } break
     case 'strategy_source': try { return await strategyHax.saveSource(root, a, { model: a.model ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'strategy_save': if (!a.model) fail('model is required'); try { const saved = strategyHax.saveStrategy(root, a.strategy, { model: a.model, words: a.words ?? null, dryRun: ENV_DRY || a.dry_run === true }); const id = saved?.strategy?.id ?? a.strategy?.id; let linked = null; if (id) { try { linked = discovery.linkFirst(root, { id, dryRun: ENV_DRY || a.dry_run === true }) } catch { linked = null } } return linked?.linked ? { ...saved, discovery: linked } : saved } catch (err) { fail(err.message) } break
+    case 'strategy_save': if (!a.model) fail('model is required'); try { const saved = strategyHax.saveStrategy(root, a.strategy, { model: a.model, words: a.words ?? null, dryRun: ENV_DRY || a.dry_run === true }); const id = saved?.strategy?.id ?? a.strategy?.id; let linked = null; if (id) { try { linked = elicitation.linkFirst(root, { id, dryRun: ENV_DRY || a.dry_run === true }) } catch { linked = null } } return linked?.linked ? { ...saved, elicitation: linked } : saved } catch (err) { fail(err.message) } break
     case 'strategy_review': try { if (!a.verdict) return strategyHax.reviewBrief(root, a.id); return strategyHax.recordReview(root, a.id, a, { model: a.model ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'strategy_agree': if (!a.model) fail('model is required'); try { return strategyHax.agreeFromHax(root, a.id, { words: a.words, model: a.model, inApp: process.env.HAX_IN_APP === '1', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'boards_list': return watchHax.listBoards(root)
@@ -1658,12 +1658,12 @@ async function runTool(name, a, root, person) {
     case 'profile_add': try { return addProfile(root, { id: a.id, profile: a.profile, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'profile_cut': try { return cutProfile(root, { id: a.id, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'profile_gates': try { return setGates(root, { minHours: a.min_hours, minRate: a.min_rate, zeroHour: a.zero_hour, licence: a.licence, officeRate: a.office_rate ?? null, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'discovery_view': return discovery.view(root)
-    case 'discovery_goal': try { return discovery.setGoal(root, { text: a.text, source: a.source ?? 'person', confirmed: a.confirmed === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'discovery_hypothesis': try { return discovery.addHypothesis(root, { text: a.text, about: a.about ?? null, evidence: a.evidence ?? [], dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'discovery_question': try { return discovery.ask(root, { text: a.text, about: a.about ?? null, why: a.why ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'discovery_answer': try { return discovery.answer(root, { id: a.id, answer: a.answer ?? null, status: a.status ?? 'answered', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'discovery_strategy': try { return discovery.linkStrategy(root, { id: a.strategy_id, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'elicitation_view': return elicitation.view(root)
+    case 'elicitation_goal': try { return elicitation.setGoal(root, { text: a.text, source: a.source ?? 'person', confirmed: a.confirmed === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'elicitation_hypothesis': try { return elicitation.addHypothesis(root, { text: a.text, about: a.about ?? null, evidence: a.evidence ?? [], dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'elicitation_question': try { return elicitation.ask(root, { text: a.text, about: a.about ?? null, why: a.why ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'elicitation_answer': try { return elicitation.answer(root, { id: a.id, answer: a.answer ?? null, status: a.status ?? 'answered', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'elicitation_strategy': try { return elicitation.linkStrategy(root, { id: a.strategy_id, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

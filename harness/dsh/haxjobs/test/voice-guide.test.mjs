@@ -19,11 +19,11 @@ test('the voice guide has rules and paired examples, and the public skill copy m
   assert.equal(read('.claude/skills/hax-voice/SKILL.md'), guide)
 })
 
-test('Hax loads the voice skill for writing and chat, and keeps the discovery skill', () => {
+test('Hax loads the voice skill for writing and chat, and keeps the elicitation skill', () => {
   const persona = read('harness/dsh/hax/persona.md')
   assert.match(persona, /load the `hax-voice` skill/)
-  assert.match(persona, /load the `discovery` skill/)
+  assert.match(persona, /load the `elicitation` skill/)
   const patch = read('harness/dsh/hax/cordis.patch.yml')
   assert.match(patch, /load the `hax-voice` skill/)
-  assert.match(patch, /load the `discovery` skill/)
+  assert.match(patch, /load the `elicitation` skill/)
 })

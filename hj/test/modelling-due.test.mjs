@@ -71,7 +71,7 @@ function person({ plan = true } = {}) {
   writeFileSync(paths(made.dir).model, b.text)
   const profiles = { schema: 'hax.profiles/1', profiles: [{ id: 'support', name: 'IT support', kind: 'office', covers: ['IT Support'], lead_with: ['experience/acme'], cv: [] }] }
   writeFileSync(join(made.dir, 'campaign', 'profiles.json'), JSON.stringify(profiles, null, 2))
-  writeFileSync(join(made.dir, 'discovery.json'), JSON.stringify({ schema: 'haxjobs.discovery/1', person: 'ada', goal: { text: 'Get an IT support role', source: 'person', confirmed: true }, hypotheses: [], questions: [], strategy: { id: 'first', status: 'draft', at: '2026-12-01T00:00:00.000Z' } }))
+  writeFileSync(join(made.dir, 'elicitation.json'), JSON.stringify({ schema: 'haxjobs.elicitation/1', person: 'ada', goal: { text: 'Get an IT support role', source: 'person', confirmed: true }, hypotheses: [], questions: [], strategy: { id: 'first', status: 'draft', at: '2026-12-01T00:00:00.000Z' } }))
   if (plan) modellingSet(made.dir, planFor(made.dir), { by: 'agent', model: 'deepseek-flash', now: PLAN_NOW })
   return {
     home, dir: made.dir,

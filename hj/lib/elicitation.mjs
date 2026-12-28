@@ -5,16 +5,16 @@ import { join } from 'node:path'
 import { withLock } from './lock.mjs'
 import { readStrategy } from './strategy.mjs'
 
-export const FILE = 'discovery.json'
-export const SCHEMA = 'haxjobs.discovery/1'
+export const FILE = 'elicitation.json'
+export const SCHEMA = 'haxjobs.elicitation/1'
 export const file = (root) => join(root, FILE)
 
 const text = (value, what) => {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`discovery: ${what} is needed`)
+  if (typeof value !== 'string' || !value.trim()) throw new Error(`elicitation: ${what} is needed`)
   return value.trim()
 }
 const rows = (value, what) => {
-  if (!Array.isArray(value)) throw new Error(`discovery: ${what} must be a list`)
+  if (!Array.isArray(value)) throw new Error(`elicitation: ${what} must be a list`)
   return value
 }
 const plain = (value) => value && typeof value === 'object' && !Array.isArray(value)
@@ -25,8 +25,8 @@ export function read(root) {
   let raw
   try { raw = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')) } catch (err) { throw new Error(`hj: ${FILE} is not valid JSON (${err.message})`) }
   if (!plain(raw) || raw.schema !== SCHEMA) throw new Error(`hj: ${FILE} must hold { schema: "${SCHEMA}", ... }`)
-  if (!plain(raw.goal) && raw.goal !== null) throw new Error('hj: discovery.json goal must be an object or null')
-  if (!Array.isArray(raw.hypotheses) || !Array.isArray(raw.questions)) throw new Error('hj: discovery.json hypotheses and questions must be lists')
+  if (!plain(raw.goal) && raw.goal !== null) throw new Error('hj: elicitation.json goal must be an object or null')
+  if (!Array.isArray(raw.hypotheses) || !Array.isArray(raw.questions)) throw new Error('hj: elicitation.json hypotheses and questions must be lists')
   return raw
 }
 
@@ -72,11 +72,11 @@ export function ask(root, { text: value, about = null, why = null, now = new Dat
 
 /** Mark one recorded question answered or deferred. Facts go into the model through model_add/model_set. */
 export function answer(root, { id, answer: value = null, status = 'answered', now = new Date(), dryRun = false } = {}) {
-  if (!['answered', 'deferred'].includes(status)) throw new Error('discovery: status must be answered or deferred')
+  if (!['answered', 'deferred'].includes(status)) throw new Error('elicitation: status must be answered or deferred')
   const before = ensure(root)
   const row = before.questions.find((q) => q.id === id)
-  if (!row) throw new Error(`discovery: there is no question "${id}"`)
-  if (row.status !== 'open') throw new Error(`discovery: question "${id}" is already ${row.status}`)
+  if (!row) throw new Error(`elicitation: there is no question "${id}"`)
+  if (row.status !== 'open') throw new Error(`elicitation: question "${id}" is already ${row.status}`)
   const next = { ...row, status, answer: status === 'answered' ? text(value, 'answer text') : null, answeredAt: now.toISOString() }
   if (dryRun) return { dry_run: true, question: next }
   const questions = before.questions.map((q) => q.id === id ? next : q)
@@ -88,13 +88,13 @@ export function openQuestions(root) { return (read(root)?.questions ?? []).filte
 
 /** Link the first strategy record. Readiness is about a strategy existing, never about a questionnaire being done. */
 export function linkStrategy(root, { id, now = new Date(), dryRun = false } = {}) {
-  if (typeof id !== 'string' || !id.trim()) throw new Error('discovery: a strategy id is needed')
+  if (typeof id !== 'string' || !id.trim()) throw new Error('elicitation: a strategy id is needed')
   const strategy = readStrategy(root, id)
-  if (!strategy) throw new Error(`discovery: there is no strategy "${id}"`)
+  if (!strategy) throw new Error(`elicitation: there is no strategy "${id}"`)
   const open = openQuestions(root)
-  if (open.length) throw new Error(`discovery: ${open.length} open question${open.length === 1 ? '' : 's'} still block the first strategy; answer or defer them first`)
+  if (open.length) throw new Error(`elicitation: ${open.length} open question${open.length === 1 ? '' : 's'} still block the first strategy; answer or defer them first`)
   const before = ensure(root)
-  if (!before.goal) throw new Error('discovery: the person\'s goal is needed before a first strategy can be linked')
+  if (!before.goal) throw new Error('elicitation: the person\'s goal is needed before a first strategy can be linked')
   const next = { id, status: strategy.status, at: now.toISOString() }
   if (dryRun) return { dry_run: true, strategy: next }
   const out = write(root, { strategy: next }, now)
@@ -105,7 +105,7 @@ export function linkStrategy(root, { id, now = new Date(), dryRun = false } = {}
 /** Link the first strategy if Hax forgot the second call. It is safe to call after every strategy save. */
 export function linkFirst(root, { id, now = new Date(), dryRun = false } = {}) {
   const d = read(root)
-  if (!d || d.strategy || !d.goal) return { linked: false, reason: d?.strategy ? 'a strategy is already linked' : 'no goal or no discovery record' }
+  if (!d || d.strategy || !d.goal) return { linked: false, reason: d?.strategy ? 'a strategy is already linked' : 'no goal or no elicitation record' }
   const open = openQuestions(root)
   if (open.length) return { linked: false, reason: `${open.length} open question${open.length === 1 ? '' : 's'}` }
   const out = linkStrategy(root, { id, now, dryRun })

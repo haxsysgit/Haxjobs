@@ -65,7 +65,7 @@ test('033 S7 header: the Hax header carries Hax identity and For you, not New se
   assert.doesNotMatch(header, /shapeForyou/, 'the stale For you needs list is hidden')
   assert.match(header, /shapeNotifications\(state\.data\.foryou\)/)
   assert.match(header, /loadV3\(\)/)
-  assert.match(header, /reloadV3\(\['foryou', 'approvals', 'team', 'plan', 'discovery'\]\)/)
+  assert.match(header, /reloadV3\(\['foryou', 'approvals', 'team', 'plan', 'elicitation'\]\)/)
   assert.match(header, /data-hj-theme=\{state\.themeId\}/)
   assert.match(header, /haxjobs:open-foryou/)
   assert.match(header, /haxjobs:open-needs/)
