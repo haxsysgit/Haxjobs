@@ -7,6 +7,7 @@ import { needsWaitingCount } from './places.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
 import { NeedsButton, NeedsSidebar } from './v3/NeedsYou.jsx'
+import { DiscoveryPanel } from './v3/DiscoveryPanel.jsx'
 import { NotificationsSheet } from './v3/Notifications.jsx'
 import { useV3, getV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
 import { shapeNotifications } from './foryou.js'
@@ -79,10 +80,13 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   const [notifications, setNotifications] = useState(false)
   const [notificationNonce, setNotificationNonce] = useState(0)
   const [needsFocus, setNeedsFocus] = useState(null)
+  const [learningOpen, setLearningOpen] = useState(false)
   const notifShape = shapeNotifications(state.data.foryou)
   const notifUnread = notifShape.notificationCounts.unread || 0
   // Plan 048: the plan takes the side of the window while it is open; Needs you comes back when it closes.
   const planOpen = usePlanOpen() !== null && !agentId
+  const discovery = state.data.discovery
+  const showLearning = Boolean(discovery && (!discovery.ready || (discovery.open?.length ?? 0) > 0 || (discovery.hypotheses?.length ?? 0) > 0))
 
   useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
   useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])
@@ -97,7 +101,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
 
   // Keep For you's count fresh while Hax stays open: on focus and gently every twenty seconds.
   useEffect(() => {
-    const refresh = () => { reloadV3(['foryou', 'approvals', 'team', 'plan']).catch(() => {}) }
+    const refresh = () => { reloadV3(['foryou', 'approvals', 'team', 'plan', 'discovery']).catch(() => {}) }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 20000)
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
@@ -169,11 +173,13 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
             <span>Notifications</span>
             {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
+          {showLearning ? <button type="button" className="hax-learning-btn" onClick={() => setLearningOpen(true)}><span>What Hax is learning</span>{(discovery?.open?.length ?? 0) > 0 ? <span className="n">{discovery.open.length}</span> : null}</button> : null}
           <NeedsButton />
         </div>
       </header>
       {planOpen ? <PlanPage /> : null}
       {!planOpen ? <NeedsSidebar focus={needsFocus} /> : null}
+      {learningOpen && showLearning ? <DiscoveryPanel discovery={discovery} onClose={() => setLearningOpen(false)} /> : null}
       {notifications ? <NotificationsSheet key={notificationNonce} onClose={() => setNotifications(false)} /> : null}
       <HaxMobileNav place="search" />
       <UndoHost />
