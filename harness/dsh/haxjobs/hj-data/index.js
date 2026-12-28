@@ -53,6 +53,7 @@ import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
 import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
 import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
 import { homeFor, paths as rootPaths } from '../../../../hj/lib/root.mjs'
+import { initPerson } from '../../../../hj/lib/init.mjs'
 import { createCreatorRunner } from './creator-runner.mjs'
 import { workshopTry, workshopOff, workshopAskPrompt, workshopRecordAsk } from '../../../../hj/lib/workshop.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
@@ -2507,8 +2508,21 @@ export function makeSetup({ port, root = null } = {}) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
-    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
     const home = root ? homeFor(root) : null
+    if (req.method === 'POST') {
+      let body
+      try { body = JSON.parse(await readBody(req, 8192)) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
+      if (!body || body.action !== 'create_person') return sendNode(res, 400, { ok: false, error: 'action must be create_person' })
+      if (typeof body.name !== 'string' || !body.name.trim()) return sendNode(res, 400, { ok: false, error: 'A name is needed before HaxJobs can make your folder' })
+      if (!home) return sendNode(res, 500, { ok: false, error: 'the app home is not available' })
+      try {
+        const made = initPerson(body.name, { home })
+        return sendNode(res, 200, { ok: true, action: 'create_person', person: made.id, restartRequired: true })
+      } catch (error) {
+        return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+      }
+    }
+    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET or POST only' })
     let open = null, personReady = false
     if (home) {
       try { open = JSON.parse(readFileSync(join(home, 'haxjobs.json'), 'utf8')).open ?? null } catch { open = null }

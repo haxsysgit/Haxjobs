@@ -342,3 +342,12 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 
 /* Hax's own looking, in one quiet sentence under the news. */
 .hj3 .hub-looking { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); max-width: 60ch; }
+
+/* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */
+.hub-discovery { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-left: 3px solid var(--blue-ink); background: var(--card); }
+.hub-discovery-copy { min-width: 0; max-width: 62ch; }
+.hub-discovery h2 { margin: 5px 0 6px; font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); line-height: 1.08; letter-spacing: -.025em; }
+.hub-discovery p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
+.hub-discovery .hub-discovery-note { margin: 0; color: var(--ink-3); font-size: 12px; }
+.hub-discovery-act { flex: 0 0 auto; }
+@media (max-width: 620px) { .hub-discovery { padding: 15px 16px; } .hub-discovery-act { width: 100%; justify-content: center; } }
