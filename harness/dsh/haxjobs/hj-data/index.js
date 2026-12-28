@@ -2637,6 +2637,9 @@ export function makeApproval({ port, root, bankPath = defaultBankPath, now = () 
           // spends the grant and puts the rule in force; Hax never receives the grant or writes the rule itself.
           if (pendingReq?.type === 'standing_rule' && pendingReq.payload?.creator_job) {
             const job = pendingReq.payload.creator_job
+            let openPerson = null
+            try { openPerson = rootPaths(root).person.id } catch { openPerson = null }
+            if (!openPerson || job.person !== openPerson) return sendNode(res, 409, { ok: false, error: 'this extension card belongs to another person' })
             let out
             try { out = decideApproval(root, { id: pendingReq.id, decision: 'allow', by: 'owner', now: now() }) } catch (error) { return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
             if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
