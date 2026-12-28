@@ -85,7 +85,8 @@
 //                 copy an old-layout campaign into a person folder by the manifest's path keys; never secrets (Plan 022)
 //   hj init <full name> [--dry-run] [--home <dir>]   one person's folder under HAXJOBS_HOME (Plan 021): manifest,
 //                                  model at revision 0, documents, bank, rules, campaign, its own git history
-//   hj brief [--json]              one short briefing: person, model revision, onboarding state, roles in flight,
+//   hj discovery show [--json]     the first conversation's goal, hypotheses, open questions and first strategy
+//   hj brief [--json]              one short briefing: person, model revision, roles in flight,
 //                                  today's inbox, questions waiting, recent outcomes, last handoff
 //   hj handoff --doing <text> --next <text> [--question <text> ...] [--file <path> ...] [--dry-run]
 //                                  write state/handoff.json for the next session
@@ -238,6 +239,7 @@ import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { runsOf, summary as runsSummary } from '../lib/runs.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
 import { initPerson } from '../lib/init.mjs'
+import { view as discoveryView } from '../lib/discovery.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { reconcileCampaign, planReconcile, asReconcileText } from '../lib/data/reconcile.mjs'
 import { rebuildCanonicalState, readCanonicalState, STATE_FILE } from '../lib/data/state.mjs'
@@ -3215,7 +3217,7 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
   if (args.includes('--dry-run') || process.env.HJ_DRY_RUN === '1') return true
   const has = (x) => args.includes(x)
   switch (c) {
-    case 'help': case '--help': case '-h': case 'where': case 'brief': case 'next': case 'jobs': case 'hub': case 'today': case 'workshop':
+    case 'help': case '--help': case '-h': case 'where': case 'discovery': case 'brief': case 'next': case 'jobs': case 'hub': case 'today': case 'workshop':
     case 'answer': case 'lint': case 'scripts': case 'events': case 'try': case 'init': case 'import': case 'data': case 'ledger':
     case 'log': case 'handoff':
       // worklog/WORKLOG/lab replication and state/handoff are records, not campaign evidence; the repo copy keeps its
@@ -3276,6 +3278,7 @@ if (!cliReadOnly()) {
 }
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
 if (cmd === 'where') whereCmd(parse(all))
+else if (cmd === 'discovery') { const sub = rest[0] || 'show'; if (sub !== 'show') usage('discovery needs show'); const v = discoveryView(findRoot()); console.log(parse(all).json ? JSON.stringify(v, null, 1) : (v.ready ? `First strategy: ${v.strategy?.id ?? ''}. Goal: ${v.goal?.text ?? ''}` : (v.goal ? `Goal: ${v.goal.text}. ${v.open.length} open question${v.open.length === 1 ? '' : 's'}.` : 'No first conversation notes yet.'))) }
 else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
 else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
 else if (cmd === 'import') importCmd(sub, parse(all, ['replace']))
