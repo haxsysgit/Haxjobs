@@ -10,7 +10,6 @@ import { buildModel, TYPE_NAMES } from '../model/lib/objects.mjs'
 import { ensureHome, homeDir, isUnderHome, personDir, readSettings, ABOUT, SCHEMA as HOME_SCHEMA, writeSettings } from './home.mjs'
 import { initRepo } from './git.mjs'
 import { agentRules, instructions } from './instructions.mjs'
-import { create as createOnboarding } from './onboard.mjs'
 import { ABOUT as NAMES_ABOUT, SCHEMA as NAMES_SCHEMA } from '../model/lib/names.mjs'
 import { SOURCE_SCHEMA } from '../model/schema/types.mjs'
 import { MANIFEST } from './person.mjs'
@@ -102,7 +101,6 @@ function starterFiles({ id, name, stem, today }) {
   const empty = buildModel({ header, list: [], changes: [], themes })
   return {
     'hax.person.json': `${JSON.stringify(manifestFor({ id, name, stem }), null, 2)}\n`,
-    'onboarding.json': null,
     'rules.md': `# ${name}: how to work with them\n\nWhat Hax has learned about working for this person, in their own words where they gave them. A proposal stays here only after they said yes (Plan 021).\n\n## Voice\n\nNot set yet.\n\n## Limits\n\nNot set yet.\n\n## Standing decisions\n\nNot set yet.\n`,
     'bank.json': `${JSON.stringify({
       bank_id: `${id}-answer-bank`,
@@ -194,7 +192,6 @@ export function initPackAt(folder, { name, now = new Date(), dryRun = false } = 
   const dir = resolve(String(folder ?? ''))
   const full = personName(name, 'onboard start')
   if (existsSync(join(dir, MANIFEST))) throw new Error('onboard start: ' + dir + ' already holds a person\'s pack (' + MANIFEST + '); nothing was written')
-  if (existsSync(join(dir, 'onboarding.json'))) throw new Error('onboard start: ' + dir + ' already holds onboarding (onboarding.json); nothing was written')
   if (existsSync(dir) && readdirSync(dir).length) throw new Error('onboard start: ' + dir + ' is not empty; give an empty folder for the new person')
   const id = personId(full)
   const stem = fileStem(full)
@@ -204,7 +201,6 @@ export function initPackAt(folder, { name, now = new Date(), dryRun = false } = 
   if (dryRun) return { ...plan, dry_run: true }
   if (!hasGit()) throw new Error('onboard start: git is needed for the person folder\'s history, and it is not on this machine')
   writeStarter(dir, files)
-  createOnboarding(dir, { person: id, now })
   try {
     instructions(dir, { write: true })
     agentRules(dir, { write: true })
@@ -243,7 +239,6 @@ export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRu
 
   ensureHome(home)
   writeStarter(dir, files)
-  createOnboarding(dir, { person: id, now })
 
   // PERSON.md from the files the manifest names, and AGENTS.md from the code's person-facing rules: DSH reads the
   // instruction chain from the folder holding .git, so the person's own folder must hold it (Plan 021).

@@ -205,7 +205,7 @@ export const WRITES = new Set(['timeline_add', 'posting_save', 'bank_add', 'bank
   'profile_add', 'profile_cut', 'agency', 'way_plan', 'contact_research', 'contact_reach', 'model_history',
   'model_rename', 'model_merge', 'modelling_set', 'modelling_agree', 'onboard_positioning'])
 // 017k: an op_run for a task writes nothing itself (Hax does the work after it), so it is not a write.
-export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_pack', 'walk_application', 'lead_ready', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])
+export const TASK_OPS = new Set(['prepare_interview', 'prepare_role', 'check_role', 'change_fact', 'onboard_pack', 'walk_application', 'lead_ready', 'job_get_ready', 'job_apply', 'way_start', 'way_change', 'way_ask', 'person_ask'])
 const RECEIPT_ARGS = ['app_id', 'place', 'text', 'event', 'kind', 'path', 'key', 'id', 'contact_id', 'name', 'host', 'title', 'reason', 'until', 'site', 'question', 'surface', 'channel', 'why', 'to', 'into', 'action', 'company', 'first', 'role']
 const RECEIPT_TURNS = 60
 const ARG_LEN = 120

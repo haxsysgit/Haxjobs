@@ -18,7 +18,7 @@ import { loadAccounts, readCursor, listRecords } from './mail/store.mjs'
 import { accountStatus } from './mail/provider.mjs'
 import { mailPropose } from './mail/index.mjs'
 import { mailSummary } from './mail/places.mjs'
-import { where as onboardingWhere, asText as onboardingText, gaps as onboardingGaps } from './onboard.mjs'
+import { gaps as onboardingGaps } from './onboard.mjs'
 import { modellingDue } from './modelling.mjs'
 
 export const HANDOFF_SCHEMA = 'hax.handoff/1'
@@ -232,7 +232,6 @@ export function brief(root, { now = new Date() } = {}) {
     model_revision: model.revision,
     usable_values: model.items.length,
     // Plan 021: a person folder in its first session says where it stands; the repo's pack has no file and reads null.
-    onboarding: onboardingWhere(root),
     gaps_open: gapsOpen,
     // Plan 035: one canonical role universe and count object, shared with Jobs and For you.
     roles: readRoleUniverse(root, { now }).counts,
@@ -271,7 +270,6 @@ export function asBriefText(r) {
     `Hax briefing, ${r.at}`,
     `Person: ${r.person.full_name} (${r.person.id}), campaign ${r.campaign.id}. Model revision ${r.model_revision}, ${plural(r.usable_values, 'usable value', 'usable values')}.`,
   ]
-  if (r.onboarding) lines.push(onboardingText(r.onboarding))
   if (r.modelling_error) lines.push(`Modelling: unreadable (${r.modelling_error}).`)
   else if (r.modelling?.due) lines.push(`Modelling: due (${r.modelling.reasons[0].message}); run the modelling skill, then hj modelling show.`)
   else if (r.modelling?.plan && r.modelling.plan.agreed !== 'person') lines.push('Modelling: not agreed yet; ask the person before acting unwatched.')

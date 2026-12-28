@@ -191,7 +191,6 @@ export const READS = Object.freeze({
   events: Object.freeze(['events', 'list', '--json']),
   wayin: Object.freeze(['way', 'show', '--json']),
   today: Object.freeze(['today', '--json']),
-  onboarding: Object.freeze(['onboard', 'view', '--json']),
   profile: Object.freeze(['model', 'view', '--json']),
   profiles: Object.freeze(['profile', 'list', '--json']),
   saves: Object.freeze(['save', 'list', '--json']),
@@ -1845,7 +1844,6 @@ export function makeCreator(ctx, config = {}, hooks = {}) {
 export const MODEL_OPS = Object.freeze(new Set(['edit_fact', 'change_fact', 'agree_proposal']))
 // Plan 016: the setup flow's two operations. They name no role: the path picks the questions, and each answer names
 // the question it answers and the value the person gave (a word, a list of words, a date, or true for a confirmation).
-export const ONBOARD_OPS = Object.freeze(new Set(['onboard_path', 'onboard_answer', 'onboard_finish', 'onboard_read', 'onboard_first', 'onboard_linkedin', 'onboard_needs_answer']))
 // Plan 011.5: the Gmail connection. Neither names a role or a path; connect opens the browser sign-in and disconnect
 // revokes the sign-in and removes the account entry.
 export const MAIL_OPS = Object.freeze(new Set(['mail_connect', 'mail_disconnect']))
@@ -1910,24 +1908,6 @@ export function parseOp(body) {
       return { op: body.op, id, ...(title ? { title } : {}), ...(source ? { source } : {}), ...(go ? { go } : {}) }
     }
     return { op: body.op, id }
-  }
-  if (ONBOARD_OPS.has(body.op)) {
-    // Three setup ops name no role and no value: the end of setup, the CV reading, and the first three.
-    if (body.op === 'onboard_finish' || body.op === 'onboard_read' || body.op === 'onboard_first' || body.op === 'onboard_linkedin') return { op: body.op }
-    if (body.op === 'onboard_needs_answer') {
-      if (typeof body.id !== 'string' || !/^(note-\d+|gap\/[a-z0-9-]+)$/.test(body.id)) throw bad('id is not one of the cards waiting')
-      if (typeof body.value !== 'string' || !body.value.trim()) throw bad('value is the person\'s answer')
-      return { op: body.op, id: body.id, value: body.value }
-    }
-    if (body.op === 'onboard_path') {
-      if (typeof body.path !== 'string' || !PATH_ID.test(body.path)) throw bad('path is not one of the setup paths')
-      return { op: body.op, path: body.path }
-    }
-    if (typeof body.key !== 'string' || !ANSWER_KEY.test(body.key)) throw bad('key is not a setup answer')
-    if (body.value === undefined) throw bad('value is required')
-    const ok = Array.isArray(body.value) ? body.value.every((v) => typeof v === 'string') : ['string', 'boolean', 'number'].includes(typeof body.value)
-    if (!ok) throw bad('value is a word, a list of words, a date or true')
-    return { op: body.op, key: body.key, value: body.value }
   }
   if (MODEL_OPS.has(body.op)) {
     if (body.op === 'agree_proposal') {
@@ -3637,7 +3617,7 @@ export function apply(ctx, config = {}) {
     const quickRead = (q, input = {}) => runRead(q, { root, code, ...input, ...(q === 'workshop' ? {} : { exec: answers.exec }) })
     const runHjHere = (args, opts = {}) => runHj(args, { root, code, ...opts, exec: (...a) => answers.write(...a) })
     // The first page asks for these together; having them ready means it does not wait.
-    const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'onboarding', 'next', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
+    const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'next', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
     ready.unref?.()
     ctx.effect(() => () => clearTimeout(ready))
     const resource = makeResource({

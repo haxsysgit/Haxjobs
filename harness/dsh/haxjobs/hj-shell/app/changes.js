@@ -73,7 +73,7 @@ function elsewhere(tool, args) {
   if (tool === 'mail_draft') return { key: 'draft', icon: 'mail', title: 'A reply', detail: 'Written for you to check', tag: 'Draft, not sent', tone: 'warn', go: { type: 'place', key: 'hj-desk' } }
   if (tool === 'mail_notify') return { key: 'notify', icon: 'mail', title: 'A message to you', detail: 'Sent to your own address', tag: 'Sent', tone: 'plain', go: { type: 'place', key: 'hj-desk' } }
   if (tool.startsWith('mail_')) return { key: 'mail', icon: 'mail', title: 'Your mail', detail: tool === 'mail_apply' ? 'Added to your records' : 'Sorted and filed', tag: 'Filed', tone: 'plain', go: { type: 'place', key: 'hj-desk' } }
-  if (tool === 'profile_add' || tool === 'profile_cut' || tool === 'onboard_positioning') return { key: 'aim', icon: 'search', title: 'What you are looking for', detail: tool === 'profile_cut' ? 'A search line removed' : tool === 'profile_add' ? 'A search line added' : 'Your aim in one sentence', tag: 'Changed', tone: 'good', go: you }
+  if (tool === 'profile_add' || tool === 'profile_cut') return { key: 'aim', icon: 'search', title: 'What you are looking for', detail: tool === 'profile_cut' ? 'A search line removed' : 'A search line added', tag: 'Changed', tone: 'good', go: you }
   if (tool === 'agency') return { key: 'agency', icon: 'people', title: words(args.name) || 'Your agencies', detail: args.action === 'call' ? 'Call recorded' : args.action === 'reminders' ? 'Call reminders set' : 'Updated', tag: 'Updated', tone: 'plain', go: { type: 'place', key: 'hj-people' } }
   return null
 }

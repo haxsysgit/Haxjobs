@@ -1,5 +1,5 @@
 // Plan 021: `hj init` makes one person's folder under the app's home: manifest, model at revision 0,
-// documents, bank, rules, campaign, onboarding state and a local history. Every test makes its own home
+// documents, bank, rules, campaign and a local history. Every test makes its own home
 // in the temp folder; the owner's ~/.haxjobs is never touched.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url'
 import { loadPerson } from '../lib/person.mjs'
 import { findRoot, modelRevision, paths } from '../lib/root.mjs'
 import { loadModel } from '../lib/model.mjs'
-import { read as readOnboarding } from '../lib/onboard.mjs'
 import { initPerson, personId, fileStem } from '../lib/init.mjs'
 import { agentRules, agentRulesSource } from '../lib/instructions.mjs'
 import { readSettings } from '../lib/home.mjs'
@@ -55,7 +54,7 @@ test('initPerson: a whole person folder, its manifest and its model at revision 
     const model = loadModel(r.dir)
     assert.equal(model.revision, 0)
     assert.deepEqual(Object.keys(model.objects), [])
-    for (const rel of ['hax.person.json', 'PERSON.md', 'AGENTS.md', 'onboarding.json', 'bank.json', 'rules.md', 'WORKLOG.md', '.gitignore',
+    for (const rel of ['hax.person.json', 'PERSON.md', 'AGENTS.md', 'bank.json', 'rules.md', 'WORKLOG.md', '.gitignore',
       'model/model.json', 'model/build.json', 'model/CHANGES.jsonl', 'campaign/timeline.jsonl', 'campaign/targeting.md',
       'campaign/decisions.md', 'campaign/owner-actions.md', 'campaign/surfaces/policy.json', 'documents/README.md', 'campaign/cv/cv-style.html']) {
       assert.ok(existsSync(join(r.dir, rel)), `${rel} should exist`)
@@ -67,10 +66,7 @@ test('initPerson: a whole person folder, its manifest and its model at revision 
     // from the folder holding .git, which is this folder.
     assert.equal(agentRules(r.dir).current, true)
     assert.equal(readFileSync(join(r.dir, 'AGENTS.md'), 'utf8'), readFileSync(agentRulesSource(), 'utf8'))
-    const onboarding = readOnboarding(r.dir)
-    assert.equal(onboarding.state, 'material')
-    assert.equal(onboarding.questions_asked, 0)
-    assert.equal(onboarding.person, 'ada')
+    assert.equal(existsSync(join(r.dir, 'onboarding.json')), false, 'a new person has no onboarding questionnaire file')
     // Secrets are outside the folder, by design: resolved from the home the app runs with.
     const before = process.env.HAXJOBS_HOME
     process.env.HAXJOBS_HOME = h

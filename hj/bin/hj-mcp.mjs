@@ -33,9 +33,8 @@ import { findSite } from '../lib/sites.mjs'
 import { letterReview, mustPassDraft, mustPassMail } from '../lib/letter-check.mjs'
 import { addProfile, cutProfile, setGates, setupAssess } from '../lib/profile.mjs'
 import { savePaper } from '../lib/paper.mjs'
-import { positioning as setPositioning, finish as finishOnboarding, view as onboardView } from '../lib/onboard.mjs'
 import { add as documentAdd, text as documentText, listAll as documentList } from '../lib/document.mjs'
-import { note as addNote, notes as listNotes, set as setOnboarding, ask as askOnboard, gaps as onboardGaps } from '../lib/onboard.mjs'
+import { note as addNote, notes as listNotes, gaps as onboardGaps } from '../lib/onboard.mjs'
 import * as discovery from '../lib/discovery.mjs'
 import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
@@ -522,31 +521,6 @@ const TOOLS = [
     name: 'profile_gates',
     description: "Set the gates a hands-on profile needs (Plan 021), on the person's word: the fewest hours a week, the lowest hourly rate, whether a zero-hour contract is refused or allowed, and whether a licence the model lacks is named or skipped.",
     inputSchema: { type: 'object', required: ['min_hours', 'min_rate', 'zero_hour', 'licence', 'why'], properties: { min_hours: { type: 'number' }, min_rate: { type: 'number', description: 'An hourly rate in the person\'s currency' }, zero_hour: { type: 'string', enum: ['refuse', 'allow'] }, licence: { type: 'string', enum: ['name_missing', 'skip'] }, office_rate: { type: 'number' }, why: { type: 'string', description: "The person's own words" }, dry_run: dryRun } },
-  },
-  {
-    name: 'onboard_positioning',
-    description: 'Write the one sentence under "What this person is going for" in the targeting contract, on the person\'s word (Plan 021).',
-    inputSchema: { type: 'object', required: ['line'], properties: { line: { type: 'string' }, dry_run: dryRun } },
-  },
-  {
-    name: 'onboard_finish',
-    description: "Finish the first session only when the design's conditions hold (Plan 021): the model builds and its built file is current, the gates are set, one profile is kept, and the person has given something to work from. Improve their record with them first (model_diagnose); no posting has to be scored. It refuses with every missing condition named; then it moves the state to done.",
-    inputSchema: { type: 'object', properties: { dry_run: dryRun } },
-  },
-  {
-    name: 'onboard_view',
-    description: 'Everything the app\'s first-session screen draws: the state and stepper, the questions asked and whether each is answered, the documents kept, the model forming with where each piece came from, the notes to ask later, the gaps still open, the profiles kept, and how many postings are scored.',
-    inputSchema: { type: 'object', properties: {} },
-  },
-  {
-    name: 'onboard_set',
-    description: "Move the first session one step forward (Plan 021): material, reading, questions, direction, first_score. It never goes back and never skips a step; finishing is onboard_finish, which checks the design's conditions.",
-    inputSchema: { type: 'object', required: ['state'], properties: { state: { type: 'string', enum: ['material', 'reading', 'questions', 'direction', 'first_score'] }, dry_run: dryRun } },
-  },
-  {
-    name: 'onboard_ask',
-    description: "Record one question of the first session before asking it (Plan 021): the model path it is about, the line of the person's own material it quotes, and the wording. The screen shows it as question N of about 6. At most seven are asked in the first session; what else matters goes to onboard_note, to be asked when a role needs it.",
-    inputSchema: { type: 'object', required: ['about', 'line'], properties: { about: { type: 'string', description: 'The model path the question is about' }, line: { type: 'string', description: "The person's own line it quotes" }, question: { type: 'string', description: 'How you will ask it' }, dry_run: dryRun } },
   },
   {
     name: 'onboard_gaps',
@@ -1684,10 +1658,6 @@ async function runTool(name, a, root, person) {
     case 'profile_add': try { return addProfile(root, { id: a.id, profile: a.profile, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'profile_cut': try { return cutProfile(root, { id: a.id, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'profile_gates': try { return setGates(root, { minHours: a.min_hours, minRate: a.min_rate, zeroHour: a.zero_hour, licence: a.licence, officeRate: a.office_rate ?? null, why: a.why, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'onboard_positioning': try { return setPositioning(root, { line: a.line, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'onboard_finish': try { return finishOnboarding(root, { dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'onboard_set': try { return setOnboarding(root, { state: a.state, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'onboard_ask': try { return askOnboard(root, { about: a.about, line: a.line, question: a.question ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'discovery_view': return discovery.view(root)
     case 'discovery_goal': try { return discovery.setGoal(root, { text: a.text, source: a.source ?? 'person', confirmed: a.confirmed === true, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'discovery_hypothesis': try { return discovery.addHypothesis(root, { text: a.text, about: a.about ?? null, evidence: a.evidence ?? [], dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
@@ -1695,7 +1665,6 @@ async function runTool(name, a, root, person) {
     case 'discovery_answer': try { return discovery.answer(root, { id: a.id, answer: a.answer ?? null, status: a.status ?? 'answered', dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'discovery_strategy': try { return discovery.linkStrategy(root, { id: a.strategy_id, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'onboard_gaps': return onboardGaps(root, { theme: a.theme ?? null })
-    case 'onboard_view': return onboardView(root)
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break

@@ -1,6 +1,5 @@
 import React from 'react'
 import { AppRoot } from './AppRoot.jsx'
-import { HaxApp } from './HaxApp.jsx'
 import { PlacePanel, ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
@@ -300,13 +299,9 @@ export function apply(ctx, config = {}) {
   // this panel. Every other place is a panel of its own over the shared reads.
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main', key: SEARCH.key, locale: NS,
-    children: { 'hj-hax.app': { kind: 'single', scope: 'session' } },
     inject: () => ({ retain, create, openMain, workspace, selectPanel: select }),
   }, AppRoot)))
 
-  ctx.effect(() => ctx.slots.inject('hj-hax.app', () => ctx.slots.register({
-    name: 'hj-hax.app', locale: NS,
-  }, HaxApp)))
 
   // Plan 043: Setup is a separate first-run gate. It uses DSH's existing DeepSeek account sign-in and
   // write-only credential store; copy apps are rehearsals and skip it.

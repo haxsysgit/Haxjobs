@@ -55,7 +55,7 @@ test('H2 words: run.js is pure ESM with the H2 API and no em dashes', () => {
 })
 
 test('H2 words: every hj tool offered by hj-mcp has words, and old today is gone', () => {
-  assert.equal(offeredHj.length, 184, 'the offered hj tool count')
+  assert.equal(offeredHj.length, 185, 'the offered hj tool count')
   assert.deepEqual(hjTools().slice().sort(), offeredHj.slice().sort(), 'HJ_WORDS covers exactly the offered tools')
   assert.equal(HJ_WORDS.today, undefined, 'today is no longer offered')
   for (const name of offeredHj) {
@@ -99,7 +99,6 @@ test('H2 words: timeline_add, model_get, op_run, foryou_tell, pack_tailor and ro
     { say: 'Started walking you through the application: Example Co, Cleaning Operative', write: true },
   )
   assert.deepEqual(hjSay('mcp__hj__op_run', { name: 'change_fact' }), { say: 'Started changing a fact', write: true })
-  assert.deepEqual(hjSay('mcp__hj__op_run', { name: 'onboard_read' }), { say: 'Started reading your material', write: true })
   assert.deepEqual(
     hjSay('mcp__hj__foryou_tell', { text: '  Referees needed\nby tonight  ', app_id: sampleRole.app_id, place: 'job' }, { roles: sampleRoles }),
     { say: 'Added a note to Needs you: Referees needed by tonight', write: true },

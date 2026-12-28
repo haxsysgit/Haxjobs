@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { initPerson } from '../lib/init.mjs'
 import { add, text, list, extract, slugOf } from '../lib/document.mjs'
 import { loadModel } from '../lib/model.mjs'
-import { read as readOnboarding, note, notes, asNotesText, NOTE_KINDS } from '../lib/onboard.mjs'
+import { note, notes, asNotesText, NOTE_KINDS } from '../lib/onboard.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
@@ -125,7 +125,7 @@ test('extract: a zip of CSVs is a LinkedIn export, member by member', () => {
   assert.doesNotMatch(out, /ignored/)
 })
 
-test('add: keeps the file byte for byte, records its source, and moves onboarding to reading', () => {
+test('add: keeps the file byte for byte and records its source', () => {
   const p = person()
   try {
     const file = write(p.scratch, 'Ada Example CV.txt', 'Ada Example\nBusiness analyst\n')
@@ -139,7 +139,6 @@ test('add: keeps the file byte for byte, records its source, and moves onboardin
     assert.equal(source.values.kind, 'document')
     assert.match(source.values.where, /^documents\/Ada Example CV\.txt \(sha256 [0-9a-f]{12}\)$/)
     assert.equal(source.meta.default.source, r.source, 'a source object is its own source')
-    assert.equal(readOnboarding(p.dir).state, 'reading')
     // A second add of the same bytes is not a second copy and finds the same source.
     const again = add(p.dir, { file })
     assert.equal(again.already, true)
@@ -230,8 +229,8 @@ test('notes: a note is kept with its kind, path and the person\'s own line; a ba
     assert.equal(rows[0].kind, 'unmeasured')
     assert.equal(rows[0].about, 'achievement/acme-reporting')
     assert.match(asNotesText(rows), /note-1 \(unmeasured, achievement\/acme-reporting\)/)
-    assert.throws(() => note(p.dir, { kind: 'whatever', about: 'x', line: 'l', note: 'n' }), /--kind must be one of/)
-    assert.throws(() => note(p.dir, { kind: 'thin', about: 'x', line: '', note: 'n' }), /--line/)
+    assert.throws(() => note(p.dir, { kind: 'whatever', about: 'x', line: 'l', note: 'n' }), /kind must be one of/)
+    assert.throws(() => note(p.dir, { kind: 'thin', about: 'x', line: '', note: 'n' }), /line/)
     const dry = note(p.dir, { kind: 'thin', about: 'x', line: 'l', note: 'n', dryRun: true })
     assert.equal(dry.dry_run, true)
     assert.equal(notes(p.dir).length, 1)
@@ -241,7 +240,7 @@ test('notes: a note is kept with its kind, path and the person\'s own line; a ba
   }
 })
 
-test('the commands: hj document add, text, list and hj onboard note, notes in a person folder', () => {
+test('the commands: hj document add, text and list in a person folder', () => {
   const p = person()
   const env = { ...process.env, HJ_ROOT: '', HAXJOBS_HOME: p.home, HAXJOBS_WORKSPACE: p.dir }
   const run = (args) => execFileSync(process.execPath, [HJ, ...args], { cwd: p.dir, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -250,9 +249,6 @@ test('the commands: hj document add, text, list and hj onboard note, notes in a 
     assert.match(run(['document', 'add', file, '--what', 'The CV']), /kept documents\/cv\.txt as source\/document-/)
     assert.match(run(['document', 'text', 'cv.txt', '--print']), /documents\/text\/cv\.txt/)
     assert.match(run(['document', 'list']), /cv\.txt .*text in documents\/text\/cv\.txt/)
-    assert.match(run(['onboard', 'note', '--kind', 'thin', '--about', 'skill/sql', '--line', 'SQL', '--note', 'Says SQL but no example']), /noted note-1/)
-    assert.match(run(['onboard', 'notes']), /note-1 \(thin, skill\/sql\)/)
-    assert.match(run(['onboard', 'show']), /Onboarding: Hax reads it|Onboarding: Questions/)
   } finally {
     p.done()
   }

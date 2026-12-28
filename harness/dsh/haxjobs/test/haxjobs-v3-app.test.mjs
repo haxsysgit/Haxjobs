@@ -2,7 +2,7 @@
 // real reads (model, rules, bank, documents) with no invented data and no em dashes.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import vm from 'node:vm'
 
@@ -248,10 +248,8 @@ test('033 S2: Today is the morning, the one ask, the opportunity cards and Hax\'
   assert.match(today, /ask-card[\s\S]*primary/)
   assert.ok(!today.includes('\u2014'), 'no em dashes in the Today copy')
   assert.ok(!/lorem|infinity|sandbox/i.test(today), 'no prototype data in Today')
-  // The app puts the v3 Today in the session slot and keeps setup on the old first-run screen.
-  const app = readFileSync(join(DIR, 'HaxApp.jsx'), 'utf8')
-  assert.match(app, /import \{ HjHax \} from '\.\/v3\/Hax\.jsx'/)
-  assert.match(app, /return <HjHax useChat=\{useChat\}/)
+  // Plan 043: the old first-run screen is gone; Today lives in the v3 Hax page.
+  assert.equal(existsSync(join(DIR, 'HaxApp.jsx')), false, 'the legacy HaxApp first-run screen is removed')
   const store = src('v3/store.js')
   assert.match(store, /jobsNew: \['jobs', '&tab=new'\]/)
   assert.match(store, /morning: \['morning', null\]/)

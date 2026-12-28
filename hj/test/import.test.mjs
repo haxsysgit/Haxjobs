@@ -152,16 +152,14 @@ test('022: import refuses a target under the live home, including through a syml
   }
 })
 
-test('022: a second import is refused without --replace, and replace keeps onboarding and history', () => {
+test('022: a second import is refused without --replace, and replace keeps history', () => {
   const { home, from } = oldCampaign()
   const { home: targetHome, person } = newTarget()
   try {
     importCampaign({ from, to: person.dir })
-    const onboarding = readFileSync(join(person.dir, 'onboarding.json'), 'utf8')
     const commits = execFileSync('git', ['log', '--oneline'], { cwd: person.dir, encoding: 'utf8' }).trim().split('\n').length
     assert.throws(() => importCampaign({ from, to: person.dir }), /already|replace/)
     importCampaign({ from, to: person.dir, replace: true })
-    assert.equal(readFileSync(join(person.dir, 'onboarding.json'), 'utf8'), onboarding)
     const after = execFileSync('git', ['log', '--oneline'], { cwd: person.dir, encoding: 'utf8' }).trim().split('\n').length
     assert.ok(after > commits, `history kept and extended (${commits} to ${after})`)
   } finally {

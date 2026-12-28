@@ -15,7 +15,6 @@ import { createHash } from 'node:crypto'
 import { inflateRawSync } from 'node:zlib'
 import { modelAdd } from './modelset.mjs'
 import { paths } from './root.mjs'
-import * as onboard from './onboard.mjs'
 
 export const DOCUMENTS = 'documents'
 export const TEXT = 'text'
@@ -203,9 +202,7 @@ export function add(root, { file, what = null, now = new Date(), dryRun = false 
     usage: 'history_only',
     date,
   })
-  const before = onboard.read(root)
-  if (before && before.state === 'material') onboard.write(root, { state: 'reading' })
-  return { file: join(dir, name), stored: name, source, sha256: hash, already: false, bytes, onboarding: onboard.state(root) }
+  return { file: join(dir, name), stored: name, source, sha256: hash, already: false, bytes }
 }
 
 /** The source object that already names a kept document, or null. */
