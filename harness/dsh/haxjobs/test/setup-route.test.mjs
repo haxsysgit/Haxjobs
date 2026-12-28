@@ -64,3 +64,25 @@ test('setup route refuses a create-person POST without a name', async () => {
   assert.equal(out.status, 400)
   assert.match(out.body.error, /name/i)
 })
+
+test('setup route checks the default model through the supplied checker and reports a plain failure', async () => {
+  const ok = makeSetup({ port: 4321, checkModel: async () => ({ provider: 'deepseek-official', model: 'deepseek-flash', reply: 'OK' }) })
+  const body = Buffer.from(JSON.stringify({ action: 'check_model' }))
+  const req = Readable.from([body]); req.method = 'POST'; req.headers = { host: '127.0.0.1:4321', origin: 'http://127.0.0.1:4321', 'content-type': 'application/json' }
+  const out = await new Promise((resolve) => {
+    const res = { statusCode: 0, headers: {}, setHeader() {}, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    ok(req, res)
+  })
+  assert.equal(out.status, 200)
+  assert.equal(out.body.ok, true)
+  assert.equal(out.body.action, 'check_model')
+  assert.equal(out.body.model, 'deepseek-flash')
+  const bad = makeSetup({ port: 4321, checkModel: async () => { throw new Error('the model refused the request') } })
+  const req2 = Readable.from([body]); req2.method = 'POST'; req2.headers = req.headers
+  const fail = await new Promise((resolve) => {
+    const res = { statusCode: 0, headers: {}, setHeader() {}, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    bad(req2, res)
+  })
+  assert.equal(fail.status, 502)
+  assert.match(fail.body.error, /refused/)
+})
