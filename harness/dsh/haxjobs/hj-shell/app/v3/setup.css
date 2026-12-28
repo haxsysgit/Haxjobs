@@ -22,6 +22,7 @@
 .hj3 .hjs-setup-error { margin: 13px 0 0; padding: 8px 10px; border: 1px solid var(--red); background: var(--red-wash); color: var(--ink); font-size: 12.5px; line-height: 1.4; }
 .hj3 .hjs-setup-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 12px; }
 .hj3 .hjs-setup-link { padding: 2px 0; border: 0; background: none; color: var(--blue-ink); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.hj3 .hjs-setup-foot-actions { display: inline-flex; gap: 10px; align-items: center; }
 .hj3 .hjs-setup-link:disabled { opacity: .5; cursor: default; }
 @media (max-width: 560px) {
   .hj3 .hjs-setup-scrim { padding: 12px; place-items: start center; }
