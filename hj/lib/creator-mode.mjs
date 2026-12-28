@@ -89,8 +89,8 @@ export async function ensureCreatorPreset(agentPresets) {
 const RESULT_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill' }
 const SHAPE_NOUN = { rule: 'rule', source: 'source', site: 'site', role: 'role', skill: 'guide' }
 
-function routerAt(root) {
-  return openRouter({ appHome: homeFor(root) })
+function routerAt(root, appHome = homeFor(root)) {
+  return openRouter({ appHome })
 }
 
 function host(actor, person) {
@@ -180,10 +180,10 @@ export function creatorWork(root, person, args = {}) {
 
 
 /** Hax asks the host to put the tested card on the owner's Needs you. Hax presents it; it does not approve it. */
-export function creatorPresent(root, person, { id, now = new Date() } = {}) {
+export function creatorPresent(root, person, { id, now = new Date(), appHome = homeFor(root) } = {}) {
   const jobId = String(id ?? '')
   if (!jobId) throw new Error('id is required')
-  const router = routerAt(root)
+  const router = routerAt(root, appHome)
   let job
   try { job = router.read(host('hax', person), jobId) } catch (error) {
     if (error instanceof AgentJobError) throw new Error(plainError(error))

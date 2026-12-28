@@ -52,6 +52,8 @@ import * as teamLife from '../../../../hj/lib/team-life.mjs'
 import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
 import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
 import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
+import { homeFor, paths as rootPaths } from '../../../../hj/lib/root.mjs'
+import { createCreatorRunner } from './creator-runner.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
@@ -2516,7 +2518,7 @@ export function makeRuntime({ port, permissionPresets, settings } = {}) {
  * Decline records the refusal, Revoke cancels an active grant. For an email or a message the card's own buttons are Send
  * (with the person's edits), ask for a change, and read the email being answered. Hax's tools read the ledger and checks, never this route.
  */
-export function makeApproval({ port, root, bankPath = defaultBankPath, now = () => new Date(), mailbox = mailboxFor(root), tell = null } = {}) {
+export function makeApproval({ port, root, bankPath = defaultBankPath, now = () => new Date(), mailbox = mailboxFor(root), tell = null, afterExtension = null } = {}) {
   // Plan 047 S3: after a press on a card, the chat that filled the form is woken. The press stands either way.
   const carryOn = async (appId, text) => {
     if (typeof tell !== 'function') return false
@@ -2640,6 +2642,7 @@ export function makeApproval({ port, root, bankPath = defaultBankPath, now = () 
             if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
             try {
               const applied = creatorActivateRule(root, job.person, { jobId: job.job, approval: pendingReq.payload, grantId: out.grant.grant_id, now: now() })
+              try { if (typeof afterExtension === 'function') await afterExtension(applied) } catch (error) { console.warn('hj-data: could not refresh presets after an extension', error?.message ?? error) }
               return sendNode(res, 200, { ok: true, action: 'decide', decision: 'allow', request: out.request, ...applied })
             } catch (error) {
               return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
@@ -3685,8 +3688,27 @@ export function apply(ctx, config = {}) {
       agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text }], source: { kind: 'haxjobs-press', form: 'notice' } })
       return true
     }
-    const approval = makeApproval({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date(), tell: tellChat })
+    const approval = makeApproval({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date(), tell: tellChat,
+      afterExtension: async (applied) => { if (applied?.agent) await registerTrackPresets(ctx.agentPresets, root) },
+    })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APPROVAL_ROUTE, handler: approval }))
+    // Plan 053b: Hax routes a job to Creator Hax; the host starts one Creator Hax session for a waiting job and wakes
+    // Hax when the builder has a card or a refusal. The runner never builds or approves; the builder's tools do that.
+    let creatorPerson = null
+    try { creatorPerson = rootPaths(root).person.id } catch { creatorPerson = null }
+    if (creatorPerson) {
+      const creatorRunner = createCreatorRunner({
+        root, appHome: homeFor(root), person: creatorPerson,
+        create: async (opts) => {
+          const presetId = await ensureCreatorPreset(ctx.agentPresets)
+          if (!presetId) throw new Error('Creator Hax mode is not available in this app')
+          return create({ ...opts, agentPreset: presetId })
+        },
+        tell: tellChat,
+        now: config.now ? () => new Date(config.now) : () => new Date(),
+      })
+      ctx.effect(() => { creatorRunner.start(); return () => creatorRunner.dispose() })
+    }
     const settingsRoute = makeSettings({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETTINGS_ROUTE, handler: settingsRoute }))
     const signinAllowRoute = makeSigninAllow({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
