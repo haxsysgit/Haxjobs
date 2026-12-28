@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ensure, setGoal, addHypothesis, ask, answer, linkStrategy, openQuestions, view, read } from '../lib/discovery.mjs'
+import { ensure, setGoal, addHypothesis, ask, answer, linkStrategy, linkFirst, openQuestions, view, read } from '../lib/discovery.mjs'
 import { writePerson } from './helpers.mjs'
 
 const made = []
@@ -65,4 +65,17 @@ test('a question cannot be answered twice and a done flag cannot be invented', (
   answer(root, { id: q.question.id, answer: 'A role in IT' })
   assert.throws(() => answer(root, { id: q.question.id, answer: 'again' }), /already answered/)
   assert.equal('done' in ensure(root), false)
+})
+
+test('linkFirst links a saved first strategy once and never overrides an open question', () => {
+  const root = fixture()
+  setGoal(root, { text: 'Get work', source: 'person' })
+  writeFileSync(join(root, 'campaign', 'strategies', 'first.json'), JSON.stringify({ id: 'first', status: 'draft' }))
+  const q = ask(root, { text: 'Where can you work?', about: 'preference/location' })
+  assert.equal(linkFirst(root, { id: 'first' }).linked, false)
+  answer(root, { id: q.question.id, answer: 'Leeds' })
+  const out = linkFirst(root, { id: 'first' })
+  assert.equal(out.linked, true)
+  assert.equal(view(root).strategy.id, 'first')
+  assert.equal(linkFirst(root, { id: 'first' }).linked, false)
 })
