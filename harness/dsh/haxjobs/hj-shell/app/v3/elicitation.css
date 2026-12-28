@@ -1,19 +1,26 @@
-/* Plan 043: the Hax learning side panel. Tokens only; it sits beside the conversation and never blocks the composer. */
-.hax-learning { position: fixed; z-index: 90; top: 70px; right: 16px; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 96px); overflow: auto; padding: 18px 18px 16px; border: 1px solid var(--rule); border-top: 3px double var(--rule-2); background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
-.hax-learning-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.hax-learning-kicker { display: block; margin-bottom: 4px; color: var(--ink-3); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-.hax-learning h2 { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.1; letter-spacing: -.02em; }
-.hax-learning-close { flex: 0 0 auto; padding: 2px 0; border: 0; background: none; color: var(--ink-3); font: 12px inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.hax-learning-lede { margin: 10px 0 15px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
-.hax-learning-sec { padding: 11px 0; border-top: 1px solid var(--rule); }
-.hax-learning-sec h3 { margin: 0 0 6px; color: var(--ink-3); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.hax-learning-sec ul { margin: 0; padding-left: 17px; }
-.hax-learning-sec li { margin: 0 0 7px; font-size: 13px; line-height: 1.4; }
-.hax-learning-sec li span { display: block; margin-top: 2px; color: var(--ink-3); font-size: 11.5px; }
-.hax-learning-sec p { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
-.hax-learning-strategy { margin: 13px 0 0; padding: 9px 10px; border: 1px solid var(--rule); background: var(--paper-2); font-size: 12.5px; }
-.hax-learning-note { margin: 11px 0 0; color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
+/* Plan 043: the learning side sheet beside the Hax conversation. It uses the HaxJobs conversation tokens and never
+   covers the composer. It is a place to review what Hax has so far, not a progress meter. */
+.hax-learning { position: fixed; z-index: 90; top: 64px; right: 0; bottom: 0; width: min(390px, 100vw); overflow: auto; padding: 22px 22px 24px; border-left: 1px solid var(--rule); background: var(--card); color: var(--ink); box-shadow: -14px 0 34px rgba(0, 0, 0, .18); }
+.hax-learning-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+.hax-learning h2 { margin: 0; font-family: var(--font-display); font-size: 24px; line-height: 1.08; letter-spacing: -.03em; }
+.hax-learning-close { display: grid; place-items: center; flex: 0 0 auto; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; }
+.hax-learning-close:hover { background: var(--wash); color: var(--ink); }
+.hax-learning-close:focus-visible, .hax-learning-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hax-learning-empty { padding: 24px 0 4px; }
+.hax-learning-empty p:first-child { margin: 0 0 8px; color: var(--ink); font-family: var(--font-display); font-size: 18px; line-height: 1.2; }
+.hax-learning-empty p:last-child { margin: 0; max-width: 38ch; color: var(--ink-3); font-size: 13px; line-height: 1.55; }
+.hax-learning-lede { margin: 18px 0 20px; color: var(--ink); font-family: var(--font-display); font-size: 18px; line-height: 1.35; letter-spacing: -.01em; }
+.hax-learning-sec { padding: 15px 0; border-top: 1px solid var(--rule); }
+.hax-learning-sec h3 { margin: 0 0 8px; color: var(--ink); font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.hax-learning-sec ul { margin: 0; padding: 0 0 0 17px; }
+.hax-learning-sec li { margin: 0 0 9px; color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.hax-learning-sec li:last-child { margin-bottom: 0; }
+.hax-learning-sec li span { display: block; margin-top: 3px; color: var(--ink-3); font-size: 11.5px; line-height: 1.4; }
+.hax-learning-sec p { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+.hax-learning-strategy { margin: 16px 0 0; padding: 10px 11px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper-2); color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.hax-learning-note { margin: 18px 0 0; padding-top: 13px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }
 .hax-learning-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 2px; background: var(--card); color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; }
 .hax-learning-btn:hover { border-color: var(--ink); color: var(--ink); }
+.hax-learning-btn[aria-expanded="true"] { border-color: var(--rule-2); color: var(--ink); background: var(--paper-2); }
 .hax-learning-btn .n { min-width: 16px; padding: 1px 4px; border-radius: 9px; background: var(--ink); color: var(--paper); font-size: 10px; font-weight: 700; text-align: center; }
-@media (max-width: 640px) { .hax-learning { top: 60px; right: 8px; width: calc(100vw - 16px); max-height: calc(100vh - 110px); } }
+@media (max-width: 640px) { .hax-learning { top: 58px; width: 100vw; padding: 18px 18px 22px; } }
