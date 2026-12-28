@@ -8,6 +8,7 @@ import { AskBox } from './AskBox.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
+import { StartCard } from './v3/StartCard.jsx'
 import { EarlierDays } from './EarlierDays.jsx'
 import { QuoteCardNode, CarryNode } from './QuoteCard.jsx'
 import { TriggerNode } from './TeamMail.jsx'
@@ -377,6 +378,10 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-working', order: 20, locale: NS,
   }, WorkingStep)))
+  // Plan 043: the first conversation's start card sits above the composer until a message exists.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-start', order: 1, locale: NS,
+  }, StartCard)))
   // Plan 047: Hax's question sits on the message box, not under the reply.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-ask', order: 30, locale: NS,
