@@ -3618,7 +3618,7 @@ async function checkDefaultModel(ctx) {
     for await (const chunk of llm.stream({
       provider: selection.provider, model: selection.model,
       messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with OK.' }] }],
-      maxTokens: 8, signal: abort.signal,
+      reasoningEffort: 'low', maxTokens: 64, signal: abort.signal,
     })) {
       if (chunk?.type === 'text-delta') { text += String(chunk.text ?? ''); if (text.trim()) { abort.abort(); break } }
     }
