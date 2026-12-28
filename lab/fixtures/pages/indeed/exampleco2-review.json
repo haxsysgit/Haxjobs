@@ -1,0 +1,68 @@
+{
+  "url": "https://smartapply.indeed.com/beta/indeedapply/form/review",
+  "title": "Review your application - Python Developer, Muji",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "Review your application - Python Developer, Muji",
+    "props": {
+      "url": "https://smartapply.indeed.com/beta/indeedapply/form/review"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "Review your application - Python Developer, Muji",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "First name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Last name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Phone number",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "button",
+        "name": "CV",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "checkbox",
+        "name": "Get email updates for the latest python developer jobs in London",
+        "props": {
+          "checked": false
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}

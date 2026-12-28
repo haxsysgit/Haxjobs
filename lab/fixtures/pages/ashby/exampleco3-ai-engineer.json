@@ -1,0 +1,154 @@
+{
+  "url": "https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application",
+  "title": "AI Engineer @ Juro",
+  "root": {
+    "ref": "root",
+    "role": "RootWebArea",
+    "name": "AI Engineer @ Juro",
+    "props": {
+      "url": "https://jobs.ashbyhq.com/juro/572a6fb9-7a31-455f-a701-ab6dd8598f66/application"
+    },
+    "children": [
+      {
+        "ref": "h1",
+        "role": "heading",
+        "name": "AI Engineer @ Juro",
+        "props": {
+          "level": 1
+        }
+      },
+      {
+        "ref": "f0",
+        "role": "textbox",
+        "name": "Name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f1",
+        "role": "textbox",
+        "name": "Preferred first name",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f2",
+        "role": "textbox",
+        "name": "Email",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f3",
+        "role": "button",
+        "name": "Resume",
+        "props": {
+          "file": true
+        }
+      },
+      {
+        "ref": "f4",
+        "role": "combobox",
+        "name": "Preferred pronouns",
+        "props": {}
+      },
+      {
+        "ref": "f5",
+        "role": "combobox",
+        "name": "How did you first hear about this role?",
+        "props": {}
+      },
+      {
+        "ref": "f6",
+        "role": "textbox",
+        "name": "What is your base salary expectation for this role?",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f7",
+        "role": "radiogroup",
+        "name": "Do you have the right to work long-term without visa sponsorship in the UK?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f7a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f7b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f8",
+        "role": "radiogroup",
+        "name": "Are you based in the UK?",
+        "props": {},
+        "children": [
+          {
+            "ref": "f8a",
+            "role": "radio",
+            "name": "Yes",
+            "props": {
+              "checked": false
+            }
+          },
+          {
+            "ref": "f8b",
+            "role": "radio",
+            "name": "No",
+            "props": {
+              "checked": false
+            }
+          }
+        ]
+      },
+      {
+        "ref": "f9",
+        "role": "textbox",
+        "name": "Tell us about an AI or agent system you built and shipped at a company.",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "f10",
+        "role": "textbox",
+        "name": "Link we can look at:",
+        "props": {
+          "value": ""
+        }
+      },
+      {
+        "ref": "f11",
+        "role": "textbox",
+        "name": "Anything else you want us to know?",
+        "props": {
+          "multiline": true,
+          "value": ""
+        }
+      },
+      {
+        "ref": "submit",
+        "role": "button",
+        "name": "Submit",
+        "props": {}
+      }
+    ]
+  }
+}
