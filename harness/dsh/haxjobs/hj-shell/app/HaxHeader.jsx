@@ -173,7 +173,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
             <span>Notifications</span>
             {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
-          {showLearning ? <button type="button" className="hax-learning-btn" onClick={() => setLearningOpen(true)}><span>What Hax is learning</span>{(elicitation?.open?.length ?? 0) > 0 ? <span className="n">{elicitation.open.length}</span> : null}</button> : null}
+          {showLearning ? <button type="button" className="hax-learning-btn" aria-expanded={learningOpen} aria-controls="hax-learning-panel" onClick={() => setLearningOpen((open) => !open)}><span>What Hax is learning</span>{(elicitation?.open?.length ?? 0) > 0 ? <span className="n">{elicitation.open.length}</span> : null}</button> : null}
           <NeedsButton />
         </div>
       </header>
