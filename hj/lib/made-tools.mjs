@@ -2,7 +2,7 @@
 // behind haxjobs.tool/1. The app owns this bridge. Nothing here loads into DSH or the Host, and a made tool never adds
 // a DSH mcp-client row. The frame test and the tool's own test run before activation; a failed check switches it off.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,13 @@ export const TOOL_ACTIVATION_SCHEMA = 'haxjobs.tool.activation/1'
 export const TOOLS_DIR = 'tools'
 export const OFF_DIR = 'tools-off'
 const RUNNER = join(dirname(fileURLToPath(import.meta.url)), 'made-tool-runner.mjs')
-const NODE_BIN = existsSync('/usr/bin/node') ? '/usr/bin/node' : process.execPath
+function nodeBinary() {
+  const candidates = ['/usr/bin/node', '/usr/local/bin/node', ...(process.env.PATH ?? '').split(':').map((dir) => join(dir, 'node'))].filter(Boolean)
+  const found = candidates.map((p) => { try { return realpathSync(p) } catch { return null } }).find((p) => p && existsSync(p))
+  if (process.versions?.electron || /dsh-desktop/.test(process.execPath)) return found ?? process.execPath
+  return found ?? process.execPath
+}
+const NODE_BIN = nodeBinary()
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const LIMITS = { source: 160, test: 80, reads: 24, tools: 12, input: 48 }
 const plain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
