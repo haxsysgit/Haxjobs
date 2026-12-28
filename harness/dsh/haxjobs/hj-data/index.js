@@ -51,7 +51,7 @@ import { loadProfiles } from '../../../../hj/lib/profile.mjs'
 import * as teamLife from '../../../../hj/lib/team-life.mjs'
 import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
 import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
-import { CREATOR_PRESET, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
+import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
@@ -2631,6 +2631,20 @@ export function makeApproval({ port, root, bankPath = defaultBankPath, now = () 
           const pendingReq = readApprovals(root, { now: now() }).requests.find((r) => r.id === body.request_id)
           if (pendingReq && (pendingReq.type === 'signup' || pendingReq.type === 'reset')) return sendNode(res, 400, { ok: false, error: `this ${pendingReq.type} card needs its password on the card` })
           if (pendingReq?.type === 'send') return sendNode(res, 400, { ok: false, error: 'an email or a message goes with its own Send button' })
+          // Plan 053b slice 3: the person's yes to a rule Creator Hax built. The host mints the grant, activates the job,
+          // spends the grant and puts the rule in force; Hax never receives the grant or writes the rule itself.
+          if (pendingReq?.type === 'standing_rule' && pendingReq.payload?.creator_job) {
+            const job = pendingReq.payload.creator_job
+            let out
+            try { out = decideApproval(root, { id: pendingReq.id, decision: 'allow', by: 'owner', now: now() }) } catch (error) { return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) }) }
+            if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+            try {
+              const applied = creatorActivateRule(root, job.person, { jobId: job.job, approval: pendingReq.payload, grantId: out.grant.grant_id, now: now() })
+              return sendNode(res, 200, { ok: true, action: 'decide', decision: 'allow', request: out.request, rule: applied.rule, job: applied.job, said: applied.said })
+            } catch (error) {
+              return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+            }
+          }
           // Plan 047: a setting Hax asked to loosen. The yes is the person's own, so the app makes the change here and
           // spends the approval with it; Hax is never handed one.
           if (pendingReq?.type === 'standing_rule' && pendingReq.payload?.setting !== undefined) {
@@ -2646,6 +2660,12 @@ export function makeApproval({ port, root, bankPath = defaultBankPath, now = () 
         const out = decideApproval(root, { id: body.request_id, decision: body.decision, by: 'owner', ...(body.reason ? { reason: body.reason } : {}), now: now() })
         if (out.ok && out.request?.type === 'send') clearCopies(root, { now: now() })
         if (!out.ok) return sendNode(res, 409, { ok: false, error: out.reason })
+        if (out.ok && (out.decision === 'decline' || out.decision === 'declined') && out.request?.type === 'standing_rule' && out.request.payload?.creator_job) {
+          const job = out.request.payload.creator_job
+          try { creatorDeclineRule(root, job.person, { jobId: job.job, reason: body.reason ?? 'No, not now', now: now() }) } catch (error) {
+            return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+          }
+        }
         const resumes = out.decision === 'allow' && (out.request.type === 'submit' || out.request.type === 'declaration') && out.request.app_id
         const told = resumes ? await carryOn(out.request.app_id, allowedWords(out.request)) : undefined
         // The card must not say Hax is sending when nothing told it to.

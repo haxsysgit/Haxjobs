@@ -3,6 +3,8 @@
 // mode shares the app's seats and tools but has its own role. Roles in roles.mjs limit it to its own tools.
 import { openRouter, AgentJobError, STATUSES } from './agentjobs.mjs'
 import { homeFor } from './root.mjs'
+import { requestApproval, readApprovals, verifyGrant as verifyApprovalGrant, consumeGrant } from './approvals.mjs'
+import { draftRule, agreeRule } from './person-rules.mjs'
 
 export const CREATOR_PRESET = 'creator-hax'
 export const CREATOR_GUIDE = [
@@ -22,9 +24,9 @@ export const CREATOR_GUIDE = [
   'For each job:',
   '1. Read it with creator_jobs (action show, id) and check its need, evidence, reads, contacts and acceptance tests.',
   '2. Accept it with creator_work action accept, then start action start.',
-  '3. Build the smallest change that satisfies the acceptance tests, using the existing mechanism for its shape. Do not add a new shape, do not edit the person record directly, do not run shell commands and do not change files directly; in this slice those tools are refused.',
+  '3. Build the smallest change that satisfies the acceptance tests, using the existing mechanism for its shape. For a rule, write the draft in the existing person-rule form and check it with creator_rule_check. Do not add a new shape, do not edit the person record directly, do not run shell commands and do not change files directly; in this slice those tools are refused.',
   '4. Test on a made-up person or a fixture. Every test must pass. The card must be plain words for the person: what you noticed, what you would change, what it reads, what it contacts, and how you checked it. Never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card.',
-  '5. Return the result with creator_work action finish, with the card, tests and a revision. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
+  '5. Return the result with creator_work action finish, with the card, tests and a revision; for a rule include the rule draft. Hax presents a tested rule with creator_present, and the host puts it in force only after the person presses Yes. If the shape is wrong or a smaller shape fits, use action return with the reason and allowed shapes. If the build fails, use action fail with the reason. Nothing is active until the host checks a grant after the person says yes.',
   '6. Do not approve, activate, grant or remove an extension; those are host actions after the person\'s decision. Do not submit a new job; only Hax routes jobs for the person. Do not touch the person\'s search record or another person\'s data.',
   '',
   'The router records every state. If a tool refuses a call, nothing changed; tell Hax what was refused and why, in plain words.',
@@ -36,7 +38,7 @@ export function creatorPersona() {
     '',
     'You are Creator Hax, the builder mode for HaxJobs. Hax, the job-search agent, is the person\'s face: it decides what this person\'s search needs and routes one typed job to you. You do not decide their search need, you do not talk to the person directly, and you do not change their search record.',
     '',
-    'Use creator_jobs to read queued and accepted jobs; creator_guide for the builder guide; creator_work to accept, start, finish, fail or return a job. You have only the tools Creator Hax needs. You cannot submit a job, approve a change, activate an extension, run shell commands or change files directly.',
+    'Use creator_jobs to read queued and accepted jobs; creator_guide for the builder guide; creator_rule_check to check a rule draft; creator_work to accept, start, finish, fail or return a job. You have only the tools Creator Hax needs. You cannot submit a job, approve a change, activate an extension, run shell commands or change files directly.',
     '',
     'For the first wave, build only what Hax routed: a personal rule on existing additive rules, a new source or site recipe, a specialist role, or a guide. Test it on made-up data or a fixture. Return plain card words for the person; never name a plugin, Cordis, MCP, a schema, a file path, a shape or a kind in the card. A refusal changes nothing: say what was refused and why.',
     '',
@@ -119,6 +121,14 @@ export function creatorRoute(root, person, args = {}) {
   }
 }
 
+/** Check one rule draft against the existing person-rule rules without saving it. Creator Hax uses it before finish. */
+export function creatorRuleCheck(root, args = {}, { now = new Date() } = {}) {
+  const spec = args?.rule ?? args
+  if (!spec || typeof spec !== 'object' || Array.isArray(spec)) throw new Error('rule is needed: a draft in the existing person-rule form')
+  const out = draftRule(root, spec, { now, dryRun: true })
+  return { ok: true, rule: out.rule, said: out.said }
+}
+
 /** Hax or Creator Hax reads one job or this person's job list. */
 export function creatorJobs(root, person, args = {}) {
   const router = routerAt(root)
@@ -143,9 +153,99 @@ export function creatorWork(root, person, args = {}) {
     if (!['accept', 'start', 'finish', 'fail', 'return'].includes(action)) throw new Error('action must be accept, start, finish, fail or return')
     if (action === 'accept') return router.accept(me, id)
     if (action === 'start') return router.startBuilding(me, id)
-    if (action === 'finish') return router.finishTested(me, id, args.result)
+    if (action === 'finish') {
+      const job = router.read(host('hax', person), id)
+      if (job.shape === 'rule') {
+        if (!args.result?.rule) throw new Error('a rule result needs rule: the draft in the existing person-rule form')
+        creatorRuleCheck(root, { rule: args.result.rule })
+      } else if (args.result?.rule !== undefined) throw new Error('only a rule job returns a rule')
+      return router.finishTested(me, id, args.result)
+    }
     if (action === 'fail') return router.fail(me, id, { reason: args.reason })
     return router.returnJob(me, id, { reason: args.reason, allowed: args.allowed ?? [] })
+  } catch (error) {
+    if (error instanceof AgentJobError) throw new Error(plainError(error))
+    throw error
+  }
+}
+
+
+/** Hax asks the host to put the tested card on the owner's Needs you. Hax presents it; it does not approve it. */
+export function creatorPresent(root, person, { id, now = new Date() } = {}) {
+  const jobId = String(id ?? '')
+  if (!jobId) throw new Error('id is required')
+  const router = routerAt(root)
+  let job
+  try { job = router.read(host('hax', person), jobId) } catch (error) {
+    if (error instanceof AgentJobError) throw new Error(plainError(error))
+    throw error
+  }
+  if (job.shape !== 'rule') throw new Error('only a rule card can be presented in this slice')
+  if (!job.result?.rule) throw new Error('the job has no rule draft to present')
+  creatorRuleCheck(root, { rule: job.result.rule }, { now })
+  const existing = readApprovals(root, { now }).requests.find((r) => r.type === 'standing_rule' && r.payload?.creator_job?.job === job.id && r.state === 'pending')
+  let request = existing
+  if (!request) {
+    const card = job.result.card
+    const rule = job.result.rule
+    const covers = card.change
+    const reads = Array.isArray(card.reads) ? card.reads.join('; ') : String(card.reads ?? '')
+    const payload = {
+      creator_job: { job: job.id, person: job.person, extension: job.extension, shape: job.shape, reads: job.reads, contacts: job.contacts },
+      rule,
+      title: 'Add this rule for you?',
+      sub: card.noticed,
+      covers,
+      limits: `It reads: ${reads || 'your record'}. It contacts: ${card.contacts}`,
+      not_covered: 'Other work outside these limits; applications, messages and spending always ask.',
+      lasts: 'Until you turn it off; Hax asks again at review.',
+      note: card.checked,
+      allow: 'Yes, add it',
+      deny: 'No, not now',
+      card,
+    }
+    const summary = `Add a rule: ${rule.says}`.slice(0, 220)
+    try { request = requestApproval(root, { type: 'standing_rule', summary, payload, by: 'hax', ttl_ms: 86400000, now }).request } catch (error) {
+      throw new Error(String(error?.message ?? error))
+    }
+  }
+  let current = job
+  if (job.status === 'tested') {
+    try { current = router.awaitYes(host('host', person), jobId) } catch (error) {
+      if (error instanceof AgentJobError) throw new Error(plainError(error))
+      throw error
+    }
+  } else if (job.status === 'awaiting_yes') current = job
+  else throw new Error(`job ${job.id} is ${job.status}; only a tested job or one already waiting can be presented`)
+  return { card: job.result.card, request_id: request.id, waiting: true, job: current }
+}
+
+/** On the person's Allow, the host verifies the grant, activates the job and puts the rule in force. */
+export function creatorActivateRule(root, person, { jobId, approval, grantId, now = new Date() } = {}) {
+  const id = String(jobId ?? '')
+  if (!id || !grantId) throw new Error('job and grant are required')
+  if (!approval || approval.creator_job?.job !== id || approval.creator_job?.person !== person) throw new Error('the approval card does not match this job')
+  creatorRuleCheck(root, { rule: approval.rule }, { now })
+  const verifyGrant = (grant, scope) => verifyApprovalGrant(root, { grant_id: grant?.id, type: 'standing_rule', payload: approval, now }).ok === true
+  const router = openRouter({ appHome: homeFor(root), verifyGrant, now: () => now })
+  const job = router.read(host('hax', person), id)
+  if (job.status !== 'awaiting_yes') throw new Error(`job ${id} is ${job.status}, not waiting for the person's yes`)
+  let active
+  try { active = router.activate(host('host', person), id, { grant: { id: grantId } }) } catch (error) {
+    if (error instanceof AgentJobError) throw new Error(plainError(error))
+    throw error
+  }
+  consumeGrant(root, { grant_id: grantId, type: 'standing_rule', payload: approval, now })
+  const drafted = draftRule(root, approval.rule, { now, by: 'hax' })
+  const agreed = agreeRule(root, drafted.rule.id, { words: 'Yes, add it', now, by: 'hax' })
+  return { job: active, rule: agreed.rule, said: agreed.said }
+}
+
+/** On the person's No, the host marks the job declined and leaves the rules alone. */
+export function creatorDeclineRule(root, person, { jobId, reason = 'No, not now', now = new Date() } = {}) {
+  const router = routerAt(root)
+  try {
+    return router.decline(host('host', person), String(jobId ?? ''), { reason })
   } catch (error) {
     if (error instanceof AgentJobError) throw new Error(plainError(error))
     throw error

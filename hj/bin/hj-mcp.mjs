@@ -12,7 +12,7 @@ import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { findRoot, paths, modelRevision, display, archiveInfo, homeFor } from '../lib/root.mjs'
 import { EVIDENCE_KINDS, SHAPE_ORDER, STATUSES } from '../lib/agentjobs.mjs'
-import { creatorCatalogue, creatorGuide, creatorJobs, creatorRoute, creatorWork } from '../lib/creator-mode.mjs'
+import { creatorCatalogue, creatorGuide, creatorJobs, creatorPresent, creatorRoute, creatorRuleCheck, creatorWork } from '../lib/creator-mode.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM, boundaryEvent } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -1036,6 +1036,31 @@ const TOOLS = [
     } },
   },
   {
+    name: 'creator_rule_check',
+    description: 'Check a rule draft against the existing person-rule form without saving it. Creator Hax uses it before finishing a rule job. Read only: checks shape, wording and duplicates, and answers with what would be saved or what is wrong.',
+    inputSchema: { type: 'object', required: ['rule'], properties: {
+      rule: { type: 'object', required: ['says', 'words', 'strength', 'applies'], properties: {
+        says: { type: 'string', description: 'The rule as one plain sentence' },
+        words: { type: 'string', description: 'The person\'s own words behind it' },
+        strength: { type: 'string', enum: ['must', 'prefer'] },
+        applies: { type: 'array', items: { type: 'string', enum: ['find', 'cv', 'letter', 'form', 'message', 'post', 'talk'] } },
+        check: { type: 'object', properties: {
+          never_words: { type: 'array', items: { type: 'string' } },
+          always_words: { type: 'array', items: { type: 'string' } },
+          most_words: { type: 'number' },
+        } },
+        reader_too: { type: 'boolean' },
+        replaces: { type: 'array', items: { type: 'string' } },
+        review_on: { type: 'string', description: 'A day, like 2027-06-24' },
+      } },
+    } },
+  },
+  {
+    name: 'creator_present',
+    description: 'Hax presents a tested rule job to the person. It asks the host to put the plain card on Needs you for the person\'s Yes or No; it never approves it and it does not put any rule in force. Call it after reading the tested job with creator_jobs.',
+    inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string', description: 'The tested rule job id' } } },
+  },
+  {
     name: 'creator_jobs',
     description: 'Read this person\'s extension jobs: a list of all jobs, or one job by id. Hax and Creator Hax may read. Holds status, need, shape, card, tests and history; never another person\'s jobs.',
     inputSchema: { type: 'object', properties: {
@@ -1060,6 +1085,12 @@ const TOOLS = [
         } },
         tests: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, ok: { type: 'boolean' }, says: { type: 'string' } } } },
         revision: { type: 'string' },
+        rule: { type: 'object', properties: {
+          says: { type: 'string' }, words: { type: 'string' }, strength: { type: 'string', enum: ['must', 'prefer'] },
+          applies: { type: 'array', items: { type: 'string', enum: ['find', 'cv', 'letter', 'form', 'message', 'post', 'talk'] } },
+          check: { type: 'object', properties: { never_words: { type: 'array', items: { type: 'string' } }, always_words: { type: 'array', items: { type: 'string' } }, most_words: { type: 'number' } } },
+          reader_too: { type: 'boolean' }, replaces: { type: 'array', items: { type: 'string' } }, review_on: { type: 'string' },
+        } },
       } },
     } },
   },
@@ -1794,6 +1825,16 @@ async function runTool(name, a, root, person) {
       const who = person?.person?.id
       if (!who) fail('the open person could not be read')
       try { return creatorRoute(root, who, a) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'creator_rule_check': {
+      try { return creatorRuleCheck(root, a) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'creator_present': {
+      const who = person?.person?.id
+      if (!who) fail('the open person could not be read')
+      try { return creatorPresent(root, who, { id: a.id }) } catch (err) { fail(err.message) }
       break
     }
     case 'creator_jobs': {
