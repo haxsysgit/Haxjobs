@@ -2504,7 +2504,7 @@ export function makeRuntime({ port, permissionPresets, settings } = {}) {
  * (with the person's edits), ask for a change, and read the email being answered. Hax's tools read the ledger and checks, never this route.
  */
 /** Plan 043: read-only setup facts for the first-run gate. The model connection itself stays with DSH. */
-export function makeSetup({ port, root = null } = {}) {
+export function makeSetup({ port, root = null, checkModel = null } = {}) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
@@ -2512,7 +2512,16 @@ export function makeSetup({ port, root = null } = {}) {
     if (req.method === 'POST') {
       let body
       try { body = JSON.parse(await readBody(req, 8192)) } catch { return sendNode(res, 400, { ok: false, error: 'the body must be JSON' }) }
-      if (!body || body.action !== 'create_person') return sendNode(res, 400, { ok: false, error: 'action must be create_person' })
+      if (body && body.action === 'check_model') {
+        if (typeof checkModel !== 'function') return sendNode(res, 503, { ok: false, error: 'The model health check is not available in this build' })
+        try {
+          const health = await checkModel()
+          return sendNode(res, 200, { ok: true, action: 'check_model', ...(health && typeof health === 'object' ? health : {}) })
+        } catch (error) {
+          return sendNode(res, 502, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+        }
+      }
+      if (!body || body.action !== 'create_person') return sendNode(res, 400, { ok: false, error: 'action must be create_person or check_model' })
       if (typeof body.name !== 'string' || !body.name.trim()) return sendNode(res, 400, { ok: false, error: 'A name is needed before HaxJobs can make your folder' })
       if (!home) return sendNode(res, 500, { ok: false, error: 'the app home is not available' })
       try {
@@ -3597,6 +3606,28 @@ export function makeResource({ port, read, role, model, roles, documents, cv, li
   }
 }
 
+async function checkDefaultModel(ctx) {
+  const llm = typeof ctx.get === 'function' ? ctx.get('llm') : null
+  const selection = ctx.agentDefaultModel?.currentSelection?.()
+  if (!llm || !selection?.provider || !selection?.model) throw new Error('No model route is configured yet')
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), 15000)
+  let text = ''
+  try {
+    for await (const chunk of llm.stream({
+      provider: selection.provider, model: selection.model,
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Reply with OK.' }] }],
+      maxTokens: 8, signal: abort.signal,
+    })) {
+      if (chunk?.type === 'text-delta') { text += String(chunk.text ?? ''); if (text.trim()) { abort.abort(); break } }
+    }
+  } catch (error) {
+    if (!text.trim()) throw new Error(String(error?.message ?? error))
+  } finally { clearTimeout(timer) }
+  if (!text.trim()) throw new Error('The model returned no text')
+  return { provider: selection.provider, model: selection.model, reply: text.trim().slice(0, 40) }
+}
+
 export function apply(ctx, config = {}) {
   try {
     const root = config.root
@@ -3784,7 +3815,7 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APPROVAL_ROUTE, handler: approval }))
     const workshopRoute = makeWorkshop({ port: () => ctx.webServer.port, tell: tellChat, create, root, appHome: homeFor(root), now: config.now ? () => new Date(config.now) : () => new Date() })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WORKSHOP_ROUTE, handler: workshopRoute }))
-    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETUP_ROUTE, handler: makeSetup({ port: () => ctx.webServer.port, root }) }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETUP_ROUTE, handler: makeSetup({ port: () => ctx.webServer.port, root, checkModel: () => checkDefaultModel(ctx) }) }))
     // Plan 053b: Hax routes a job to Creator Hax; the host starts one Creator Hax session for a waiting job and wakes
     // Hax when the builder has a card or a refusal. The runner never builds or approves; the builder's tools do that.
     let creatorPerson = null
