@@ -28,28 +28,27 @@ function person() {
 const output = (r) => `${r.stdout ?? ''}${r.stderr ?? ''}`
 const noTrace = (r) => assert.ok(!/\n\s+at .+\(/.test(output(r)), `no stack trace expected:\n${output(r)}`)
 
-test('empty pack: brief says onboarding is not finished, and where it stands', () => {
+test('empty pack: brief has no old onboarding line', () => {
   const p = person()
   try {
     const r = p.run(['brief'])
     assert.equal(r.status, 0, output(r))
     assert.match(output(r), /Person: Ada Example \(ada\)/)
     assert.match(output(r), /Model revision 0, 0 usable values/)
-    assert.match(output(r), /Onboarding: Your material\. Next: Add your CV/)
-    assert.match(output(r), /Questions asked: 0 of about 6/)
+    assert.doesNotMatch(output(r), /Onboarding:/)
     noTrace(r)
   } finally {
     p.done()
   }
 })
 
-test('empty pack: next names the one onboarding step first', () => {
+test('empty pack: next has no old onboarding step', () => {
   const p = person()
   try {
     const r = p.run(['next'])
     assert.equal(r.status, 0, output(r))
     assert.match(output(r), /Next steps,/)
-    assert.match(output(r), /- onboarding: Add your CV/)
+    assert.doesNotMatch(output(r), /- onboarding:/)
     noTrace(r)
   } finally {
     p.done()

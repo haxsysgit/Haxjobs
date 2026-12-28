@@ -17,7 +17,6 @@ import { savedStep } from './save.mjs'
 import { traceGate } from './trace.mjs'
 import { liveChecksDue } from './surface.mjs'
 import { loadAgencies, dueCalls } from './agency.mjs'
-import { where as onboardingWhere } from './onboard.mjs'
 import { modellingDue } from './modelling.mjs'
 import { readUserSettings } from './user-settings.mjs'
 
@@ -146,7 +145,7 @@ export function nextSteps(root, { now = new Date() } = {}) {
   // Plan 025: the modelling plan is named when it is due, before the role steps.
   let modelling = null
   try { modelling = modellingDue(root, { now }) } catch { modelling = null }
-  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), onboarding: onboardingWhere(root), modelling, steps, inbox, counts, surfaces, agencies, agency_error: agencyError, waiting_days: waitDays }
+  return { at: now.toISOString().replace(/\.\d{3}Z$/, 'Z'), modelling, steps, inbox, counts, surfaces, agencies, agency_error: agencyError, waiting_days: waitDays }
 }
 
 /**
@@ -174,7 +173,6 @@ const ROLES_CAP = 20
 /** The steps as short text: the urgent ones in full, the waiting ones counted. */
 export function asNextText(r) {
   const lines = [`Next steps, ${r.at}`]
-  if (r.onboarding) lines.push(`- onboarding: ${r.onboarding.step} (${r.onboarding.tool}); question ${r.onboarding.questions_asked} of about ${r.onboarding.of_about}`)
   if (r.modelling?.due) lines.push(`- the modelling plan is due: ${r.modelling.reasons[0].message}; run the modelling skill, then hj modelling show`)
   else if (r.modelling?.plan && r.modelling.plan.agreed !== 'person') lines.push('- the modelling plan is not agreed yet: ask the person before acting unwatched')
   if (r.inbox.unscored) lines.push(`- ${r.inbox.unscored} role${r.inbox.unscored === 1 ? '' : 's'} in today's inbox not scored yet: fit each one (${r.inbox.path}; hj next --json lists them)`)

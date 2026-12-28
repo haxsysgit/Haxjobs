@@ -68,19 +68,10 @@
 //   hj document add <file> [--what "<what it is>"] [--dry-run]   keep the file byte for byte in documents/ and record
 //                                  its source (Plan 021); hj document text <name> reads it into documents/text/
 //   hj document list               the documents kept, and whether each has its text
-//   hj onboard start <folder>     a new person's pack from the template, in an empty folder (Plan 016)
-//   hj onboard show|notes|gaps     where the first session stands, the notes Hax kept, and the gaps still open
-//   hj onboard view                everything the app's first-session screen draws, as JSON
-//   hj onboard first               the three roles the setup deck shows, best first (Plan 016)
-//   hj onboard set <state>          move one step forward: material, reading, questions, direction, first_score
-//   hj onboard positioning --line "<one sentence>"   the line under "What this person is going for"
-//   hj onboard finish               finish when the design's conditions hold (build, gates, an appraised work, a
 //                                  kept profile, a scored posting); it moves the state to done
 //   hj profile add <id> --file <json> | cut <id> --why | gates --min-hours --min-rate --zero-hour --licence --why
 //                                  keep or cut a kind of work, and set a hands-on profile's gates (Plan 021)
-//   hj onboard ask --about <path> --line "<their line>" [--question "<as you will ask it>"] [--dry-run]
 //                                  record one question before asking it; the seventh closes the budget
-//   hj onboard note --kind thin|unmeasured|unclear|conflict|passing|reach|transferable --about <path>
 //                 --line "<the person's line>" --note "<what Hax noticed>" [--dry-run]
 //   hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]   plan, dry-run or merge the two campaign forks into the canonical person folder (Plan 035)
 //   hj data rebuild [--check] [--at <ISO>] [--json]   rebuild the canonical campaign state deterministically (Plan 035)
@@ -234,7 +225,6 @@ import { seniorityCheck, asSeniorityText, postingTitle } from '../lib/seniority.
 import { savePosting } from '../lib/posting.mjs'
 import { findSite, asSiteText } from '../lib/sites.mjs'
 import { add as documentAdd, text as documentText, list as documentList, asText as asDocumentText } from '../lib/document.mjs'
-import { where as onboardingWhere, note as addNote, notes as listNotes, asNotesText, set as setOnboarding, ask as askOnboard, gaps as onboardGaps, asGapsText, positioning as setPositioning, finish as finishOnboarding, view as onboardView, firstThree, needs as onboardNeeds } from '../lib/onboard.mjs'
 import { modelSet, modelAdd, modelHistory, modelRename, modelMerge, modelMigrate } from '../lib/modelset.mjs'
 import { cvEdit } from '../lib/cv.mjs'
 import { setHold, liftHold, listHolds, asHoldList } from '../lib/hold.mjs'
@@ -247,7 +237,7 @@ import { recordReview, checkReview } from '../lib/review.mjs'
 import { checkLive, liveChecksDue, asCheckText } from '../lib/surface.mjs'
 import { runsOf, summary as runsSummary } from '../lib/runs.mjs'
 import { writeMap, checkMap, where, asWhereText } from '../lib/repomap.mjs'
-import { initPackAt, initPerson } from '../lib/init.mjs'
+import { initPerson } from '../lib/init.mjs'
 import { importCampaign, asImportText } from '../lib/importer.mjs'
 import { reconcileCampaign, planReconcile, asReconcileText } from '../lib/data/reconcile.mjs'
 import { rebuildCanonicalState, readCanonicalState, STATE_FILE } from '../lib/data/state.mjs'
@@ -373,16 +363,6 @@ const USAGE = `usage:
   hj document add <file> [--what <what it is>] [--dry-run]
   hj document text <name> [--force] [--print]
   hj document list [--json]
-  hj onboard show [--json]
-  hj onboard start <folder> --name "<full name>" [--json] [--dry-run]   a new pack from the template, in an empty folder
-  hj onboard view
-  hj onboard first [--json]   the three roles the setup deck shows, best first
-  hj onboard needs [--json]   the one card Hax still needs to ask today
-  hj onboard notes [--json]
-  hj onboard gaps [--theme <theme>] [--json]
-  hj onboard set <state> [--dry-run]
-  hj onboard positioning --line "<one sentence>" [--dry-run]
-  hj onboard finish [--dry-run]
   hj profile add <id> --file <json> [--dry-run]
   hj profile cut <id> --why "<the person's reason>" [--dry-run]
   hj profile covers <id> --remove <title> [--remove <title> ...] --why "<the person's reason>" [--dry-run]
@@ -410,8 +390,6 @@ const USAGE = `usage:
   hj draft commit <app_id> --model <id> [--dry-run] [--json]   the chain current, the bank proposals and draft/commit.json
   hj draft replay [--dry-run] [--json]   read-only: the new voice rules over every answers, cover and message, and every CV line not in a base CV
   hj profile gates --min-hours <n> --min-rate <n> --zero-hour refuse|allow --licence name_missing|skip --why "<words>" [--dry-run]
-  hj onboard ask --about <path> --line "<their line>" [--question "<wording>"] [--dry-run]
-  hj onboard note --kind <kind> --about <path> --line "<their line>" --note "<what Hax noticed>" [--dry-run]
   hj data reconcile --from <old checkout> --to <person folder> [--apply] [--json]
   hj data rebuild [--check] [--at <ISO>] [--json]        rebuild the canonical campaign state deterministically (Plan 035)
   hj data audit [--at <ISO>] [--json]                    audit manifest, timeline, model, rules, bank, links, state and reads
@@ -3145,7 +3123,7 @@ function documentCmd(sub, { pos, opt }) {
       const r = documentAdd(root, { file: resolve(pos[0]), what: opt.what ?? null, dryRun: dry(opt) })
       if (opt.json) { console.log(JSON.stringify({ ...r, file: display(root, r.file) }, null, 1)); return }
       const said = r.dry_run ? 'dry run: would keep' : r.already ? 'already kept' : 'kept'
-      console.log(`${said} ${display(root, r.file)} as ${r.source}${r.onboarding ? `; onboarding is at ${r.onboarding}` : ''}`)
+      console.log(`${said} ${display(root, r.file)} as ${r.source}`)
     } catch (err) { console.error(err.message); process.exit(1) }
     return
   }
@@ -3165,91 +3143,6 @@ function documentCmd(sub, { pos, opt }) {
     return
   }
   usage(`unknown document command "${sub}"`)
-}
-
-// Plan 021: where the first session stands, and what Hax noticed and did not ask.
-function onboardCmd(sub, { pos, opt }) {
-  // Plan 016: a new pack in a folder the caller names, before there is any person to find.
-  if (sub === 'start') {
-    if (!pos[0]) usage('onboard start needs the folder for the new person\'s pack')
-    try {
-      const r = initPackAt(resolve(pos[0]), { name: opt.name, dryRun: dry(opt) })
-      if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
-      console.log((r.dry_run ? 'dry run: would make ' : 'made ') + r.dir + ' for ' + r.name + ': ' + r.files.length + ' files' + (r.git ? ', with its own history' : '') + '. Onboarding is at material.')
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  const root = findRoot()
-  if (!sub || sub === 'show') {
-    const w = onboardingWhere(root)
-    if (opt.json) { console.log(JSON.stringify(w ?? { state: 'done' }, null, 1)); return }
-    console.log(w ? `Onboarding: ${w.label}. Next: ${w.step} (${w.tool}). Questions asked: ${w.questions_asked} of about ${w.of_about}.` : 'Onboarding is finished, or this folder is not onboarding.')
-    return
-  }
-  if (sub === 'note') {
-    try {
-      const r = addNote(root, { kind: opt.kind, about: opt.about, line: opt.line, note: opt.note, dryRun: dry(opt) })
-      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would note' : 'noted'} ${r.id} (${r.count} notes) in ${r.file}`)
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  if (sub === 'view') {
-    console.log(JSON.stringify(onboardView(root), null, 1))
-    return
-  }
-  if (sub === 'needs') {
-    const r = onboardNeeds(root)
-    if (opt.json) { console.log(JSON.stringify(r, null, 1)); return }
-    console.log(r.card ? r.card.question + ' (' + r.waiting + ' waiting)' : 'Nothing else Hax needs to ask today.')
-    return
-  }
-  if (sub === 'first') {
-    const r = firstThree(root)
-    console.log(opt.json ? JSON.stringify(r, null, 1) : (r.roles.length
-      ? r.roles.map((x, i) => (i + 1) + '. ' + (x.company ?? x.app_id) + (x.role ? ' - ' + x.role : '') + ' (' + (x.verdict ?? '?') + (x.score !== null && x.score !== undefined ? ', ' + x.score : '') + ')').join('\n')
-      : 'No role is scored yet: the first three come after the setup answers.'))
-    return
-  }
-  if (sub === 'notes') {
-    const rows = listNotes(root)
-    console.log(opt.json ? JSON.stringify(rows, null, 1) : asNotesText(rows))
-    return
-  }
-  if (sub === 'gaps') {
-    const rows = onboardGaps(root, { theme: opt.theme ?? null })
-    console.log(opt.json ? JSON.stringify(rows, null, 1) : asGapsText(rows))
-    return
-  }
-  if (sub === 'set') {
-    if (!pos[0]) usage('onboard set needs a state: material, reading, questions, direction or first_score')
-    try {
-      const r = setOnboarding(root, { state: pos[0], dryRun: dry(opt) })
-      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would move' : 'moved'} onboarding from ${r.from} to ${r.state}`)
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  if (sub === 'ask') {
-    try {
-      const r = askOnboard(root, { about: opt.about, line: opt.line, question: opt.question ?? null, dryRun: dry(opt) })
-      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would record' : 'recorded'} question ${r.n} of about ${r.of_about} (${r.about}); the state is ${r.state}`)
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  if (sub === 'positioning') {
-    try {
-      const r = setPositioning(root, { line: opt.line, dryRun: dry(opt) })
-      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: would write' : 'wrote'} the positioning line in ${r.file}: ${r.line}`)
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  if (sub === 'finish') {
-    try {
-      const r = finishOnboarding(root, { dryRun: dry(opt) })
-      console.log(opt.json ? JSON.stringify(r, null, 1) : `${r.dry_run ? 'dry run: the first session passes' : 'the first session is finished'}: model revision ${r.model_revision}, ${r.profiles} profile(s), ${r.scored} posting(s) scored`)
-    } catch (err) { console.error(err.message); process.exit(1) }
-    return
-  }
-  usage(`unknown onboard command "${sub}"`)
 }
 
 function whereCmd({ pos }) {
@@ -3350,7 +3243,6 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'path': return ['list', 'show'].includes(s)
     case 'job': return ['list', 'show', 'brief'].includes(s)
     case 'document': return ['list', 'text'].includes(s)
-    case 'onboard': return ['view', 'show', 'notes', 'gaps', 'first'].includes(s)
     case 'foryou': return s !== 'tell' && s !== 'headline'
     case 'stale': return s !== 'settle' && s !== 'undo'
     case 'morning': return s !== 'build'
@@ -3385,7 +3277,6 @@ if (!cliReadOnly()) {
 if (cmd === 'ledger') { console.error('hj ledger was renamed hj timeline (Plan 011, 2026-11-15); run: node hj/bin/hj.mjs timeline ' + [sub, ...rest].filter(Boolean).join(' ')); process.exit(1) }
 if (cmd === 'where') whereCmd(parse(all))
 else if (cmd === 'document') documentCmd(sub, parse(rest, ['force', 'print']))
-else if (cmd === 'onboard') onboardCmd(sub, parse(rest))
 else if (cmd === 'init') initCmd(parse(all, ['dry-run']))
 else if (cmd === 'import') importCmd(sub, parse(all, ['replace']))
 else if (cmd === 'timeline') timeline(sub, parse(rest))

@@ -18,7 +18,7 @@ import { loadProfiles, profileOf } from './profile.mjs'
 import { modelAudit } from './modelaudit.mjs'
 import { effective, readTimeline } from './timeline.mjs'
 import { POSITIVE } from './report.mjs'
-import { state as onboardingState } from './onboard.mjs'
+import { view as discoveryView } from './discovery.mjs'
 import { mayGoOut, resolve } from '../model/lib/objects.mjs'
 import { commitAll } from './git.mjs'
 import { withLock } from './lock.mjs'
@@ -458,9 +458,9 @@ export function asPlanText({ plan, audit }) {
  */
 export function modellingDue(root, { now = new Date(), asked = false } = {}) {
   const plan = modellingShow(root)
-  const onboard = onboardingState(root)
+  const discovered = discoveryView(root)
   const reasons = []
-  if (!plan && onboard === 'done') reasons.push({ kind: 'no_plan', message: 'the first session is done and there is no modelling plan' })
+  if (!plan && discovered.ready) reasons.push({ kind: 'no_plan', message: 'a first strategy exists and there is no modelling plan' })
   if (plan) {
     let current = null
     try { current = loadModel(root).revision } catch { current = null }
@@ -503,7 +503,7 @@ export function modellingDue(root, { now = new Date(), asked = false } = {}) {
     due: reasons.length > 0,
     at: new Date(now).toISOString(),
     plan: plan ? { revision: plan.revision, written: plan.written, model_revision: plan.model_revision, agreed: plan.agreed?.by ?? null } : null,
-    onboarding: onboard,
+    discovery_ready: discovered.ready,
     reasons,
   }
 }
@@ -511,7 +511,7 @@ export function modellingDue(root, { now = new Date(), asked = false } = {}) {
 /** The due answer as short text. */
 export function asModellingDueText(r) {
   if (!r.due) {
-    if (!r.plan) return 'The modelling plan is not due: there is no plan yet, and the first session is not finished.'
+    if (!r.plan) return 'The modelling plan is not due: there is no plan yet and no first strategy.'
     return `The modelling plan is not due. Revision ${r.plan.revision}, written ${r.plan.written}${r.plan.agreed === 'person' ? ', agreed by the person' : ', not agreed yet'}.`
   }
   return ['The modelling plan is due:', ...r.reasons.map((x) => `- ${x.message}`)].join('\n')
