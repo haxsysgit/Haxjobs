@@ -13,7 +13,7 @@ import {
 import { decideApproval, readApprovals } from '../lib/approvals.mjs'
 import { rulesList } from '../lib/person-rules.mjs'
 import {
-  CREATOR_NATIVE_TOOLS, agentOfPreset, fileRefusal, roleText, shellRefusal, toolKind, toolRefusal,
+  CREATOR_NATIVE_TOOLS, agentOfPreset, commandRefusal, fileRefusal, roleText, shellRefusal, toolKind, toolRefusal,
 } from '../lib/roles.mjs'
 
 const SERVER = fileURLToPath(new URL('../bin/hj-mcp.mjs', import.meta.url))
@@ -116,6 +116,15 @@ test('the role lets Hax route and read, and lets only Creator Hax work a routed 
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_route', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_jobs', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_work', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'rule_draft', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'rule_agree', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'boards_save', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'site_set', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'team_propose', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'rules_list', args: {} }), null)
+  assert.equal(commandRefusal(person, { agent: 'hax', cmd: 'rule', sub: 'draft', args: [] })?.rule, 'role-creator')
+  assert.equal(commandRefusal(person, { agent: 'hax', cmd: 'boards', sub: 'save', args: [] })?.rule, 'role-creator')
+  assert.equal(commandRefusal(person, { agent: 'hax', cmd: 'rules', sub: 'list', args: [], readOnly: true }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_present', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_rule_check', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_present', args: {} })?.rule, 'role-creator')
@@ -128,6 +137,8 @@ test('the role lets Hax route and read, and lets only Creator Hax work a routed 
   assert.equal(toolRefusal(person, { agent: 'hax-track-ai', tool: 'creator_work', args: {} })?.rule, 'role-creator')
   assert.equal(shellRefusal(person, { agent: 'creator-hax', command: 'ls' })?.rule, 'role-creator')
   assert.equal(fileRefusal(person, { agent: 'creator-hax', file: 'campaign/notes.md' })?.rule, 'role-creator')
+  assert.equal(fileRefusal(person, { agent: 'hax', file: 'campaign/rules.json' })?.rule, 'role-creator')
+  assert.equal(fileRefusal(person, { agent: 'hax', file: '.agents/skills/example/SKILL.md' })?.rule, 'role-creator')
   assert.equal(shellRefusal(person, { agent: 'hax', command: 'ls' }), null)
   assert.match(roleText(person, { agent: 'creator-hax' }), /# Your role: Creator Hax/)
   assert.match(roleText(person, { agent: 'creator-hax' }), /creator_work/)
