@@ -10,6 +10,9 @@ import { test } from 'node:test'
 import { writePerson } from '../../../../hj/test/helpers.mjs'
 import { readApprovals } from '../../../../hj/lib/approvals.mjs'
 import { rulesList } from '../../../../hj/lib/person-rules.mjs'
+import { readRecipe } from '../../../../hj/lib/watchrecipes.mjs'
+import { readRoster } from '../../../../hj/lib/agents.mjs'
+import { existsSync, readFileSync } from 'node:fs'
 import { creatorActivateRule } from '../../../../hj/lib/creator-mode.mjs'
 import { makeApproval } from '../hj-data/index.js'
 
@@ -147,4 +150,92 @@ test('A4: a second, wider rule asks for a fresh card; the first card does not pu
   const secondOut = await decide(place, second.presented.request_id, 'allow')
   assert.equal(secondOut.body.ok, true, JSON.stringify(secondOut.body))
   assert.equal(rulesList(place.person).in_force, 2)
+})
+
+
+const SOURCE = {
+  id: 'example-board',
+  title: 'Example board',
+  purpose: 'Reads roles the person keeps missing.',
+  sources: [{ type: 'page', id: 'example', location: 'https://example.com/jobs' }],
+  searches: [],
+  filters: {},
+  limits: { max_results: 5, search_budget: 2 },
+  stop_rules: {},
+  evidence: [{ why: 'The person found roles here.', url: 'https://example.com/jobs', date: '2026-12-28' }],
+}
+
+const SITE = { name: 'Example Co', add: 'employer', sets: ['platform=own_page'] }
+const ROLE = {
+  id: 'example-role', name: 'Example role', purpose: 'Checks one kind of role for this person.',
+  instructions: 'Read the person\'s saved roles and report the ones that fit. Do not send or change anything.',
+  area: 'Example work',
+}
+const GUIDE = { id: 'example-guide', name: 'Example guide', description: 'Use when the person asks about example work.', guide: 'Read the record. Ask before any send. Keep the notes short.' }
+
+function testedExtension(place, shape, extra, { need = `A ${shape} job for this person.`, reads = ['The person\'s rules'], contacts = [] } = {}) {
+  const routed = call('creator_route', { ...JOB, shape, need, reads, contacts }, place)
+  assert.equal(routed.isError, false, routed.content[0].text)
+  const job = JSON.parse(routed.content[0].text)
+  for (const [action, args] of [['accept', {}], ['start', {}], ['finish', { result: { card: CARD, tests: [{ name: 'A fixture check passes', ok: true }], revision: 'r1', ...extra } }]]) {
+    const worked = call('creator_work', { action, id: job.id, ...args }, place)
+    assert.equal(worked.isError, false, `${action}: ${worked.content[0].text}`)
+  }
+  const presented = call('creator_present', { id: job.id }, place)
+  assert.equal(presented.isError, false, presented.content[0].text)
+  return { job, presented: JSON.parse(presented.content[0].text) }
+}
+
+test('A1: a source recipe becomes saved after the person says yes, and a failed update leaves the old one', async () => {
+  const place = box()
+  const first = testedExtension(place, 'source', { recipe: SOURCE })
+  assert.equal(readRecipe(place.person, SOURCE.id), null)
+  const out = await decide(place, first.presented.request_id, 'allow')
+  assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.equal(out.body.ok, true)
+  assert.equal(out.body.recipe.id, SOURCE.id)
+  const saved = readRecipe(place.person, SOURCE.id)
+  assert.equal(saved.title, SOURCE.title)
+  assert.equal(saved.version, 1)
+
+  const bad = call('creator_route', { ...JOB, shape: 'source', need: 'Update the board with no places.' }, place)
+  const badJob = JSON.parse(bad.content[0].text)
+  for (const action of ['accept', 'start']) assert.equal(call('creator_work', { action, id: badJob.id }, place).isError, false)
+  const failed = call('creator_work', { action: 'finish', id: badJob.id, result: { card: CARD, tests: [{ name: 'A fixture check', ok: true }], revision: 'r2', recipe: { ...SOURCE, sources: [] } } }, place)
+  assert.equal(failed.isError, true)
+  assert.equal(readRecipe(place.person, SOURCE.id).version, 1, 'the old recipe stays at its version')
+})
+
+test('A1: a site record becomes readable after the person says yes', async () => {
+  const place = box()
+  const first = testedExtension(place, 'site', { site: SITE })
+  const out = await decide(place, first.presented.request_id, 'allow')
+  assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.equal(out.body.ok, true)
+  const employers = JSON.parse(readFileSync(join(place.person, 'campaign/sites/employers.json'), 'utf8'))
+  assert.ok(employers.employers.some((e) => e.name === 'Example Co' && e.kind === 'employer'))
+})
+
+test('A5: a specialist role is added to this person\'s team after the person says yes', async () => {
+  const place = box()
+  const first = testedExtension(place, 'role', { role: ROLE })
+  assert.ok(!readRoster(place.person).agents.some((a) => a.id === ROLE.id))
+  const out = await decide(place, first.presented.request_id, 'allow')
+  assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.equal(out.body.ok, true)
+  assert.ok(readRoster(place.person).agents.some((a) => a.id === ROLE.id && a.name === ROLE.name))
+})
+
+test('A5: a guide is saved in this person\'s own skills after the person says yes', async () => {
+  const place = box()
+  const first = testedExtension(place, 'skill', { skill: GUIDE })
+  const file = join(place.person, '.agents/skills', GUIDE.id, 'SKILL.md')
+  assert.equal(existsSync(file), false)
+  const out = await decide(place, first.presented.request_id, 'allow')
+  assert.equal(out.status, 200, JSON.stringify(out.body))
+  assert.equal(out.body.ok, true)
+  assert.equal(existsSync(file), true)
+  const text = readFileSync(file, 'utf8')
+  assert.match(text, /name: Example guide/)
+  assert.match(text, /Ask before any send/)
 })

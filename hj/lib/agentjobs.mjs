@@ -98,7 +98,7 @@ export const DEFAULT_ROUTES = Object.freeze([
 const INPUT_FIELDS = new Set([
   'type', 'need', 'why', 'shape', 'evidence', 'reads', 'contacts', 'acceptance', 'constraints', 'priority', 'extension',
 ])
-const RESULT_FIELDS = new Set(['card', 'tests', 'revision', 'rule'])
+const RESULT_FIELDS = new Set(['card', 'tests', 'revision', 'rule', 'recipe', 'site', 'role', 'skill'])
 const CARD_FIELDS = new Set(['noticed', 'change', 'reads', 'contacts', 'checked'])
 const PLAIN_TERMS = [
   /\bplugins?\b/i, /\bcordis\b/i, /\bmcp\b/i, /\bmanifests?\b/i, /\bschemas?\b/i, /\bjson\b/i,
@@ -501,13 +501,18 @@ export function openRouter({
       const tests = normaliseTests(result.tests)
       if (tests.some((test) => test.ok !== true)) bad('a tested result needs every test to pass; use fail for a failed build', 'tests_failed')
       const revision = result.revision === undefined ? null : slug(result.revision, 'revision', 64)
-      const rule = result.rule === undefined ? null : safe(result.rule, 'result.rule')
-      if (rule !== null && !isPlain(rule)) bad('result.rule must be a plain object')
+      const extras = {}
+      for (const key of ['rule', 'recipe', 'site', 'role', 'skill']) {
+        if (result[key] === undefined) continue
+        const value = safe(result[key], `result.${key}`)
+        if (!isPlain(value)) bad(`result.${key} must be a plain object`)
+        extras[key] = clone(value)
+      }
       return transact(({ jobs, append }) => {
         const job = jobIn(jobs, jobId, h)
         actorIsBuilder(h, job)
         needStatus(job, 'building', 'finish')
-        append('job_tested', job, h.actor, { result: { card, tests, revision, ...(rule === null ? {} : { rule: clone(rule) }) } })
+        append('job_tested', job, h.actor, { result: { card, tests, revision, ...extras } })
         return publicJob(jobs.get(job.id))
       })
     },
