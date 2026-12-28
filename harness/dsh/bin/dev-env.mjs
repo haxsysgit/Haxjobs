@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Plan 055: one-command reset for HaxjobsDev.   node harness/dsh/bin/dev-env.mjs reset|status|services|stop
 import { spawn } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { devStatus, resetDev, startDevServices } from '../../../hj/lib/dev-env.mjs'
@@ -18,6 +18,7 @@ try {
     stop()
     const out = resetDev({ home })
     if (!rest.includes('--no-services')) {
+      mkdirSync(join(home, 'dev'), { recursive: true })
       const child = spawn(process.execPath, [new URL(import.meta.url).pathname, 'services'], { detached: true, stdio: 'ignore', env: { ...process.env, HAXJOBS_DEV_HOME: home } })
       child.unref()
       writeFileSync(pidFile(), String(child.pid))
