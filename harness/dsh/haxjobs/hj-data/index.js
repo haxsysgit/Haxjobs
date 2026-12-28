@@ -54,6 +54,7 @@ import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../.
 import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
 import { homeFor, paths as rootPaths } from '../../../../hj/lib/root.mjs'
 import { createCreatorRunner } from './creator-runner.mjs'
+import { workshopTry } from '../../../../hj/lib/workshop.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
@@ -166,6 +167,7 @@ export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8
 export const OP_ROUTE = '/haxjobs/op'
 export const WATCH_ROUTE = '/haxjobs/watch'
 export const CREATOR_ROUTE = '/haxjobs/creator'
+export const WORKSHOP_ROUTE = '/haxjobs/workshop'
 export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
 const OP_NAME = /^[a-z][a-z_]{0,39}$/
 const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -204,6 +206,7 @@ export const READS = Object.freeze({
   jobs: Object.freeze(['jobs', '--json']),
   watch_inbox: Object.freeze(['watch', 'inbox', '--json']),
   hub: Object.freeze(['hub', '--json']),
+  workshop: Object.freeze(['workshop', '--json']),
   reports: Object.freeze(['run', 'list', '--json']),
 })
 
@@ -2518,6 +2521,50 @@ export function makeRuntime({ port, permissionPresets, settings } = {}) {
  * Decline records the refusal, Revoke cancels an active grant. For an email or a message the card's own buttons are Send
  * (with the person's edits), ask for a change, and read the email being answered. Hax's tools read the ledger and checks, never this route.
  */
+/** Plan 053b slice 6b: the Workshop's person-facing ask route. It sends the person's words to Hax; it never builds. */
+export function makeWorkshop({ port, tell, create = null, root = null, appHome = null, now = () => new Date() } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+    let body
+    try { body = JSON.parse(await readBody(req, 8192)) } catch (error) {
+      return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return sendNode(res, 400, { ok: false, error: 'the body must be a JSON object' })
+    if (body.action !== 'ask' && body.action !== 'try') return sendNode(res, 400, { ok: false, error: 'action must be ask or try' })
+    if (body.action === 'try') {
+      if (!root) return sendNode(res, 409, { ok: false, error: 'The Workshop has no person open.' })
+      try {
+        const result = workshopTry(root, body.jobId, { ...(appHome ? { appHome } : {}), now: typeof now === 'function' ? now() : new Date(now) })
+        return sendNode(res, 200, { ok: true, action: 'try', result })
+      } catch (error) {
+        return sendNode(res, 409, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+      }
+    }
+    const raw = typeof body.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : ''
+    if (!raw) return sendNode(res, 400, { ok: false, error: 'Write what you need Hax to look at.' })
+    if (raw.length > 2000) return sendNode(res, 413, { ok: false, error: 'That is longer than 2,000 characters. Keep it short.' })
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(raw)) return sendNode(res, 400, { ok: false, error: 'That text has a character the app cannot keep.' })
+    const text = `The person wrote this in the Workshop: ${raw}`
+    let sent = false
+    try { if (typeof tell === 'function') sent = (await tell(text)) === true } catch { sent = false }
+    let sessionId = null
+    if (!sent && typeof create === 'function') {
+      try {
+        const made = await create({ title: 'Today' })
+        if (made?.agent && typeof made.agent.followup === 'function') {
+          made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text }], source: { kind: 'user' } })
+          sessionId = made.sessionId ?? null
+          sent = true
+        }
+      } catch { sent = false }
+    }
+    if (!sent) return sendNode(res, 409, { ok: false, error: 'Hax is not open right now. Open Hax and send it there.' })
+    return sendNode(res, 200, { ok: true, action: 'ask', sent: true, ...(sessionId ? { sessionId } : {}) })
+  }
+}
+
 export function makeApproval({ port, root, bankPath = defaultBankPath, now = () => new Date(), mailbox = mailboxFor(root), tell = null, afterExtension = null } = {}) {
   // Plan 047 S3: after a press on a card, the chat that filled the form is woken. The press stands either way.
   const carryOn = async (appId, text) => {
@@ -3541,7 +3588,8 @@ export function apply(ctx, config = {}) {
     const answers = createReadCache({ root })
     /** Who will get each job nobody has started. Kept until a file changes, since pages ask for it often. */
     const foundNow = () => answers.keep('found_jobs', () => { try { return teamLife.foundJobs(root) } catch { return [] } })
-    const quickRead = (q, input = {}) => runRead(q, { root, code, ...input, exec: answers.exec })
+    // The Workshop changes when the builder moves a job, which is under the app home, not the person folder. Read it fresh.
+    const quickRead = (q, input = {}) => runRead(q, { root, code, ...input, ...(q === 'workshop' ? {} : { exec: answers.exec }) })
     const runHjHere = (args, opts = {}) => runHj(args, { root, code, ...opts, exec: (...a) => answers.write(...a) })
     // The first page asks for these together; having them ready means it does not wait.
     const ready = setTimeout(() => { for (const q of ['foryou', 'brief', 'jobs', 'onboarding', 'next', 'hub', 'today', 'people', 'profile', 'profiles', 'saves', 'holds', 'events', 'needs', 'mail', 'agencies', 'wayin', 'reports', 'mail_permissions', 'mail_people', 'mail_activity']) quickRead(q).catch(() => {}); quickRead('jobs', { tab: 'new' }).catch(() => {}) }, 300)
@@ -3695,6 +3743,8 @@ export function apply(ctx, config = {}) {
       afterExtension: async (applied) => { if (applied?.agent) await registerTrackPresets(ctx.agentPresets, root) },
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APPROVAL_ROUTE, handler: approval }))
+    const workshopRoute = makeWorkshop({ port: () => ctx.webServer.port, tell: tellChat, create, root, appHome: homeFor(root), now: config.now ? () => new Date(config.now) : () => new Date() })
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WORKSHOP_ROUTE, handler: workshopRoute }))
     // Plan 053b: Hax routes a job to Creator Hax; the host starts one Creator Hax session for a waiting job and wakes
     // Hax when the builder has a card or a refusal. The runner never builds or approves; the builder's tools do that.
     let creatorPerson = null

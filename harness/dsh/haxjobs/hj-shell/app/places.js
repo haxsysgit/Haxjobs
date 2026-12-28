@@ -11,6 +11,7 @@ export const PANEL_PREFIX = 'hj-'
 export const PLACES = Object.freeze([
   { id: 'hub', label: 'For you', icon: 'hub', home: '/', rail: true, key: 'hj-hub' },
   { id: 'search', label: 'Hax', icon: 'today', home: '/hax', rail: true, key: 'hj-hax' },
+  { id: 'workshop', label: 'Workshop', icon: 'workshop', home: '/workshop', rail: true },
   { id: 'team', label: 'Team', icon: 'team', home: '/team', rail: true },
   { id: 'jobs', label: 'Jobs', icon: 'jobs', home: '/roles', rail: true },
   { id: 'people', label: 'Network', icon: 'people', home: '/people', rail: true },
@@ -22,7 +23,7 @@ export const PLACES = Object.freeze([
 export const placeById = (id) => PLACES.find((p) => p.id === id) ?? null
 export const placeByKey = (key) => PLACES.find((p) => p.key === key) ?? null
 
-/** The rail, in order: For you, Hax, Team, Jobs, Network. You opens from the profile row below it. */
+/** The rail, in order: For you, Hax, Workshop, Team, Jobs, Network. You opens from the profile row below it. */
 export const COLUMN = Object.freeze(PLACES.filter((p) => p.rail))
 
 /** The phone's bottom bar keeps a direct way into You, since the rail's profile row is hidden there. */
@@ -50,6 +51,7 @@ export function ownerOf(path = '/') {
   const p = String(path || '/')
   if (p === '/') return 'hub'
   if (p === '/hax' || p.startsWith('/hax/') || p.startsWith('/day/')) return 'search'
+  if (p === '/workshop' || p.startsWith('/workshop/')) return 'workshop'
   if (p === '/t' || p.startsWith('/t/')) return 'job'
   if (p.startsWith('/roles') || p.startsWith('/list/')) return 'jobs'
   if (p.startsWith('/people') || p.startsWith('/p/')) return 'people'

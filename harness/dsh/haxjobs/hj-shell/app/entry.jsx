@@ -22,6 +22,7 @@ import { approvalView } from './v3/ApprovalCard.jsx'
 import { HaxApprovalPanel, runtimeApprovalView } from './v3/HaxApproval.jsx'
 import { PermissionPicker } from './v3/PermissionPicker.jsx'
 import { TeamDeskPage } from './v3/TeamDesk.jsx'
+import { WorkshopPage } from './v3/Workshop.jsx'
 import { DeskPage } from './v3/Desk.jsx'
 import { JobsPage as V3JobsPage } from './v3/Jobs.jsx'
 import { JobPage as V3JobPage } from './v3/Job.jsx'
@@ -318,7 +319,7 @@ export function apply(ctx, config = {}) {
     if (place.id === SEARCH.id) continue
     // Plan 033: You, Track team, Under the desk, Jobs, A job and Network are the v3 pages; the legacy PlacePanel stays
     // only as a fallback for a place with no v3 page yet.
-    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
+    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'workshop' ? WorkshopPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),

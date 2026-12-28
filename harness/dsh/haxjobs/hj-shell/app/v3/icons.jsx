@@ -50,7 +50,8 @@ export const ICON_PATHS = Object.freeze({
   "play": "<path d=\"M5 3.4v9.2L12.4 8z\"/>",
   // Plan 033 Needs you: the bell in the top bar.
   "bell": "<path d=\"M3.6 11.4h8.8l-1-1.5V7a3.4 3.4 0 0 0-6.8 0v2.9zM6.5 13a1.5 1.5 0 0 0 3 0\"/>",
-  "hub": "<circle cx=\"8\" cy=\"8\" r=\"1.9\"/><circle cx=\"3.4\" cy=\"3.4\" r=\"1.1\"/><circle cx=\"12.6\" cy=\"3.4\" r=\"1.1\"/><circle cx=\"3.4\" cy=\"12.6\" r=\"1.1\"/><circle cx=\"12.6\" cy=\"12.6\" r=\"1.1\"/><path d=\"M4.4 4.4 6.7 6.7M11.6 4.4 9.3 6.7M4.4 11.6 6.7 9.3M11.6 11.6 9.3 9.3\"/>"
+  "hub": "<circle cx=\"8\" cy=\"8\" r=\"1.9\"/><circle cx=\"3.4\" cy=\"3.4\" r=\"1.1\"/><circle cx=\"12.6\" cy=\"3.4\" r=\"1.1\"/><circle cx=\"3.4\" cy=\"12.6\" r=\"1.1\"/><circle cx=\"12.6\" cy=\"12.6\" r=\"1.1\"/><path d=\"M4.4 4.4 6.7 6.7M11.6 4.4 9.3 6.7M4.4 11.6 6.7 9.3M11.6 11.6 9.3 9.3\"/>",
+  "workshop": "<path d=\"M2.2 12.2h11.6M3.5 12.2V4.4a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v7.8M5.2 6.4h5.6M5.2 8.5h3.2\"/>"
 })
 
 export function Icon({ name, size = 16, className = '', style }) {

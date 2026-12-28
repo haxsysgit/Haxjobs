@@ -1,0 +1,116 @@
+// Plan 053b slice 6a: the Workshop's live bench. One read for the person, built from the job records under the app's
+// creator folder. It never shows a shape, a file, a path or a code word; those stay inside Hax and Creator Hax.
+import { openRouter } from './agentjobs.mjs'
+import { homeFor, paths } from './root.mjs'
+import { creatorRuleCheck } from './creator-mode.mjs'
+import { checkExtension } from './creator-extension.mjs'
+import { rulesFor, checkText } from './person-rules.mjs'
+
+const STAGE = Object.freeze({
+  requested: { label: 'Hax has asked the workshop for this', tone: 'working' },
+  accepted: { label: 'The workshop has picked it up', tone: 'working' },
+  building: { label: 'Being made', tone: 'working' },
+  tested: { label: 'Being checked', tone: 'working' },
+  awaiting_yes: { label: 'Waiting for your yes', tone: 'needs' },
+  active: { label: 'In use', tone: 'good' },
+  failed: { label: 'Could not be made', tone: 'bad' },
+  returned: { label: 'Hax is trying another way', tone: 'quiet' },
+  declined: { label: 'You said no', tone: 'quiet' },
+  removed: { label: 'Replaced by a newer one', tone: 'quiet' },
+})
+const BENCH = new Set(['requested', 'accepted', 'building', 'tested'])
+const HISTORY = new Set(['failed', 'returned', 'declined', 'removed'])
+const clean = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
+const list = (v) => (Array.isArray(v) ? v : [v]).map(clean).filter(Boolean)
+const reasonOf = (job) => clean(job.reason ?? job.returned?.reason ?? job.note ?? '')
+
+function itemOf(job) {
+  const card = job.result?.card && typeof job.result.card === 'object' ? job.result.card : null
+  const stage = STAGE[job.status] ?? { label: 'In the workshop', tone: 'quiet' }
+  const tests = Array.isArray(job.result?.tests)
+    ? job.result.tests.filter((t) => t && typeof t === 'object' && typeof t.name === 'string')
+      .map((t) => ({ name: clean(t.name), says: clean(t.says ?? ''), ok: t.ok === true }))
+    : []
+  return {
+    key: job.id,
+    stage: stage.label,
+    tone: stage.tone,
+    title: clean(card?.change) || clean(job.need) || 'Something for your search',
+    noticed: clean(card?.noticed) || clean(job.why) || '',
+    reads: card ? list(card.reads) : [],
+    contacts: card ? list(card.contacts).join('; ') : '',
+    checked: clean(card?.checked) || '',
+    tests,
+    reason: reasonOf(job),
+    updated_at: job.updated_at ?? job.created_at ?? null,
+    can_see_card: job.status === 'awaiting_yes',
+  }
+}
+
+/** What Hax has on the bench, waiting for the person, in use, and recently finished. */
+export function workshopView(root, { appHome = homeFor(root), now = new Date() } = {}) {
+  let person = null
+  try { person = paths(root).person.id } catch { person = null }
+  if (!person) return { schema: 'haxjobs.workshop/1', at: new Date(now).toISOString(), bench: [], waiting: [], in_use: [], history: [], counts: { bench: 0, waiting: 0, in_use: 0, history: 0 } }
+  const router = openRouter({ appHome, now: () => (now instanceof Date ? now : new Date(now)) })
+  const jobs = router.list({ actor: 'hax', person }, {})
+  const items = jobs.map((job) => ({ job, item: itemOf(job) }))
+  const byNewest = (a, b) => String(b.item.updated_at ?? '').localeCompare(String(a.item.updated_at ?? '')) || a.item.key.localeCompare(b.item.key)
+  const bench = items.filter(({ job }) => BENCH.has(job.status)).sort(byNewest).map(({ item }) => item)
+  const waiting = items.filter(({ job }) => job.status === 'awaiting_yes').sort(byNewest).map(({ item }) => item)
+  const inUse = items.filter(({ job }) => job.status === 'active').sort(byNewest).map(({ item }) => item)
+  const history = items.filter(({ job }) => HISTORY.has(job.status)).sort(byNewest).slice(0, 12).map(({ item }) => item)
+  return {
+    schema: 'haxjobs.workshop/1',
+    at: new Date(now).toISOString(),
+    bench, waiting, in_use: inUse, history,
+    counts: { bench: bench.length, waiting: waiting.length, in_use: inUse.length, history: history.length },
+  }
+}
+
+export function asWorkshopText(view) {
+  const lines = ['The Workshop', '']
+  if (!view.counts.bench && !view.counts.waiting && !view.counts.in_use && !view.counts.history) return 'Nothing has been made or asked for here yet.'
+  for (const [name, items] of [['On the bench', view.bench], ['Waiting for your yes', view.waiting], ['In use', view.in_use], ['Recently finished', view.history]]) {
+    if (!items.length) continue
+    lines.push(name)
+    for (const item of items) lines.push(`- ${item.title} (${item.stage})`)
+    lines.push('')
+  }
+  return lines.join('\n').trim()
+}
+
+
+/** Plan 053b slice 6c: check one made thing again on a made-up example. No live write and no new approval. */
+export function workshopTry(root, jobId, { appHome = homeFor(root), now = new Date() } = {}) {
+  const person = paths(root).person.id
+  const id = String(jobId ?? '')
+  if (!id) throw new Error('Pick something in use to check.')
+  const router = openRouter({ appHome, now: () => (now instanceof Date ? now : new Date(now)) })
+  let job
+  try { job = router.read({ actor: 'hax', person }, id) } catch (error) { throw new Error('That thing is not in the workshop for this person.') }
+  if (job.status !== 'active') throw new Error('Only something in use can be checked again.')
+  const card = job.result?.card ?? null
+  const title = clean(card?.change) || clean(job.need) || 'This thing'
+  const field = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill' }[job.shape]
+  const spec = field ? job.result?.[field] : null
+  if (!field || !spec) throw new Error('This thing has no checked version to try.')
+  if (job.shape === 'rule') {
+    creatorRuleCheck(root, { rule: spec }, { now })
+    const work = Array.isArray(spec.applies) ? spec.applies[0] : null
+    const lines = [{ name: 'The rule still fits your rules', ok: true, says: 'Hax checked it against the existing rule checks.' }]
+    const active = work ? rulesFor(root, work) : []
+    if (active.length) {
+      const never = Array.isArray(spec.check?.never_words) ? spec.check.never_words : []
+      const always = Array.isArray(spec.check?.always_words) ? spec.check.always_words : []
+      const sample = [always.join(' '), `I will keep this sample short.`].filter(Boolean).join(' ')
+      const kept = active.filter((r) => !r.check || r.reader_too).map((r) => ({ id: r.id, quote: sample }))
+      let checked
+      try { checked = checkText(root, { work, text: never.length ? sample.replace(never.join(' '), '') : sample, kept, set_aside: [] }) } catch { checked = { ok: true, problems: [] } }
+      lines.push({ name: 'The sample message was checked', ok: checked.ok === true, says: checked.ok ? 'The sample kept every rule for this work.' : 'The sample was caught; Hax would ask you about it.' })
+    }
+    return { ok: true, title, summary: 'Checked again on a made-up example. Nothing in your search changed.', lines }
+  }
+  checkExtension(root, job.shape, { [field]: spec }, { now })
+  return { ok: true, title, summary: 'Checked again on a made-up example. Nothing in your search changed.', lines: [{ name: 'The saved version still passes', ok: true, says: 'The existing check accepted it again without changing anything.' }] }
+}

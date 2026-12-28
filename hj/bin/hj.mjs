@@ -222,6 +222,7 @@ import { runBoundedHax, buildBoundedBrief } from '../lib/boundedhax.mjs'
 import { needsQuality, sourceHealth, wakeCatchUp, plainSummary } from '../lib/team-metrics.mjs'
 import { makeFetchText, makeSavedFetchText } from '../lib/watchfetch.mjs'
 import { readHub, asHubText } from '../lib/hub.mjs'
+import { workshopView, asWorkshopText } from '../lib/workshop.mjs'
 import { modelCheck, modelStatus, modelNames } from '../lib/modelmanage.mjs'
 import { modelAudit, asAuditText } from '../lib/modelaudit.mjs'
 import { viewModel } from '../lib/modelview.mjs'
@@ -323,6 +324,7 @@ const USAGE = `usage:
   hj morning build [--at <ISO time>] [--dry-run] [--json]
   hj jobs [--tab new|worth|ready|sent|back|later|aside] [--json] [--now <ISO time>]
   hj hub [--json] [--now <ISO time>]
+  hj workshop [--json] [--now <ISO time>]
   hj watch inbox [--day YYYY-MM-DD] [--json]
   hj events [list] [--json]
   hj cred list [--json]   saved credentials: names, hosts, logins and dates; never a password
@@ -1167,6 +1169,22 @@ function jobsCmd({ opt }) {
       if (!r.rows.length) console.log('No role in that tab.')
       for (const row of r.rows) console.log(`  ${row.app_id}  ${row.company ?? ''}${row.role ? `, ${row.role}` : ''}  [${row.stage_label}]  ${row.answer ?? ''}`)
     }
+  } catch (err) {
+    if (json) console.log(JSON.stringify({ error: err.message }))
+    else console.error(err.message)
+    process.exit(1)
+  }
+}
+
+// Plan 053b slice 6a: the Workshop's live bench.
+function workshopCmd({ opt }) {
+  const json = opt.json === true
+  try {
+    const root = findRoot()
+    const now = opt.now === undefined ? undefined : new Date(opt.now)
+    if (now && Number.isNaN(now.getTime())) throw new Error(`hj workshop: --now "${opt.now}" is not a time like 2026-12-14T09:20:00Z`)
+    const r = workshopView(root, { ...(now ? { now } : {}) })
+    console.log(json ? JSON.stringify(r, null, 2) : asWorkshopText(r))
   } catch (err) {
     if (json) console.log(JSON.stringify({ error: err.message }))
     else console.error(err.message)
@@ -3304,7 +3322,7 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
   if (args.includes('--dry-run') || process.env.HJ_DRY_RUN === '1') return true
   const has = (x) => args.includes(x)
   switch (c) {
-    case 'help': case '--help': case '-h': case 'where': case 'brief': case 'next': case 'jobs': case 'hub': case 'today':
+    case 'help': case '--help': case '-h': case 'where': case 'brief': case 'next': case 'jobs': case 'hub': case 'today': case 'workshop':
     case 'answer': case 'lint': case 'scripts': case 'events': case 'try': case 'init': case 'import': case 'data': case 'ledger':
     case 'log': case 'handoff':
       // worklog/WORKLOG/lab replication and state/handoff are records, not campaign evidence; the repo copy keeps its
@@ -3417,6 +3435,10 @@ else if (cmd === 'watch') {
 else if (cmd === 'hub') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   hubCmd(parse(all))
+}
+else if (cmd === 'workshop') {
+  if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
+  workshopCmd(parse(all))
 }
 else if (cmd === 'events') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
