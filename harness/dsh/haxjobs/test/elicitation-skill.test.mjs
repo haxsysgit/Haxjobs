@@ -12,5 +12,6 @@ test('the elicitation skill says to link the first strategy draft before present
   const skill = read('.agents/skills/elicitation/SKILL.md')
   assert.match(skill, /Immediately call `elicitation_strategy`/)
   assert.match(skill, /even though the strategy is still a draft/)
+  assert.match(skill, /do not search job boards, employer careers pages, watch feeds or outside sources/i)
   assert.equal(read('.claude/skills/elicitation/SKILL.md'), skill)
 })
