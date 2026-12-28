@@ -34,7 +34,7 @@ If you can read the document, record an answer or shape a first strategy, do it,
 
 ## The first strategy
 
-Read `strategy_list` and `strategy_starters` to see what the strategy tools need. Gather those missing things from the person, one at a time, through the same earned-question rules. A CV is optional. When the goals, evidence, where they can work and their right to work are recorded, save the first strategy with `strategy_save`, then link it with `discovery_strategy`. Stop before any job advert unless the agreed strategy calls for finding one. Show the strategy in plain words and invite a correction. Discovery stays open after this.
+Read `strategy_list` and `strategy_starters` to see what the strategy tools need. Gather those missing things from the person, one at a time, through the same earned-question rules. A CV is optional. When the goals, evidence, where they can work and their right to work are recorded, save the first strategy with `strategy_save`. Immediately call `discovery_strategy` with that id, even though the strategy is still a draft: it accepts a draft, and the person's yes to the plan is separate. Do this before you present the plan. Stop before any job advert unless the agreed strategy calls for finding one. Show the strategy in plain words and invite a correction. Discovery stays open after this.
 
 ## Voice
 
