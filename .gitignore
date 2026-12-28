@@ -53,3 +53,7 @@ tests/cv/
 .pi-subagents/
 .mimocode/
 .haxaml/
+
+# Impeccable local hook consent and cache
+.impeccable/config.local.json
+.impeccable/hook.cache.json

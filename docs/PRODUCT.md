@@ -1,5 +1,7 @@
 # The HaxJobs product
 
+<!-- impeccable:product-schema 1 -->
+
 HaxJobs is a domain harness for job search and career work. It is not a job board, a tracker, a CV generator or a
 mass-application bot. It is the system that connects finding roles, checking them, preparing applications, acting in
 the person's browser and mail under their rules, following up and learning.
@@ -71,3 +73,28 @@ HaxJobs is in active development. This repository carries the working product co
 installed from source today, not as a signed desktop app. Clean-slate onboarding and packaging are still being built.
 The maintainer's own search and private plans stay outside this repository. The roadmap and current gaps are in
 [ROADMAP.md](ROADMAP.md).
+
+## Platform
+
+web
+
+## Positioning
+
+HaxJobs is a host-governed, evidence-backed personal job-search harness, not a job board, tracker, CV generator or mass-application bot. Hax leads one sustained search for one person, works within that person's rules, evidence and permissions, and keeps the person in charge of anything that leaves the house.
+
+## Operating Context
+
+One person runs a sustained search across roles, employers, agencies, mail, application forms and people, often while working and often across more than one kind of work. They work in the HaxJobs app. Hax is the conversation and lead adviser; track agents carry active lines of work; the applicant model and its evidence sit at the centre. Anything binding, such as a submit, a declaration, a sensitive send or a standing extension, waits for the person's own host-approved yes. The public repository carries no live campaign data, mail, secrets or real person's search.
+
+## Evidence on Hand
+
+The repository carries the product code, public tests, product and architecture documents, plans, records of work and lab notes. Public tests and fixtures are synthetic. The maintainer's own search, private plans and live campaign records stay outside this repository. There are no real customer testimonials, live campaign records or private data here to reuse.
+
+## Product Principles
+
+- The person decides what leaves the house; binding actions need the person's own host-enforced yes.
+- Evidence over invention: claims come from the applicant model and dated sources, and missing facts stay unknown.
+- One person, one sustained search: Hax leads, track agents carry their own work, and the app keeps one coherent record.
+- Judge every change by whether it helps this person get employed; plain evidence and honest gaps beat volume.
+- Keep the person in clear sight of what is happening, what was prepared and what changed, with a safe way back.
+
