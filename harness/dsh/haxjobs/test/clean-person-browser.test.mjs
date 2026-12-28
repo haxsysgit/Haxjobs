@@ -104,6 +104,8 @@ test('clean person: For you and Hax show the first conversation with no data', a
     await mobilePage.getByRole('heading', { name: 'Jobs' }).waitFor({ timeout: 15000 })
     await mobileNav.getByRole('button', { name: 'Network' }).click()
     await mobilePage.getByText('No one in your network yet').waitFor({ timeout: 15000 })
+    await mobileNav.getByRole('button', { name: 'You', exact: true }).click()
+    await mobilePage.getByRole('tab', { name: /About you/ }).waitFor({ timeout: 15000 })
     await mobileNav.getByRole('button', { name: 'Hax' }).click()
     await mobilePage.getByRole('region', { name: 'Start with what you have' }).waitFor({ timeout: 15000 })
     await mobilePage.getByRole('button', { name: /^Notifications:/ }).click()
