@@ -890,3 +890,11 @@ test('053b S6a: Workshop is a live place after Hax and before Team, not a static
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'workshop.css uses tokens, not literal colours')
   assert.ok(!css.includes('\u2014') && !ws.includes('\u2014'), 'no em dash in the Workshop')
 })
+
+test('Plan 043: For you shows the first Hax conversation before a first strategy, with no fake metrics', () => {
+  const hub = src('v3/Hub.jsx')
+  assert.match(hub, /Hax is getting to know you/)
+  assert.match(hub, /Start with what you have/)
+  assert.match(hub, /data\.discovery/)
+  assert.match(hub, /Talk to Hax/)
+})

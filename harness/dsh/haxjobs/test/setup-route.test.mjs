@@ -42,7 +42,7 @@ test('setup route reports the open person without exposing a path', async () => 
   assert.equal(JSON.stringify(out.body).includes(dir), false)
 })
 
-test('setup route refuses another host and non-GET', async () => {
+test('setup route refuses another host and a POST without an action', async () => {
   const handler = makeSetup({ port: 4321 })
   assert.equal((await get(handler, { host: '127.0.0.1:9999' })).status, 403)
   const req = Readable.from([]); req.method = 'POST'; req.headers = { host: '127.0.0.1:4321', origin: 'http://127.0.0.1:4321' }
@@ -50,5 +50,17 @@ test('setup route refuses another host and non-GET', async () => {
     const res = { statusCode: 0, headers: {}, setHeader() {}, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
     handler(req, res)
   })
-  assert.equal(out.status, 405)
+  assert.equal(out.status, 400)
+})
+
+test('setup route refuses a create-person POST without a name', async () => {
+  const handler = makeSetup({ port: 4321 })
+  const req = Readable.from([Buffer.from(JSON.stringify({ action: 'create_person' }))])
+  req.method = 'POST'; req.headers = { host: '127.0.0.1:4321', origin: 'http://127.0.0.1:4321', 'content-type': 'application/json' }
+  const out = await new Promise((resolve) => {
+    const res = { statusCode: 0, headers: {}, setHeader() {}, end(text) { resolve({ status: this.statusCode, body: JSON.parse(text) }) } }
+    handler(req, res)
+  })
+  assert.equal(out.status, 400)
+  assert.match(out.body.error, /name/i)
 })

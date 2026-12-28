@@ -21,6 +21,8 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
   const [account, setAccount] = useState(false)
   const [keySet, setKeySet] = useState(false)
   const [keyText, setKeyText] = useState('')
+  const [name, setName] = useState('')
+  const [made, setMade] = useState(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const stop = useRef(false)
@@ -98,12 +100,37 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
     } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
   }
 
+  const createPerson = async (event) => {
+    event?.preventDefault?.()
+    const clean = name.trim()
+    if (!clean) { setError('Tell Hax what to call you first.'); return }
+    setError(''); setBusy('person')
+    try {
+      const res = await fetch('/haxjobs/setup', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ action: 'create_person', name: clean }) })
+      const body = await res.json().catch(() => null)
+      if (!res.ok || body?.ok === false) throw new Error(body?.error || 'The local folder could not be created.')
+      setHost((h) => ({ ...h, personReady: true }))
+      setMade(clean)
+    } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
+  }
+
   const checkAgain = async () => {
     setError(''); setBusy('check')
     try { await readModel() } catch (err) { setError(String(err?.message ?? err)) } finally { setBusy('') }
   }
 
-  if (!host || host.copy || ready) return null
+  if (!host || host.copy) return null
+  if (ready && host.personReady && !made) return null
+  if (made) return (
+    <div className="hjs-setup-scrim hj3" data-theme={theme} data-hj-theme={themeId} role="dialog" aria-modal="true" aria-labelledby="setup-title">
+      <style>{CSS_SETUP}</style>
+      <main className="hjs-setup-card">
+        <p className="hjs-setup-mark">HaxJobs</p>
+        <h1 id="setup-title">Your folder is ready, {made}.</h1>
+        <p className="hjs-setup-lede">HaxJobs made a private folder on this computer. Close and reopen HaxJobs once so the window opens on it. Then Hax will start the first conversation.</p>
+      </main>
+    </div>
+  )
   if (checking) {
     return (
       <div className={`hjs-setup-scrim hj3${theme === 'light' ? ' is-light' : ''}`} data-theme={theme} data-hj-theme={themeId} role="status" aria-live="polite">
@@ -119,6 +146,17 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
         <p className="hjs-setup-mark">HaxJobs</p>
         <h1 id="setup-title">Let's get Hax running.</h1>
         <p className="hjs-setup-lede">Hax needs a model before it can talk. Connect your DeepSeek account, or use a DeepSeek API key. We will get to know you and your search in the first conversation.</p>
+        {ready && !host.personReady ? (
+          <section className="hjs-setup-option">
+            <h2>What should Hax call you?</h2>
+            <p>HaxJobs will make a private folder on this computer for you. It never uses this name to search for you; it is just your workspace.</p>
+            <form className="hjs-setup-key" onSubmit={createPerson}>
+              <label htmlFor="hjs-setup-name">Your name</label>
+              <input id="hjs-setup-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam Taylor" disabled={Boolean(busy)} />
+              <button type="submit" className="hjs-setup-second" disabled={Boolean(busy) || !name.trim()}>{busy === 'person' ? 'Making it…' : 'Make my folder'}</button>
+            </form>
+          </section>
+        ) : null}
         <section className="hjs-setup-option">
           <h2>Use your DeepSeek account</h2>
           <p>Sign in in your browser. HaxJobs keeps the sign-in in the app's credential store, never in your person folder or a log.</p>
