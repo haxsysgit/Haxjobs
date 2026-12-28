@@ -168,6 +168,7 @@ export const OP_ROUTE = '/haxjobs/op'
 export const WATCH_ROUTE = '/haxjobs/watch'
 export const CREATOR_ROUTE = '/haxjobs/creator'
 export const WORKSHOP_ROUTE = '/haxjobs/workshop'
+export const SETUP_ROUTE = '/haxjobs/setup'
 export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
 const OP_NAME = /^[a-z][a-z_]{0,39}$/
 const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -2521,6 +2522,22 @@ export function makeRuntime({ port, permissionPresets, settings } = {}) {
  * Decline records the refusal, Revoke cancels an active grant. For an email or a message the card's own buttons are Send
  * (with the person's edits), ask for a change, and read the email being answered. Hax's tools read the ledger and checks, never this route.
  */
+/** Plan 043: read-only setup facts for the first-run gate. The model connection itself stays with DSH. */
+export function makeSetup({ port, root = null } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
+    const home = root ? homeFor(root) : null
+    let open = null, personReady = false
+    if (home) {
+      try { open = JSON.parse(readFileSync(join(home, 'haxjobs.json'), 'utf8')).open ?? null } catch { open = null }
+      if (open) personReady = existsSync(join(home, 'people', open, 'hax.person.json'))
+    }
+    return sendNode(res, 200, { ok: true, schema: 'haxjobs.setup/1', copy: Boolean(process.env.HAXJOBS_CREATOR_COPY), open, personReady })
+  }
+}
+
 /** Plan 053b slice 6b: the Workshop's person-facing ask route. It sends the person's words to Hax; it never builds. */
 export function makeWorkshop({ port, tell, create = null, root = null, appHome = null, now = () => new Date() } = {}) {
   return async (req, res) => {
@@ -3773,6 +3790,7 @@ export function apply(ctx, config = {}) {
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: APPROVAL_ROUTE, handler: approval }))
     const workshopRoute = makeWorkshop({ port: () => ctx.webServer.port, tell: tellChat, create, root, appHome: homeFor(root), now: config.now ? () => new Date(config.now) : () => new Date() })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: WORKSHOP_ROUTE, handler: workshopRoute }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETUP_ROUTE, handler: makeSetup({ port: () => ctx.webServer.port, root }) }))
     // Plan 053b: Hax routes a job to Creator Hax; the host starts one Creator Hax session for a waiting job and wakes
     // Hax when the builder has a card or a refusal. The runner never builds or approves; the builder's tools do that.
     let creatorPerson = null
