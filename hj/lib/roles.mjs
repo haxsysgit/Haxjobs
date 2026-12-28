@@ -76,6 +76,9 @@ const SHARED_TOOLS = new Set([
   'stale_settle', 'stale_undo', 'need_frame', 'surface_check', 'strategy_propose', 'research_add', 'strategy_source', 'strategy_prove', 'event_add',
   'assess_setup', 'paper_save',
 ])
+// Plan 053b: new extensions and changes go through Creator Hax and the person's card. Hax may read the rules and
+// sites, but these direct build tools would let Hax bypass the router and the host grant, so they are off for Hax.
+const CREATOR_BUILD_TOOLS = new Set(['rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'boards_save', 'site_set', 'team_propose'])
 const HAX_TOOLS = new Set([
   'strategy_save', 'boards_save', 'strategy_review', 'strategy_agree', 'strategy_stop', 'model_improve', 'model_improve_answer',
   'handoff', 'rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'jobs_close', 'jobs_reopen', 'jobs_join', 'document_add', 'onboard_note', 'onboard_positioning', 'onboard_finish', 'onboard_set', 'onboard_ask',
@@ -167,6 +170,9 @@ function judge(root, { agent, kind, what, ids = [], leads = false }) {
   }
   if (kind === 'closed') return refuse('role-closed', `${what} no longer makes an agent. Nothing was changed. Hax reads team_review and suggests one with team_propose.`)
   if (kind === 'person') return refuse('role-person', `${what} is the person's own choice, made in the app. Nothing was changed. Ask them to do it there.`)
+  if (agent === 'hax' && CREATOR_BUILD_TOOLS.has(what)) {
+    return refuse('role-creator', `${what} is now a Creator Hax build. Nothing was changed. Route one job with creator_route; Creator Hax builds and tests it, and the person says yes on the card before anything is in force.`)
+  }
   if (agent === 'hax') return kind === 'job' && !leads ? workRefusal(root, ids) : null
   if (kind === 'hax') return refuse('role-hax', `${what} is Hax's role. Nothing was changed. Suggest it to Hax with team_message.`)
   if (kind === 'job' || kind === 'shared') return jobRefusal(root, agent, ids)
@@ -213,8 +219,13 @@ function commandKind(cmd, sub, args, agent) {
 const NOT_READS = new Set(['handoff', 'data', 'import', 'init'])
 
 /** The same judgement for `hj <cmd> <sub> ...`. `readOnly` is the command line's own answer to "does this write?". */
+function creatorBuildCommand(cmd, sub) {
+  return (cmd === 'rule' && ['draft', 'agree', 'end', 'undo'].includes(sub)) || (cmd === 'boards' && sub === 'save') || (cmd === 'site' && sub === 'set') || (cmd === 'team' && sub === 'propose')
+}
+
 export function commandRefusal(root, { agent = 'hax', cmd, sub = null, args = [], readOnly = false } = {}) {
   if (!cmd || args.includes('--help') || (readOnly && !NOT_READS.has(cmd))) return null
+  if (agent === 'hax' && creatorBuildCommand(cmd, sub)) return refuse('role-creator', `hj ${cmd} ${sub} is now a Creator Hax build. Nothing was changed. Route one job with creator_route; Creator Hax builds and tests it, and the person says yes on the card before anything is in force.`)
   const kind = commandKind(cmd, sub, args, agent)
   // Named things only: a value after --text, --why or another free-text flag may mention any job.
   const named = args.flatMap((a, i) => (String(a).startsWith('--') || (String(args[i - 1] ?? '').startsWith('--') && !/^--(app|id|ids|ids-json|about|job|file|draft|out)$/.test(args[i - 1])) ? [] : [a]))
@@ -226,6 +237,7 @@ export function commandRefusal(root, { agent = 'hax', cmd, sub = null, args = []
 // ----- files changed directly -----
 
 const TEAM_FILES = /^campaign\/(?:agents|actions)(?:\/|$)|^campaign\/permissions\.json$/
+const EXTENSION_FILES = /^(?:campaign\/(?:sites|watch|rules\.json)|(?:\/|\.agents\/skills))(?:\/|$)/
 const HAX_FILES = /^(?:model|documents|people)(?:\/|$)|^campaign\/(?:team|jobs|strategies)(?:\/|$)|^campaign\/(?:tracks|profiles|answer-bank|timeline)\.jsonl?$|^(?:AGENTS|PERSON|CLAUDE)\.md$|^hax\.person\.json$/
 
 const realOf = (file) => {
@@ -243,6 +255,7 @@ export function fileRefusal(root, { agent = 'hax', file, cwd = null } = {}) {
   const rel = relative(base, realOf(isAbsolute(file) ? file : join(cwd ?? base, file)))
   if (rel.startsWith('..') || isAbsolute(rel)) return null
   if (TEAM_FILES.test(rel)) return judge(root, { agent, kind: 'person', what: `Changing ${rel}` })
+  if (EXTENSION_FILES.test(rel)) return refuse('role-creator', `Changing ${rel} directly would bypass Creator Hax. Nothing was changed. Route the extension with creator_route; Creator Hax builds and tests it and the person says yes on the card.`)
   try {
     const ids = jobIdsIn(rel.replace(/\.jsonl?$/, ''))
     if (agent === 'hax') return rel.startsWith('campaign/applications/') ? workRefusal(root, ids) : null
@@ -335,13 +348,13 @@ export function roleText(root, { agent, helper = false } = {}) {
     if (helper) return ''
     const rows = team.map((a) => `- "${a.id}", ${a.name}${a.team_name === a.name ? '' : `, shown to the person as ${a.team_name}`}, in ${COLOUR_NAMES[a.tone]}${a.state === 'paused' ? ', paused: you look after its jobs until it is started again' : ''}: ${a.purpose}`)
     const unnamed = saved.filter((a) => !a.team_name).map((a) => `"${a.id}"`)
-    return ['# Your team', '', 'You lead, and the team is yours to keep right. Only you make agents; the person says yes or no. Before you suggest, change or judge the team, or when they ask if they need an agent, read team_review: it holds the rules and how everyone is doing.', ...teamNews(root),
+    return ['# Your team', '', 'You lead, and the team is yours to keep right. You decide what the team needs; a new specialist role goes through Creator Hax and the person says yes or no on the card. The old direct team_propose build is refused now. Before you judge the team, or when they ask if they need an agent, read team_review: it holds the rules and how everyone is doing.', ...teamNews(root),
       ...(team.length ? ['', 'Each agent below does the work on its own jobs, from checking to follow-up, and the app refuses that work from you.', '', ...rows, '',
         'Use the id in tools and in messages to agents. When you talk to the person, call an agent by the name they are shown.',
-        ...(unnamed.length ? [`No short name yet for ${unnamed.join(', ')}. Suggest one with team_propose (kind edit): plain words from its role, never a pet name.`] : []),
+        ...(unnamed.length ? [`No short name yet for ${unnamed.join(', ')}. A role job through Creator Hax can give one in plain words, never a pet name.`] : []),
         'New jobs go to an agent by their kind. You hold any that no working agent takes.',
         'When the person asks you to put a job aside or bring it back, do that yourself: an agent may not act on your word that they said so. For work on an agent\'s job, pass it on with team_message, name the job, and tell the person who has it. Give a job to an agent with team_handover, or take one back with team_take. The agent is woken at once and tells you when it needs you.',
-        'To change how an agent works from now on, or for a while, leave it a note with team_note; it needs no yes from the person. Its role, its kinds of job and its written instructions do: suggest those with team_propose.',
+        'To change how an agent works for a while, leave it a note with team_note; it needs no yes from the person. Its role, its kinds of job and its written instructions go through Creator Hax: route a role job; the person says yes on the card.',
         'Copies of what agents say to each other reach you as short notes. Read them; answer only when you are needed. Everything is kept: hj team log.'] : ['', 'You work alone for now.'])].join('\n')
   }
   let saved = null
