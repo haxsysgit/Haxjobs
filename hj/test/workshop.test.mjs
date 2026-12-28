@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import { openRouter } from '../lib/agentjobs.mjs'
+import { draftRule, agreeRule } from '../lib/person-rules.mjs'
 import { workshopView, asWorkshopText, workshopTry } from '../lib/workshop.mjs'
 
 const made = []
@@ -47,8 +48,9 @@ test('the bench shows a job moving from asked, to being checked, to waiting, to 
   let view = workshopView(place.person, { appHome: place.home, now: new Date('2026-12-28T12:00:01Z') })
   assert.equal(view.bench.length, 1)
   assert.equal(view.bench[0].stage, 'Hax has asked the workshop for this')
+  assert.equal(view.bench[0].phase, 1)
   assert.equal(view.bench[0].title, JOB.need)
-  assert.deepEqual(Object.keys(view.bench[0]).sort(), ['can_see_card', 'checked', 'contacts', 'key', 'noticed', 'reads', 'reason', 'stage', 'tests', 'title', 'tone', 'updated_at'])
+  assert.deepEqual(Object.keys(view.bench[0]).sort(), ['can_see_card', 'checked', 'contacts', 'key', 'noticed', 'phase', 'reads', 'reason', 'stage', 'tests', 'title', 'tone', 'updated_at'])
   assert.ok(!JSON.stringify(view).includes('"shape"'))
   assert.ok(!JSON.stringify(view).includes('contract'))
   assert.match(asWorkshopText(view), /Hax has asked the workshop/)
@@ -58,6 +60,7 @@ test('the bench shows a job moving from asked, to being checked, to waiting, to 
   router.finishTested(c, job.id, { card: CARD, tests: [{ name: 'A sample message waits', ok: true, says: 'It waits for the person.' }], revision: 'r1', rule: RULE })
   view = workshopView(place.person, { appHome: place.home, now: new Date('2026-12-28T12:00:02Z') })
   assert.equal(view.bench[0].stage, 'Being checked')
+  assert.equal(view.bench[0].phase, 3)
   assert.equal(view.bench[0].title, CARD.change)
   assert.equal(view.bench[0].reads.length, 2)
   assert.equal(view.bench[0].contacts, 'Nobody')
@@ -67,12 +70,14 @@ test('the bench shows a job moving from asked, to being checked, to waiting, to 
   view = workshopView(place.person, { appHome: place.home, now: new Date('2026-12-28T12:00:03Z') })
   assert.equal(view.waiting.length, 1)
   assert.equal(view.waiting[0].stage, 'Waiting for your yes')
+  assert.equal(view.waiting[0].phase, 4)
   assert.equal(view.waiting[0].can_see_card, true)
 
   router.activate({ actor: 'host', person: 'test' }, job.id, { grant: { id: 'grant-1' } })
   view = workshopView(place.person, { appHome: place.home, now: new Date('2026-12-28T12:00:04Z') })
   assert.equal(view.in_use.length, 1)
   assert.equal(view.in_use[0].stage, 'In use')
+  assert.equal(view.in_use[0].phase, 5)
   assert.equal(view.in_use[0].title, CARD.change)
   assert.equal(view.waiting.length, 0)
   assert.match(asWorkshopText(view), /In use/)
@@ -139,4 +144,29 @@ test('try/check refuses something not in use and another person job', () => {
   const job = router.submit({ actor: 'hax', person: 'test' }, JOB)
   assert.throws(() => workshopTry(place.person, job.id, { appHome: place.home }), /Only something in use/)
   assert.throws(() => workshopTry(place.person, '', { appHome: place.home }), /Pick something/)
+})
+
+
+test('a rule can be checked again on a sample message and the check reads the active rule', () => {
+  const place = box()
+  const spec = { says: 'Ask before contacting a recruiter.', words: 'Ask me first.', strength: 'must', applies: ['message'] }
+  const drafted = draftRule(place.person, spec, { by: 'hax' })
+  agreeRule(place.person, drafted.rule.id, { words: 'Yes, add it', by: 'hax' })
+  const router = openRouter({ appHome: place.home, verifyGrant: (grant) => grant?.id === 'grant-1' })
+  const job = router.submit({ actor: 'hax', person: 'test' }, {
+    need: 'Ask before contacting a recruiter.', why: 'The person asked.', shape: 'rule',
+    evidence: [{ kind: 'preference', ref: 'chat-1' }], reads: ['campaign/person-rules.md'], contacts: [],
+    acceptance: ['A message waits for the person before it goes out.'],
+  })
+  const c = { actor: 'creator-hax', person: 'test' }
+  router.accept(c, job.id); router.startBuilding(c, job.id)
+  router.finishTested(c, job.id, { card: { ...CARD, change: 'Ask before contacting a recruiter.' }, tests: [{ name: 'The rule passes', ok: true }], revision: 'r1', rule: spec })
+  router.awaitYes({ actor: 'host', person: 'test' }, job.id)
+  router.activate({ actor: 'host', person: 'test' }, job.id, { grant: { id: 'grant-1' } })
+  const out = workshopTry(place.person, job.id, { appHome: place.home })
+  assert.equal(out.ok, true)
+  assert.equal(out.lines.length, 2)
+  assert.equal(out.lines[0].name, 'The rule is still in force')
+  assert.equal(out.lines[1].name, 'The sample message was checked')
+  assert.equal(out.lines[1].ok, true)
 })

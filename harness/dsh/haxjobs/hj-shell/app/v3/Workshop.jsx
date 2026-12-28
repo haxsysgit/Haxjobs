@@ -10,6 +10,7 @@ import CSS_WORKSHOP from './workshop.css'
 
 const openNeeds = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs')) } catch { /* ignore */ } }
 const openHax = () => goPlace('hj-hax')
+const scrollTo = (id) => { try { globalThis.document?.getElementById?.(id)?.scrollIntoView?.({ behavior: 'smooth' }) } catch { /* ignore */ } }
 
 function whenWords(at) {
   if (!at) return ''
@@ -18,69 +19,66 @@ function whenWords(at) {
   try { return dateFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(date) } catch { return '' }
 }
 
-function Dot({ tone }) {
-  return <span className={`ws-dot is-${tone || 'quiet'}`} aria-hidden="true" />
-}
-
-function BenchItem({ item }) {
+function Slip({ item, index = 0, waiting = false }) {
   return (
-    <article className={`ws-card is-${item.tone || 'quiet'}`}>
-      <div className="ws-card-top">
-        <span className="ws-stage"><Dot tone={item.tone} />{item.stage}</span>
-        {item.when ? <time>{item.when}</time> : null}
+    <article className={`ws-slip is-${item.tone || 'quiet'}${waiting ? ' is-waiting' : ''}`} style={{ '--ws-i': index }}>
+      <div className="ws-slip-copy">
+        <h3>{item.title}</h3>
+        {item.noticed ? <p className="ws-quote">{item.noticed}</p> : null}
+        {item.reason ? <p className="ws-reason">{item.reason}</p> : null}
       </div>
-      <h3>{item.title}</h3>
-      {item.noticed ? <p className="ws-noticed">{item.noticed}</p> : null}
-      {item.reason ? <p className="ws-reason">{item.reason}</p> : null}
-      {item.can_see_card ? (
-        <div className="ws-card-actions">
-          <button type="button" className="ws-btn" onClick={openNeeds}>Open Needs you</button>
-          <span className="ws-note">Hax has put the card there. Your yes or no stays in Needs you.</span>
-        </div>
-      ) : null}
+      <div className="ws-slip-side">
+        <span className="ws-state">{item.stage}</span>
+        {item.when ? <time>{item.when}</time> : null}
+        {waiting ? (
+          <div className="ws-slip-action">
+            <button type="button" className="ws-btn" onClick={openNeeds}>Open Needs you</button>
+            <span className="ws-note">Hax put the card there. Your yes or no stays in Needs you.</span>
+          </div>
+        ) : null}
+      </div>
     </article>
   )
 }
 
-function UseItem({ item, check, onTry }) {
+function UseSlip({ item, index = 0, check, onTry }) {
   const tests = Array.isArray(item.tests) ? item.tests : []
   return (
-    <article className="ws-card is-good ws-use-card">
-      <div className="ws-card-top">
-        <span className="ws-stage"><Dot tone="good" />In use</span>
-      </div>
-      <h3>{item.title}</h3>
-      {item.noticed ? <p className="ws-noticed">{item.noticed}</p> : null}
-      <dl className="ws-facts">
-        <div><dt>Reads</dt><dd>{item.reads?.length ? item.reads.join('; ') : 'Nothing in your record'}</dd></div>
-        <div><dt>Contacts</dt><dd>{item.contacts || 'Nobody'}</dd></div>
-        <div><dt>Checked</dt><dd>{item.checked || 'Hax checked it before it went in'}</dd></div>
-      </dl>
-      {tests.length ? (
-        <details className="ws-checks">
-          <summary><Icon name="eye" size={14} />See how it was checked</summary>
-          <ul>
-            {tests.map((test, i) => (
-              <li key={`${test.name}-${i}`}><span className={`ws-mark ${test.ok ? 'is-ok' : 'is-bad'}`}>{test.ok ? 'Passed' : 'Failed'}</span> {test.name}{test.says ? `: ${test.says}` : ''}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      <div className="ws-try-row">
-        <button type="button" className="ws-btn ws-try-btn" onClick={() => onTry(item.key)} disabled={Boolean(check?.loading)}>{check?.loading ? 'Checking...' : 'Check it again'}</button>
-        <span className="ws-note">Uses a made-up example. Nothing in your search changes.</span>
-      </div>
-      {check?.error ? <p className="ws-ask-error" role="alert">{check.error}</p> : null}
-      {check?.result ? (
-        <div className="ws-try-result" role="status">
-          <p className="ws-try-summary">{check.result.summary}</p>
-          <ul>
-            {check.result.lines?.map((line, i) => (
-              <li key={`${line.name}-${i}`}><span className={`ws-mark ${line.ok ? 'is-ok' : 'is-bad'}`}>{line.ok ? 'Passed' : 'Needs a look'}</span> {line.name}{line.says ? `: ${line.says}` : ''}</li>
-            ))}
-          </ul>
+    <article className="ws-slip ws-use-slip" style={{ '--ws-i': index }}>
+      <div className="ws-slip-copy">
+        <div className="ws-use-head"><h3>{item.title}</h3><span className="ws-state">In use</span></div>
+        {item.noticed ? <p className="ws-quote">{item.noticed}</p> : null}
+        <dl className="ws-facts">
+          <div><dt>Reads</dt><dd>{item.reads?.length ? item.reads.join('; ') : 'Nothing in your record'}</dd></div>
+          <div><dt>Contacts</dt><dd>{item.contacts || 'Nobody'}</dd></div>
+          <div><dt>Checked</dt><dd>{item.checked || 'Hax checked it before it went in'}</dd></div>
+        </dl>
+        {tests.length ? (
+          <details className="ws-checks">
+            <summary><Icon name="eye" size={14} />See how it was checked</summary>
+            <ul>
+              {tests.map((test, i) => (
+                <li key={`${test.name}-${i}`}><span className={`ws-mark ${test.ok ? 'is-ok' : 'is-bad'}`}>{test.ok ? 'Passed' : 'Failed'}</span> {test.name}{test.says ? `: ${test.says}` : ''}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+        <div className="ws-try-row">
+          <button type="button" className="ws-btn ws-try-btn" onClick={() => onTry(item.key)} disabled={Boolean(check?.loading)}>{check?.loading ? 'Checking...' : 'Check it again'}</button>
+          <span className="ws-note">Uses a made-up example. Nothing in your search changes.</span>
         </div>
-      ) : null}
+        {check?.error ? <p className="ws-ask-error" role="alert">{check.error}</p> : null}
+        {check?.result ? (
+          <div className="ws-try-result" role="status">
+            <p className="ws-try-summary">{check.result.summary}</p>
+            <ul>
+              {check.result.lines?.map((line, i) => (
+                <li key={`${line.name}-${i}`}><span className={`ws-mark ${line.ok ? 'is-ok' : 'is-bad'}`}>{line.ok ? 'Passed' : 'Needs a look'}</span> {line.name}{line.says ? `: ${line.says}` : ''}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </article>
   )
 }
@@ -88,10 +86,17 @@ function UseItem({ item, check, onTry }) {
 function HistoryItem({ item }) {
   return (
     <li className="ws-history-row">
-      <Dot tone={item.tone} />
       <span className="ws-history-main"><b>{item.title}</b>{item.reason ? <small>{item.reason}</small> : null}</span>
       <span className="ws-history-stage">{item.stage}</span>
     </li>
+  )
+}
+
+function Skeleton() {
+  return (
+    <div className="ws-skeletons" aria-hidden="true">
+      {[0, 1].map((i) => <div key={i} className="ws-slip ws-skeleton"><span /><span className="is-short" /></div>)}
+    </div>
   )
 }
 
@@ -100,12 +105,11 @@ export function WorkshopPage() {
   const data = state.data.workshop
   const error = state.errors?.workshop
   const [refreshing, setRefreshing] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
+  const [tries, setTries] = useState({})
   const [askText, setAskText] = useState('')
   const [asked, setAsked] = useState(false)
   const [askError, setAskError] = useState('')
   const [asking, setAsking] = useState(false)
-  const [tries, setTries] = useState({})
 
   // The bench is alive while the page is open. A light poll picks up a stage change; it never invents one.
   useEffect(() => {
@@ -116,7 +120,6 @@ export function WorkshopPage() {
       try { await reloadV3(['workshop']) } catch { /* the store keeps the error for the page */ }
       if (stopped) return
       setRefreshing(false)
-      setNow(Date.now())
       timer = setTimeout(tick, 3000)
     }
     timer = setTimeout(tick, 3000)
@@ -140,14 +143,15 @@ export function WorkshopPage() {
   const counts = view?.counts ?? { bench: 0, waiting: 0, in_use: 0, history: 0 }
   const empty = view && !bench.length && !waiting.length && !inUse.length && !history.length
   const stamp = useMemo(() => whenWords(view?.at), [view?.at])
+
   const checkItem = async (key) => {
     if (!key || tries[key]?.loading) return
     setTries((old) => ({ ...old, [key]: { loading: true } }))
     try {
       const out = await workshopOwner({ action: 'try', jobId: key })
       setTries((old) => ({ ...old, [key]: { result: out.result } }))
-    } catch (error) {
-      setTries((old) => ({ ...old, [key]: { error: String(error?.message ?? 'It could not be checked just now.').replace(/^workshopOwner: /, '') } }))
+    } catch (err) {
+      setTries((old) => ({ ...old, [key]: { error: String(err?.message ?? 'It could not be checked just now.').replace(/^workshopOwner: /, '') } }))
     }
   }
 
@@ -159,37 +163,41 @@ export function WorkshopPage() {
     try {
       await workshopOwner({ action: 'ask', text })
       setAskText(''); setAsked(true)
-    } catch (error) {
-      setAskError(String(error?.message ?? 'Hax could not be reached just now.').replace(/^workshopOwner: /, ''))
+    } catch (err) {
+      setAskError(String(err?.message ?? 'Hax could not be reached just now.').replace(/^workshopOwner: /, ''))
     } finally { setAsking(false) }
   }
-  const subtitle = 'What Hax is making for you, and what is already in use.'
 
   return (
-    <V3Frame title="Workshop" sub={subtitle} place="workshop" pageClass="workshop-page"
-      actions={<button type="button" className="ws-btn ws-head-action" onClick={openHax}><Icon name="chat" size={14} />Open Hax</button>}>
+    <V3Frame title="Workshop" sub="What Hax is making for you, and what is already in use." place="workshop" pageClass="workshop-page">
       <style>{CSS_WORKSHOP}</style>
       <div className="ws" aria-live="polite">
         <header className="ws-head">
           <div className="ws-head-copy">
-            <div className="ws-kicker"><span className={`ws-live-dot${refreshing ? ' is-on' : ''}`} aria-hidden="true" />Live bench
-              {stamp ? <span className="ws-updated">Updated {stamp}</span> : null}
-            </div>
-            <h2>Things Hax is making for your search</h2>
+            <h2>What Hax is making for you</h2>
             <p>Watch the work move, see what is already in use, and open the card on Needs you when Hax asks for your yes.</p>
+            <div className="ws-live">{refreshing ? 'Checking for changes' : `Live, updated ${stamp || 'just now'}`}</div>
           </div>
-          <div className="ws-counts" aria-label="Workshop counts">
-            <button type="button" className="ws-count" onClick={() => globalThis.document?.getElementById?.('ws-bench')?.scrollIntoView?.({ behavior: 'smooth' })}>
-              <b>{counts.bench}</b><span>on the bench</span>
-            </button>
-            <button type="button" className="ws-count" onClick={openNeeds}>
-              <b>{counts.waiting}</b><span>waiting for you</span>
-            </button>
-            <button type="button" className="ws-count" onClick={() => globalThis.document?.getElementById?.('ws-use')?.scrollIntoView?.({ behavior: 'smooth' })}>
-              <b>{counts.in_use}</b><span>in use</span>
-            </button>
+          <div className="ws-ledger" aria-label="Workshop counts">
+            <button type="button" onClick={() => scrollTo('ws-bench')}><b>{counts.bench}</b><span>on the bench</span></button>
+            <button type="button" onClick={openNeeds}><b>{counts.waiting}</b><span>waiting for you</span></button>
+            <button type="button" onClick={() => scrollTo('ws-use')}><b>{counts.in_use}</b><span>in use</span></button>
           </div>
         </header>
+
+        <section className="ws-ask" aria-label="Ask Hax for something new">
+          <div className="ws-ask-copy">
+            <h3>Need something for your search?</h3>
+            <p>Tell Hax in your own words. Hax decides whether something should be made, and the work will appear on the bench below. You do not choose a kind or a tool.</p>
+          </div>
+          <form className="ws-ask-form" onSubmit={ask}>
+            <label htmlFor="ws-ask-text" className="ws-sr">What do you need Hax to look at?</label>
+            <input id="ws-ask-text" type="text" value={askText} onChange={(e) => setAskText(e.target.value)} maxLength={2000} placeholder="For example: ask me before contacting any recruiter" disabled={asking} />
+            <button type="submit" className="ws-btn ws-ask-btn" disabled={asking || !askText.trim()}>{asking ? 'Sending...' : 'Ask Hax'}</button>
+          </form>
+          {asked ? <p className="ws-ask-ok" role="status">Hax has it. <button type="button" className="ws-link" onClick={openHax}>Open Hax to see the reply</button></p> : null}
+          {askError ? <p className="ws-ask-error" role="alert">{askError}</p> : null}
+        </section>
 
         {error ? (
           <div className="ws-error" role="alert">
@@ -198,36 +206,33 @@ export function WorkshopPage() {
           </div>
         ) : null}
 
-        {!view && !error ? (
-          <div className="ws-empty"><p>Opening the workshop...</p></div>
-        ) : null}
+        {!view && !error ? <Skeleton /> : null}
 
         {empty ? (
           <section className="ws-empty">
-            <h3>The bench is quiet</h3>
-            <p>Nothing has been made for your search yet. Ask Hax for something your search needs, and it will appear here as it is made.</p>
-            <button type="button" className="ws-btn" onClick={openHax}><Icon name="chat" size={14} />Talk to Hax</button>
+            <Icon name="workshop" size={22} />
+            <div><h3>The bench is quiet</h3><p>Nothing has been made for your search yet. Tell Hax what your search needs above, and it will appear here as it is made.</p></div>
           </section>
         ) : null}
 
         {bench.length ? (
           <section className="ws-section" id="ws-bench">
             <div className="ws-section-head"><h3>On the bench</h3><p>Work Hax has asked for and the workshop is making or checking.</p></div>
-            <div className="ws-grid">{bench.map((item) => <BenchItem key={item.key} item={{ ...item, when: whenWords(item.updated_at) }} />)}</div>
+            <div className="ws-slips">{bench.map((item, i) => <Slip key={`${item.key}:${item.stage}`} item={{ ...item, when: whenWords(item.updated_at) }} index={i} />)}</div>
           </section>
         ) : null}
 
         {waiting.length ? (
           <section className="ws-section" id="ws-waiting">
             <div className="ws-section-head"><h3>Waiting for your yes</h3><p>The card is on Needs you. Hax presents it there, and your yes or no stays there.</p></div>
-            <div className="ws-grid">{waiting.map((item) => <BenchItem key={item.key} item={{ ...item, when: whenWords(item.updated_at) }} />)}</div>
+            <div className="ws-slips">{waiting.map((item, i) => <Slip key={`${item.key}:${item.stage}`} item={{ ...item, when: whenWords(item.updated_at) }} index={i} waiting />)}</div>
           </section>
         ) : null}
 
         {inUse.length ? (
           <section className="ws-section" id="ws-use">
             <div className="ws-section-head"><h3>In use</h3><p>What the workshop has made for your search, and what each one may do.</p></div>
-            <div className="ws-grid">{inUse.map((item) => <UseItem key={item.key} item={item} check={tries[item.key]} onTry={checkItem} />)}</div>
+            <div className="ws-slips">{inUse.map((item, i) => <UseSlip key={item.key} item={item} index={i} check={tries[item.key]} onTry={checkItem} />)}</div>
           </section>
         ) : null}
 
@@ -238,22 +243,7 @@ export function WorkshopPage() {
           </section>
         ) : null}
 
-        <section className="ws-ask" aria-label="Ask Hax for something new">
-          <div className="ws-ask-copy">
-            <h3>Need something for your search?</h3>
-            <p>Tell Hax in your own words. Hax decides whether something should be made, and the work will appear on the bench above. You do not choose a kind or a tool.</p>
-          </div>
-          <form className="ws-ask-form" onSubmit={ask}>
-            <label htmlFor="ws-ask-text" className="ws-sr">What do you need Hax to look at?</label>
-            <input id="ws-ask-text" type="text" value={askText} onChange={(e) => setAskText(e.target.value)} maxLength={2000} placeholder="For example: ask me before contacting any recruiter" disabled={asking} />
-            <button type="submit" className="ws-btn ws-ask-btn" disabled={asking || !askText.trim()}>{asking ? 'Sending...' : 'Ask Hax'}</button>
-          </form>
-          {asked ? <p className="ws-ask-ok" role="status">Hax has it. <button type="button" className="ws-link" onClick={openHax}>Open Hax to see the reply</button></p> : null}
-          {askError ? <p className="ws-ask-error" role="alert">{askError}</p> : null}
-        </section>
-        <footer className="ws-foot">
-          <span>Hax still presents every Yes or No card on Needs you.</span>
-        </footer>
+        <footer className="ws-foot"><span>Hax still presents every Yes or No card on Needs you.</span></footer>
       </div>
     </V3Frame>
   )

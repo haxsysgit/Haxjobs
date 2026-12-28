@@ -882,6 +882,8 @@ test('053b S6a: Workshop is a live place after Hax and before Team, not a static
   assert.match(ws, /In use/)
   assert.match(ws, /Ask Hax for something new/)
   assert.match(ws, /Check it again/)
+  assert.doesNotMatch(ws, /StageTrack|ws-track|ws-dot|ws-live-dot/)
+  assert.match(css, /prefers-reduced-motion/)
   assert.match(ws, /workshopOwner\(\{ action: 'try'/) 
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'workshop.css uses tokens, not literal colours')
   assert.ok(!css.includes('\u2014') && !ws.includes('\u2014'), 'no em dash in the Workshop')
