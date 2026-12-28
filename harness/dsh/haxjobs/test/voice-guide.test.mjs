@@ -16,6 +16,8 @@ test('the voice guide has rules and paired examples, and the public skill copy m
   assert.match(guide, /Bad:/)
   assert.match(guide, /Good:/)
   assert.match(guide, /I did not check that/)
+  assert.match(guide, /Avoid stock openings and closings/)
+  assert.match(guide, /Thank you for considering my application/)
   assert.equal(read('.claude/skills/hax-voice/SKILL.md'), guide)
 })
 
