@@ -20,6 +20,7 @@ import { V3Rail, V3BrandMark, V3BrandName, V3Foot } from './v3/Rail.jsx'
 import { YouPage } from './v3/You.jsx'
 import { approvalView } from './v3/ApprovalCard.jsx'
 import { HaxApprovalPanel, runtimeApprovalView } from './v3/HaxApproval.jsx'
+import { SetupGate } from './v3/SetupGate.jsx'
 import { PermissionPicker } from './v3/PermissionPicker.jsx'
 import { TeamDeskPage } from './v3/TeamDesk.jsx'
 import { WorkshopPage } from './v3/Workshop.jsx'
@@ -306,6 +307,17 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('hj-hax.app', () => ctx.slots.register({
     name: 'hj-hax.app', locale: NS,
   }, HaxApp)))
+
+  // Plan 043: Setup is a separate first-run gate. It uses DSH's existing DeepSeek account sign-in and
+  // write-only credential store; copy apps are rehearsals and skip it.
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['remote', 'accountSignIn', 'accountUi'], (c) => {
+      ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+        name: 'shell.overlay', id: 'hj-setup', order: -100, locale: NS,
+        inject: () => ({ remote: c.remote, accountSignIn: c.accountSignIn, accountUi: c.accountUi }),
+      }, SetupGate)))
+    })
+  }
 
   // Plan 047 S4: Hax beside the page. It sits over every place, so it stays open while the person moves about.
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
