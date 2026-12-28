@@ -1,0 +1,78 @@
+// Plan 043 slice 4: the start card before the first Hax conversation. It offers the three ways in, then gets out of the
+// way. It never asks a question of its own; the person's words and documents go into Hax, where elicitation happens.
+import React, { useEffect, useRef, useState } from 'react'
+import { uploadDocument } from '../live.js'
+import CSS_START from './start.css'
+
+const canSend = (inputActions) => typeof inputActions?.setDraft === 'function' && typeof inputActions?.submit === 'function'
+
+export function StartCard({ useChat, useSession, inputActions }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [show, setShow] = useState(true)
+  const fileRef = useRef(null)
+  let order = null
+  try {
+    if (typeof useChat === 'function') order = useChat((s) => s?.order)
+    else if (typeof useSession === 'function') order = useSession((s) => s?.order)
+  } catch { order = null }
+  const hasMessages = Array.isArray(order) && order.length > 0
+
+  useEffect(() => {
+    if (!show || !document?.querySelector) return
+    // The DSH composer is the real place to type. The card only gets out of its way until a conversation starts.
+    if (hasMessages) setShow(false)
+  }, [show, hasMessages])
+
+  const openUpload = () => { setError(''); fileRef.current?.click?.() }
+  const upload = async (event) => {
+    const file = event?.target?.files?.[0]
+    if (!file) return
+    setBusy(true); setError('')
+    try {
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+        reader.onerror = () => reject(new Error('The file could not be read.'))
+        reader.readAsDataURL(file)
+      })
+      if (!base64) throw new Error('The file was empty.')
+      await uploadDocument({ name: file.name, base64, what: 'CV' })
+      if (!canSend(inputActions)) throw new Error('The chat is not ready yet.')
+      inputActions.setDraft('I have uploaded my CV. Please read it and get me started.')
+      inputActions.submit()
+      setShow(false)
+    } catch (err) { setError(String(err?.message ?? err) || 'The CV could not be uploaded.') } finally { setBusy(false) }
+  }
+  const paste = () => {
+    setError('')
+    if (canSend(inputActions)) {
+      inputActions.setDraft('Here is my profile or the start of it:\n\n')
+      const box = document.querySelector('[contenteditable="true"]')
+      if (box && typeof box.focus === 'function') box.focus()
+    }
+  }
+  const talk = () => {
+    setError('')
+    const box = document.querySelector('[contenteditable="true"]')
+    if (box && typeof box.focus === 'function') box.focus()
+  }
+  if (!show || hasMessages) return null
+  return (
+    <section className="hax-start" aria-label="Start with what you have">
+      <style>{CSS_START}</style>
+      <div className="hax-start-head">
+        <span className="hax-start-kicker">First conversation</span>
+        <h2>Start with what you have.</h2>
+        <p>Upload a CV, paste a profile, or just tell Hax what you are looking for. Hax will ask what it needs and start building your picture.</p>
+      </div>
+      <div className="hax-start-acts">
+        <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}>{busy ? 'Uploading…' : 'Upload a CV'}</button>
+        <button type="button" className="hax-start-btn" onClick={paste} disabled={busy}>Paste a profile</button>
+        <button type="button" className="hax-start-btn" onClick={talk} disabled={busy}>Just talk</button>
+        <input ref={fileRef} className="hax-start-file" type="file" accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
+      </div>
+      {error ? <p className="hax-start-error" role="alert">{error}</p> : null}
+    </section>
+  )
+}
