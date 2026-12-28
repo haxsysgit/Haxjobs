@@ -64098,7 +64098,7 @@ async function sendReply(text2, sessionId) {
 }
 async function loadApp() {
   const brief3 = await read2("brief");
-  const [today2, roles2, profiles, people2, next, profile, saves, holds2, bank2, accounts2, needs3, mail2, foryou2, jobs2] = await Promise.all([
+  const [today2, roles2, profiles, people2, next, profile, saves, holds2, bank2, accounts2, mail2, foryou2, jobs2] = await Promise.all([
     read2("today").catch(() => null),
     read2("roles").catch(() => null),
     read2("profiles").catch(() => null),
@@ -64109,12 +64109,11 @@ async function loadApp() {
     read2("holds").catch(() => null),
     read2("bank").catch(() => null),
     read2("accounts").catch(() => null),
-    read2("needs").catch(() => null),
     read2("mail").catch(() => null),
     read2("foryou").catch(() => null),
     read2("jobs").catch(() => null)
   ]);
-  return { brief: brief3, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds: holds2, bank: bank2, accounts: accounts2, needs: needs3, mail: mail2, foryou: foryou2, jobs: jobs2 };
+  return { brief: brief3, today: today2, roles: roles2, profiles, people: people2, next, profile, saves, holds: holds2, bank: bank2, accounts: accounts2, mail: mail2, foryou: foryou2, jobs: jobs2 };
 }
 async function loadForyou() {
   return read2("foryou");
@@ -67178,7 +67177,7 @@ function applyThemeToDocument(value) {
 }
 
 // app/v3/store.js
-var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "wayin", "next", "saves", "holds", "mail", "mailPermissions", "mailPeople", "mailActivity", "jobs", "jobsNew", "morning", "tracks", "team", "strategies", "paths", "research", "jobteam", "permissions", "runtime", "approvals", "watch", "settings", "about", "hub", "reports", "workshop"];
+var KEYS = ["brief", "model", "rules", "bank", "documents", "accounts", "foryou", "today", "roles", "profiles", "people", "agencies", "events", "wayin", "next", "saves", "holds", "discovery", "mail", "mailPermissions", "mailPeople", "mailActivity", "jobs", "jobsNew", "morning", "tracks", "team", "strategies", "paths", "research", "jobteam", "permissions", "runtime", "approvals", "watch", "settings", "about", "hub", "reports", "workshop"];
 var READ_ARGS = {
   jobsNew: ["jobs", "&tab=new"],
   morning: ["morning", null],

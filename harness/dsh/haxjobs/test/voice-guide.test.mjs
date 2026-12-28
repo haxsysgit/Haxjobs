@@ -1,0 +1,29 @@
+// Plan 043: the voice rules and few-shot examples exist, are bound to Hax, and keep the generic assistant out.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { test } from 'node:test'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
+const read = (rel) => readFileSync(join(ROOT, rel), 'utf8')
+
+test('the voice guide has rules and paired examples, and the public skill copy matches', () => {
+  const guide = read('.agents/skills/hax-voice/SKILL.md')
+  assert.match(guide, /Action before questions/)
+  assert.match(guide, /Transparency is law/)
+  assert.match(guide, /No generic assistant voice/)
+  assert.match(guide, /Bad:/)
+  assert.match(guide, /Good:/)
+  assert.match(guide, /I did not check that/)
+  assert.equal(read('.claude/skills/hax-voice/SKILL.md'), guide)
+})
+
+test('Hax loads the voice skill for writing and chat, and keeps the discovery skill', () => {
+  const persona = read('harness/dsh/hax/persona.md')
+  assert.match(persona, /load the `hax-voice` skill/)
+  assert.match(persona, /load the `discovery` skill/)
+  const patch = read('harness/dsh/hax/cordis.patch.yml')
+  assert.match(patch, /load the `hax-voice` skill/)
+  assert.match(patch, /load the `discovery` skill/)
+})
