@@ -10,7 +10,9 @@ import { createInterface } from 'node:readline'
 import { tmpdir } from 'node:os'
 import { resolve, relative, isAbsolute, join, dirname } from 'node:path'
 import { realpathSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
-import { findRoot, paths, modelRevision, display, archiveInfo } from '../lib/root.mjs'
+import { findRoot, paths, modelRevision, display, archiveInfo, homeFor } from '../lib/root.mjs'
+import { EVIDENCE_KINDS, SHAPE_ORDER, STATUSES } from '../lib/agentjobs.mjs'
+import { creatorCatalogue, creatorGuide, creatorJobs, creatorRoute, creatorWork } from '../lib/creator-mode.mjs'
 import { append, readTimeline, check, roleStatus, STATES, ASSESS_FROM, PACK_FROM, boundaryEvent } from '../lib/timeline.mjs'
 import { checkSource, checkSavedPosting, traceSavedPosting } from '../lib/source.mjs'
 import { mailAccounts, mailSync, mailReview, mailDecide, mailPropose, mailApply, mailLive } from '../lib/mail/index.mjs'
@@ -1008,6 +1010,60 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { days: { type: 'number', description: 'How far back, 30 unless you say' }, chat: { type: 'string', description: 'One chat id from the list, for its turns' } } },
   },
   {
+    name: 'creator_catalogue',
+    description: 'What Creator Hax can build for this person now: the open shapes (a personal rule, a new source, a site recipe, a specialist role, a guide), what each is for, and what waits for later. Read it before routing an extension request. Read only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'creator_guide',
+    description: 'The Creator Hax builder guide and the current shape catalogue. Creator Hax reads it before building; Hax may read it too. Read only.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'creator_route',
+    description: "Route one Job A extension request to Creator Hax. Use it when this person's search needs something HaxJobs does not have and an existing tool, rule, guide or page cannot cover it. You decide the need and the shape; Creator Hax builds it and returns plain words and a test result for you to show the person. The person never sees a shape or a plugin choice. Give at least one evidence reference and one testable acceptance line. You cannot build, edit or activate anything with this tool. Read creator_catalogue first.",
+    inputSchema: { type: 'object', required: ['need', 'why', 'shape', 'evidence', 'reads', 'contacts', 'acceptance'], properties: {
+      need: { type: 'string', description: 'One plain paragraph: what this person\'s search needs' },
+      why: { type: 'string', description: 'Why it matters, in plain words' },
+      shape: { type: 'string', enum: ['rule', 'source', 'site', 'role', 'skill'], description: 'The shape you chose: rule, source, site, role or skill' },
+      evidence: { type: 'array', items: { type: 'object', required: ['kind', 'ref'], properties: { kind: { type: 'string', enum: [...EVIDENCE_KINDS] }, ref: { type: 'string' }, says: { type: 'string' } } }, description: 'References only, never message text or secrets' },
+      reads: { type: 'array', items: { type: 'string' }, description: 'What the extension may read' },
+      contacts: { type: 'array', items: { type: 'string' }, description: 'What it may contact; empty when nothing outside HaxJobs' },
+      acceptance: { type: 'array', items: { type: 'string' }, description: 'Testable sentences: how you will know it worked' },
+      constraints: { type: 'array', items: { type: 'string' }, description: 'Person rules and limits that apply' },
+      priority: { type: 'string', enum: ['normal', 'urgent'] },
+      extension: { type: 'string', description: 'Only for a change to an existing extension; its id from creator_jobs' },
+    } },
+  },
+  {
+    name: 'creator_jobs',
+    description: 'Read this person\'s extension jobs: a list of all jobs, or one job by id. Hax and Creator Hax may read. Holds status, need, shape, card, tests and history; never another person\'s jobs.',
+    inputSchema: { type: 'object', properties: {
+      id: { type: 'string', description: 'One job id' },
+      status: { type: 'string', enum: [...STATUSES], description: 'Only jobs in this state' },
+    } },
+  },
+  {
+    name: 'creator_work',
+    description: 'Creator Hax only. Accept one routed job, start building, finish it with a plain card and passing tests, fail it with a reason, or return it to Hax when another shape fits. Hax cannot call this tool. Nothing becomes active here; the host activates after the person says yes and a grant checks.',
+    inputSchema: { type: 'object', required: ['action', 'id'], properties: {
+      action: { type: 'string', enum: ['accept', 'start', 'finish', 'fail', 'return'] },
+      id: { type: 'string' },
+      reason: { type: 'string', description: 'For fail or return' },
+      allowed: { type: 'array', items: { type: 'string', enum: [...SHAPE_ORDER] }, description: 'For return: the shapes that fit better' },
+      result: { type: 'object', properties: {
+        card: { type: 'object', properties: {
+          noticed: { type: 'string' }, change: { type: 'string' },
+          reads: { type: 'array', items: { type: 'string' } },
+          contacts: { type: 'string' },
+          checked: { type: 'string' },
+        } },
+        tests: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, ok: { type: 'boolean' }, says: { type: 'string' } } } },
+        revision: { type: 'string' },
+      } },
+    } },
+  },
+  {
     name: 'surface_due',
     description: 'Each public profile with its last check against its pack and whether a check is due (monthly; Plan 013.5 H).',
     inputSchema: { type: 'object', properties: {} },
@@ -1730,6 +1786,26 @@ async function runTool(name, a, root, person) {
         const s = runsSummary(root, { days: a.days })
         return { ...s, faults: s.faults.slice(0, 15), faults_in_all: s.faults.length, versions: s.versions.slice(0, 5), put_right: s.put_right.slice(0, 10), put_right_in_all: s.put_right.length }
       } catch (err) { fail(err.message) }
+      break
+    }
+    case 'creator_catalogue': return creatorCatalogue(root)
+    case 'creator_guide': return creatorGuide(root)
+    case 'creator_route': {
+      const who = person?.person?.id
+      if (!who) fail('the open person could not be read')
+      try { return creatorRoute(root, who, a) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'creator_jobs': {
+      const who = person?.person?.id
+      if (!who) fail('the open person could not be read')
+      try { return creatorJobs(root, who, a) } catch (err) { fail(err.message) }
+      break
+    }
+    case 'creator_work': {
+      const who = person?.person?.id
+      if (!who) fail('the open person could not be read')
+      try { return creatorWork(root, who, a) } catch (err) { fail(err.message) }
       break
     }
     case 'surface_due': return { surfaces: liveChecksDue(root) }

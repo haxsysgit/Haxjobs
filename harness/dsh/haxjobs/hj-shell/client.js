@@ -69487,6 +69487,11 @@ var HJ_WORDS = {
   surface_due: { read: true, say: () => "Checked what is due on your profiles" },
   map_where: { read: true, say: () => "Looked up where something lives" },
   map_check: { read: true, say: () => "Checked the repo map" },
+  creator_catalogue: { read: true, say: () => "Read what Creator Hax can build" },
+  creator_guide: { read: true, say: () => "Read the Creator Hax builder guide" },
+  creator_route: { say: (a) => joinBits("Asked Creator Hax to build something for you", a?.shape ?? "") },
+  creator_jobs: { read: true, say: (a) => a?.id ? "Read the extension job" : "Read the extension jobs" },
+  creator_work: { say: (a) => "Worked on an extension job" },
   scripts: { read: true, say: () => "Listed the scripts" }
 };
 function hjTools() {

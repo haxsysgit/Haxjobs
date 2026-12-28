@@ -51,6 +51,7 @@ import { loadProfiles } from '../../../../hj/lib/profile.mjs'
 import * as teamLife from '../../../../hj/lib/team-life.mjs'
 import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
 import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
+import { CREATOR_PRESET, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
@@ -162,6 +163,7 @@ export async function readAccounts({ root, readFile = (p) => fsReadFile(p, 'utf8
 // in a chat of its own that the card shows and the person can open. The operation itself lives in hj, never here.
 export const OP_ROUTE = '/haxjobs/op'
 export const WATCH_ROUTE = '/haxjobs/watch'
+export const CREATOR_ROUTE = '/haxjobs/creator'
 export const OP_CALLER = Object.freeze({ by: 'owner', model: 'haxjobs-app', client: 'HaxJobs app' })
 const OP_NAME = /^[a-z][a-z_]{0,39}$/
 const OP_DATE = /^\d{4}-\d{2}-\d{2}$/
@@ -3596,6 +3598,27 @@ export function apply(ctx, config = {}) {
       } catch (error) { console.warn('hj-data: could not switch on helpers for this run', error?.message ?? error) }
     }
     const create = async (opts) => { const made = await rawCreate(opts); await enableRunHelpers(made?.agent); return made }
+    // Plan 053b slice 2: open the dedicated Creator Hax mode for this person. Hax routes a job to it; a person never
+    // talks to it directly. The owner's app or HaxjobsDev asks the host here; the model cannot call this route.
+    const creatorOpen = async (req, res) => {
+      const why = guard({ headers: headerGetter(req) }, { port: ctx.webServer.port })
+      if (why) return sendNode(res, 403, { ok: false, error: why })
+      if (req.method !== 'POST') return sendNode(res, 405, { ok: false, error: 'POST only' })
+      let body
+      try { body = JSON.parse(await readBody(req, 4096)) } catch (error) {
+        return sendNode(res, error?.status === 413 ? 413 : 400, { ok: false, error: error instanceof SyntaxError ? 'the body must be JSON' : String(error?.message ?? error) })
+      }
+      if (!body || body.action !== 'open') return sendNode(res, 400, { ok: false, error: 'action must be open' })
+      try {
+        const presetId = await ensureCreatorPreset(ctx.agentPresets)
+        if (!presetId) return sendNode(res, 409, { ok: false, error: 'Creator Hax mode is not available in this app' })
+        const made = await create({ title: 'Creator Hax', agentPreset: CREATOR_PRESET })
+        return sendNode(res, 200, { ok: true, action: 'open', sessionId: made.sessionId, agentPreset: CREATOR_PRESET })
+      } catch (error) {
+        return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
+      }
+    }
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CREATOR_ROUTE, handler: creatorOpen }))
     const answer = makeAnswer({
       port: () => ctx.webServer.port, agents: ctx.agents, create, userQuestions, projections,
       onHome, resolveAgent, getHomeId: () => keeper.homeId,
@@ -3752,6 +3775,7 @@ export function apply(ctx, config = {}) {
     // Register a preset per track already in the model, so a track agent resumed or reopened after a restart resolves.
     ctx.effect(() => {
       registerTrackPresets(ctx.agentPresets, root).catch((error) => console.warn('hj-data: track presets did not all register', error?.message ?? error))
+      ensureCreatorPreset(ctx.agentPresets).catch((error) => console.warn('hj-data: Creator Hax preset did not register', error?.message ?? error))
       return () => {}
     })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: OP_ROUTE, handler: op }))
