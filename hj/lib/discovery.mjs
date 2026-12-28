@@ -101,6 +101,17 @@ export function linkStrategy(root, { id, now = new Date(), dryRun = false } = {}
   return { ready: true, strategy: out.strategy, file: FILE }
 }
 
+
+/** Link the first strategy if Hax forgot the second call. It is safe to call after every strategy save. */
+export function linkFirst(root, { id, now = new Date(), dryRun = false } = {}) {
+  const d = read(root)
+  if (!d || d.strategy || !d.goal) return { linked: false, reason: d?.strategy ? 'a strategy is already linked' : 'no goal or no discovery record' }
+  const open = openQuestions(root)
+  if (open.length) return { linked: false, reason: `${open.length} open question${open.length === 1 ? '' : 's'}` }
+  const out = linkStrategy(root, { id, now, dryRun })
+  return { ...out, linked: true }
+}
+
 export function view(root) {
   const d = read(root) ?? null
   const without = (list = []) => list.map(({ ...row }) => row)

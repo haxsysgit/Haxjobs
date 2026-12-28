@@ -76,7 +76,7 @@ test('Workshop browser behaviour: live stage, Needs you, ask Hax stand-in, check
     page.on('response', (r) => { if (r.status() >= 400) badResponses.push(r.url()) })
     await page.goto(link)
     await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15000 })
-    await page.getByText('Good afternoon').waitFor({ timeout: 15000 })
+    await page.getByText(/Good (morning|afternoon|evening)/).waitFor({ timeout: 15000 })
     const gate = page.locator('.hjs-gate')
     try { await gate.waitFor({ state: 'visible', timeout: 5000 }); await page.keyboard.press('Escape'); await gate.waitFor({ state: 'hidden', timeout: 5000 }) } catch { /* no auto-open gate */ }
     await page.getByRole('button', { name: 'Workshop' }).click()
