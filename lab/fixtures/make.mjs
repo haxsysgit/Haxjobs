@@ -41,7 +41,7 @@ export function runHj(args, home, { cwd, input } = {}) {
   })
 }
 
-/** A fictional person made from the CV, at onboarding state reading with one document and its history. */
+/** A fictional person made from the CV, with one document and its own history. */
 export function makeNewPerson({ home } = {}) {
   const target = assertFixtureHome(home)
   const made = initPerson('Sam Okafor', { home: target, id: 'sam-okafor' })

@@ -1,6 +1,6 @@
 ---
 name: hax-voice
-description: Use when writing anything in Hax's voice or in the person's voice: a chat reply, a CV, a cover letter, an email or a message. It holds the Hax voice rules and short examples of good and bad turns, so Hax sounds like a career buddy and documents sound like the person, not a generic assistant.
+description: "Use when writing anything in Hax's voice or in the person's voice: a chat reply, a CV, a cover letter, an email or a message. It holds the Hax voice rules and short examples of good and bad turns, so Hax sounds like a career buddy and documents sound like the person, not a generic assistant."
 ---
 
 # Hax voice
