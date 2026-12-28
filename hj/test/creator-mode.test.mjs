@@ -8,8 +8,10 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import {
-  CREATOR_GUIDE, CREATOR_PRESET, creatorGuide, creatorPersona, ensureCreatorPreset,
+  CREATOR_GUIDE, CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, creatorGuide, creatorPersona, creatorRuleCheck, creatorWork, ensureCreatorPreset,
 } from '../lib/creator-mode.mjs'
+import { decideApproval, readApprovals } from '../lib/approvals.mjs'
+import { rulesList } from '../lib/person-rules.mjs'
 import {
   CREATOR_NATIVE_TOOLS, agentOfPreset, fileRefusal, roleText, shellRefusal, toolKind, toolRefusal,
 } from '../lib/roles.mjs'
@@ -49,6 +51,14 @@ const GOOD_CARD = {
   reads: ['Your rules', 'The roles you save'],
   contacts: 'Nothing outside HaxJobs',
   checked: 'I checked that a role waits for your yes.',
+}
+
+const GOOD_RULE = {
+  says: 'Ask me before contacting a recruiter.',
+  words: 'Ask me before contacting a recruiter',
+  strength: 'must',
+  applies: ['message'],
+  check: { never_words: ['guaranteed'], most_words: 120 },
 }
 
 const JOB = {
@@ -100,12 +110,18 @@ test('the role lets Hax route and read, and lets only Creator Hax work a routed 
   assert.equal(toolKind('creator_route', {}), 'hax')
   assert.equal(toolKind('creator_work', {}), 'creator')
   assert.equal(toolKind('creator_jobs', {}), 'read')
+  assert.equal(toolKind('creator_present', {}), 'hax')
+  assert.equal(toolKind('creator_rule_check', {}), 'read')
   assert.equal(toolKind('creator_catalogue', {}), 'read')
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_route', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_jobs', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_work', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_present', args: {} }), null)
+  assert.equal(toolRefusal(person, { agent: 'hax', tool: 'creator_rule_check', args: {} }), null)
+  assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_present', args: {} })?.rule, 'role-creator')
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_work', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_jobs', args: {} }), null)
+  assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_rule_check', args: {} }), null)
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'creator_route', args: {} })?.rule, 'role-creator')
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'assess_facts', args: {} })?.rule, 'role-creator')
   assert.equal(toolRefusal(person, { agent: 'creator-hax', tool: 'team_propose', args: {} })?.rule, 'role-creator')
@@ -145,7 +161,7 @@ test('the hj tools expose catalogue, route, jobs and work; Hax submits and Creat
   assert.equal(jobs.count, 1)
   assert.equal(jobs.jobs[0].id, job.id)
 
-  for (const [action, extra] of [['accept', {}], ['start', {}], ['finish', { result: { card: GOOD_CARD, tests: [{ name: 'A role waits for the person', ok: true }], revision: 'r1' } }]]) {
+  for (const [action, extra] of [['accept', {}], ['start', {}], ['finish', { result: { card: GOOD_CARD, tests: [{ name: 'A role waits for the person', ok: true }], revision: 'r1', rule: GOOD_RULE } }]]) {
     const worked = call('creator_work', { action, id: job.id, ...extra }, place)
     assert.equal(worked.result.isError, false, `${action}: ${worked.result.content[0].text}`)
   }
@@ -153,4 +169,91 @@ test('the hj tools expose catalogue, route, jobs and work; Hax submits and Creat
   assert.equal(after.job.status, 'tested')
   assert.equal(after.job.result.card.change, GOOD_CARD.change)
   assert.equal(after.job.history.map((h) => h.to).join(','), 'requested,accepted,building,tested')
+})
+
+
+function approveCard(place, requestId) {
+  const pending = readApprovals(place.person).requests.find((r) => r.id === requestId)
+  assert.ok(pending, 'the approval request exists')
+  const out = decideApproval(place.person, { id: pending.id, decision: 'allow', by: 'owner' })
+  assert.equal(out.ok, true)
+  const oldHome = process.env.HAXJOBS_HOME
+  process.env.HAXJOBS_HOME = place.home
+  try {
+    return { pending, out, applied: creatorActivateRule(place.person, 'test', { jobId: pending.payload.creator_job.job, approval: pending.payload, grantId: out.grant.grant_id }) }
+  } finally {
+    if (oldHome === undefined) delete process.env.HAXJOBS_HOME
+    else process.env.HAXJOBS_HOME = oldHome
+  }
+}
+
+function ruleJob(place, rule = GOOD_RULE, need = JOB.need) {
+  const routed = call('creator_route', { ...JOB, need, shape: 'rule' }, place)
+  assert.equal(routed.result.isError, false, routed.result.content[0].text)
+  const job = JSON.parse(routed.result.content[0].text)
+  for (const [action, extra] of [['accept', {}], ['start', {}], ['finish', { result: { card: GOOD_CARD, tests: [{ name: 'A message waits for the person', ok: true }], revision: 'r1', rule } }]]) {
+    const worked = call('creator_work', { action, id: job.id, ...extra }, place)
+    assert.equal(worked.result.isError, false, `${action}: ${worked.result.content[0].text}`)
+  }
+  return job
+}
+
+test('A4: Creator Hax checks and returns a rule; Hax presents the card; the host grant activates the rule only after the person says yes', () => {
+  const place = box()
+  const checked = JSON.parse(call('creator_rule_check', { rule: GOOD_RULE }, place).result.content[0].text)
+  assert.equal(checked.ok, true)
+  assert.equal(call('creator_rule_check', { rule: { ...GOOD_RULE, says: '', words: '' } }, place).result.isError, true)
+  assert.equal(call('creator_rule_check', { rule: { ...GOOD_RULE, strength: 'maybe' } }, place).result.isError, true)
+
+  const job = ruleJob(place)
+  assert.equal(call('creator_rule_check', { rule: GOOD_RULE }, place).result.isError, false)
+  const before = call('creator_present', { id: job.id }, place)
+  assert.equal(before.result.isError, false, before.result.content[0].text)
+  const presented = JSON.parse(before.result.content[0].text)
+  assert.equal(presented.waiting, true)
+  assert.equal(presented.card.change, GOOD_CARD.change)
+  assert.equal(presented.job.status, 'awaiting_yes')
+  const pending = readApprovals(place.person).requests.find((r) => r.id === presented.request_id)
+  assert.equal(pending.type, 'standing_rule')
+  assert.equal(pending.payload.creator_job.job, job.id)
+  assert.equal(pending.payload.rule.says, GOOD_RULE.says)
+  assert.match(pending.payload.sub, /recruiters before asking/)
+  assert.equal(rulesList(place.person).in_force, 0, 'nothing is in force before the person says yes')
+
+  const approved = approveCard(place, presented.request_id)
+  assert.equal(approved.applied.rule.state, 'active')
+  assert.equal(approved.applied.rule.says, GOOD_RULE.says)
+  assert.equal(approved.applied.job.status, 'active')
+  const rules = rulesList(place.person)
+  assert.equal(rules.in_force, 1)
+  assert.equal(rules.rules[0].agreed.words, 'Yes, add it')
+  const after = JSON.parse(call('creator_jobs', { id: job.id }, place).result.content[0].text)
+  assert.equal(after.job.status, 'active')
+  assert.equal(after.job.grant.id, approved.out.grant.grant_id)
+  assert.equal(readApprovals(place.person).grants.find((g) => g.grant_id === approved.out.grant.grant_id).state, 'spent')
+})
+
+test('A4: a declined card leaves no rule in force, and the job is declined', () => {
+  const place = box()
+  const job = ruleJob(place, { ...GOOD_RULE, says: 'Do not contact recruiters on Fridays.' })
+  const presented = JSON.parse(call('creator_present', { id: job.id }, place).result.content[0].text)
+  const declined = decideApproval(place.person, { id: presented.request_id, decision: 'decline', by: 'owner' })
+  assert.equal(declined.ok, true)
+  const oldHome = process.env.HAXJOBS_HOME
+  process.env.HAXJOBS_HOME = place.home
+  try { creatorDeclineRule(place.person, 'test', { jobId: job.id, reason: 'No, not now' }) } finally {
+    if (oldHome === undefined) delete process.env.HAXJOBS_HOME
+    else process.env.HAXJOBS_HOME = oldHome
+  }
+  assert.equal(rulesList(place.person).in_force, 0)
+  assert.equal(JSON.parse(call('creator_jobs', { id: job.id }, place).result.content[0].text).job.status, 'declined')
+})
+
+test('A4: Hax cannot approve or build; Creator Hax cannot submit or present', () => {
+  const place = box()
+  assert.equal(toolRefusal(place.person, { agent: 'hax', tool: 'creator_work', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(place.person, { agent: 'creator-hax', tool: 'creator_route', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(place.person, { agent: 'creator-hax', tool: 'creator_present', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(place.person, { agent: 'creator-hax', tool: 'rule_agree', args: {} })?.rule, 'role-creator')
+  assert.equal(toolRefusal(place.person, { agent: 'hax', tool: 'creator_present', args: {} }), null)
 })
