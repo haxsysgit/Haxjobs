@@ -1511,7 +1511,8 @@ export function cvPdfPath(root, name, { index = null } = {}) {
 /** The base CVs as a list: name, label, and whether a real PDF exists for it. */
 export async function readDocuments({ root, readdir = fsReaddir, access = fsAccess } = {}) {
   const dir = join(root, 'campaign', 'cv')
-  const files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort()
+  let files = []
+  try { files = (await readdir(dir)).filter((f) => f.endsWith('.md')).sort() } catch { files = [] }
   const index = readCvIndex(root)
   const profileLabels = profileCvLabels(root)
   const items = []

@@ -78,6 +78,14 @@ test('clean person: For you and Hax show the first conversation with no data', a
     await page.getByRole('menuitem', { name: /You and profile/ }).click()
     await page.getByRole('tab', { name: /About you/ }).waitFor({ timeout: 10000 })
     assert.deepEqual(errors, [], 'no console or page errors')
+    // Plan 043: the zero-data front door also works at mobile width and does not overflow sideways.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(link)
+    await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15000 })
+    const mobileText = await page.locator('body').innerText()
+    assert.doesNotMatch(mobileText, /ENOENT/, 'a clean folder shows no filesystem error')
+    const overflow = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, inner: window.innerWidth }))
+    assert.ok(overflow.width <= overflow.inner + 1, `mobile page overflows sideways: ${overflow.width} > ${overflow.inner}`)
     await context.close()
   } finally {
     try { if (child && child.exitCode === null) child.kill('SIGTERM') } catch {}
