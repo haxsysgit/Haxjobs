@@ -124,7 +124,7 @@ export function workshopTry(root, jobId, { appHome = homeFor(root), now = new Da
 }
 
 
-const SHAPE_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill' }
+const SHAPE_FIELD = { rule: 'rule', source: 'recipe', site: 'site', role: 'role', skill: 'skill', tool: 'tool' }
 const fieldOf = (shape) => SHAPE_FIELD[shape] ?? null
 const titleOf = (job) => clean(job.result?.card?.change) || clean(job.need) || 'This thing'
 

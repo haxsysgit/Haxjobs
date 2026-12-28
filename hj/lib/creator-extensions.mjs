@@ -8,7 +8,7 @@ import { withLock } from './lock.mjs'
 
 export const EXTENSION_SCHEMA = 'haxjobs.creator.extension/1'
 export const EXTENSIONS_FILE = 'extensions.jsonl'
-export const EXTENSION_SHAPES = Object.freeze(['rule', 'source', 'site', 'role', 'skill'])
+export const EXTENSION_SHAPES = Object.freeze(['rule', 'source', 'site', 'role', 'skill', 'tool'])
 export const EXTENSION_ACTIONS = Object.freeze(['activated', 'off', 'change_asked', 'repair_asked', 'replaced'])
 
 const fileOf = (appHome) => join(creatorDir(appHome), EXTENSIONS_FILE)
