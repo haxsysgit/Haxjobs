@@ -39,7 +39,7 @@ export const agentOfPreset = (preset) => {
 export const READ_TOOLS = new Set([
   'team_review', 'app_settings',
   'strategy_list', 'strategy_show', 'strategy_starters', 'boards_list', 'boards_try', 'model_diagnose',
-  'timeline_status', 'timeline_check', 'brief', 'answer', 'lint', 'document_text', 'document_list', 'onboard_view',
+  'timeline_status', 'timeline_check', 'brief', 'answer', 'lint', 'document_text', 'document_list', 'discovery_view', 'onboard_view',
   'onboard_gaps', 'onboard_notes', 'site_find', 'contact_show', 'contact_due', 'contact_route', 'way_show', 'scripts',
   'next', 'profile_list', 'profile_route', 'profile_gate', 'jobs_same', 'rules_list', 'rules_check', 'hold_list', 'agency', 'saved_list', 'op_list',
   'posting_gates', 'model_get', 'model_find', 'model_history', 'review_check', 'surface_due', 'runs_show', 'map_where', 'map_check',
@@ -81,7 +81,7 @@ const SHARED_TOOLS = new Set([
 const CREATOR_BUILD_TOOLS = new Set(['rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'boards_save', 'site_set', 'team_propose'])
 const HAX_TOOLS = new Set([
   'strategy_save', 'boards_save', 'strategy_review', 'strategy_agree', 'strategy_stop', 'model_improve', 'model_improve_answer',
-  'handoff', 'rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'jobs_close', 'jobs_reopen', 'jobs_join', 'document_add', 'onboard_note', 'onboard_positioning', 'onboard_finish', 'onboard_set', 'onboard_ask',
+  'discovery_goal', 'discovery_hypothesis', 'discovery_question', 'discovery_answer', 'discovery_strategy', 'handoff', 'rule_draft', 'rule_agree', 'rule_end', 'rule_undo', 'jobs_close', 'jobs_reopen', 'jobs_join', 'document_add', 'onboard_note', 'onboard_positioning', 'onboard_finish', 'onboard_set', 'onboard_ask',
   'profile_add', 'profile_cut', 'profile_gates', 'bank_set', 'foryou_headline', 'model_set', 'model_from_page', 'model_confirm', 'copies_keep', 'model_history', 'model_add',
   'model_names', 'model_names_write', 'model_rename', 'model_migrate', 'model_merge', 'model_lease', 'modelling_merge',
   'modelling_set', 'modelling_agree', 'team_propose', 'app_set', 'app_do', 'app_open',
