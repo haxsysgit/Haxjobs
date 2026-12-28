@@ -133,6 +133,8 @@ test('the role lets Hax route and read, and lets only Creator Hax work a routed 
   assert.match(roleText(person, { agent: 'creator-hax' }), /creator_work/)
   assert.ok(CREATOR_NATIVE_TOOLS.has('run_code'))
   assert.ok(CREATOR_NATIVE_TOOLS.has('read'))
+  assert.equal(CREATOR_NATIVE_TOOLS.has('ask_user_question'), false, 'Creator Hax does not ask the person directly')
+  assert.equal(CREATOR_NATIVE_TOOLS.has('present'), false)
 })
 
 test('the hj tools expose catalogue, route, jobs and work; Hax submits and Creator Hax builds one job through the router', () => {

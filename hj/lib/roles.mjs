@@ -20,7 +20,7 @@ export { CREATOR_PRESET }
 export const AGENT_ENV = 'DSH_HAX_AGENT'
 const TRACK_PRESET = 'hax-track-'
 /** Native tools Creator Hax may call. Its own router tools arrive as mcp__hj__ tools and are judged below. */
-export const CREATOR_NATIVE_TOOLS = new Set(['run_code', 'ask_user_question', 'todo_write', 'update_plan', 'wrap_up', 'present', 'skill', 'read', 'glob', 'grep', 'read_image'])
+export const CREATOR_NATIVE_TOOLS = new Set(['run_code', 'todo_write', 'update_plan', 'skill', 'read', 'glob', 'grep', 'read_image'])
 const JOB_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** `hax-track-ai-software` and `ai-software` are the same agent; everything else is Hax. */
