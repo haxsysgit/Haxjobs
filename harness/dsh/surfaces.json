@@ -201,7 +201,7 @@
       "surface": "foundation",
       "id": "hj-conversation",
       "name": "harness/dsh/hj-conversation/lib/index.js",
-      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.1 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses",
+      "why": "HaxJobs' fork of dsh-client-ui-conversation 0.3.0-rc.3 (Plan 033): the conversation assembly, compact composer, hero, event registry the morning registers its log-only event with, and the header actions seat the run header layer uses",
       "kind": "core",
       "label": "The chat",
       "without": "there is nowhere to write to Hax"

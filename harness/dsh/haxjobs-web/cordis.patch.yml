@@ -333,7 +333,7 @@
     - id: resources
       name: '@deepseek-ai/dsh-client-resources'
 
-    # Forked by HaxJobs (Plan 033): ui-sidebar -> hj-sidebar. DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar).
+    # Forked by HaxJobs (Plan 033): ui-sidebar -> hj-sidebar. DSH 0.3.0-rc.3 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar).
     - id: hj-sidebar
       name: '../dsh-hj-sidebar/lib/index.js'
 
@@ -388,7 +388,7 @@
     # and removes the profile's bundles through the `pluginManager` Remote.
     # Without a profile-backed Host it reports itself unavailable.
     # Cut by HaxJobs (Plan 018.5 S1): ui-plugin-manager, ui-connector-account. the Plugins page; the app does not manage plugins from inside itself; connector accounts on that page.
-    # Forked by HaxJobs (Plan 033): ui-conversation -> hj-conversation. DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation).
+    # Forked by HaxJobs (Plan 033): ui-conversation -> hj-conversation. DSH 0.3.0-rc.3 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation).
     - id: hj-conversation
       name: '../dsh-hj-conversation/lib/index.js'
 

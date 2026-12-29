@@ -26,7 +26,7 @@ export const SHIPPED = 'node_modules/@deepseek-ai/dsh-web-app/cordis.patch.yml'
 
 /**
  * Rows this bundle mounts in place of a shipped plugin (Plan 033): the conversation is HaxJobs' own fork of
- * `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.1, mounted through the link beside this bundle's own
+ * `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.3, mounted through the link beside this bundle's own
  * link in the profile (profile-links.mjs), so the code can be in any folder. The row id keeps the `hj-*` convention; the client module id is the fork's package name.
  */
 export const FORK_ROWS = [
@@ -34,13 +34,13 @@ export const FORK_ROWS = [
     replaces: 'ui-conversation',
     id: 'hj-conversation',
     name: '../dsh-hj-conversation/lib/index.js',
-    why: 'DSH 0.3.0-rc.1 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation)',
+    why: 'DSH 0.3.0-rc.3 conversation fork with the HaxJobs compact composer (harness/dsh/hj-conversation)',
   },
   {
     replaces: 'ui-sidebar',
     id: 'hj-sidebar',
     name: '../dsh-hj-sidebar/lib/index.js',
-    why: 'DSH 0.3.0-rc.1 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar)',
+    why: 'DSH 0.3.0-rc.3 sidebar fork with every New session control removed: the person has one Hax (harness/dsh/hj-sidebar)',
   },
 ]
 

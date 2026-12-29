@@ -1,6 +1,6 @@
 # hj-conversation (fork)
 
-HaxJobs' fork of `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.1, the browser conversation plugin
+HaxJobs' fork of `@deepseek-ai/dsh-client-ui-conversation` 0.3.0-rc.3, the browser conversation plugin
 that owns the conversation assembly, hero, composer bar, attachments, quotes, slash/@ triggers and queue
 (Plan 033; owner direction 2026-12-15: "take DSH's conversation/composer stack as the base for Hax,
 fork the client plugin pieces we need, fit them to HaxJobs, and mount them").
