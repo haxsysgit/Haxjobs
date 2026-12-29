@@ -3,6 +3,10 @@
 // comes from a real read; every card opens its place; the long prose of the old hub is gone.
 import { plainWords } from './plain.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { useGSAP } from '@gsap/react'
+
+gsap.registerPlugin(useGSAP)
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
 import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab, markJobTask } from './store.js'
@@ -104,6 +108,7 @@ function ElicitationBanner({ elicitation, openHax, openLearning }) {
 export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
   const state = useV3()
   const data = state.data
+  const heroRef = useRef(null)
   const errors = state.errors || {}
   const [seen, setSeen] = useState({ ready: false, at: 0 })
   const limit = TRAIL_PAGE
@@ -379,11 +384,25 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   // What waits on the person says what it is; the other stages say how they moved this week.
   const stageGain = (tile) => (tile.id === 'answer' ? 0 : Number(move.byTile[tile.id]) || 0)
 
+  useGSAP(() => {
+    if (!heroRef.current) return
+    const mm = gsap.matchMedia()
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.fromTo('.hub-hello, .hub-headline, .hub-hero-line',
+          { y: 10, autoAlpha: 0 },
+          { y: 0, autoAlpha: 1, duration: .55, ease: 'power2.out', stagger: .07, clearProps: 'all' })
+      }, heroRef)
+      return () => ctx.revert()
+    })
+    return () => mm.revert()
+  }, { scope: heroRef })
+
   return (
     <V3Frame title="For you" date={hello.day} place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
       <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={() => { setDeskTarget(null); goPlace('hj-hax'); setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300) }} />
-      <section className="hub-hero" aria-label="For you">
+      <section ref={heroRef} className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
           <p className="hub-hello">{hello.greeting}</p>
