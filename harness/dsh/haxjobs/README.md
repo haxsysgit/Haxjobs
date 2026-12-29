@@ -11,7 +11,7 @@ presets, tools, permissions, schedule, files and models.
   the real search through hj"). The sandbox copy is for rehearsals in HaxjobsDev only.
 - The app runs on HaxJobs' own copy of DSH (Plan 054), in `~/.local/share/haxjobs/dsh/`, not on the DSH desktop app, so an update of
   that app changes nothing here. `node harness/dsh/bin/dsh-app.mjs` says which copy is used; `take` makes it and `check` reads it all.
-- The proven version is DSH 0.3.0-rc.1 with desktop 2.0.27-next (Plan 031, built 13 December; `harness/dsh/proven-dsh.json` and
+- The proven version is DSH 0.3.0-rc.3 with desktop 2.0.29-next (promoted 29 December 2026; `harness/dsh/proven-dsh.json` and
   `node harness/dsh/bin/port-verdict.mjs` check the surfaces).
 
 | Path | What |

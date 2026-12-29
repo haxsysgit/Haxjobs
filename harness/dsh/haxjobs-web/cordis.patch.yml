@@ -9,7 +9,7 @@
 # the Hax presets decide which tools an Agent gets.
 # The cut lines below are the only hand-written part; each names why.
 #
-# Generated from dsh-web-app 0.3.0-rc.1.
+# Generated from dsh-web-app 0.3.0-rc.3.
 
 # The dsh-web-app bundle patch: the browser surface over the dsh-base layer.
 # Applied after dsh-base's insert; rows here override base rows by id, with
