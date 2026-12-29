@@ -145,10 +145,12 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
   if (made) return (
     <div className="hjs-setup-scrim hj3" data-theme={theme} data-hj-theme={themeId} role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <style>{CSS_SETUP}</style>
-      <main className="hjs-setup-card">
-        <p className="hjs-setup-mark">HaxJobs</p>
-        <h1 id="setup-title">Your folder is ready, {made}.</h1>
-        <p className="hjs-setup-lede">HaxJobs made a private folder on this computer. Close and reopen HaxJobs once so the window opens on it. Then Hax will start the first conversation.</p>
+      <main className="hjs-setup-card hjs-setup-done">
+        <section className="hjs-setup-intro">
+          <p className="hjs-setup-mark">HaxJobs</p>
+          <h1 id="setup-title">Your folder is ready, {made}.</h1>
+          <p className="hjs-setup-lede">HaxJobs made a private folder on this computer. Close and reopen HaxJobs once so the window opens on it. Then Hax will start the first conversation.</p>
+        </section>
       </main>
     </div>
   )
@@ -164,9 +166,16 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
     <div className="hjs-setup-scrim hj3" data-theme={theme} data-hj-theme={themeId} role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <style>{CSS_SETUP}</style>
       <main className="hjs-setup-card">
-        <p className="hjs-setup-mark">HaxJobs</p>
-        <h1 id="setup-title">Let's get Hax running.</h1>
-        <p className="hjs-setup-lede">Hax needs a model before it can talk. Connect your DeepSeek account, or use a DeepSeek API key. We will get to know you and your search in the first conversation.</p>
+        <section className="hjs-setup-intro">
+          <p className="hjs-setup-mark">HaxJobs</p>
+          <h1 id="setup-title">Let's get Hax running.</h1>
+          <p className="hjs-setup-lede">Hax needs a model before it can talk. Connect your DeepSeek account, or use a DeepSeek API key. We will get to know you and your search in the first conversation.</p>
+          <ul className="hjs-setup-points">
+            <li>Hax reads what you give it and asks only what changes the next step.</li>
+            <li>You decide what leaves the house.</li>
+          </ul>
+        </section>
+        <section className="hjs-setup-form">
         {ready && !host.personReady ? (
           <section className="hjs-setup-option">
             <h2>What should Hax call you?</h2>
@@ -201,6 +210,7 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
           <span>{account ? 'DeepSeek account connected.' : keySet ? 'DeepSeek API key saved.' : 'No model connection yet.'}</span>
           <span className="hjs-setup-foot-actions">{ready && !verified ? <button type="button" className="hjs-setup-link" onClick={healthCheck} disabled={Boolean(busy)}>{busy === 'health' ? 'Checking…' : 'Check connection'}</button> : null}<button type="button" className="hjs-setup-link" onClick={checkAgain} disabled={Boolean(busy)}>{busy === 'check' ? 'Checking…' : 'Check again'}</button></span>
         </div>
+        </section>
       </main>
     </div>
   )
