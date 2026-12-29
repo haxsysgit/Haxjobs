@@ -26,6 +26,8 @@ test('Plan 057: the Chrome card gives Check again feedback and uses the Chrome m
   assert.match(connectors, /Checking…/)
   assert.match(connectors, /conn-check-note/)
   assert.match(connectors, /ChromeLogo/)
+  assert.match(connectors, /GmailLogo/)
+  assert.match(src('v3/connectors.css'), /conn-gmail-logo/)
   assert.match(connectors, /conn-mark-chrome/)
   assert.match(connectors, /checkConnections/)
   const plan = src('plan.jsx')
