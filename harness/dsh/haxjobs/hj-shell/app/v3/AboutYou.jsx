@@ -107,7 +107,7 @@ function Glance({ you, onAsk, onCheck }) {
           {unsure.ask ? <Link onClick={onAsk}>{unsure.ask === 1 ? 'Answer it' : `Answer ${unsure.ask} questions`}</Link> : null}
           {unsure.stale ? <Link onClick={onCheck}>See what to check</Link> : null}
         </dd></div> : null}
-        {!who && !want && !proof && unsure.none ? <p className="hjy-glance-empty">Nothing yet. Start with Hax, or add a document, and this will show what Hax understands.</p> : null}
+        {!who && !want && !proof && unsure.none ? <p className="hjy-glance-empty">Nothing yet. Start with Hax or add a document.</p> : null}
       </dl>
     </section>
   )

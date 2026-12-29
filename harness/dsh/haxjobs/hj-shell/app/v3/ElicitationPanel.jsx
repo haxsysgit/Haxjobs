@@ -22,7 +22,7 @@ export function ElicitationPanel({ elicitation, onClose }) {
         {!hasContent ? (
           <div className="hax-learning-empty">
             <p>Nothing here yet.</p>
-            <p>As you talk, Hax will show what it has learned, what is still open and your first strategy here.</p>
+            <p>Talk to Hax and this will fill in.</p>
           </div>
         ) : (
           <>
@@ -42,7 +42,7 @@ export function ElicitationPanel({ elicitation, onClose }) {
             {strategy ? <p className="hax-learning-strategy">First strategy: <b>{strategy.status || 'draft'}</b>. You can correct it in the chat.</p> : null}
           </>
         )}
-        <p className="hax-learning-note">Facts come from you or your documents and keep their source. Hax does not invent the rest.</p>
+        <p className="hax-learning-note">Facts come from you or your documents.</p>
       </aside>
     </>
   )

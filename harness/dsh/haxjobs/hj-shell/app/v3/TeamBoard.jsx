@@ -35,6 +35,7 @@ function Column({ column, rowOf, picked, pick, lit, setLit, setGiving }) {
 export function TeamJobs({ read, rows, picked, pick, lit, setLit, setGiving }) {
   const only = picked?.kind === 'agent' && picked.id !== 'hax' ? picked.id : null
   const jobs = (read?.jobs ?? []).filter((j) => !only || j.agent === only), rowOf = (id) => rows.find((r) => r.id === id) ?? rows[0]
+  if (!read?.jobs?.length) return null
   return (
     <section className="tm-panel tm-board" aria-labelledby="tm-jobs">
       <header className="tm-bar">
@@ -43,7 +44,7 @@ export function TeamJobs({ read, rows, picked, pick, lit, setLit, setGiving }) {
         {only ? <button type="button" className="link" onClick={() => pick(null)}>Show everyone's</button> : null}
       </header>
       {read?.jobs?.length ? <div className="tm-columns">{boardOf(jobs).map((c) => <Column key={`${c.id}-${only ?? ''}`} column={c} rowOf={rowOf} picked={picked} pick={pick} lit={lit} setLit={setLit} setGiving={setGiving} />)}</div>
-        : <p className="tm-none">No jobs yet. They show here as soon as one is found.</p>}
+        : <p className="tm-none">No jobs yet.</p>}
     </section>
   )
 }
@@ -59,8 +60,8 @@ export function TeamOffers({ alone, proposals, picked, pick, busy, onAdd, onLate
   if (!offers.length && !alone) return null
   if (!offers.length) return (
     <section className="tm-panel tm-empty">
-      <h2>It's just you and Hax for now.</h2>
-      <p>An agent looks after one kind of job, with its own chat. Hax suggests one when your search needs it, and you say yes or no.</p>
+      <h2>Just you and Hax for now.</h2>
+      <p>Hax will suggest an agent when one job needs its own attention.</p>
       <div className="tm-acts"><button type="button" className="btn primary" onClick={onAskHax}>Talk to Hax</button></div>
     </section>
   )

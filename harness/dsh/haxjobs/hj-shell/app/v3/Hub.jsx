@@ -82,7 +82,6 @@ function ElicitationBanner({ elicitation, openHax, openLearning }) {
       <div className="hub-elicitation-copy">
         <h2>What Hax has so far</h2>
         <p>{goal ? `“${goal}”` : 'Hax has started your picture.'}</p>
-        <p className="hub-elicitation-note">Review what Hax has learned, what is still open and the first strategy.</p>
       </div>
       <button type="button" className="btn ghost hub-elicitation-act" onClick={openLearning}>See what Hax has</button>
     </section>
@@ -92,7 +91,7 @@ function ElicitationBanner({ elicitation, openHax, openLearning }) {
       <div className="hub-elicitation-copy">
         <h2>{goal ? 'Your goal so far' : 'Start with what you have'}</h2>
         <p>{goal ? `“${goal}”` : 'Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes.'}</p>
-        <p className="hub-elicitation-note">{open ? `${open} question${open === 1 ? '' : 's'} still open. Hax will ask when the answer changes what it does next.` : 'No first strategy yet. Keep talking with Hax, or give it something to read.'}</p>
+        <p className="hub-elicitation-note">{open ? `${open} question${open === 1 ? '' : 's'} open.` : 'No strategy yet.'}</p>
       </div>
       <div className="hub-elicitation-acts">
         <button type="button" className="btn primary hub-elicitation-act" onClick={openHax}><Mark size={16} /> Talk to Hax</button>
@@ -401,19 +400,17 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
         <div className="hub-sec-head hub-path-head">
           <div>
             <h2>Your search</h2>
-            <p className="hub-pace-line">{data.hub ? move.sentence : 'Reading your last two weeks…'}</p>
+            <p className="hub-pace-line">{noPipeline ? 'No roles in play yet.' : data.hub ? move.sentence : 'Reading your last two weeks…'}</p>
           </div>
-          <div className="hub-pace" role="img" aria-label={`Work done each day for the last two weeks. ${move.sentence}`}>
+          {!noPipeline ? <div className="hub-pace" role="img" aria-label={`Work done each day for the last two weeks. ${move.sentence}`}>
             {move.days.map((d, i) => (
               <span key={d.day} className={`hub-pace-day${d.thisWeek ? ' is-week' : ''}${d.today ? ' is-today' : ''}`} style={{ '--h': Math.max(0.08, d.share), '--i': i }} title={`${d.day}: ${d.work} ${d.work === 1 ? 'thing' : 'things'} done`} />
             ))}
             <span className="hub-pace-cap"><span>Last week</span><span>This week</span></span>
-          </div>
+          </div> : null}
         </div>
         {errors.jobs ? <p className="hub-read-error" role="alert">Could not read the pipeline.</p> : null}
-        {noPipeline ? (
-          <p className="hub-path-quiet">No roles are in play yet. When Hax finds or checks one, its next step will show here.</p>
-        ) : (
+        {noPipeline ? null : (
         <div className="hub-path">
           {pipe.tiles.map((tile, i) => (
             <button key={tile.id} type="button" className={`hub-stage tone-${tile.tone}`} style={{ '--fill': Math.max(0.04, (Number(tile.value) || 0) / pathMax), '--i': i }} onClick={() => openLink(tile.link)}
@@ -437,7 +434,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
           </div>
           {hubError ? <p className="hub-read-error" role="alert">Could not read what changed.</p> : null}
           {!hubError && !state.loaded && !data.hub ? <p className="hub-empty">Reading what changed…</p> : null}
-          {!hubError && state.loaded && !rows.length ? <p className="hub-empty">No employer has answered and nothing has gone out in the last two weeks.</p> : null}
+          {!hubError && state.loaded && !rows.length ? <p className="hub-empty">Nothing moved yet.</p> : null}
           {!hubError ? <div className="hub-list">{trailRows.map(trailRow)}</div> : null}
           {!hubError && looking ? <p className="hub-looking">{looking}</p> : null}
           {!hubError && moreChanges > 0 ? (

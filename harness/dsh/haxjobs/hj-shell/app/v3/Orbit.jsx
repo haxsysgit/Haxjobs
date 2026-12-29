@@ -173,9 +173,8 @@ export function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
                 </button>
               ))}
             </div>
-            <p>The closer to Hax, the closer to a job.</p>
           </>
-        ) : orbit.known ? <p>Nothing sent yet. Each job you apply for will circle here.</p> : null}
+        ) : null}
       </div>
     </div>
   )
