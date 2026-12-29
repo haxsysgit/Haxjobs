@@ -25,6 +25,13 @@ test('057: a clean person has no browser or mail connection assumed', () => {
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
+test('057: the development app does not claim the owner Chrome connection', () => {
+  const status = connectionStatus('/tmp/no-person-check', { env: { HAXJOBS_PROFILE: 'HaxjobsDev' } })
+  assert.equal(status.browser.connected, false)
+  assert.match(status.browser.help, /development app uses a temporary browser/)
+  assert.equal(status.browser.profile, 'HaxjobsDev')
+})
+
 test('057: a real helper socket and token count as connected; a token without the socket does not', () => {
   const root = tmp()
   try {

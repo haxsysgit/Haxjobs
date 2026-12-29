@@ -264,6 +264,7 @@ async function run() {
   const { env, home: HOME, workspace, valid, reason } = ws
   console.error(`serve: ${profile} uses DSH home ${env.DSH_HOME}`)
   // For Settings: which version this is, and whom to tell when the person chooses another. Never taken from outside.
+  env.HAXJOBS_PROFILE = profile
   delete env.HAXJOBS_CAME_FROM
   delete env.HAXJOBS_REOPEN
   if (VERSION) Object.assign(env, { HAXJOBS_VERSION: String(VERSION.number), HAXJOBS_STARTER: String(process.pid) })

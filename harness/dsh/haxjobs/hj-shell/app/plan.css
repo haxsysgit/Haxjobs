@@ -156,3 +156,5 @@ html.hax-conversation .hjp-did .hjf-acts, html.hax-conversation .hjp-mine .hjf-a
 .hjp-sheet .hjp-connect h2 { margin: 0 0 5px; font-size: 15px; }
 .hjp-connect p { margin: 0 0 12px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
 .hjp-connect-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.hjp-connect-note { margin: 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.4; }

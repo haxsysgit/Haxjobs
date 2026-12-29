@@ -18,11 +18,28 @@ function Mark({ big = false }) {
   return <span className={`conn-mark${big ? ' big' : ''}`} aria-hidden="true"><Icon name="mail" size={big ? 22 : 18} /></span>
 }
 
+function ChromeLogo() {
+  return (
+    <svg className="conn-chrome-logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="hj-chrome-red" x1="3.2173" y1="15" x2="44.7812" y2="15" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#d93025" /><stop offset="1" stopColor="#ea4335" /></linearGradient>
+        <linearGradient id="hj-chrome-yellow" x1="20.7219" y1="47.6791" x2="41.5039" y2="11.6837" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fcc934" /><stop offset="1" stopColor="#fbbc04" /></linearGradient>
+        <linearGradient id="hj-chrome-green" x1="26.5981" y1="46.5015" x2="5.8161" y2="10.506" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#1e8e3e" /><stop offset="1" stopColor="#34a853" /></linearGradient>
+      </defs>
+      <circle cx="24" cy="23.9947" r="12" fill="#fff" />
+      <path d="M24,12H44.7812a23.9939,23.9939,0,0,0-41.5639.0029L13.6079,30l.0093-.0024A11.9852,11.9852,0,0,1,24,12Z" fill="url(#hj-chrome-red)" />
+      <circle cx="24" cy="24" r="9.5" fill="#1a73e8" />
+      <path d="M34.3913,30.0029,24.0007,48A23.994,23.994,0,0,0,44.78,12.0031H23.9989l-.0025.0093A11.985,11.985,0,0,1,34.3913,30.0029Z" fill="url(#hj-chrome-yellow)" />
+      <path d="M13.6086,30.0031,3.218,12.006A23.994,23.994,0,0,0,24.0025,48L34.3931,30.0029l-.0067-.0068a11.9852,11.9852,0,0,1-20.7778.007Z" fill="url(#hj-chrome-green)" />
+    </svg>
+  )
+}
+
 function StatusChip({ status }) {
   return <span className={`conn-chip tone-${status.tone}`}>{status.tone === 'ok' ? <Icon name="check" size={12} /> : null}{status.label}</span>
 }
 
-function ConnectorList({ status, error, onOpen, connections, onCheck }) {
+function ConnectorList({ status, error, onOpen, connections, onCheck, checking = false, checkNote = null }) {
   const openWord = status.key === 'connected' ? 'Open Gmail' : status.key === 'reconnect' ? 'Reconnect Gmail' : status.key === 'none' || status.key === 'not_connected' || status.key === 'not_set_up' ? 'Set up Gmail' : 'Open Gmail'
   return (
     <section className="plan-sec first conn-page" aria-label="Connectors">
@@ -31,15 +48,16 @@ function ConnectorList({ status, error, onOpen, connections, onCheck }) {
       <div className="conn-cards">
         <article className="conn-card conn-summary">
           <div className="conn-summary-top">
-            <span className="conn-mark big" aria-hidden="true"><Icon name="plug" size={22} /></span>
+            <span className="conn-mark big conn-mark-chrome" aria-hidden="true"><ChromeLogo /></span>
             <div className="conn-summary-main">
               <div className="conn-summary-title"><h3>Chrome</h3><StatusChip status={{ tone: connections?.browser?.connected ? 'ok' : 'muted', label: connections?.browser ? (connections.browser.connected ? 'Connected' : 'Not connected') : 'Reading…' }} /></div>
               <p className="conn-summary-desc">Hax uses your own Chrome for site forms, sign-in and applications. It acts in the HaxJobs tab group only.</p>
               <div className="conn-summary-meta">
                 <span>{connections?.browser ? (connections.browser.connected ? `${connections.browser.name || 'Chrome'} is ready. One browser is shared by every plan that needs it.` : connections.browser.help) : 'Checking Chrome…'}</span>
               </div>
+              {checkNote ? <p className="conn-check-note" role="status">{checkNote}</p> : null}
             </div>
-            <button type="button" className="btn small ghost conn-open" onClick={onCheck}>Check again</button>
+            <button type="button" className="btn small ghost conn-open" onClick={onCheck} disabled={checking}>{checking ? 'Checking…' : 'Check again'}</button>
           </div>
           <div className="conn-summary-foot">
             <span><Icon name="shield" size={12} /> Hax never sees your passwords. Every sign-in, application and declaration still needs your yes.</span>
@@ -213,6 +231,8 @@ export function YouConnectors() {
   const [tab, setTab] = useState('overview')
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const [checkNote, setCheckNote] = useState(null)
   const [confirmOff, setConfirmOff] = useState(false)
 
   useEffect(() => {
@@ -220,6 +240,21 @@ export function YouConnectors() {
     if (connector === 'gmail') reloadV3(['mail', 'mailPermissions']).catch(() => {})
     reloadV3(['connections']).catch(() => {})
   }, [connector])
+
+  const checkConnections = async () => {
+    if (checking) return
+    setChecking(true); setCheckNote(null)
+    try {
+      const next = await reloadV3(['connections', 'plan'])
+      const browser = next?.data?.connections?.browser
+      if (!browser) setCheckNote('Could not read the Chrome connection just now. Try again.')
+      else if (browser.connected) setCheckNote('Chrome is connected.')
+      else if (browser.profile === 'HaxjobsDev') setCheckNote('Checked just now. The development app uses its temporary browser.')
+      else setCheckNote('Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep Chrome open, then try again.')
+    } catch {
+      setCheckNote('Could not check Chrome just now. Try again.')
+    } finally { setChecking(false) }
+  }
 
   const status = mail
     ? connectorStatus(mail)
@@ -300,7 +335,7 @@ export function YouConnectors() {
     return (
       <>
         <style>{CSS_CONNECTORS}</style>
-        <ConnectorList status={status} error={state.errors.mail} onOpen={() => setYouConnector('gmail')} connections={connections} onCheck={() => reloadV3(['connections', 'plan']).catch(() => {})} />
+        <ConnectorList status={status} error={state.errors.mail} onOpen={() => setYouConnector('gmail')} connections={connections} onCheck={checkConnections} checking={checking} checkNote={checkNote} />
       </>
     )
   }
