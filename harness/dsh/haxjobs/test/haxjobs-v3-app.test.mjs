@@ -21,6 +21,18 @@ function loadClient(extra = {}, globals = {}) {
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
+test('Plan 057: a new person sees sign-in and sign-up as different account actions', () => {
+  const card = src('v3/ApprovalCard.jsx')
+  assert.match(card, /title: p\.title \|\| `Sign in to \$\{site \|\| 'this site'\}`/)
+  assert.match(card, /If you do not have an account yet, cancel and ask Hax to create one first\./)
+  assert.match(card, /Use this only if you do not already have an account\./)
+  assert.match(card, /allow: p\.allow \|\| 'Sign in'/)
+  assert.match(card, /allow: p\.allow \|\| 'Create account'/)
+  const persona = readFileSync(join(import.meta.dirname, '..', '..', 'hax', 'persona.md'), 'utf8')
+  assert.match(persona, /Before a sign-in or a new account, check `credential_list`/)
+  assert.match(persona, /Never use a sign-in card as a shortcut to create an account/)
+})
+
 test('033 S1: the v3 design system is scoped under .hj3, dark by default, with no global element rules', () => {
   const css = src('v3/v3.css')
   assert.ok(css.includes(".hj3[data-theme='dark']"), 'the dark tokens are on the .hj3 root')
