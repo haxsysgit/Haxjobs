@@ -46,6 +46,7 @@ export const ICON_PATHS = Object.freeze({
   "model": "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1.4\"/><path d=\"M6.4 1.8V4M9.6 1.8V4M6.4 12v2.2M9.6 12v2.2M1.8 6.4H4M1.8 9.6H4M12 6.4h2.2M12 9.6h2.2\"/>",
   "key": "<circle cx=\"5.4\" cy=\"10.6\" r=\"2.8\"/><path d=\"M7.4 8.6 13.4 2.6M11.2 4.8l1.6 1.6M9.6 6.4l1.2 1.2\"/>",
   "plug": "<path d=\"M5.6 1.8v3M10.4 1.8v3M3.6 4.8h8.8v2.6a4.4 4.4 0 0 1-8.8 0zM8 11.8v2.4\"/>",
+  "bolt": "<path d=\"M9.2 1.5 3.4 9h3.9L6.8 14.5 12.6 7H8.7z\"/>",
   "shield": "<path d=\"M8 1.8 13 3.6v4.2c0 3.1-2.1 5.3-5 6.4-2.9-1.1-5-3.3-5-6.4V3.6z\"/>",
   "play": "<path d=\"M5 3.4v9.2L12.4 8z\"/>",
   // Plan 033 Needs you: the bell in the top bar.

@@ -223,7 +223,7 @@ export function V3Foot({ wide = true, openYou, usePanelInfo }) {
               <div><b>{state.person.fullName || 'You'}</b><span>One search on this computer</span></div>
             </div>
             <button type="button" className="v3-menu-item" role="menuitem" onClick={goYou}><Icon name="you" size={15} /><span>You and profile</span></button>
-            <button type="button" className="v3-menu-item" role="menuitem" onClick={() => goSettings('person')}><Icon name="shield" size={15} /><span>Settings</span></button>
+            <button type="button" className="v3-menu-item" role="menuitem" onClick={() => goSettings('person')}><Icon name="bolt" size={15} /><span>Settings</span></button>
             <button type="button" className="v3-menu-item" role="menuitem" onClick={() => goSettings('permissions')}><Icon name="lock" size={15} /><span>Permissions and approvals</span></button>
             <div className="v3-menu-sep" />
             <button type="button" className="v3-menu-item" role="menuitem" onClick={() => goSettings('appearance')}><Icon name="sun" size={15} /><span>Appearance and theme</span></button>

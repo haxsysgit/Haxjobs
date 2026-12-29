@@ -604,7 +604,7 @@ export function NeedsSidebar({ focus = null, embedded = false } = {}) {
           <span className="needs-side-mark" aria-hidden="true"><Mark size={20} /></span>
           <div>
             <h2>Needs you</h2>
-            <p>{count ? queueSummary(count, waitingYes) : 'Nothing waits for you.'}</p>
+            {count ? <p>{queueSummary(count, waitingYes)}</p> : null}
           </div>
         </div>
         <button className="iconbtn" type="button" onClick={() => setOpen(false)} aria-label="Close Needs you" title="Close"><Icon name="close" size={15} /></button>

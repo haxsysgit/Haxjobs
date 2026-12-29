@@ -18,9 +18,9 @@
 .hj3 .ws-ask-copy h3 { margin: 0 0 3px; font-size: 16px; }
 .hj3 .ws-ask-copy p { margin: 0; max-width: 570px; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
 .hj3 .ws-ask-form { display: flex; align-items: flex-end; gap: 10px; min-width: 0; }
-.hj3 .ws-ask-form input { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--rule-2); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-family: var(--font-display); font-size: 14px; font-style: italic; }
+.hj3 .ws-ask-form input { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font: inherit; font-family: var(--font-display); font-size: 14px; font-style: normal; }
 .hj3 .ws-ask-form input::placeholder { color: var(--ink-3); }
-.hj3 .ws-ask-form input:focus-visible { outline: none; border-bottom-color: var(--action); box-shadow: 0 1px 0 var(--action); }
+.hj3 .ws-ask-form input:focus-visible { outline: 2px solid var(--rule-2); outline-offset: 2px; border-color: var(--ink-3); box-shadow: none; }
 .hj3 .ws-ask-ok { grid-column: 1 / -1; margin: 0; color: var(--green); font-size: 12.5px; }
 .hj3 .ws-ask-error { margin: 6px 0 0; color: var(--red); font-size: 12.5px; }
 .hj3 .ws-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -30,7 +30,7 @@
 .hj3 .ws-ink-button:disabled { opacity: .45; cursor: default; }
 .hj3 .ws-ink-button.is-danger { border-color: var(--red); background: var(--red); color: var(--paper); }
 .hj3 .ws-ink-button.is-danger:hover { background: var(--red-wash); color: var(--red); }
-.hj3 .ws-ink-button:focus-visible, .hj3 .ws-text-action:focus-visible, .hj3 .ws-counts button:focus-visible, .hj3 .ws-checks summary:focus-visible, .hj3 .ws-ask-form input:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .ws-ink-button:focus-visible, .hj3 .ws-text-action:focus-visible, .hj3 .ws-counts button:focus-visible, .hj3 .ws-checks summary:focus-visible, .hj3 .ws-ask-form input:focus-visible { outline: 2px solid var(--rule-2); outline-offset: 2px; }
 .hj3 .ws-text-action { padding: 1px 0; border: 0; background: none; color: var(--ink-2); font-size: 12px; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; transition: color 140ms ease, text-decoration-color 140ms ease; }
 .hj3 .ws-text-action:hover { color: var(--ink); text-decoration-color: var(--ink); }
 .hj3 .ws-text-action.is-strong { color: var(--blue-ink); text-decoration-color: currentColor; font-weight: 600; }

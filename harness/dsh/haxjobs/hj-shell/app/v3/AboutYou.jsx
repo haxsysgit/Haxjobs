@@ -87,7 +87,6 @@ export function AboutYou({ you, found, clearFound }) {
         }) : <p className="hjy-none">{find.trim() ? 'Nothing in your record says that.' : filter === 'check' ? 'Nothing needs checking.' : 'Nothing in your record yet. Tell Hax, or add a document.'}</p>}
       </section>
       <Work you={you} />
-      <Changes you={you} />
     </>
   )
 }

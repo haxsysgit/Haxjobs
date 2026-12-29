@@ -39,7 +39,7 @@ function ThemeButton() {
  * while `sideHolds` is true; otherwise it lies over the page. `about` is what the page is about, as `{ ref, label }`, for Ask
  * Hax: the page itself when it is not given.
  */
-export function V3Frame({ title, sub, back = null, onBack = null, actions = null, dock = null, side = null, sideHolds = false, pageClass = '', place = null, about = null, children }) {
+export function V3Frame({ date = '', title, sub, back = null, onBack = null, actions = null, dock = null, side = null, sideHolds = false, pageClass = '', place = null, about = null, children }) {
   const state = useV3()
   const rootRef = useRef(null)
   const bellRef = useRef(null)
@@ -50,8 +50,8 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
   const notifShape = useMemo(() => shapeNotifications(state.data.foryou), [state.data.foryou])
   const notifUnread = notifShape.notificationCounts.unread || 0
   const section = sectionOfPlace(place)
-  const subject = about ?? { ref: placeRef(place || 'page'), label: place === 'job' ? 'A job' : title || 'This page' }
-  const askPage = () => globalThis.dispatchEvent?.(new CustomEvent('haxjobs:ask-hax', { detail: { quote: subjectOf([subject]).label, label: 'This page', refs: [subject] } }))
+  const subject = about ?? { ref: placeRef(place || 'page'), label: place === 'job' ? 'A job' : title || '' }
+  const askPage = () => globalThis.dispatchEvent?.(new CustomEvent('haxjobs:ask-hax', { detail: { quote: subjectOf([subject]).label, label: title || '', refs: [subject] } }))
   const closeNotifications = () => { setNotifications(false); try { bellRef.current?.focus?.() } catch { /* the bell may be gone */ } }
   const openNotifications = () => { setNotificationNonce(Date.now()); setNotifications(true) }
   useEffect(() => {
@@ -95,6 +95,7 @@ export function V3Frame({ title, sub, back = null, onBack = null, actions = null
               <button className="backlink" type="button" onClick={onBack}><Icon name="back" size={14} /> {back}</button>
             ) : null}
             <h1>{title}</h1>
+            {date ? <time className="top-date">{date}</time> : null}
             {sub ? <span className="top-sub">{sub}</span> : null}
           </div>
           <div className="top-actions">
