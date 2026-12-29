@@ -86,7 +86,6 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   // Plan 048: the plan takes the side of the window while it is open; Needs you comes back when it closes.
   const planOpen = usePlanOpen() !== null && !agentId
   const elicitation = state.data.elicitation
-  const showLearning = Boolean(elicitation && (!elicitation.ready || (elicitation.open?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0))
 
   useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
   useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])
@@ -139,6 +138,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
       setNeedsFocus({ id: typeof d.id === 'string' && d.id ? d.id : null, nonce: Date.now(), toggle: d.toggle === true })
     }
     const openNotifications = () => { setNotificationNonce(Date.now()); setNotifications(true) }
+    const openLearning = () => setLearningOpen(true)
     const openForYou = () => {
       if (needsWaitingCount(getV3().data).count > 0) openNeeds()
       else { setNotificationNonce(Date.now()); setNotifications(true) }
@@ -146,10 +146,12 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
     globalThis.addEventListener?.('haxjobs:open-foryou', openForYou)
     globalThis.addEventListener?.('haxjobs:open-needs', openNeeds)
     globalThis.addEventListener?.('haxjobs:open-notifications', openNotifications)
+    globalThis.addEventListener?.('haxjobs:open-learning', openLearning)
     return () => {
       globalThis.removeEventListener?.('haxjobs:open-foryou', openForYou)
       globalThis.removeEventListener?.('haxjobs:open-needs', openNeeds)
       globalThis.removeEventListener?.('haxjobs:open-notifications', openNotifications)
+      globalThis.removeEventListener?.('haxjobs:open-learning', openLearning)
     }
   }, [])
 
@@ -173,13 +175,12 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
             <span>Notifications</span>
             {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
-          {showLearning ? <button type="button" className="hax-learning-btn" aria-expanded={learningOpen} aria-controls="hax-learning-panel" onClick={() => setLearningOpen((open) => !open)}><span>What Hax is learning</span>{(elicitation?.open?.length ?? 0) > 0 ? <span className="n">{elicitation.open.length}</span> : null}</button> : null}
           <NeedsButton />
         </div>
       </header>
       {planOpen ? <PlanPage /> : null}
       {!planOpen ? <NeedsSidebar focus={needsFocus} /> : null}
-      {learningOpen && showLearning ? <ElicitationPanel elicitation={elicitation} onClose={() => setLearningOpen(false)} /> : null}
+      {learningOpen && elicitation ? <ElicitationPanel elicitation={elicitation} onClose={() => setLearningOpen(false)} /> : null}
       {notifications ? <NotificationsSheet key={notificationNonce} onClose={() => setNotifications(false)} /> : null}
       <HaxMobileNav place="search" />
       <UndoHost />

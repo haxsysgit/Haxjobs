@@ -2,11 +2,14 @@
 // way. It never asks a question of its own; the person's words and documents go into Hax, where elicitation happens.
 import React, { useEffect, useRef, useState } from 'react'
 import { uploadDocument } from '../live.js'
+import { useV3 } from './store.js'
 import CSS_START from './start.css'
 
 const canSend = (inputActions) => typeof inputActions?.setDraft === 'function' && typeof inputActions?.submit === 'function'
 
 export function StartCard({ useChat, useSession, inputActions }) {
+  const state = useV3()
+  const data = state.data || {}
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [show, setShow] = useState(true)
@@ -17,6 +20,8 @@ export function StartCard({ useChat, useSession, inputActions }) {
     else if (typeof useSession === 'function') order = useSession((s) => s?.order)
   } catch { order = null }
   const hasMessages = Array.isArray(order) && order.length > 0
+  const elicitation = data.elicitation || null
+  const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0))
 
   useEffect(() => {
     if (!show || !document?.querySelector) return
@@ -57,7 +62,7 @@ export function StartCard({ useChat, useSession, inputActions }) {
     const box = document.querySelector('[contenteditable="true"]')
     if (box && typeof box.focus === 'function') box.focus()
   }
-  if (!show || hasMessages) return null
+  if (!show || hasMessages || hasElicitation) return null
   return (
     <div className="hax-start" role="region" aria-label="Start with what you have">
       <style>{CSS_START}</style>

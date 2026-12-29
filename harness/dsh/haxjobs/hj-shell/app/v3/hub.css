@@ -350,4 +350,5 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 .hub-elicitation p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
 .hub-elicitation .hub-elicitation-note { margin: 0; color: var(--ink-3); font-size: 12px; }
 .hub-elicitation-act { flex: 0 0 auto; }
+.hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }
 @media (max-width: 620px) { .hub-elicitation { padding: 15px 16px; } .hub-elicitation-act { width: 100%; justify-content: center; } }

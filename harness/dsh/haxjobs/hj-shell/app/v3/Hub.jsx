@@ -72,10 +72,21 @@ function linkProps(link, label) {
 }
 
 /** Plan 043: the first Hax conversation is visible from For you, with no fake progress and no empty dashboard. */
-function ElicitationBanner({ elicitation, openHax }) {
-  if (!elicitation || elicitation.ready) return null
+function ElicitationBanner({ elicitation, openHax, openLearning }) {
+  if (!elicitation) return null
   const goal = elicitation.goal?.text || ''
   const open = Array.isArray(elicitation.open) ? elicitation.open.length : 0
+  const has = Boolean(goal || open || (elicitation.hypotheses?.length ?? 0) > 0 || elicitation.strategy)
+  if (elicitation.ready) return (
+    <section className="hub-elicitation is-ready" aria-label="What Hax has so far">
+      <div className="hub-elicitation-copy">
+        <h2>What Hax has so far</h2>
+        <p>{goal ? `“${goal}”` : 'Hax has started your picture.'}</p>
+        <p className="hub-elicitation-note">Review what Hax has learned, what is still open and the first strategy.</p>
+      </div>
+      <button type="button" className="btn ghost hub-elicitation-act" onClick={openLearning}>See what Hax has</button>
+    </section>
+  )
   return (
     <section className="hub-elicitation" aria-label="Getting to know you">
       <div className="hub-elicitation-copy">
@@ -84,7 +95,10 @@ function ElicitationBanner({ elicitation, openHax }) {
         <p>{goal ? `“${goal}”` : 'Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes.'}</p>
         <p className="hub-elicitation-note">{open ? `${open} question${open === 1 ? '' : 's'} still open. Hax will ask when the answer changes what it does next.` : 'No first strategy yet. Keep talking with Hax, or give it something to read.'}</p>
       </div>
-      <button type="button" className="btn primary hub-elicitation-act" onClick={openHax}><Mark size={16} /> Talk to Hax</button>
+      <div className="hub-elicitation-acts">
+        <button type="button" className="btn primary hub-elicitation-act" onClick={openHax}><Mark size={16} /> Talk to Hax</button>
+        {has ? <button type="button" className="btn ghost hub-elicitation-act" onClick={openLearning}>See what Hax has</button> : null}
+      </div>
     </section>
   )
 }
@@ -360,7 +374,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   return (
     <V3Frame title="For you" place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
-      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
+      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={() => { setDeskTarget(null); goPlace('hj-hax'); setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300) }} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
