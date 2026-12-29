@@ -81,7 +81,16 @@ test('clean person: For you and Hax show the first conversation with no data', a
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: /your account and settings/ }).click()
     await page.getByRole('menuitem', { name: /You and profile/ }).click()
-    await page.getByRole('tab', { name: /About you/ }).waitFor({ timeout: 10000 })
+    // Plan 057: a clean person is not assumed to have Chrome, the extension or email.
+    await page.getByRole('button', { name: /your account and settings/ }).click()
+    await page.getByRole('menuitem', { name: /Settings/ }).click()
+    await page.locator('.hjs-nav-btn').filter({ hasText: 'Connectors' }).click()
+    await page.getByRole('heading', { name: 'Chrome', exact: true }).waitFor({ timeout: 10000 })
+    await page.getByText('Not connected', { exact: true }).first().waitFor({ timeout: 10000 })
+    await page.getByRole('heading', { name: 'Gmail', exact: true }).waitFor({ timeout: 10000 })
+    await page.getByText('Not set up', { exact: true }).first().waitFor({ timeout: 10000 })
+    await page.getByRole('button', { name: 'Check again' }).click()
+    await page.waitForTimeout(300)
     assert.deepEqual(errors, [], 'no console or page errors')
     // Plan 043: the zero-data front door also works in a fresh mobile context and does not overflow sideways.
     const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 } })

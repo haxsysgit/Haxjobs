@@ -135,7 +135,7 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
     unsure: s.fit.missing, not_when: s.fit.not_when,
     builds_on: s.builds_on.map((id) => readStrategy(root, id)?.title).filter(Boolean),
     cannot_yet: s.missing_abilities.map((m) => m.why),
-    missing_connections: missingConnectionsOf(s, connections),
+    missing_connections: s.status === 'ended' ? [] : missingConnectionsOf(s, connections),
     parts: s.parts.map((p) => ({ name: p.name, steps: p.steps.map((x) => ({
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(s, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(s, x),
       once: x.starts.on === 'agreed', time: x.starts.on === 'time' ? { days: x.starts.days, at: x.starts.at } : null,
