@@ -5,7 +5,7 @@
 // app/proto. The app's own entry is app/entry.jsx. esbuild reads JSX, bundles react-router-dom and inlines the CSS as
 // text; React and react-dom stay `require` calls answered by DSH's page, exactly as DSH's own build. framer-motion is
 // bundled once, inside the factory, and handed to the app through a small lazy facade, so the tests that only load the
-// factory never initialise the motion runtime. GSAP is bundled for the active v3 motion. `--check` proves client.js is current.
+// factory never initialise the motion runtime. `--check` proves client.js is current.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -121,6 +121,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log('hj-shell: client.js is current')
   } else {
     writeFileSync(built, next)
-    console.log(`hj-shell: built client.js, ${(next.length / 1024).toFixed(0)} KiB with framer-motion, GSAP and the prototype's React tree`)
+    console.log(`hj-shell: built client.js, ${(next.length / 1024).toFixed(0)} KiB with framer-motion and the prototype's React tree`)
   }
 }
