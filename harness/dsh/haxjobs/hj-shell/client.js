@@ -79930,7 +79930,7 @@ function StartCard({ useChat, useSession, inputActions }) {
   const hasMessages = Array.isArray(order) && order.length > 0 || session?.blank === false;
   const elicitation = data.elicitation || null;
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0));
-  const hasWork = Boolean(data.strategies?.length);
+  const hasWork = Boolean(data.strategies?.strategies?.length);
   (0, import_react58.useEffect)(() => {
     if (!show || !document?.querySelector) return;
     if (hasMessages) setShow(false);
@@ -84418,7 +84418,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       }
     }, 300);
   };
-  return /* @__PURE__ */ import_react79.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react79.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react79.default.createElement(ElicitationBanner, { elicitation: data.elicitation, hasWork: Boolean(data.strategies?.length), openHax: () => {
+  return /* @__PURE__ */ import_react79.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react79.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react79.default.createElement(ElicitationBanner, { elicitation: data.elicitation, hasWork: Boolean(data.strategies?.strategies?.length), openHax: () => {
     setDeskTarget(null);
     goPlace("hj-hax");
   }, openLearning }), /* @__PURE__ */ import_react79.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react79.default.createElement("p", { className: "hub-hello" }, hello.greeting), /* @__PURE__ */ import_react79.default.createElement("h1", { className: "hub-headline", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's headline") }, hero.headline), hero.line ? /* @__PURE__ */ import_react79.default.createElement("p", { className: "hub-hero-line" }, hero.line) : null, /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-acts" }, hero.actions.map((a, i) => /* @__PURE__ */ import_react79.default.createElement("button", { key: `${a.kind}-${i}`, type: "button", className: `btn ${i === 0 ? "primary" : "ghost"} hub-cta`, onClick: () => runAction(a) }, a.kind === "hax" ? /* @__PURE__ */ import_react79.default.createElement(Mark, { size: 16 }) : null, a.label)), reading || hero.actions.some((a) => a.kind === "hax") ? null : /* @__PURE__ */ import_react79.default.createElement("button", { type: "button", className: `btn ${hero.actions.length ? "ghost" : "primary"} hub-cta`, onClick: () => {

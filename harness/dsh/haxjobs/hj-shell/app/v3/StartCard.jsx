@@ -26,7 +26,7 @@ export function StartCard({ useChat, useSession, inputActions }) {
   const elicitation = data.elicitation || null
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0))
   // An existing search with a strategy is never a first-run screen, whatever the session snapshot says.
-  const hasWork = Boolean(data.strategies?.length)
+  const hasWork = Boolean(data.strategies?.strategies?.length)
 
   useEffect(() => {
     if (!show || !document?.querySelector) return

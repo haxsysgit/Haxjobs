@@ -380,7 +380,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   return (
     <V3Frame title="For you" date={hello.day} place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
-      <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
+      <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
