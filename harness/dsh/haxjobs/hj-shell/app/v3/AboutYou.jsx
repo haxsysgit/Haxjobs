@@ -92,21 +92,17 @@ export function AboutYou({ you, found, clearFound }) {
 }
 
 function Glance({ you, onAsk, onCheck }) {
-  const { who, want, proof } = you.glance
   const unsure = unsureOf(you)
+  if (unsure.none) return null
   return (
-    <section className="hjy-glance" aria-label="What Hax understands about you">
-      <h2>What Hax understands about you</h2>
+    <section className="hjy-glance" aria-label="What Hax is not sure of">
+      <h2>What Hax is not sure of</h2>
       <dl>
-        {who ? <div><dt>Who you are</dt><dd>{who}</dd></div> : null}
-        {want ? <div><dt>What you want</dt><dd>{want}</dd></div> : null}
-        {proof ? <div><dt>Your strongest proof</dt><dd>{proof.text}{proof.from ? <small>{proof.from}</small> : null}</dd></div> : null}
-        {!unsure.none ? <div className="is-unsure"><dt>What Hax is not sure of</dt><dd>
+        <div className="is-unsure"><dd>
           {unsure.lines.map((l) => <p key={l}>{/[.?!]$/.test(l) ? l : `${l}.`}</p>)}
           {unsure.ask ? <Link onClick={onAsk}>{unsure.ask === 1 ? 'Answer it' : `Answer ${unsure.ask} questions`}</Link> : null}
           {unsure.stale ? <Link onClick={onCheck}>See what to check</Link> : null}
-        </dd></div> : null}
-        {!who && !want && !proof && unsure.none ? <p className="hjy-glance-empty">Nothing yet. Start with Hax or add a document.</p> : null}
+        </dd></div>
       </dl>
     </section>
   )
