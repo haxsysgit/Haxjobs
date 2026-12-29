@@ -504,14 +504,14 @@
     {
       "path": "harness/dsh/hj-conversation",
       "package": "@deepseek-ai/dsh-client-ui-conversation",
-      "installedVersion": "0.3.0-rc.1",
+      "installedVersion": "0.3.0-rc.3",
       "budgetLines": 340,
       "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15). Plan 047 raised it from 250 for lists that carry on in the message box (owner, 2026-12-22: HaxJobs should own every behaviour)"
     },
     {
       "path": "harness/dsh/hj-sidebar",
       "package": "@deepseek-ai/dsh-client-ui-sidebar",
-      "installedVersion": "0.3.0-rc.1",
+      "installedVersion": "0.3.0-rc.3",
       "budgetLines": 100,
       "why": "Plan 033: the left column shell without New session anywhere (the person has one Hax)"
     }
