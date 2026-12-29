@@ -5,7 +5,7 @@ description: Use before changing any HaxJobs page, panel, card, button, empty st
 
 # HaxJobs UI
 
-Read the upstream `frontend-design` skill, `docs/DESIGN.md` and the product docs before touching UI. HaxJobs is a career workspace for one person. The conversation is the main surface; the places are quiet rooms around it. The subject is a person's working life, not a SaaS dashboard.
+Read the upstream `frontend-design` skill, the project `taste-skill`, `taste-copywriting` and `web-design-guidelines` skills, `docs/DESIGN.md` and the product docs before touching UI. Use the GSAP skills for interaction pacing and performance; keep the product's existing Framer Motion runtime and do not add a second animation library. HaxJobs is a career workspace for one person. The conversation is the main surface; the places are quiet rooms around it. The subject is a person's working life, not a SaaS dashboard.
 
 ## Start with the whole product
 

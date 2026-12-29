@@ -327,7 +327,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const hero = reading
     ? { source: 'app', about: 'reading', headline: 'Reading your search…', line: '', actions: [], more: 0 }
     : strategyNew
-      ? { source: 'app', about: 'strategy', headline: 'Your first plan is ready.', line: 'Review it and tell Hax what to change.', actions: [{ kind: 'hax', label: 'Review the plan' }], more: 0 }
+      ? { source: 'app', about: 'strategy', headline: 'Your first plan is ready.', line: 'Review it and tell Hax what to change.', actions: [{ kind: 'plan', label: 'Review the plan', target: strategy.id }], more: 0 }
       : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals })
   const follow = followUps(network.rows)
   const coming = comingUp({ events: data.events, needs: truthNeeds, jobs: toAnswer ? [...toAnswer.ready, ...toAnswer.worth] : [], plan: data.hub?.plan, now })
@@ -335,6 +335,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const runAction = (a) => {
     if (!a) return
     if (a.kind === 'hax') { setDeskTarget(null); goPlace('hj-hax'); return }
+    if (a.kind === 'plan') { setDeskTarget(null); goPlace('hj-hax'); setTimeout(() => { try { openPlan(a.target || '') } catch { /* ignore */ } }, 300); return }
     if (a.kind === 'needs') { openNeeds(); return }
     if (a.kind === 'job' && a.target) { openLink({ type: 'job', appId: a.target }); return }
     if (a.kind === 'jobs') { openLink({ type: 'jobs', tab: stageTab[a.target] || 'decide' }); return }
