@@ -21,6 +21,15 @@ function loadClient(extra = {}, globals = {}) {
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
+test('Plan 057: a plan shows a missing connection and a check-again action without blocking', () => {
+  const plan = src('plan.jsx')
+  assert.match(plan, /s\.missing_connections/)
+  assert.match(plan, /This plan needs Chrome for its site steps/)
+  assert.match(plan, /Check again/)
+  assert.doesNotMatch(plan, /openSettings\(/) 
+  assert.match(readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'planview.mjs'), 'utf8'), /missing_connections: missingConnectionsOf/)
+})
+
 test('Plan 057: a new person sees sign-in and sign-up as different account actions', () => {
   const card = src('v3/ApprovalCard.jsx')
   assert.match(card, /title: p\.title \|\| `Sign in to \$\{site \|\| 'this site'\}`/)

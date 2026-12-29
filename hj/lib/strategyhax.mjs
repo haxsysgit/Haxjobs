@@ -12,7 +12,8 @@ import { loadModel } from './model.mjs'
 import { resolve } from '../model/lib/objects.mjs'
 import { loadProfiles } from './profile.mjs'
 import { fetchPage } from './watchfetch.mjs'
-import { abilities, LADDER, LADDER_LABELS } from './ladder.mjs'
+import { abilities, abilityOf, LADDER, LADDER_LABELS } from './ladder.mjs'
+import { connectionStatus, connectionsForAbilities } from './connections.mjs'
 import { addStrategy, agreeStrategy, gapsOf, isFor, readChanges, readProposed, readStrategy, readStrategyRecords, readStrategyVersion, updateStrategy, stepsOf, stoppedByThem } from './strategy.mjs'
 import { readStrategies as readOldStrategies } from './strategies.mjs'
 import { readTracks } from './tracks.mjs'
@@ -330,6 +331,13 @@ export function strategySummary(root, { inApp = false } = {}) {
   // A draft that is ready is named, so asking about it brings back its card and not a retelling.
   const ready = inApp ? records.filter((s) => s.status === 'draft' && !stillNeeded(root, s).length).map((s) => `"${s.title}" is not agreed yet and is ready for their yes. When it comes up, show its card (a \`\`\`strategy block holding ${s.id}); never ask for that yes with ask_user_question or wrap_up.`) : []
   const waiting = agreed.filter((s) => readProposed(root, s.id)).map((s) => `- ${s.id}: a change to "${s.title}" is waiting for their Agree. The plan as agreed carries on meanwhile; their press on "Change it" was not a yes to the new words.`)
+  const connections = connectionStatus(root)
+  const noConnection = (s) => {
+    const used = stepsOf(s).map((step) => step.ability).filter(Boolean).map((id) => abilityOf(id)).filter(Boolean)
+    return connectionsForAbilities(used).filter((id) => connections[id]?.connected !== true).map((id) => connections[id]?.label ?? id)
+  }
+  const waitingConnection = agreed.map((s) => [s, noConnection(s)]).filter(([, names]) => names.length)
+    .map(([s, names]) => `- ${s.id}: ${names.join(' and ')} is not connected. Its site steps wait; the rest of the plan may carry on. Do not tell the person a site step ran or hand the work back.`)
   if (!agreed.length) return `[HaxJobs strategies] No strategy is agreed yet${drafts ? ` (${drafts} draft${drafts === 1 ? '' : 's'} waiting to be talked through). ${NOT_YET}` : '.'} A strategy is an agreed way to get this person hired. When the work is about getting them a job, use the strategy skill to work one out with them.${ready.length ? ` ${ready.join(' ')}` : ''}`
-  return ['[HaxJobs strategies] Agreed with this person. Say which one a piece of work belongs to; question work that belongs to none.', ...agreed.map((s) => `- ${s.id} v${s.version}: ${s.title} (${s.goal}); ${stepsOf(s).length} steps; review ${s.review.on}`), ...waiting, ...ready, ...(drafts ? [NOT_YET] : [])].join('\n')
+  return ['[HaxJobs strategies] Agreed with this person. Say which one a piece of work belongs to; question work that belongs to none.', ...agreed.map((s) => `- ${s.id} v${s.version}: ${s.title} (${s.goal}); ${stepsOf(s).length} steps; review ${s.review.on}`), ...waiting, ...waitingConnection, ...ready, ...(drafts ? [NOT_YET] : [])].join('\n')
 }

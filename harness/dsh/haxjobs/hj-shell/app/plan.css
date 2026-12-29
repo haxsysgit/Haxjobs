@@ -150,3 +150,9 @@ html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-s
 .hjp-versions button:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
 html.hax-conversation .hjp-did .hjf-acts, html.hax-conversation .hjp-mine .hjf-acts { margin-top: 0; }
 .hjp-mine > span:first-child { min-width: 0; }
+
+/* Plan 057: a just-in-time connection card inside the plan, never a Setup assumption. */
+.hjp-connect { margin: 24px 34px 0 0; padding: 16px 18px; border: 1px solid var(--rule-2); border-radius: 12px; background: var(--wash); }
+.hjp-sheet .hjp-connect h2 { margin: 0 0 5px; font-size: 15px; }
+.hjp-connect p { margin: 0 0 12px; color: var(--ink-2); font-size: 13.5px; line-height: 1.45; }
+.hjp-connect-acts { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

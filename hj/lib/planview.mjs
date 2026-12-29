@@ -11,6 +11,8 @@ import { CHOICE_WORDS, decideLookBack, lookBack } from './strategyreview.mjs'
 import { readContext } from './jobsubjects.mjs'
 import { DAY_ORDER as ORDER, daysWords } from './daywords.mjs'
 import { readRecipe } from './watchrecipes.mjs'
+import { connectionStatus, connectionsForAbilities } from './connections.mjs'
+import { abilityOf } from './ladder.mjs'
 
 const fail = (message) => { throw new Error(message) }
 const lower = (text) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text)
@@ -45,6 +47,12 @@ function linesOf(strategy) {
 
 /** What a step waits for, as the person reads it. One that cannot be marked done holds nothing up. */
 const waitsFor = (strategy, step) => stepsOf(strategy).filter((s) => s.done && step.depends_on.includes(s.id)).map(({ id, label }) => ({ id, label }))
+/** The connections this plan's abilities need, and which are missing for this person. */
+function missingConnectionsOf(strategy, connections) {
+  const used = stepsOf(strategy).map((step) => step.ability).filter(Boolean).map((id) => abilityOf(id)).filter(Boolean)
+  return connectionsForAbilities(used).filter((id) => connections?.[id]?.connected !== true).map((id) => connections?.[id] || { id, label: id, help: '' })
+}
+
 /** The names of the boards a plan reads, once each. */
 const boardsOf = (root, strategy) => [...new Set(stepsOf(strategy).flatMap((s) => s.recipes).map((id) => { try { return readRecipe(root, id)?.title ?? id } catch { return id } }))]
 
@@ -112,7 +120,7 @@ function proposedOf(root, s) {
   }
 }
 
-function strategyOf(root, s, { ctx, now, all }) {
+function strategyOf(root, s, { ctx, now, all, connections }) {
   const changes = all.filter((c) => c.strategy_id === s.id)
   const running = s.status === 'agreed' || s.status === 'paused'
   const results = running ? strategyResults(root, { id: s.id, now })[0] : null
@@ -127,6 +135,7 @@ function strategyOf(root, s, { ctx, now, all }) {
     unsure: s.fit.missing, not_when: s.fit.not_when,
     builds_on: s.builds_on.map((id) => readStrategy(root, id)?.title).filter(Boolean),
     cannot_yet: s.missing_abilities.map((m) => m.why),
+    missing_connections: missingConnectionsOf(s, connections),
     parts: s.parts.map((p) => ({ name: p.name, steps: p.steps.map((x) => ({
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(s, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(s, x),
       once: x.starts.on === 'agreed', time: x.starts.on === 'time' ? { days: x.starts.days, at: x.starts.at } : null,
@@ -166,9 +175,10 @@ export function planView(root, { now = new Date() } = {}) {
   const ctx = records.length ? readContext(root, { now }) : null
   const all = readChanges(root)
   const guesses = new Set(openGaps(root).filter((g) => !g.said_by_them).map((g) => g.path))
+  const connections = connectionStatus(root)
   const order = { agreed: 0, draft: 1, paused: 2, ended: 3 }
   return {
-    strategies: records.map((s) => strategyOf(root, s, { ctx, now, all })).sort((a, b) => order[a.status] - order[b.status]),
+    strategies: records.map((s) => strategyOf(root, s, { ctx, now, all, connections })).sort((a, b) => order[a.status] - order[b.status]),
     questions: proposals(root).slice(-40).map((p) => questionOf(p, guesses)),
   }
 }
