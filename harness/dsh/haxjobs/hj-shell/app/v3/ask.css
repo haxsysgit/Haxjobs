@@ -50,6 +50,7 @@
   animation: hjAskFade .16s ease-out;
 }
 .hj3.hj3-ask-layer .hj3-ask-sheet {
+  overscroll-behavior: contain;
   position: fixed;
   top: 0;
   right: 0;
