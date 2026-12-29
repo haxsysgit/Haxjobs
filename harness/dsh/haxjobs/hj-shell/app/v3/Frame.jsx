@@ -89,6 +89,7 @@ export function V3Frame({ date = '', title, sub, back = null, onBack = null, act
       <style>{CSS_V3}</style>
       <style>{CSS_INBOX}</style>
       <div className="stage">
+        <a className="skip-link" href="#hj-main">Skip to content</a>
         <header className="top">
           <div className="top-title">
             {back ? (
@@ -112,7 +113,7 @@ export function V3Frame({ date = '', title, sub, back = null, onBack = null, act
           </div>
         </header>
         <div className="scroll">
-          <div className={`page ${pageClass}`} {...refAttrs(subject.ref, subject.label)}>{children}</div>
+          <div id="hj-main" className={`page ${pageClass}`} {...refAttrs(subject.ref, subject.label)}>{children}</div>
         </div>
         {dock}
       </div>
