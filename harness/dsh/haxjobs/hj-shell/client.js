@@ -79930,6 +79930,7 @@ function StartCard({ useChat, useSession, inputActions }) {
   const hasMessages = Array.isArray(order) && order.length > 0 || session?.blank === false;
   const elicitation = data.elicitation || null;
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0));
+  const hasWork = Boolean(data.strategies?.length);
   (0, import_react58.useEffect)(() => {
     if (!show || !document?.querySelector) return;
     if (hasMessages) setShow(false);
@@ -79975,7 +79976,7 @@ function StartCard({ useChat, useSession, inputActions }) {
     const box = document.querySelector('[contenteditable="true"]');
     if (box && typeof box.focus === "function") box.focus();
   };
-  if (!show || hasMessages || hasElicitation) return null;
+  if (!show || hasMessages || hasElicitation || hasWork) return null;
   return /* @__PURE__ */ import_react58.default.createElement("div", { className: "hax-start", role: "region", "aria-label": "Start with what you have" }, /* @__PURE__ */ import_react58.default.createElement("style", null, import_start.default), /* @__PURE__ */ import_react58.default.createElement("div", { className: "hax-start-head" }, /* @__PURE__ */ import_react58.default.createElement("h2", null, "Start with what you have."), /* @__PURE__ */ import_react58.default.createElement("p", null, "Upload a CV, paste a profile, or just start talking.")), /* @__PURE__ */ import_react58.default.createElement("div", { className: "hax-start-acts" }, /* @__PURE__ */ import_react58.default.createElement("button", { type: "button", className: "hax-start-btn primary", onClick: openUpload, disabled: busy }, busy ? "Uploading\u2026" : "Upload a CV"), /* @__PURE__ */ import_react58.default.createElement("button", { type: "button", className: "hax-start-btn", onClick: paste, disabled: busy }, "Paste a profile"), /* @__PURE__ */ import_react58.default.createElement("button", { type: "button", className: "hax-start-btn", onClick: talk, disabled: busy }, "Just talk"), /* @__PURE__ */ import_react58.default.createElement("input", { ref: fileRef, className: "hax-start-file", type: "file", hidden: true, accept: ".txt,.md,.pdf,.docx", onChange: upload, "aria-label": "Choose a CV file" })), error2 ? /* @__PURE__ */ import_react58.default.createElement("p", { className: "hax-start-error", role: "alert" }, error2) : null);
 }
 
