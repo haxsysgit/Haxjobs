@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // build.mjs: builds HaxJobs' conversation fork (Plan 033) from src/ into lib/client.js with the shared fork builder
-// (harness/dsh/bin/fork-build.mjs). The source is DSH 0.3.0-rc.1's own @deepseek-ai/dsh-client-ui-conversation; only
+// (harness/dsh/bin/fork-build.mjs). The source is DSH 0.3.0-rc.3's own @deepseek-ai/dsh-client-ui-conversation; only
 // the HaxJobs edits in src/client/skeleton/ and locales differ. esbuild, clsx and Lexical 0.49.0 are pinned in package.json;
 // DSH's internal packages are read from the installed app.asar into .vendor/ by the builder.
 //

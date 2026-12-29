@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-sidebar 0.3.0-rc.1 (Plan 033): the left column shell with every New session control removed. The person has one Hax.",
+  "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-sidebar 0.3.0-rc.3 (Plan 033): the left column shell with every New session control removed. The person has one Hax.",
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",

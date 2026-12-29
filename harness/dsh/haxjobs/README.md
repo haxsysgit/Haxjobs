@@ -189,7 +189,7 @@ DSH's creator mode was read for this (25 December). We take its guide to writing
 (`cordis_inspect`) and its idea of declaring which versions a tool fits. We do not use its way of adding plugins (`plugin_manager`): those run inside the app
 with full reach, so one could switch off the guard, and a new DSH can break them.
 
-## The conversation's seats (017j; DSH 0.3.0-rc.1 since Plan 031)
+## The conversation's seats (017j; DSH 0.3.0-rc.3 since Plan 031)
 
 | What | Seat | How |
 |---|---|---|

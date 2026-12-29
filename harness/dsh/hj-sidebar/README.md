@@ -1,6 +1,6 @@
 # hj-sidebar (fork)
 
-HaxJobs' fork of `@deepseek-ai/dsh-client-ui-sidebar` 0.3.0-rc.1 (Plan 033), the left column shell.
+HaxJobs' fork of `@deepseek-ai/dsh-client-ui-sidebar` 0.3.0-rc.3 (Plan 033), the left column shell.
 
 - `src/` is DSH's shipped source (MIT), copied unchanged except the HaxJobs edits listed below.
 - `lib/client.js` is built from it by `node build.mjs` (esbuild + `harness/dsh/bin/fork-build.mjs`).
