@@ -77,15 +77,7 @@ function ElicitationBanner({ elicitation, openHax, openLearning }) {
   const goal = elicitation.goal?.text || ''
   const open = Array.isArray(elicitation.open) ? elicitation.open.length : 0
   const has = Boolean(goal || open || (elicitation.hypotheses?.length ?? 0) > 0 || elicitation.strategy)
-  if (elicitation.ready) return (
-    <section className="hub-elicitation is-ready" aria-label="What Hax has so far">
-      <div className="hub-elicitation-copy">
-        <h2>What Hax has so far</h2>
-        <p>{goal ? `“${goal}”` : 'Hax has started your picture.'}</p>
-      </div>
-      <button type="button" className="btn ghost hub-elicitation-act" onClick={openLearning}>See what Hax has</button>
-    </section>
-  )
+  if (elicitation.ready) return null
   return (
     <section className="hub-elicitation" aria-label="Getting to know you">
       <div className="hub-elicitation-copy">
@@ -379,10 +371,16 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   // What waits on the person says what it is; the other stages say how they moved this week.
   const stageGain = (tile) => (tile.id === 'answer' ? 0 : Number(move.byTile[tile.id]) || 0)
 
+  const openLearning = () => {
+    setDeskTarget(null)
+    goPlace('hj-hax')
+    setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300)
+  }
+
   return (
     <V3Frame title="For you" date={hello.day} place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
-      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={() => { setDeskTarget(null); goPlace('hj-hax'); setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300) }} />
+      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
@@ -398,6 +396,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
             {reading || hero.actions.some((a) => a.kind === 'hax') ? null : (
               <button type="button" className={`btn ${hero.actions.length ? 'ghost' : 'primary'} hub-cta`} onClick={() => { setDeskTarget(null); goPlace('hj-hax') }}><Mark size={16} /> Talk to Hax</button>
             )}
+            {data.elicitation?.strategy ? <button type="button" className="link quiet hub-hero-learning" onClick={openLearning}>What Hax has so far</button> : null}
           </div>
           {errors.approvals ? <p className="hub-read-error" role="alert">Could not read approvals.</p> : null}
         </div>
