@@ -499,6 +499,17 @@ function Sheet({ s, questions, person, change = null }) {
         <h2>How we will both know it is working</h2>
         {s.signs.map((x) => <Row key={x.id} s={s} note={running ? <b>{x.count ?? 0} so far</b> : null}><p>{x.label}{x.expect ? <span className="hjp-expect">, about {expectWords(x.expect)}</span> : null}</p>{x.mark ? <Did s={s} mark={{ name: x.mark, label: x.label }} /> : null}</Row>)}
       </section>
+      {s.missing_connections?.length ? (
+        <section className="hjp-connect" aria-label="Connection needed">
+          <h2>{s.missing_connections.some((c) => c.id === 'browser') ? 'This plan needs Chrome for its site steps' : 'This plan needs a connection'}</h2>
+          <p>{s.missing_connections.some((c) => c.id === 'browser')
+            ? 'You can read and change the plan now. Before Hax opens a site, install the HaxJobs extension in Chrome and keep Chrome open.'
+            : s.missing_connections.map((c) => c.help).filter(Boolean).join(' ')}</p>
+          <div className="hjp-connect-acts">
+            <button type="button" className="btn small primary" onClick={() => reloadV3(['plan'])}>Check again</button>
+          </div>
+        </section>
+      ) : null}
       <Row s={s} note={null}>
         <ReviewDay s={s} changed={changed} />
         {s.review.change_if.length ? <p>We change it if: {listWords(s.review.change_if)}</p> : null}
