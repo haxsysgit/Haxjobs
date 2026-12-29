@@ -19,14 +19,18 @@ function follow(go) {
 
 export function ChangeList({ rows }) {
   const [all, setAll] = useState(false)
-  if (!rows?.length) return null
+  const [closed, setClosed] = useState(false)
+  if (!rows?.length || closed) return null
   pageStyle('hj-changes-css', CSS)
   const shown = all ? rows : rows.slice(0, SHOWN)
   return (
     <section className="hj-changes" aria-label="What changed in your search">
       <header>
         <b>{rows.length === 1 ? '1 thing changed' : `${rows.length} things changed`}</b>
-        <button type="button" onClick={() => goPlace('hj-desk')}>See all work</button>
+        <span className="hj-changes-head-actions">
+          <button type="button" onClick={() => goPlace('hj-desk')}>See all work</button>
+          <button type="button" className="hj-changes-close" onClick={() => setClosed(true)} aria-label="Close this change summary"><Icon name="close" size={14} /></button>
+        </span>
       </header>
       <ul>
         {shown.map((row) => (
