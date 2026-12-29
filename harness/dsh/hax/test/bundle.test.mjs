@@ -68,6 +68,12 @@ test('AGENTS.md and PERSON.md (the person\'s pack, Plan 020) are the instruction
   assert.doesNotMatch(PATCH, /(?:instructionFileCandidates|localInstructionFileCandidates):[^\n]*CLAUDE\.md/)
 })
 
+test('Hax knows the browser, credential, sign-in and agency tools it can use', () => {
+  for (const tool of ['mcp__browser__', 'credential_list', 'credential_request', 'agency', 'site_find', 'site_identity', 'app_open', 'op_run']) assert.match(PERSONA, new RegExp(tool.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+  assert.match(PERSONA, /Agency registration is work, not advice/)
+  assert.match(PERSONA, /before you tell the person to do something/i)
+})
+
 test('the persona in the patch is exactly the persona sample file', () => {
   const marker = '              prefix: |\n'
   const start = PATCH.indexOf(marker)

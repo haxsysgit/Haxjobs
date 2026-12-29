@@ -911,3 +911,9 @@ test('Plan 043: Hax has a growing learning panel, not a progress bar or fake pro
   assert.ok(!/%/.test(panel), 'no progress percentage in the learning panel')
   assert.ok(!/Hax is doing/.test(panel))
 })
+
+test('Plan 043: For you review action opens the Plans page, not just Hax', () => {
+  const hub = src('v3/Hub.jsx')
+  assert.match(hub, /kind: 'plan', label: 'Review the plan', target: strategy\.id/)
+  assert.match(hub, /if \(a\.kind === 'plan'\)[^\n]*openPlan\(a\.target/)
+})
