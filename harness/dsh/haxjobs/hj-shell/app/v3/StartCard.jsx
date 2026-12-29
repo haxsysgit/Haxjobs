@@ -25,6 +25,8 @@ export function StartCard({ useChat, useSession, inputActions }) {
   const hasMessages = (Array.isArray(order) && order.length > 0) || session?.blank === false
   const elicitation = data.elicitation || null
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0))
+  // An existing search with a strategy is never a first-run screen, whatever the session snapshot says.
+  const hasWork = Boolean(data.strategies?.length)
 
   useEffect(() => {
     if (!show || !document?.querySelector) return
@@ -65,7 +67,7 @@ export function StartCard({ useChat, useSession, inputActions }) {
     const box = document.querySelector('[contenteditable="true"]')
     if (box && typeof box.focus === 'function') box.focus()
   }
-  if (!show || hasMessages || hasElicitation) return null
+  if (!show || hasMessages || hasElicitation || hasWork) return null
   return (
     <div className="hax-start" role="region" aria-label="Start with what you have">
       <style>{CSS_START}</style>
