@@ -38,7 +38,7 @@ test('Plan 057: a plan shows a missing connection and a check-again action witho
   assert.match(plan, /This plan needs Chrome for its site steps/)
   assert.match(plan, /Check again/)
   assert.doesNotMatch(plan, /openSettings\(/) 
-  assert.match(readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'planview.mjs'), 'utf8'), /missing_connections: missingConnectionsOf/)
+  assert.match(readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'planview.mjs'), 'utf8'), /missing_connections: .*missingConnectionsOf/)
 })
 
 test('Plan 057: a new person sees sign-in and sign-up as different account actions', () => {
