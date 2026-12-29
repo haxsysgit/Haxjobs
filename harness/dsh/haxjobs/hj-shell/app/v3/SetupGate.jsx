@@ -169,9 +169,8 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
         <section className="hjs-setup-intro">
           <p className="hjs-setup-mark">HaxJobs</p>
           <h1 id="setup-title">Let's get Hax running.</h1>
-          <p className="hjs-setup-lede">Hax needs a model before it can talk. Connect your DeepSeek account, or use a DeepSeek API key. We will get to know you and your search in the first conversation.</p>
+          <p className="hjs-setup-lede">Connect DeepSeek to start. Hax learns what matters in the first conversation.</p>
           <ul className="hjs-setup-points">
-            <li>Hax reads what you give it and asks only what changes the next step.</li>
             <li>You decide what leaves the house.</li>
           </ul>
         </section>
@@ -179,7 +178,7 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
         {ready && !host.personReady ? (
           <section className="hjs-setup-option">
             <h2>What should Hax call you?</h2>
-            <p>HaxJobs will make a private folder on this computer for you. It never uses this name to search for you; it is just your workspace.</p>
+            <p>This makes a private folder on this computer.</p>
             <form className="hjs-setup-key" onSubmit={createPerson}>
               <label htmlFor="hjs-setup-name">Your name</label>
               <input id="hjs-setup-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam Taylor" disabled={Boolean(busy)} />
@@ -189,20 +188,20 @@ export function SetupGate({ remote, accountSignIn, accountUi }) {
         ) : null}
         <section className="hjs-setup-option">
           <h2>Use your DeepSeek account</h2>
-          <p>Sign in in your browser. HaxJobs keeps the sign-in in the app's credential store, never in your person folder or a log.</p>
+          <p>Sign in in your browser. The sign-in stays in the app's credential store.</p>
           <button type="button" className="hjs-setup-primary" onClick={signIn} disabled={Boolean(busy)}>{busy === 'waiting' ? 'Waiting for sign-in…' : 'Sign in with DeepSeek'}</button>
         </section>
         <div className="hjs-setup-or"><span>or</span></div>
         <section className="hjs-setup-option">
           <h2>Use an API key</h2>
-          <p>For developers and headless use. The key is stored write-only through DeepSeek Harness; it is never shown again in HaxJobs.</p>
+          <p>Stored write-only. It is never shown again.</p>
           <form className="hjs-setup-key" onSubmit={saveKey}>
             <label htmlFor="hjs-setup-key">DeepSeek API key</label>
             <input id="hjs-setup-key" type="password" autoComplete="off" value={keyText} onChange={(e) => setKeyText(e.target.value)} placeholder="sk-…" disabled={Boolean(busy)} />
             <button type="submit" className="hjs-setup-second" disabled={Boolean(busy) || !keyText.trim()}>{busy === 'key' ? 'Saving…' : 'Use this key'}</button>
           </form>
         </section>
-        {!host.personReady ? <p className="hjs-setup-note">Your local workspace will be created after the model is ready.</p> : null}
+        {!host.personReady ? <p className="hjs-setup-note">Your folder is made after the model is ready.</p> : null}
         {ready && !verified && !error ? <p className="hjs-setup-note">Checking the connection before we open Hax.</p> : null}
         {health?.model ? <p className="hjs-setup-note">Connection works with {health.model}.</p> : null}
         {error ? <p className="hjs-setup-error" role="alert">{error}</p> : null}

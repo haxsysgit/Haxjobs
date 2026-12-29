@@ -68,7 +68,7 @@ export function StartCard({ useChat, useSession, inputActions }) {
       <style>{CSS_START}</style>
       <div className="hax-start-head">
         <h2>Start with what you have.</h2>
-        <p>Upload a CV, paste a profile, or just tell Hax what you are looking for. Hax will ask what it needs and start building your picture.</p>
+        <p>Upload a CV, paste a profile, or just start talking.</p>
       </div>
       <div className="hax-start-acts">
         <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}>{busy ? 'Uploading…' : 'Upload a CV'}</button>

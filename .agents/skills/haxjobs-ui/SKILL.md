@@ -17,7 +17,8 @@ Read the upstream `frontend-design` skill, `docs/DESIGN.md` and the product docs
 
 - The visual world is editorial and concrete: warm paper, ink, one clear action colour; Archivo display and Public Sans body; quiet rules, short sentences, real counts only. It should read like a person's working desk, not a generic assistant app.
 - Open with the most characteristic real content. Do not use hero-metric templates, uppercase eyebrows, numbered steps that are not a sequence, gradient text, glass panels, or repeated fade-up cards.
-- One page has one main job. One section has one main action. Empty states say what will appear and give one next action. Errors say what failed and how to recover.
+- One page has one main job. One section has one main action. Empty states are one short line and one next action. Errors say what failed and how to recover.
+- Cut static explanation. A card headline, a short line and a control is the default; move the longer rationale to Hax, docs or tooltips. Do not restate the page title, describe how the interface works, or repeat a rule in a footer. Every sentence in the UI must change what the person does or knows.
 - Use the tokens in `v3/themes.js` and `v3.css` inside `.hj3`; inside DSH conversation chrome use the DSH conversation tokens. Never put `.hj3` on a small card: it is the page root and sets overflow and background.
 - Hide native file inputs. Give every control a visible label and a working focus style. Keyboard, touch and screen-reader states are part of the design. Minimum touch target is 44px on touch surfaces.
 

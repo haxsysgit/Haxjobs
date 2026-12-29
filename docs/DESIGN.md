@@ -7,7 +7,7 @@ HaxJobs is a quiet, opinionated desk for one person's job search, led by Hax. It
 Warm paper, dark ink, one clear action colour. Archivo carries headings and Public Sans carries reading; type does the work before decoration does. Rules and space group facts. Real counts appear only when they are counts of real things. A card is a place where the person can act or a fact they can check, not a decorative container.
 
 - Use the HaxJobs tokens in `v3/themes.js` and `v3.css` inside the `.hj3` page root. Use the DSH conversation tokens inside DSH's conversation chrome. Never put `.hj3` on a small card: it is a page root and clips content.
-- One page has one main job, one lead line and one main action. Sections are short and ordered by what the person needs to decide now. No uppercase eyebrows, hero metrics, gradient text, glass panels, or a row of equal-weight tiles.
+- One page has one main job, one lead line and one main action. Sections are short and ordered by what the person needs to decide now. Do not write paragraphs that explain the interface; a heading, one short line and a control is the default. No uppercase eyebrows, hero metrics, gradient text, glass panels, or a row of equal-weight tiles.
 - Empty states say what will appear and give one real next action. Errors say what failed and how to recover. No fake progress, fake counts or placeholder cards.
 - Hide native file inputs. Every control has a visible label, a keyboard focus style and a 44px touch target where it is a touch surface.
 - Motion is short and answers an action. Respect reduced motion.

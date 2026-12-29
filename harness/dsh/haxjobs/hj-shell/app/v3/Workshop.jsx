@@ -269,7 +269,7 @@ export function WorkshopPage() {
         {empty ? (
           <section className="ws-empty" aria-label="The bench is clear">
             <h3>The bench is clear</h3>
-            <p>Nothing is being made or in use. Tell Hax what your search needs, and it will appear here as it is made.</p>
+            <p>Nothing is being made or in use.</p>
             {askForm}
           </section>
         ) : null}
@@ -279,21 +279,21 @@ export function WorkshopPage() {
             <div className="ws-bench-col">
               {bench.length ? (
                 <section className="ws-section" id="ws-bench">
-                  <div className="ws-section-head"><h3>On the bench</h3><p>What Hax has asked for, and what is still being made or checked.</p></div>
+                  <div className="ws-section-head"><h3>On the bench</h3></div>
                   <div className="ws-tickets">{bench.map((item, i) => <Ticket key={`${item.key}:${item.stage}`} item={{ ...item, when: whenWords(item.updated_at) }} index={i} />)}</div>
                 </section>
               ) : <p className="ws-bench-empty">The bench is clear. New work will appear here when Hax asks for it.</p>}
 
               {waiting.length ? (
                 <section className="ws-section" id="ws-waiting">
-                  <div className="ws-section-head"><h3>Waiting for your yes</h3><p>The card is on Needs you. Hax put it there, and your yes or no stays there.</p></div>
+                  <div className="ws-section-head"><h3>Waiting for your yes</h3></div>
                   <div className="ws-tickets">{waiting.map((item, i) => <Ticket key={`${item.key}:${item.stage}`} item={{ ...item, when: whenWords(item.updated_at) }} index={i} waiting />)}</div>
                 </section>
               ) : null}
             </div>
 
             <aside className="ws-shelf" id="ws-shelf" aria-label="In use">
-              <div className="ws-section-head"><h3>In use</h3><p>On the shelf: what Hax has made for you and may do now.</p></div>
+              <div className="ws-section-head"><h3>In use</h3></div>
               {inUse.length ? (
                 <div className="ws-shelf-cards">{inUse.map((item, i) => <ShelfCard key={item.key} item={item} index={i} check={tries[item.key]} onTry={checkItem} />)}</div>
               ) : <p className="ws-shelf-empty">Nothing is in use yet.</p>}
@@ -303,12 +303,11 @@ export function WorkshopPage() {
 
         {history.length ? (
           <section className="ws-section" id="ws-history">
-            <div className="ws-section-head"><h3>Recently finished</h3><p>Things that were not used, or could not be made, with the plain reason.</p></div>
+            <div className="ws-section-head"><h3>Recently finished</h3></div>
             <ul className="ws-ledger">{history.map((item) => <HistoryItem key={item.key} item={item} />)}</ul>
           </section>
         ) : null}
 
-        <footer className="ws-foot"><span>Every yes or no card stays in Hax and Needs you.</span></footer>
       </div>
     </V3Frame>
   )

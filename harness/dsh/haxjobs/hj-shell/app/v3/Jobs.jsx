@@ -160,7 +160,7 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
       {noJobs ? (
         <section className="jb-empty" aria-label="No jobs yet">
           <h2>No roles here yet.</h2>
-          <p>When Hax finds or checks a role, it will land here with a clear next step. Tell Hax what you are looking for, or ask it to start looking.</p>
+          <p>Tell Hax what you are looking for, or ask it to start looking.</p>
           <button type="button" className="btn primary" onClick={() => goPlace('hj-hax')}>Talk to Hax</button>
         </section>
       ) : null}
