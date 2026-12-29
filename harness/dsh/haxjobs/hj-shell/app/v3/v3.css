@@ -2007,3 +2007,7 @@
 /* The stages keep their words; with little room the agents and job families move to a line of their own. */
 .hj3 .jobs-page .jobs-bar { flex-wrap: wrap; }
 .hj3 .jobs-page .jobs-bar .tabs { flex: 1 0 auto; max-width: 100%; }
+
+/* Web Interface Guidelines: keyboard users can skip the window chrome. */
+.hj3 .skip-link { position: absolute; top: -60px; left: 12px; z-index: 2147483001; padding: 8px 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 12.5px; text-decoration: none; }
+.hj3 .skip-link:focus { top: 8px; }
