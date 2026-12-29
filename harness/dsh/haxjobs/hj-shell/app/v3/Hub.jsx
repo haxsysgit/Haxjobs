@@ -72,12 +72,12 @@ function linkProps(link, label) {
 }
 
 /** Plan 043: the first Hax conversation is visible from For you, with no fake progress and no empty dashboard. */
-function ElicitationBanner({ elicitation, openHax, openLearning }) {
+function ElicitationBanner({ elicitation, openHax, openLearning, hasWork = false }) {
   if (!elicitation) return null
   const goal = elicitation.goal?.text || ''
   const open = Array.isArray(elicitation.open) ? elicitation.open.length : 0
   const has = Boolean(goal || open || (elicitation.hypotheses?.length ?? 0) > 0 || elicitation.strategy)
-  if (elicitation.ready) return null
+  if (hasWork || elicitation.ready) return null
   return (
     <section className="hub-elicitation" aria-label="Getting to know you">
       <div className="hub-elicitation-copy">
@@ -380,7 +380,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   return (
     <V3Frame title="For you" date={hello.day} place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
-      <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
+      <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
