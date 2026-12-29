@@ -150,7 +150,9 @@ export function NotificationsSheet({ onClose }) {
   )
   const rowView = (row) => {
     const unread = isUnread(row)
-    const reason = plainWords(row.say || '')
+    const title = plainWords(row.title || row.id)
+    const fullReason = plainWords(row.say || '')
+    const reason = fullReason && !fullReason.startsWith(title) ? fullReason : ''
     const has = whoHas(state.data, row.go?.app_id ?? row.app_id)
     return (
       <div key={row.id} className={`nt-row${unread ? ' is-unread' : ''}${row.finished ? ' is-finished' : ''}`} {...whoRow(has)}>
@@ -161,7 +163,7 @@ export function NotificationsSheet({ onClose }) {
         <button type="button" className="nt-row-main" onClick={() => openRow(row)} {...refAttrs(updateRef(row.id), `Notification: ${cleanLabel(row.title || row.id, 90)}`)}>
           <span className="nt-ic">{has ? <Who agent={has} /> : <Icon name={row.source_icon} size={15} />}</span>
           <span className="nt-main">
-            <span className="nt-title">{plainWords(row.title || row.id)}</span>
+            <span className="nt-title">{title}</span>
             {reason ? <span className="nt-say">{reason}</span> : null}
           </span>
           <time className="nt-time">{row.time}</time>

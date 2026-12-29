@@ -371,13 +371,12 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const stageGain = (tile) => (tile.id === 'answer' ? 0 : Number(move.byTile[tile.id]) || 0)
 
   return (
-    <V3Frame title="For you" place="hub" pageClass="hub-page">
+    <V3Frame title="For you" date={hello.day} place="hub" pageClass="hub-page">
       <style>{CSS_HUB}</style>
       <ElicitationBanner elicitation={data.elicitation} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={() => { setDeskTarget(null); goPlace('hj-hax'); setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300) }} />
       <section className="hub-hero" aria-label="For you">
         <div className="hub-hero-wash" aria-hidden="true" />
         <div className="hub-hero-copy">
-          <div className="hub-kicker"><span className="hub-kicker-dot" aria-hidden="true" />{hello.day}</div>
           <p className="hub-hello">{hello.greeting}</p>
           <h1 className="hub-headline" {...refAttrs(lineRef('opening'), "For you · Hax's headline")}>{hero.headline}</h1>
           {hero.line ? <p className="hub-hero-line">{hero.line}</p> : null}
