@@ -58,12 +58,12 @@ test('Plan 057: a plan shows a missing connection and a check-again action witho
 test('Plan 054: the start card hides for an existing DSH session and For you hides its banner when work exists', () => {
   const card = src('v3/StartCard.jsx')
   assert.match(card, /session\?\.blank === false/)
-  assert.match(card, /const hasWork = Boolean\(data\.strategies\?\.length\)/)
+  assert.match(card, /const hasWork = Boolean\(data\.strategies\?\.strategies\?\.length\)/)
   assert.match(card, /hasMessages \|\| hasElicitation \|\| hasWork/)
   assert.match(card, /useSession\(\(s\) => s\)/)
   const hub = src('v3/Hub.jsx')
   assert.match(hub, /hasWork = false/)
-  assert.match(hub, /hasWork=\{Boolean\(data\.strategies\?\.length\)\}/)
+  assert.match(hub, /hasWork=\{Boolean\(data\.strategies\?\.strategies\?\.length\)\}/)
 })
 
 test('Plan 057: a new person sees sign-in and sign-up as different account actions', () => {
