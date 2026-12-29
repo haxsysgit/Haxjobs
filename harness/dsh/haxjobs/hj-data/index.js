@@ -209,6 +209,7 @@ export const READS = Object.freeze({
   hub: Object.freeze(['hub', '--json']),
   workshop: Object.freeze(['workshop', '--json']),
   reports: Object.freeze(['run', 'list', '--json']),
+  connections: Object.freeze(['connections', '--json']),
 })
 
 // Plan 033 decision 8 as changed 2026-12-15: the UI is the person's own, so no read is scrubbed (owner: "I'm very sure I

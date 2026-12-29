@@ -22,13 +22,30 @@ function StatusChip({ status }) {
   return <span className={`conn-chip tone-${status.tone}`}>{status.tone === 'ok' ? <Icon name="check" size={12} /> : null}{status.label}</span>
 }
 
-function ConnectorList({ status, error, onOpen }) {
+function ConnectorList({ status, error, onOpen, connections, onCheck }) {
   const openWord = status.key === 'connected' ? 'Open Gmail' : status.key === 'reconnect' ? 'Reconnect Gmail' : status.key === 'none' || status.key === 'not_connected' || status.key === 'not_set_up' ? 'Set up Gmail' : 'Open Gmail'
   return (
     <section className="plan-sec first conn-page" aria-label="Connectors">
       <PaneHeader title="Connectors" sub="Connections that let Hax read and act in your world. You choose what each one may do, tool by tool." />
       {error ? <p className="empty-line" role="alert">{error}</p> : null}
       <div className="conn-cards">
+        <article className="conn-card conn-summary">
+          <div className="conn-summary-top">
+            <span className="conn-mark big" aria-hidden="true"><Icon name="plug" size={22} /></span>
+            <div className="conn-summary-main">
+              <div className="conn-summary-title"><h3>Chrome</h3><StatusChip status={{ tone: connections?.browser?.connected ? 'ok' : 'muted', label: connections?.browser ? (connections.browser.connected ? 'Connected' : 'Not connected') : 'Reading…' }} /></div>
+              <p className="conn-summary-desc">Hax uses your own Chrome for site forms, sign-in and applications. It acts in the HaxJobs tab group only.</p>
+              <div className="conn-summary-meta">
+                <span>{connections?.browser ? (connections.browser.connected ? `${connections.browser.name || 'Chrome'} is ready. One browser is shared by every plan that needs it.` : connections.browser.help) : 'Checking Chrome…'}</span>
+              </div>
+            </div>
+            <button type="button" className="btn small ghost conn-open" onClick={onCheck}>Check again</button>
+          </div>
+          <div className="conn-summary-foot">
+            <span><Icon name="shield" size={12} /> Hax never sees your passwords. Every sign-in, application and declaration still needs your yes.</span>
+            <span>Chrome and the HaxJobs extension</span>
+          </div>
+        </article>
         <article className="conn-card conn-summary">
           <div className="conn-summary-top">
             <Mark big />
@@ -52,7 +69,7 @@ function ConnectorList({ status, error, onOpen }) {
           </div>
         </article>
       </div>
-      <p className="conn-foot">More connectors can sit here later. Gmail is the one HaxJobs has today.</p>
+      <p className="conn-foot">Gmail and Chrome are the connectors HaxJobs has today.</p>
     </section>
   )
 }
@@ -190,6 +207,7 @@ function GmailPermissions({ policy, error, busy, note, setTool, setGroup }) {
 export function YouConnectors() {
   const state = useV3()
   const mail = state.data.mail
+  const connections = state.data.connections
   const policy = state.data.mailPermissions
   const connector = state.youConnector || null
   const [tab, setTab] = useState('overview')
@@ -200,6 +218,7 @@ export function YouConnectors() {
   useEffect(() => {
     setNote(null); setConfirmOff(false); setTab('overview')
     if (connector === 'gmail') reloadV3(['mail', 'mailPermissions']).catch(() => {})
+    reloadV3(['connections']).catch(() => {})
   }, [connector])
 
   const status = mail
@@ -281,7 +300,7 @@ export function YouConnectors() {
     return (
       <>
         <style>{CSS_CONNECTORS}</style>
-        <ConnectorList status={status} error={state.errors.mail} onOpen={() => setYouConnector('gmail')} />
+        <ConnectorList status={status} error={state.errors.mail} onOpen={() => setYouConnector('gmail')} connections={connections} onCheck={() => reloadV3(['connections', 'plan']).catch(() => {})} />
       </>
     )
   }

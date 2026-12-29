@@ -21,6 +21,17 @@ function loadClient(extra = {}, globals = {}) {
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
+test('Plan 057: Connectors shows Chrome from the real connection read', () => {
+  const connectors = src('v3/Connectors.jsx')
+  assert.match(connectors, /const connections = state\.data\.connections/)
+  assert.match(connectors, /is ready\. One browser is shared by every plan that needs it\./)
+  assert.match(connectors, /Check again/)
+  assert.match(connectors, /connections=\{connections\}/)
+  assert.match(src('v3/store.js'), /'workshop', 'connections'/)
+  const reads = readFileSync(join(import.meta.dirname, '..', 'hj-data', 'index.js'), 'utf8')
+  assert.match(reads, /connections: Object\.freeze\(\['connections', '--json'\]\)/)
+})
+
 test('Plan 057: a plan shows a missing connection and a check-again action without blocking', () => {
   const plan = src('plan.jsx')
   assert.match(plan, /s\.missing_connections/)

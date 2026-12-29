@@ -162,6 +162,7 @@ import { nextSteps, asNextText, forAgent } from '../lib/next.mjs'
 import { today, asTodayText } from '../lib/today.mjs'
 import { foryou, asForyouText, foryouTell } from '../lib/foryou.mjs'
 import { writeHeadline } from '../lib/foryou-headline.mjs'
+import { connectionStatus } from '../lib/connections.mjs'
 import { staleFindings, settleStale, unsettleStale } from '../lib/stale.mjs'
 import { truthSummary } from '../lib/needs-truth.mjs'
 import { buildMorning, readMorning, asMorningText } from '../lib/morning.mjs'
@@ -3254,6 +3255,7 @@ function cliReadOnly(c = cmd, s = sub, args = all) {
     case 'hold': case 'bin': return s === 'list'
     case 'save': return s === 'list'
     case 'surface': return s === 'due'
+    case 'connections': return true
     case 'runs': return true
     case 'cred': return ['list', 'reveal'].includes(s)
     case 'source': return !has('--write') && !has('--add')
@@ -3298,6 +3300,11 @@ else if (cmd === 'team') { teamCmd(parse(all)).catch((e) => { console.error(e.me
 else if (cmd === 'worker') { workerCmd(parse(all)) }
 else if (cmd === 'metrics') metricsCmd(parse(all))
 else if (cmd === 'run') { runCmd(parse(all)) }
+else if (cmd === 'connections') {
+  const o = parse(all).opt
+  const r = connectionStatus(findRoot())
+  console.log(o.json ? JSON.stringify(r, null, 2) : `Chrome: ${r.browser.connected ? 'connected' : 'not connected'}${r.browser.connected ? '' : ` (${r.browser.help})`}\nEmail: ${r.mail.connected ? 'connected' : 'not connected'}${r.mail.connected ? '' : ` (${r.mail.help})`}`)
+}
 else if (cmd === 'permissions') {
   if (process.argv.slice(2).includes('--help')) { console.log(USAGE); process.exit(0) }
   const { pos, opt } = parse(all)
