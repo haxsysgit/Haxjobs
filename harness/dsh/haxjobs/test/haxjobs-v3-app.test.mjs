@@ -21,6 +21,18 @@ function loadClient(extra = {}, globals = {}) {
   return mod.factory((name) => name === 'react/jsx-runtime' ? jsx : React)
 }
 
+test('Plan 057: the Chrome card gives Check again feedback and uses the Chrome mark', () => {
+  const connectors = src('v3/Connectors.jsx')
+  assert.match(connectors, /Checking…/)
+  assert.match(connectors, /conn-check-note/)
+  assert.match(connectors, /ChromeLogo/)
+  assert.match(connectors, /conn-mark-chrome/)
+  assert.match(connectors, /checkConnections/)
+  const plan = src('plan.jsx')
+  assert.match(plan, /function ConnectionCheck/)
+  assert.match(plan, /Chrome is still not connected/)
+})
+
 test('Plan 057: Connectors shows Chrome from the real connection read', () => {
   const connectors = src('v3/Connectors.jsx')
   assert.match(connectors, /const connections = state\.data\.connections/)

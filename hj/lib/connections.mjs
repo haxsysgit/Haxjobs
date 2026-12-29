@@ -20,11 +20,20 @@ const connection = (id, connected, extra = {}) => ({
 /** True when the native helper's socket and its owner-only token are present. The helper is started by Chrome. */
 export function browserConnection({ env = process.env, path = null, token = undefined } = {}) {
   const browser = env.HJ_BROWSER_APP || 'chrome'
+  const profile = env.HAXJOBS_PROFILE || ''
+  const ownerProfile = !profile || profile === 'Haxjobs'
+  const name = BROWSERS[browser]?.name || 'Chrome'
+  if (!ownerProfile) {
+    const help = profile === 'HaxjobsDev'
+      ? 'This development app uses a temporary browser. Chrome is used by the live app; Check again cannot connect it here.'
+      : 'This app does not use the owner Chrome connection.'
+    return connection('browser', false, { browser, name, profile, help })
+  }
   const pipe = path || defaultPipe(env, browser)
   const auth = token !== undefined ? String(token || '') : readPipeToken(pipe, env)
   let connected = Boolean(auth) && existsSync(pipe)
   if (connected) { try { connected = statSync(pipe).isSocket() || statSync(pipe).isFile() } catch { connected = false } }
-  return connection('browser', connected, { browser, name: BROWSERS[browser]?.name || 'Chrome' })
+  return connection('browser', connected, { browser, name, profile })
 }
 
 /** True when at least one mail account is connected. */

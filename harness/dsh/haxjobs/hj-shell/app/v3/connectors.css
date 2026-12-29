@@ -82,3 +82,8 @@
   .hj3 .conn-account-acts { margin-left: 0; }
   .hj3 .conn-group-head { flex-direction: column; }
 }
+
+/* Plan 057: the Chrome mark identifies the browser connector; the card never impersonates a generic plug. */
+.hj3 .conn-mark-chrome { background: transparent; border-color: transparent; }
+.hj3 .conn-chrome-logo { width: 38px; height: 38px; display: block; }
+.hj3 .conn-check-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }

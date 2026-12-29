@@ -47,6 +47,28 @@ function useChanged(strategy) {
   return changedLines(strategy, next)
 }
 
+function ConnectionCheck() {
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const check = async () => {
+    if (busy) return
+    setBusy(true); setNote(null)
+    try {
+      await reloadV3(['plan', 'connections'])
+      const browser = getV3().data.connections?.browser
+      setNote(browser?.connected ? 'Chrome is connected.' : browser?.profile === 'HaxjobsDev' ? 'Checked just now. The development app uses its temporary browser.' : 'Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep it open, then try again.')
+    } catch {
+      setNote('Could not check Chrome just now. Try again.')
+    } finally { setBusy(false) }
+  }
+  return (
+    <div className="hjp-connect-acts">
+      <button type="button" className="btn small primary" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Check again'}</button>
+      {note ? <span className="hjp-connect-note" role="status">{note}</span> : null}
+    </div>
+  )
+}
+
 function Words({ k, changed, children }) {
   if (!(k in changed)) return children
   return <>{changed[k] ? <><s>{changed[k]}</s> </> : null}<ins>{children}</ins></>
@@ -502,12 +524,8 @@ function Sheet({ s, questions, person, change = null }) {
       {s.missing_connections?.length ? (
         <section className="hjp-connect" aria-label="Connection needed">
           <h2>{s.missing_connections.some((c) => c.id === 'browser') ? 'This plan needs Chrome for its site steps' : 'This plan needs a connection'}</h2>
-          <p>{s.missing_connections.some((c) => c.id === 'browser')
-            ? 'You can read and change the plan now. Before Hax opens a site, install the HaxJobs extension in Chrome and keep Chrome open.'
-            : s.missing_connections.map((c) => c.help).filter(Boolean).join(' ')}</p>
-          <div className="hjp-connect-acts">
-            <button type="button" className="btn small primary" onClick={() => reloadV3(['plan'])}>Check again</button>
-          </div>
+          <p>You can read and change the plan now. {s.missing_connections.map((c) => c.help).filter(Boolean).join(' ')}</p>
+          <ConnectionCheck />
         </section>
       ) : null}
       <Row s={s} note={null}>
