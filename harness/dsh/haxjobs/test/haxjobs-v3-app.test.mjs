@@ -893,7 +893,7 @@ test('053b S6a: Workshop is a live place after Hax and before Team, not a static
 
 test('Plan 043: For you shows the first Hax conversation before a first strategy, with no fake metrics', () => {
   const hub = src('v3/Hub.jsx')
-  assert.match(hub, /Hax is getting to know you/)
+  assert.match(hub, /Start with what you have/)
   assert.match(hub, /Start with what you have/)
   assert.match(hub, /data\.elicitation/)
   assert.match(hub, /Talk to Hax/)

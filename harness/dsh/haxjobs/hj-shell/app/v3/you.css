@@ -12,9 +12,9 @@
 .hj3 .hjy-glance { border: 1px solid var(--rule-2); border-radius: 16px; background: var(--card); overflow: hidden; }
 .hj3 .hjy-glance h2, .hj3 .hjy-bar h2, .hj3 .hjy-work h2, .hj3 .hjy-changes h2 { font: 700 17px/1.25 var(--font-display); letter-spacing: -.02em; }
 .hj3 .hjy-glance h2 { padding: 15px 18px 12px; }
-.hj3 .hjy-glance dl { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.hj3 .hjy-glance dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-top: 1px solid var(--line); }
 .hj3 .hjy-glance dl > div { padding: 13px 18px 15px; border-bottom: 1px solid var(--line); min-width: 0; }
-.hj3 .hjy-glance dl > div:nth-child(odd) { border-right: 1px solid var(--line); }
+.hj3 .hjy-glance dl > div:nth-child(odd):not(:last-child) { border-right: 1px solid var(--line); }
 .hj3 .hjy-glance dl > div:nth-last-child(-n+2) { border-bottom: 0; }
 .hj3 .hjy-glance dt { font-size: 12.5px; color: var(--ink-3); margin-bottom: 2px; }
 .hj3 .hjy-glance dd { font-size: 15.5px; line-height: 1.42; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -103,3 +103,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .hj3 .hjy-head svg, .hj3 .hjy-fact > button svg { transition: none; } }
 .hj3 .you-page .you-links { margin: 28px 0 0; }
+/* A history is a place to check, not a wall on the page. */
+.hj3 .hjy-changes > summary { display: flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; }
+.hj3 .hjy-changes > summary::-webkit-details-marker { display: none; }
+.hj3 .hjy-changes > summary h2 { margin: 0; }
+.hj3 .hjy-changes > summary .hjy-small { color: var(--ink-3); }
+.hj3 .hjy-changes > summary::after { content: '+'; margin-left: auto; color: var(--ink-3); font-size: 16px; }
+.hj3 .hjy-changes[open] > summary::after { content: '–'; }
+.hj3 .hjy-changes > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hj3 .hjy-changes > summary + .hjy-chg { margin-top: 12px; }

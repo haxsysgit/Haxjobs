@@ -90,7 +90,6 @@ function ElicitationBanner({ elicitation, openHax, openLearning }) {
   return (
     <section className="hub-elicitation" aria-label="Getting to know you">
       <div className="hub-elicitation-copy">
-        <span className="hub-kicker">Hax is getting to know you</span>
         <h2>{goal ? 'Your goal so far' : 'Start with what you have'}</h2>
         <p>{goal ? `“${goal}”` : 'Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes.'}</p>
         <p className="hub-elicitation-note">{open ? `${open} question${open === 1 ? '' : 's'} still open. Hax will ask when the answer changes what it does next.` : 'No first strategy yet. Keep talking with Hax, or give it something to read.'}</p>
@@ -367,6 +366,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     ? `${working.map((r) => r.name).slice(0, 2).join(' and ')} ${working.length === 1 ? 'is' : 'are'} working now.`
     : [mail.connected && mail.lastRead ? `Mail read at ${mail.lastRead}.` : '', watch.nextWhen ? `Next look at the boards ${/^\d/.test(watch.nextWhen) ? `at ${watch.nextWhen}` : `on ${watch.nextWhen.replace(' ', ' at ')}`}.` : ''].filter(Boolean).join(' ') || (data.hub?.plan?.agreed?.length ? 'Hax is following your plan.' : 'Talk to Hax to work out your way to a job.')
   const pathMax = Math.max(1, ...pipe.tiles.map((t) => Number(t.value) || 0))
+  const noPipeline = Boolean(data.jobs) && pipe.tiles.every((t) => !Number(t.value))
   const move = useMemo(() => weekMovement(data.hub?.items ?? [], now), [data.hub, today])
   // What waits on the person says what it is; the other stages say how they moved this week.
   const stageGain = (tile) => (tile.id === 'answer' ? 0 : Number(move.byTile[tile.id]) || 0)
@@ -411,6 +411,9 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
           </div>
         </div>
         {errors.jobs ? <p className="hub-read-error" role="alert">Could not read the pipeline.</p> : null}
+        {noPipeline ? (
+          <p className="hub-path-quiet">No roles are in play yet. When Hax finds or checks one, its next step will show here.</p>
+        ) : (
         <div className="hub-path">
           {pipe.tiles.map((tile, i) => (
             <button key={tile.id} type="button" className={`hub-stage tone-${tile.tone}`} style={{ '--fill': Math.max(0.04, (Number(tile.value) || 0) / pathMax), '--i': i }} onClick={() => openLink(tile.link)}
@@ -423,6 +426,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
             </button>
           ))}
         </div>
+        )}
       </section>
 
       <div className="hub-cols">

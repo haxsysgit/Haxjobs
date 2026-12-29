@@ -108,3 +108,7 @@
 .hj3 .jp-note .v3-gates { margin: 6px 0 0; border: 0; padding: 0; background: none; } .hj3 .jp-note .v3-gates li { display: block; padding: 2px 0; border: 0; font-size: 13px; } .hj3 .jp-note .v3-gates b { display: inline; }
 .hj3 .jp-note .checks li { position: relative; } .hj3 .jp-note .v3-check-acts:has(> .v3-record:only-child:not([open])) { position: absolute; top: 9px; right: 0; margin: 0; }
 .hj3 .jp-note .v3-record summary { opacity: 0; transition: opacity .12s; } .hj3 .jp-note .checks li:hover .v3-record summary, .hj3 .jp-note .v3-record[open] summary, .hj3 .jp-note .v3-record summary:focus-visible { opacity: 1; }
+/* Plan 043: a first job search starts with a way in, not a empty count table. */
+.jb-empty { margin-top: 26px; max-width: 580px; padding: 28px 30px 26px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); }
+.jb-empty h2 { margin: 0 0 9px; font-family: var(--font-display); font-size: 28px; line-height: 1.08; letter-spacing: -.03em; }
+.jb-empty p { margin: 0 0 18px; max-width: 46ch; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }

@@ -344,7 +344,7 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 .hj3 .hub-looking { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); max-width: 60ch; }
 
 /* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */
-.hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-left: 3px solid var(--blue-ink); background: var(--card); }
+.hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }
 .hub-elicitation-copy { min-width: 0; max-width: 62ch; }
 .hub-elicitation h2 { margin: 5px 0 6px; font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); line-height: 1.08; letter-spacing: -.025em; }
 .hub-elicitation p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
@@ -352,3 +352,5 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 .hub-elicitation-act { flex: 0 0 auto; }
 .hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }
 @media (max-width: 620px) { .hub-elicitation { padding: 15px 16px; } .hub-elicitation-act { width: 100%; justify-content: center; } }
+/* A quiet search is still a real state, not four zero tiles. */
+.hub-path-quiet { margin: 2px 0 0; max-width: 56ch; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }

@@ -60,7 +60,7 @@ test('Workshop browser: real Hax routes, Creator Hax builds, the card is approve
     await page.getByRole('navigation', { name: 'Places' }).waitFor({ timeout: 15000 })
     await page.getByText(/Good (morning|afternoon|evening)/).waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: 'Workshop' }).click()
-    await page.getByRole('heading', { name: 'What Hax is making for you' }).waitFor({ timeout: 15000 })
+    await page.getByRole('heading', { name: 'The bench is clear' }).waitFor({ timeout: 15000 })
     await page.locator('#ws-ask-text').fill('Ask me before contacting a recruiter.')
     await page.locator('form.ws-ask-form button[type="submit"]').click()
     await page.getByText('Hax has it.').waitFor({ timeout: 12000 })

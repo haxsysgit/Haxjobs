@@ -49,6 +49,7 @@ export function AboutYou({ you, found, clearFound }) {
   }, [found])
   const flip = (id) => setOpen((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n })
   const groups = groupsOf(you, { filter, find })
+  const shownGroups = groups.filter((g) => g.main.length || g.more.length)
   const waiting = (state.data.plan?.questions ?? []).filter((q) => !q.answered)
   const checks = you.facts.filter((f) => f.check).length
   return (
@@ -65,7 +66,7 @@ export function AboutYou({ you, found, clearFound }) {
           {[['all', 'All'], ['check', 'To check'], ['new', 'Changed lately']].map(([k, l]) => <button key={k} type="button" className={`hjy-pill${filter === k ? ' on' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
           <input className="hjy-find" type="search" placeholder="Search" aria-label="Search your record" value={find} onChange={(e) => setFind(e.target.value)} />
         </div>
-        {groups.length ? groups.map((g) => {
+        {shownGroups.length ? shownGroups.map((g) => {
           const shown = g.narrowed || open.has(g.id)
           return (
             <div className={`hjy-group${shown ? ' is-open' : ''}`} key={g.id}>
@@ -83,7 +84,7 @@ export function AboutYou({ you, found, clearFound }) {
               </> : null}
             </div>
           )
-        }) : <p className="hjy-none">{find.trim() ? 'Nothing in your record says that.' : filter === 'check' ? 'Nothing needs checking.' : 'Nothing has changed lately.'}</p>}
+        }) : <p className="hjy-none">{find.trim() ? 'Nothing in your record says that.' : filter === 'check' ? 'Nothing needs checking.' : 'Nothing in your record yet. Tell Hax, or add a document.'}</p>}
       </section>
       <Work you={you} />
       <Changes you={you} />
@@ -98,14 +99,15 @@ function Glance({ you, onAsk, onCheck }) {
     <section className="hjy-glance" aria-label="What Hax understands about you">
       <h2>What Hax understands about you</h2>
       <dl>
-        <div><dt>Who you are</dt><dd>{who ?? <span className="hjy-quiet">Hax does not know yet</span>}</dd></div>
-        <div><dt>What you want</dt><dd>{want ?? <span className="hjy-quiet">Hax does not know yet</span>}</dd></div>
-        <div><dt>Your strongest proof</dt><dd>{proof ? <>{proof.text}{proof.from ? <small>{proof.from}</small> : null}</> : <span className="hjy-quiet">Nothing yet that shows what came of your work</span>}</dd></div>
-        <div className={unsure.none ? '' : 'is-unsure'}><dt>What Hax is not sure of</dt><dd>
-          {unsure.none ? 'Nothing right now.' : unsure.lines.map((l) => <p key={l}>{/[.?!]$/.test(l) ? l : `${l}.`}</p>)}
+        {who ? <div><dt>Who you are</dt><dd>{who}</dd></div> : null}
+        {want ? <div><dt>What you want</dt><dd>{want}</dd></div> : null}
+        {proof ? <div><dt>Your strongest proof</dt><dd>{proof.text}{proof.from ? <small>{proof.from}</small> : null}</dd></div> : null}
+        {!unsure.none ? <div className="is-unsure"><dt>What Hax is not sure of</dt><dd>
+          {unsure.lines.map((l) => <p key={l}>{/[.?!]$/.test(l) ? l : `${l}.`}</p>)}
           {unsure.ask ? <Link onClick={onAsk}>{unsure.ask === 1 ? 'Answer it' : `Answer ${unsure.ask} questions`}</Link> : null}
           {unsure.stale ? <Link onClick={onCheck}>See what to check</Link> : null}
-        </dd></div>
+        </dd></div> : null}
+        {!who && !want && !proof && unsure.none ? <p className="hjy-glance-empty">Nothing yet. Start with Hax, or add a document, and this will show what Hax understands.</p> : null}
       </dl>
     </section>
   )
@@ -253,8 +255,8 @@ function Changes({ you }) {
   const { busy, error, press } = usePress()
   const list = more ? you.changes : you.changes.slice(0, 5)
   return (
-    <section className="hjy-changes" aria-label="What changed">
-      <h2>What changed</h2>
+    <details className="hjy-changes" aria-label="What changed">
+      <summary><h2>What changed</h2><span className="hjy-small">{you.changes.length} entr{you.changes.length === 1 ? 'y' : 'ies'}</span></summary>
       {list.map((c) => (
         <div className="hjy-chg" key={c.id}>
           <div><b>{changeTitle(c)}</b><time>{dayOf(c.on)}</time>{c.can_undo ? <Link disabled={busy} onClick={() => press(() => save({ action: 'undo', path: c.path, revision: c.revision }))}>Undo</Link> : null}</div>
@@ -266,6 +268,6 @@ function Changes({ you }) {
       {!you.changes.length ? <p className="hjy-none">Nothing yet. Every change is kept here, whoever made it.</p> : null}
       {error ? <p className="hjy-error" role="alert">{error}</p> : null}
       {you.changes.length > list.length ? <Link onClick={() => setMore(true)}>Show {you.changes.length - list.length} more</Link> : null}
-    </section>
+    </details>
   )
 }
