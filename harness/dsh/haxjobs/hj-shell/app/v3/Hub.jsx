@@ -140,6 +140,8 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 30000)
+    // A Hax run can finish while the person is in the conversation. Refresh on return, not only on the next tick.
+    refresh()
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
   }, [refreshLeads])
 
@@ -318,9 +320,15 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const hello = heroGreeting(now, firstName, lastSeenAt)
   // Until For you's own read arrives the hero says so; it never claims nothing waits before it has looked.
   const reading = !data.foryou && !errors.foryou
+  const strategy = data.elicitation?.strategy || null
+  const strategyAt = Date.parse(strategy?.at || '')
+  const headlineAt = Date.parse(data.foryou?.headline?.at || '')
+  const strategyNew = Boolean(strategy?.id) && Number.isFinite(strategyAt) && (!Number.isFinite(headlineAt) || strategyAt > headlineAt)
   const hero = reading
     ? { source: 'app', about: 'reading', headline: 'Reading your search…', line: '', actions: [], more: 0 }
-    : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals })
+    : strategyNew
+      ? { source: 'app', about: 'strategy', headline: 'Your first plan is ready.', line: 'Review it and tell Hax what to change.', actions: [{ kind: 'hax', label: 'Review the plan' }], more: 0 }
+      : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals })
   const follow = followUps(network.rows)
   const coming = comingUp({ events: data.events, needs: truthNeeds, jobs: toAnswer ? [...toAnswer.ready, ...toAnswer.worth] : [], plan: data.hub?.plan, now })
   const stageTab = { new: 'decide', worth: 'decide', ready: 'ready', sent: 'sent', back: 'back', later: 'later', aside: 'aside' }
