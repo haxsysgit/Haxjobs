@@ -81,9 +81,9 @@ export function approvalView(request = {}) {
     const login = pick('login')
     return {
       tag: TYPE_TAG.sign_in,
-      title: p.title || (save ? `Save a password for ${site || 'this site'}` : `Sign in to ${site || 'this site'}`),
+      title: p.title || `Sign in to ${site || 'this site'}`,
       sub: p.sub || (save
-        ? (login ? `For ${login}. Hax never sees the password.` : 'Hax never sees the password.')
+        ? (login ? `Use your existing account for ${login}. Hax never sees the password.` : 'Use the account you already have on this site. Hax never sees the password.')
         : (login ? `Use your saved login for ${login}. Hax never sees the password.` : 'Use your saved login. Hax never sees the password.')),
       rows: [],
       compact: true,
@@ -93,9 +93,9 @@ export function approvalView(request = {}) {
       login,
       needsCheck: false,
       saveChoice: false,
-      allow: p.allow || (save ? 'Save password' : 'Sign in'),
-      deny: p.deny || (save ? 'Cancel' : 'Not now'),
-      note: '',
+      allow: p.allow || 'Sign in',
+      deny: p.deny || 'Cancel',
+      note: save ? 'Hax will save this login in your password bank and use it to sign in now. If you do not have an account yet, cancel and ask Hax to create one first.' : '',
       check: '',
     }
   }
@@ -107,7 +107,8 @@ export function approvalView(request = {}) {
       sub: login ? `For ${login}. Hax fills the form; you set the password here.` : 'Hax fills the form; you set the password here.',
       rows: [], compact: true, save: true, makeOne: true, showLogin: !login, login,
       needsCheck: false, saveChoice: false, saveLabel: '',
-      allow: 'Create account', deny: 'Cancel', note: '',
+      allow: p.allow || 'Create account', deny: p.deny || 'Cancel',
+      note: 'Use this only if you do not already have an account. If you do, cancel and ask Hax to sign in instead. Hax never sees the password.',
     }
   }
   if (type === 'code_share') {
