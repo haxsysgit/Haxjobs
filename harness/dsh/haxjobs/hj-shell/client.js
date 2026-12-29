@@ -79919,13 +79919,15 @@ function StartCard({ useChat, useSession, inputActions }) {
   const [show, setShow] = (0, import_react58.useState)(true);
   const fileRef = (0, import_react58.useRef)(null);
   let order = null;
+  let session = null;
   try {
     if (typeof useChat === "function") order = useChat((s) => s?.order);
-    else if (typeof useSession === "function") order = useSession((s) => s?.order);
+    if (typeof useSession === "function") session = useSession((s) => s);
   } catch {
     order = null;
+    session = null;
   }
-  const hasMessages = Array.isArray(order) && order.length > 0;
+  const hasMessages = Array.isArray(order) && order.length > 0 || session?.blank === false;
   const elicitation = data.elicitation || null;
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0));
   (0, import_react58.useEffect)(() => {
@@ -84108,12 +84110,12 @@ function openRowDest(dest) {
     console.warn("haxjobs: could not open the row", e);
   }
 }
-function ElicitationBanner({ elicitation, openHax: openHax2, openLearning }) {
+function ElicitationBanner({ elicitation, openHax: openHax2, openLearning, hasWork = false }) {
   if (!elicitation) return null;
   const goal = elicitation.goal?.text || "";
   const open3 = Array.isArray(elicitation.open) ? elicitation.open.length : 0;
   const has = Boolean(goal || open3 || (elicitation.hypotheses?.length ?? 0) > 0 || elicitation.strategy);
-  if (elicitation.ready) return null;
+  if (hasWork || elicitation.ready) return null;
   return /* @__PURE__ */ import_react79.default.createElement("section", { className: "hub-elicitation", "aria-label": "Getting to know you" }, /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-elicitation-copy" }, /* @__PURE__ */ import_react79.default.createElement("h2", null, goal ? "Your goal so far" : "Start with what you have"), /* @__PURE__ */ import_react79.default.createElement("p", null, goal ? `\u201C${goal}\u201D` : "Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes."), /* @__PURE__ */ import_react79.default.createElement("p", { className: "hub-elicitation-note" }, open3 ? `${open3} question${open3 === 1 ? "" : "s"} open.` : "No strategy yet.")), /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-elicitation-acts" }, /* @__PURE__ */ import_react79.default.createElement("button", { type: "button", className: "btn primary hub-elicitation-act", onClick: openHax2 }, /* @__PURE__ */ import_react79.default.createElement(Mark, { size: 16 }), " Talk to Hax"), has ? /* @__PURE__ */ import_react79.default.createElement("button", { type: "button", className: "btn ghost hub-elicitation-act", onClick: openLearning }, "See what Hax has") : null));
 }
 function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
@@ -84415,7 +84417,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       }
     }, 300);
   };
-  return /* @__PURE__ */ import_react79.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react79.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react79.default.createElement(ElicitationBanner, { elicitation: data.elicitation, openHax: () => {
+  return /* @__PURE__ */ import_react79.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react79.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react79.default.createElement(ElicitationBanner, { elicitation: data.elicitation, hasWork: Boolean(data.strategies?.length), openHax: () => {
     setDeskTarget(null);
     goPlace("hj-hax");
   }, openLearning }), /* @__PURE__ */ import_react79.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react79.default.createElement("p", { className: "hub-hello" }, hello.greeting), /* @__PURE__ */ import_react79.default.createElement("h1", { className: "hub-headline", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's headline") }, hero.headline), hero.line ? /* @__PURE__ */ import_react79.default.createElement("p", { className: "hub-hero-line" }, hero.line) : null, /* @__PURE__ */ import_react79.default.createElement("div", { className: "hub-hero-acts" }, hero.actions.map((a, i) => /* @__PURE__ */ import_react79.default.createElement("button", { key: `${a.kind}-${i}`, type: "button", className: `btn ${i === 0 ? "primary" : "ghost"} hub-cta`, onClick: () => runAction(a) }, a.kind === "hax" ? /* @__PURE__ */ import_react79.default.createElement(Mark, { size: 16 }) : null, a.label)), reading || hero.actions.some((a) => a.kind === "hax") ? null : /* @__PURE__ */ import_react79.default.createElement("button", { type: "button", className: `btn ${hero.actions.length ? "ghost" : "primary"} hub-cta`, onClick: () => {

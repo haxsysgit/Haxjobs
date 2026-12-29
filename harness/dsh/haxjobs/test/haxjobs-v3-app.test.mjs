@@ -55,6 +55,15 @@ test('Plan 057: a plan shows a missing connection and a check-again action witho
   assert.match(readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'planview.mjs'), 'utf8'), /missing_connections: .*missingConnectionsOf/)
 })
 
+test('Plan 054: the start card hides for an existing DSH session and For you hides its banner when work exists', () => {
+  const card = src('v3/StartCard.jsx')
+  assert.match(card, /session\?\.blank === false/)
+  assert.match(card, /useSession\(\(s\) => s\)/)
+  const hub = src('v3/Hub.jsx')
+  assert.match(hub, /hasWork = false/)
+  assert.match(hub, /hasWork=\{Boolean\(data\.strategies\?\.length\)\}/)
+})
+
 test('Plan 057: a new person sees sign-in and sign-up as different account actions', () => {
   const card = src('v3/ApprovalCard.jsx')
   assert.match(card, /title: p\.title \|\| `Sign in to \$\{site \|\| 'this site'\}`/)

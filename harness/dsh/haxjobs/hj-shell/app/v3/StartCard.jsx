@@ -15,11 +15,14 @@ export function StartCard({ useChat, useSession, inputActions }) {
   const [show, setShow] = useState(true)
   const fileRef = useRef(null)
   let order = null
+  let session = null
   try {
     if (typeof useChat === 'function') order = useChat((s) => s?.order)
-    else if (typeof useSession === 'function') order = useSession((s) => s?.order)
-  } catch { order = null }
-  const hasMessages = Array.isArray(order) && order.length > 0
+    if (typeof useSession === 'function') session = useSession((s) => s)
+  } catch { order = null; session = null }
+  // Plan 054: DSH rc.3 can have a loaded session whose conversation order is not yet exposed to this dock.
+  // The session's own blank flag is false as soon as the chat has a message or a saved turn.
+  const hasMessages = (Array.isArray(order) && order.length > 0) || session?.blank === false
   const elicitation = data.elicitation || null
   const hasElicitation = Boolean(elicitation && (elicitation.started || elicitation.goal || elicitation.strategy || (elicitation.questions?.length ?? 0) > 0 || (elicitation.hypotheses?.length ?? 0) > 0))
 
