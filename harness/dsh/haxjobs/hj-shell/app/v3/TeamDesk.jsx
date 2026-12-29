@@ -1037,7 +1037,7 @@ export function TeamDeskPage({ useSessions, useSessionStatus }) {
             </div>
           ) : null}
           {!read && state.errors?.teamDay ? <p className="team-banner is-warn" role="status">What your team did and the jobs could not be read just now. The team is right.</p> : null}
-          <TeamLanes rows={rows} read={read} names={names} picked={picked} pick={pick} lit={lit} setLit={setLit} giving={giving} drop={(to) => { const job = giving; setGiving(null); if (job) giveJob(job, to).then((out) => { if (!out.ok) setPageError(out.message) }) }} />
+          {rows.length > 1 || (read?.jobs?.length ?? 0) > 0 ? <TeamLanes rows={rows} read={read} names={names} picked={picked} pick={pick} lit={lit} setLit={setLit} giving={giving} drop={(to) => { const job = giving; setGiving(null); if (job) giveJob(job, to).then((out) => { if (!out.ok) setPageError(out.message) }) }} /> : null}
           <TeamOffers alone={rows.length === 1} proposals={proposals} picked={picked} pick={pick} busy={busy} onAdd={(item) => settleSuggestion(item, true)} onLater={(item) => settleSuggestion(item, false)} onAskHax={() => goPlace('hj-hax')} />
           {read ? <TeamJobs read={read} rows={rows} picked={picked} pick={pick} lit={lit} setLit={setLit} setGiving={setGiving} /> : null}
         </div>
