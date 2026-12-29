@@ -315,6 +315,8 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 .hub-face.is-working { box-shadow: 0 0 0 2px var(--blue); }
 @container (max-width: 760px) { .hub-cols { grid-template-columns: minmax(0, 1fr); } .hub-path { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }
 @media (prefers-reduced-motion: no-preference) {
+  .hub-hello, .hub-headline, .hub-hero-line { animation: hub-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .hub-headline { animation-delay: .12s; } .hub-hero-line { animation-delay: .3s; }
   .hub-stage-bar i { animation: hub-fill .9s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(.8s + var(--i) * 120ms); }
 }
 @keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
