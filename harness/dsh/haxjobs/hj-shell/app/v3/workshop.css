@@ -123,3 +123,8 @@
   .hj3 .ws-ticket-title, .hj3 .ws-index-title { font-size: 18px; }
   .hj3 .ws-empty { padding: 18px 2px; }
 }
+/* An empty bench is one clear invitation, not a masthead plus a second empty section. */
+.hj3 .ws-empty { padding: 30px 0 28px; }
+.hj3 .ws-empty h3 { margin-bottom: 7px; font-family: var(--font-display); font-size: 30px; letter-spacing: -.03em; }
+.hj3 .ws-empty p { max-width: 52ch; }
+.hj3 .ws-empty .ws-ask-form { margin-top: 18px; max-width: 620px; }

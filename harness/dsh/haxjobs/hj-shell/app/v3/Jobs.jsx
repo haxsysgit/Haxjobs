@@ -7,7 +7,7 @@ import { toneVars } from '../bots.js'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon } from './icons.jsx'
-import { useV3, openJob, setJobTab, markJobTask, reloadV3, openDeskRun } from './store.js'
+import { useV3, openJob, setJobTab, markJobTask, reloadV3, openDeskRun, goPlace } from './store.js'
 import { loadJobs, op } from '../live.js'
 import { sessionRows } from './team.js'
 import { rowStatus, rowAge, shortPlace, shortPay } from './job.js'
@@ -90,6 +90,7 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
   const working = [...(rows.worth ?? []), ...(rows.ready ?? []), ...(rows.new ?? []), ...(rows.sent ?? [])].filter((r) => isBusy(r.app_id) && mine([r]).length)
   const watch = watchSummary(read?.watch)
   const line = jobsLine({ decide: asks.length, back: count('back'), sent: count('sent'), working: working.length })
+  const noJobs = ready && !listId && !searching && !asks.length && !working.length && !count('back') && !count('sent') && !count('new') && !count('later') && !count('aside')
 
   const act = async (action, row) => {
     try { await runJobAction(action, row.app_id, { runStop, after: again }) } catch (e) { console.warn('haxjobs: job action failed', e); showUndo({ text: 'That did not finish. Try again when you can.' }) }
@@ -150,10 +151,18 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
       <style>{CSS_JOBS}</style>
       {error ? <p className="empty" role="alert">{error} <button type="button" className="link" onClick={again}>Try again</button></p> : null}
       {!ready && !error ? <p className="empty-line">Reading your jobs…</p> : null}
-      {ready ? (
+      {ready && !noJobs ? (
         <div className="jb-top">
           <div><h2 className="jb-line">{spec ? spec.title : line.lead}</h2><p className="jb-about">{spec ? spec.about : line.rest}</p></div>
         </div>
+      ) : null}
+
+      {noJobs ? (
+        <section className="jb-empty" aria-label="No jobs yet">
+          <h2>No roles here yet.</h2>
+          <p>When Hax finds or checks a role, it will land here with a clear next step. Tell Hax what you are looking for, or ask it to start looking.</p>
+          <button type="button" className="btn primary" onClick={() => goPlace('hj-hax')}>Talk to Hax</button>
+        </section>
       ) : null}
 
       {ready && spec ? (
@@ -168,7 +177,7 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
           : rows.aside ? <p className="empty">No job matches “{find.trim()}”.</p> : <p className="empty-line">Looking…</p>
       ) : null}
 
-      {ready && !spec && !searching ? (
+      {ready && !spec && !searching && !noJobs ? (
         <>
           <JobDeck rows={asks} reload={again} runStop={runStop} />
           {block('working', 'Hax is working on', working, { most: 12 })}

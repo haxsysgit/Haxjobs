@@ -218,38 +218,44 @@ export function WorkshopPage() {
     } finally { setAsking(false) }
   }
 
+  const askForm = (
+    <>
+      <form className="ws-ask-form" onSubmit={ask}>
+        <label htmlFor="ws-ask-text" className="ws-sr">What do you need Hax to look at?</label>
+        <input id="ws-ask-text" type="text" value={askText} onChange={(e) => setAskText(e.target.value)} maxLength={2000} placeholder="For example: ask me before contacting any recruiter" disabled={asking} />
+        <button type="submit" className="ws-ink-button" disabled={asking || !askText.trim()}>{asking ? 'Sending...' : 'Ask Hax'}</button>
+      </form>
+      {asked ? <p className="ws-ask-ok" role="status">Hax has it. <button type="button" className="ws-text-action is-strong" onClick={openHax}>Open Hax to see the reply</button></p> : null}
+      {askError ? <p className="ws-ask-error" role="alert">{askError}</p> : null}
+    </>
+  )
+
   return (
     <V3Frame title="Workshop" sub="What Hax is making for you, and what is already in use." place="workshop" pageClass="workshop-page">
       <style>{CSS_WORKSHOP}</style>
       <div className="ws" aria-live="polite">
-        <header className="ws-masthead">
+        {!empty ? <header className="ws-masthead">
           <div className="ws-masthead-copy">
             <h2>What Hax is making for you</h2>
             <p>Small, checked changes for your search. Hax makes them. You decide what goes in.</p>
           </div>
-          <div className="ws-masthead-meta">
+          {!empty ? <div className="ws-masthead-meta">
             <span className="ws-live">{refreshing ? 'Checking the bench' : `Live, updated ${stamp || 'just now'}`}</span>
             <div className="ws-counts" aria-label="Workshop counts">
               <button type="button" onClick={() => scrollTo('ws-bench')}><b>{counts.bench}</b> on the bench</button>
               <button type="button" onClick={openNeeds}><b>{counts.waiting}</b> waiting for you</button>
               <button type="button" onClick={() => scrollTo('ws-shelf')}><b>{counts.in_use}</b> in use</button>
             </div>
-          </div>
-        </header>
+          </div> : null}
+        </header> : null}
 
-        <section className="ws-ask" aria-label="Ask Hax for something new">
+        {!empty ? <section className="ws-ask" aria-label="Ask Hax for something new">
           <div className="ws-ask-copy">
             <h3>Need something for your search?</h3>
             <p>Tell Hax in your own words. Hax decides whether something should be made, and the work will appear on the bench. You never choose a kind or a tool.</p>
           </div>
-          <form className="ws-ask-form" onSubmit={ask}>
-            <label htmlFor="ws-ask-text" className="ws-sr">What do you need Hax to look at?</label>
-            <input id="ws-ask-text" type="text" value={askText} onChange={(e) => setAskText(e.target.value)} maxLength={2000} placeholder="For example: ask me before contacting any recruiter" disabled={asking} />
-            <button type="submit" className="ws-ink-button" disabled={asking || !askText.trim()}>{asking ? 'Sending...' : 'Ask Hax'}</button>
-          </form>
-          {asked ? <p className="ws-ask-ok" role="status">Hax has it. <button type="button" className="ws-text-action is-strong" onClick={openHax}>Open Hax to see the reply</button></p> : null}
-          {askError ? <p className="ws-ask-error" role="alert">{askError}</p> : null}
-        </section>
+          {askForm}
+        </section> : null}
 
         {error ? (
           <div className="ws-error" role="alert">
@@ -261,9 +267,10 @@ export function WorkshopPage() {
         {!view && !error ? <Skeleton /> : null}
 
         {empty ? (
-          <section className="ws-empty">
+          <section className="ws-empty" aria-label="The bench is clear">
             <h3>The bench is clear</h3>
-            <p>Nothing is being made or in use. Tell Hax what your search needs above, and it will appear here as it is made.</p>
+            <p>Nothing is being made or in use. Tell Hax what your search needs, and it will appear here as it is made.</p>
+            {askForm}
           </section>
         ) : null}
 
