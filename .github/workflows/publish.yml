@@ -1,0 +1,41 @@
+name: publish
+
+# Publishes all ten @haxsys packages with npm trusted publishing (OIDC). No npm token or secret is used.
+# The npm trusted publisher for each package must name this workflow: haxsysgit/Haxjobs, publish.yml,
+# with npm publish allowed. Start it from Actions > publish > Run workflow after the version is on main.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, for example 0.1.1. It must match every package.json."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Check the public boundary and history
+        run: node scripts/boundary-scan.mjs --history
+      - name: Check the skills are in sync
+        run: node campaign/bin/sync-skills.mjs --check
+      - name: Publish all ten packages
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/publish-packages.mjs --publish --yes --trusted --version "$VERSION"

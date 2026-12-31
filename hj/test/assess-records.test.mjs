@@ -13,6 +13,7 @@ import { modelRevision } from '../lib/root.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const HJ = join(HERE, '..', 'bin', 'hj.mjs')
+const HJ_VERSION = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8')).version
 const APP = '2026-12-09-example-job-29'
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -59,7 +60,7 @@ test('slice 2: a record carries every envelope field, and its own hash is of its
   assert.equal(rec.posting_sha, sha(poster))
   assert.deepEqual(rec.after, { posting: sha(poster) })
   assert.equal(rec.tool, 'hj assess facts')
-  assert.match(rec.tool_version, /^0\.1\.0\+[0-9a-f]{12}$/)
+  assert.match(rec.tool_version, new RegExp(`^${HJ_VERSION.replaceAll('.', '\\.')}\\+[0-9a-f]{12}$`))
   assert.equal(rec.tool_version, toolVersion(root))
   assert.equal(rec.by, 'agent')
   assert.equal(rec.model, 'deepseek-flash')
