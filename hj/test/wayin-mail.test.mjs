@@ -12,6 +12,7 @@ import { advanceContactsFromMail } from '../lib/wayin-mail.mjs'
 import { mailApply } from '../lib/mail/index.mjs'
 import { writeRecord } from '../lib/mail/store.mjs'
 import { foryou } from '../lib/foryou.mjs'
+import { addStrategy, agreeStrategy } from '../lib/strategy.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -32,6 +33,16 @@ function rootWith() {
   writeFileSync(join(root, 'campaign', 'surfaces', 'policy.json'), JSON.stringify({ retired_emails: [], never_reintroduce: [] }))
   mkdirSync(join(root, 'model', 'track'), { recursive: true })
   writeFileSync(join(root, 'model', 'track', 'example-analysis.json'), JSON.stringify({ id: 'track/example-analysis', values: { name: 'Data and analysis', branches: ['Data engineer'], state: 'active', agent: 'hax-track-example-analysis' }, meta: {}, history: [] }))
+  const plan = {
+    id: 'people-plan', title: 'Meet the people behind the job', goal: 'Get a conversation with someone who hires', tracks: ['Data and analysis'],
+    why: { kind: 'research', says: 'People hire people.', confidence: 'medium', sources: [{ title: 'Guide', url: 'https://example.test/people', date: '2026-12-01', claim: 'People hire people.' }] },
+    fit: { relies_on: ['Has experience'], missing: [], not_when: [] },
+    parts: [{ name: 'People', steps: [{ id: 'find-people', label: 'Find the people behind the job', actor: 'agent', ability: 'people', starts: { on: 'agreed' } }] }],
+    signs: [{ id: 'talks', label: 'Conversations', rung: 'talk', proof: { by: 'person' } }],
+    review: { on: '2027-01-15', change_if: [], stop_if: [] },
+  }
+  addStrategy(root, plan, { now: NOW, by: 'hax', model: 'deepseek-flash' })
+  agreeStrategy(root, plan.id, { now: NOW, by: 'person', model: null, words: 'Yes.' })
   return root
 }
 

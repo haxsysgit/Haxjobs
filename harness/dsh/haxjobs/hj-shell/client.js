@@ -80112,17 +80112,12 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
     const ways = Array.isArray(state4.data.wayin?.ways) ? state4.data.wayin.ways : [];
     return ways.find((w) => w && w.app_id === appId) || null;
   }, [state4.data.wayin, appId]);
-  const profileKind = (0, import_react67.useMemo)(() => {
-    const list3 = state4.data.profiles?.profiles ?? (Array.isArray(state4.data.profiles) ? state4.data.profiles : []);
-    const id = role?.path ?? role?.profile ?? row?.profile ?? null;
-    return list3.find((p) => p && p.id === id)?.kind ?? null;
-  }, [state4.data.profiles, role, row]);
   const strategyPeople = (0, import_react67.useMemo)(() => {
     const list3 = Array.isArray(state4.data.strategies?.strategies) ? state4.data.strategies.strategies : [];
     const id = role?.job_path?.strategy_id ?? null;
     return id ? list3.find((x) => x && x.id === id)?.people_policy ?? null : null;
   }, [state4.data.strategies, role]);
-  const showPeople = way !== null || role?.people_work === true || role?.people_work !== false && profileKind !== "hands_on" && profileKind !== "operator" && (!role?.job_path || strategyPeople === "core");
+  const showPeople = way !== null || role?.people_work === true || strategyPeople === "core";
   const view = (0, import_react67.useMemo)(() => jobView(role, row, [], way, { people: showPeople }), [role, row, way, showPeople]);
   const askJobId = view?.appId || appId;
   const askContext = view ? `A job \xB7 ${view.company}${view.role ? `, ${view.role}` : ""}` : "";

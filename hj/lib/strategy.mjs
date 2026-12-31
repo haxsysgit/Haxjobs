@@ -348,12 +348,12 @@ export const isFor = (strategy, track) => {
 export const agreedFor = (root, track) => (track ? agreedStrategies(root).filter((s) => isFor(s, track)) : [])
 
 /**
- * The agreed strategies a job comes under: the one asked for, else every one whose look found it, else the one moved
- * from the old strategy it was routed by. The first leads its next step. Strategies may read the same boards: when one of
- * them is for this job's line of work, the job is its, whichever look came first, so the other is not left idle. `joins`
- * is for a new job no look found (a lead, a link they sent): it follows the strategy for its line all the same.
+ * The agreed strategies a job comes under: the one asked for, else every one whose look found it, else (for a new job no
+ * look found) the strategy for its line. An older plan is never matched to a job. The first leads its next step.
+ * Strategies may read the same boards: when one of them is for this job's line of work, the job is its, whichever look
+ * came first, so the other is not left idle.
  */
-export function strategiesFor(root, { url = null, id = null, oldId = null, track = null, joins = false } = {}) {
+export function strategiesFor(root, { url = null, id = null, track = null, joins = false } = {}) {
   const agreed = agreedStrategies(root)
   const pin = (s) => ({ id: s.id, version: s.version })
   if (id) return [pin(agreed.find((s) => s.id === id) ?? fail(`there is no agreed strategy "${id}"`))]
@@ -362,8 +362,6 @@ export function strategiesFor(root, { url = null, id = null, oldId = null, track
   const theirs = found.length ? agreed.filter((s) => isFor(s, track) && (found.includes(s) || stepsOf(s).some((x) => (x.recipes ?? []).some((r) => finds.some((f) => f.recipe === r))))) : []
   if (theirs.length) return theirs.map(pin)
   if (found.length) return found.map(pin)
-  const moved = oldId && agreed.find((s) => s.from_old?.id === oldId)
-  if (moved) return [pin(moved)]
   return joins ? agreed.filter((s) => isFor(s, track)).map(pin) : []
 }
 

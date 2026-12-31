@@ -11,7 +11,7 @@ import { addStrategy, agreeStrategy } from '../lib/strategy.mjs'
 import { runDueChores } from '../lib/wakeworker.mjs'
 import { readQueue } from '../lib/wakequeue.mjs'
 import { readRecord } from '../lib/teamrecord.mjs'
-import { readRun, readRuns, claimRunForWake, finishActiveRun } from '../lib/strategyrun.mjs'
+import { readRun, readRuns, checkJobTool, claimRunForWake, claimOwnerRun, finishActiveRun, isJobTool, startOwnerRun } from '../lib/strategyrun.mjs'
 import { activeRun } from '../lib/runcontext.mjs'
 import { lookBack } from '../lib/strategyreview.mjs'
 import { strategyResults } from '../lib/strategyrecord.mjs'
@@ -294,4 +294,102 @@ test('058: a requirement that goes missing before the wake blocks the run and wa
       assert.equal(after.outcome.kind, 'blocked')
     } finally { disconnect() }
   } finally { restore() }
+})
+
+test('058: a direct owner request is host-recorded, checked, limited to its role and cleared with its session', () => {
+  const dir = root()
+  fillBasics(dir)
+  const role = '2026-12-31-example-role'
+  const other = '2026-12-30-other-role'
+  const restore = browserEnv(dir, false)
+  try {
+    // No CV and no browser: the request is accepted as a blocked owner run and nothing can act.
+    const blocked = startOwnerRun(dir, { subject: { kind: 'job', id: role, name: 'Example role' }, action: 'job_apply', abilities: ['apply'], ownerWords: 'Please apply to this one.', now: NOW })
+    assert.equal(blocked.ok, false)
+    assert.equal(blocked.blocked, true)
+    assert.equal(blocked.run.source, 'owner')
+    assert.equal(blocked.run.strategy, null)
+    assert.equal(blocked.run.owner_request.by, 'person')
+    assert.equal(blocked.run.owner_request.role, role)
+    assert.ok(blocked.run.blocked_by.includes('connection:browser'))
+    assert.ok(blocked.run.blocked_by.includes('document:cv'))
+    assert.ok(blocked.run.requirements.some((r) => r.key === 'approval:submit' && r.state === 'gate'), 'the submit approval stays a gate at the action')
+    assert.ok(blocked.run.requirements.some((r) => r.key === 'permission:submit' && r.state === 'gate'), 'the submit permission stays a gate at the action')
+
+    // Connect the browser and add a CV: the same direct request now opens and carries a host-sealed context.
+    const connect = browserEnv(dir, true)
+    try {
+      mkdirSync(join(dir, 'campaign', 'cv'), { recursive: true })
+      writeFileSync(join(dir, 'campaign', 'cv', 'base.md'), '# Base CV\n\nTest work.\n')
+      const started = startOwnerRun(dir, { subject: { kind: 'job', id: role, name: 'Example role' }, action: 'job_apply', abilities: ['apply'], ownerWords: 'Please apply to this one.', now: NOW })
+      assert.equal(started.ok, true)
+      assert.equal(started.run.status, 'open')
+      const claim = claimOwnerRun(dir, started.run.id, { sessionId: 'owner-session-1', now: new Date() })
+      assert.equal(claim.ok, true, claim.error)
+      const active = activeRun(dir, { now: new Date() })
+      assert.equal(active.source, 'owner')
+      assert.equal(active.session_id, 'owner-session-1')
+      assert.equal(active.subject.id, role)
+      assert.equal(checkJobTool(dir, 'site_fill', { args: { app_id: role } }).ok, true)
+      assert.equal(checkJobTool(dir, 'site_fill', { args: { app_id: other } }).ok, false)
+
+      // A job tool for the named role runs and is recorded in the owner run.
+      const allowed = call(dir, 'timeline_add', { event: 'strategy/observed', app_id: role, fields: { observation: 'The person asked Hax to apply to this role.' }, by: 'agent', model: 'deepseek-flash' })
+      assert.equal(allowed.isError, false, allowed.text)
+      // Another role is outside the one named in the request.
+      const wrong = call(dir, 'timeline_add', { event: 'strategy/observed', app_id: other, fields: { observation: 'Another role.' }, by: 'agent', model: 'deepseek-flash' })
+      assert.equal(wrong.isError, true)
+      assert.match(wrong.text, /direct request is for 2026-12-31-example-role only/)
+
+      // Another agent's turn ending does not clear the owner's run.
+      assert.equal(finishActiveRun(dir, { now: new Date(), sessionId: 'some-other-session' }), null)
+      assert.equal(activeRun(dir, { now: new Date() })?.run_id, started.run.id)
+
+      // The host ends the session's turn: the run is completed as acted and the context is cleared.
+      const ended = finishActiveRun(dir, { now: new Date(), reason: 'completed', sessionId: 'owner-session-1' })
+      assert.equal(ended.status, 'acted')
+      assert.equal(ended.source, 'owner')
+      assert.equal(ended.actions.length, 1)
+      assert.equal(ended.actions[0].tool, 'timeline_add')
+      assert.ok(ended.evidence.some((e) => e.kind === 'timeline' && e.app_id === role))
+      assert.equal(activeRun(dir, { now: new Date() }), null)
+
+      // With no active context the same tool is refused.
+      const none = call(dir, 'timeline_add', { event: 'strategy/observed', app_id: role, fields: { observation: 'No run now.' }, by: 'agent', model: 'deepseek-flash' })
+      assert.equal(none.isError, true)
+      assert.match(none.text, /No active strategy run/)
+    } finally { connect() }
+  } finally { restore() }
+})
+
+test('058: a job tool outside the two mapped abilities needs the active strategy run too', () => {
+  const dir = root()
+  const role = '2026-12-31-example-role'
+  addStrategy(dir, simpleDraft(), { now: NOW, by: 'hax', model: 'test-model' })
+  agreeStrategy(dir, 'research-plan', { now: AFTER, by: 'person', model: null, words: 'Yes.' })
+  const before = call(dir, 'timeline_add', { event: 'strategy/observed', app_id: role, fields: { observation: 'Before any run.' }, by: 'agent', model: 'deepseek-flash' })
+  assert.equal(before.isError, true)
+  assert.match(before.text, /No active strategy run/)
+
+  runDueChores(dir, { now: AFTER })
+  const [open] = readRuns(dir, { strategy: 'research-plan', status: 'open' })
+  assert.ok(open)
+  assert.equal(claimRunForWake(dir, open.id, { now: new Date() }).ok, true)
+  const allowed = call(dir, 'timeline_add', { event: 'strategy/observed', app_id: role, fields: { observation: 'Inside the research step.' }, by: 'agent', model: 'deepseek-flash' })
+  assert.equal(allowed.isError, false, allowed.text)
+  const ended = finishActiveRun(dir, { now: new Date() })
+  assert.equal(ended.status, 'acted')
+  assert.equal(ended.actions[0].tool, 'timeline_add')
+  assert.ok(ended.evidence.some((e) => e.kind === 'timeline' && e.event === 'strategy/observed'))
+})
+
+test('058: the boundary classifies job work apart from setup, record and strategy work', () => {
+  for (const name of ['assess_facts', 'assess_score', 'draft_write', 'pack_cv', 'timeline_add', 'site_fill', 'mail_live', 'contact_add', 'contact_research', 'op_run']) {
+    assert.equal(isJobTool(name, name === 'op_run' ? { name: 'job_get_ready', app_id: '2026-12-31-example-role' } : {}), true, name)
+  }
+  assert.equal(isJobTool('op_run', { name: 'mail_connect' }), false)
+  assert.equal(isJobTool('op_run', { name: 'contest_gate', app_id: '2026-12-31-example-role' }), false)
+  for (const name of ['brief', 'next', 'model_set', 'strategy_save', 'strategy_prove', 'app_open', 'log_entry', 'document_add', 'team_message', 'creator_route', 'onboard_gaps', 'foryou_tell']) {
+    assert.equal(isJobTool(name, {}), false, name)
+  }
 })

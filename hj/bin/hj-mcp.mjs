@@ -67,7 +67,7 @@ import * as strategyHax from '../lib/strategyhax.mjs'
 import * as watchHax from '../lib/watchhax.mjs'
 import { addEvent } from '../lib/events.mjs'
 import * as strategyBook from '../lib/strategy.mjs'
-import { checkToolRun, noteToolAction } from '../lib/strategyrun.mjs'
+import { checkToolRun, isJobTool, noteToolAction, RUN_TOOL_ABILITIES } from '../lib/strategyrun.mjs'
 import * as modelImprove from '../lib/modelimprove.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -1431,8 +1431,8 @@ class ToolError extends Error {}
 const fail = (msg) => { throw new ToolError(msg) }
 
 /** Plan 058 slice 2: a guarded tool call must sit inside the host's active strategy run of the right ability. */
-function runScope(root, tool) {
-  const check = checkToolRun(root, tool)
+function runScope(root, tool, args = {}) {
+  const check = checkToolRun(root, tool, { args })
   if (!check.ok) fail(check.error)
   return { runId: check.run?.id ?? null, strategy: check.run?.strategy ?? null, startedAt: Date.now() }
 }
@@ -1442,6 +1442,28 @@ function runDone(root, tool, scope, result, evidence = null, summary = null, dry
   if (!scope?.runId || dry) return result
   try {
     noteToolAction(root, tool, { runId: scope.runId, startedAt: scope.startedAt, result, evidence, summary, now: new Date(), dry })
+  } catch (err) {
+    process.stderr.write(`haxjobs-mcp: ${tool}: run record failed: ${err.message}\n`)
+  }
+  return result
+}
+
+/** Plan 058 slice 3: every job tool sits inside the active run. The mapped abilities check inside their own cases. */
+function beginJob(root, tool, args) {
+  const check = checkToolRun(root, tool, { args })
+  if (!check.ok) fail(check.error)
+  return { runId: check.run?.id ?? null, startedAt: Date.now() }
+}
+
+function endJob(root, tool, scope, result, args, dry) {
+  if (!scope?.runId || dry) return result
+  const evidence = tool === 'op_run'
+    ? { kind: 'op', op: String(args?.name ?? args?.op ?? ''), ...(args?.app_id ? { app_id: args.app_id } : {}), ...(args?.contact_id ? { contact_id: args.contact_id } : {}) }
+    : tool === 'timeline_add'
+      ? { kind: 'timeline', event: String(args?.event ?? ''), ...(args?.app_id ? { app_id: args.app_id } : {}) }
+      : { kind: 'tool', tool }
+  try {
+    noteToolAction(root, tool, { runId: scope.runId, startedAt: scope.startedAt, result, evidence, summary: tool, now: new Date(), dry })
   } catch (err) {
     process.stderr.write(`haxjobs-mcp: ${tool}: run record failed: ${err.message}\n`)
   }
@@ -1476,14 +1498,21 @@ const RETIRED = {
 async function run(name, a = {}) {
   const root = findRoot()
   const person = paths(root)
+  // Plan 058 slice 3: a job-seeking tool that is not one of the abilities checked in its own case must sit inside the
+  // host's active run before it runs. Every other job tool is recorded as an action of that run.
+  const guarded = isJobTool(name, a) && !Object.prototype.hasOwnProperty.call(RUN_TOOL_ABILITIES, name)
+  if (guarded && a.app_id !== undefined) checkApp(a.app_id)
+  const scope = guarded ? beginJob(root, name, a) : null
+  const dry = ENV_DRY || a.dry_run === true
+  const finish = (result) => (scope ? endJob(root, name, scope, result, a, dry || result?.dry_run === true || result?.wrote === false) : result)
   // Plan 041 S4: mail tools set to Needs approval create or reuse a host approval request and stop before acting.
   if (/^mail_/.test(name) && !ENV_DRY && a.dry_run !== true) {
     const preflight = mailApprovalPreflight(root, name, a)
     if (preflight) return preflight
   }
   const leased = new Set(['model_set', 'model_add', 'model_history', 'model_rename', 'model_merge', 'model_migrate', 'model_names_write', 'model_from_page', 'model_confirm', 'model_improve_answer', 'onboard_ask', 'document_add'])
-  if (leased.has(name) && !(ENV_DRY || a.dry_run === true)) return withModelWrite(root, { holder: CLIENT.holder, model: a.model ?? 'unknown' }, () => runTool(name, a, root, person))
-  return runTool(name, a, root, person)
+  if (leased.has(name) && !dry) return finish(await withModelWrite(root, { holder: CLIENT.holder, model: a.model ?? 'unknown' }, () => runTool(name, a, root, person)))
+  return finish(await runTool(name, a, root, person))
 }
 
 /** After a fact changes: what else it makes doubtful, and which saved lines still say the old thing. */
@@ -1703,7 +1732,7 @@ async function runTool(name, a, root, person) {
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'contact_add': {
-      const scope = runScope(root, 'contact_add')
+      const scope = runScope(root, 'contact_add', a)
       try {
         const out = addContact(root, { name: a.name ?? null, role: a.role, company: a.company, kind: a.kind, foundVia: a.found_via, reason: a.reason, profileUrl: a.profile_url ?? null, url: a.url ?? null, connected: a.connected === true, apps: a.apps ?? [], strategy: scope.strategy, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true })
         return runDone(root, 'contact_add', scope, out, [{ kind: 'contact', id: out.id }, { kind: 'timeline', event: 'contact/found', app_id: out.id }], 'Added a contact', ENV_DRY || a.dry_run === true)
@@ -1714,7 +1743,7 @@ async function runTool(name, a, root, person) {
     case 'contact_due': return { due: dueContacts(root) }
     case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
     case 'contact_research': {
-      const scope = runScope(root, 'contact_research')
+      const scope = runScope(root, 'contact_research', a)
       try {
         const out = researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true })
         return runDone(root, 'contact_research', scope, out, { kind: 'contact', id: out.id, research: true }, 'Recorded contact research', ENV_DRY || a.dry_run === true)

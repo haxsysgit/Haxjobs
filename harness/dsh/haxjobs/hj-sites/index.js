@@ -42,6 +42,7 @@ import { makeIdentityBrowser } from '../../../../hj/lib/identity-browser.mjs'
 import { createCodeVault } from '../../../../hj/lib/code-vault.mjs'
 import { lookupCodeFromMail, lookupSignInLinkFromMail } from '../../../../hj/lib/code-mail.mjs'
 import { mailSearch, mailThread } from '../../../../hj/lib/mail/tools.mjs'
+import { checkJobTool, noteToolAction } from '../../../../hj/lib/strategyrun.mjs'
 import { defaultBankPath, readBank, normalizeHost } from '../../../../hj/lib/cred.mjs'
 
 export const name = 'hj-sites'
@@ -1039,6 +1040,22 @@ export function apply(ctx, config = {}) {
     }
     if (thrown) throw thrown
     return result
+  }
+  // Plan 058 slice 3: site_fill is job-seeking work and runs only inside the host's active run. A direct owner request
+  // for one role carries the apply run; a due apply step carries its own. The action and its evidence go into that run.
+  const withSubmit = siteFill.execute
+  siteFill.execute = async (args, exec) => {
+    const root = process.env.HAXJOBS_WORKSPACE || findRoot()
+    const check = checkJobTool(root, 'site_fill', { args: args ?? {} })
+    if (!check.ok) throw new Error(check.error)
+    const startedAt = Date.now()
+    const out = await withSubmit(args, exec)
+    if (root && args?.dry_run !== true) {
+      try {
+        noteToolAction(root, 'site_fill', { runId: check.run.id, startedAt, result: out, evidence: { kind: 'fill', app_id: args?.app_id ?? null, submitted: out?.submitted === true }, summary: 'site_fill', now: new Date() })
+      } catch (error) { console.warn('hj-sites: could not record site_fill in its run', error?.message ?? error) }
+    }
+    return out
   }
 
   // Plan 042 S7: the host sign-in specialist. Hax passes one non-secret request; the host asks the owner's card,

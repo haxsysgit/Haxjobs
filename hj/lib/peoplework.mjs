@@ -1,6 +1,6 @@
-// Plan 048 slice 8: whether HaxJobs looks for people and writes to them about a job. The person's own no comes first.
-// After that the agreed strategy decides, whatever kind of work it is: a chef may be hired by writing to a kitchen. With
-// no strategy that covers the job, the answer is null and the caller keeps what it did before strategies.
+// Plan 048 slice 8 / Plan 058: whether HaxJobs looks for people and writes to them about a job. The person's own no
+// comes first. After that the agreed strategy decides, whatever kind of work it is: a chef may be hired by writing to a
+// kitchen. With no strategy that covers the job the answer is null, and no older profile-kind fallback opens people work.
 import { agreedStrategies, readStrategyVersion, stepsOf } from './strategy.mjs'
 import { loadProfiles } from './profile.mjs'
 import { readJob } from './jobteam.mjs'

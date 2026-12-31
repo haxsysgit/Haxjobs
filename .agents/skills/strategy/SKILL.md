@@ -67,6 +67,10 @@ Never plan a step to learn something, or leave jobs out, over a gap they were no
        id and do not use the step's tools for other work. If a tool says there is no active run, stop and wait for the
        next due step. When the work is done, record the proof the step names with `strategy_prove`; the app finishes
        the run. Mail reading and contact tools need that active run.
+     - No older researched plan or job search path is matched to a job. A job with no agreed plan says so: prepare
+       nothing for it outside the person's own request, and suggest a plan for that kind of work. A direct owner request
+       for one named role comes from the job's own button; you cannot make one yourself, and it covers that one role
+       and its requirements only.
    - `watch-boards` (the Watchtower) is for work that is **mainly** filled from public job adverts. Where the work comes
      mainly through auditions, agents, casting, referrals, events or commissions, add no `watch-boards` step, even if
      some listings exist: the person checks those listings, or a `research` step does.

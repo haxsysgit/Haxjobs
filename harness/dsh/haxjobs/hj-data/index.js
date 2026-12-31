@@ -83,7 +83,8 @@ import { planView, planAct } from '../../../../hj/lib/planview.mjs'
 import { youView, youAct } from '../../../../hj/lib/youview.mjs'
 import { attachTaskUsage } from './task-usage.mjs'
 import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '../../../../hj/lib/wakeworker.mjs'
-import { finishActiveRun } from '../../../../hj/lib/strategyrun.mjs'
+import { cancelOwnerRun, claimOwnerRun, finishActiveRun, OWNER_TASK_ABILITIES, startOwnerRun } from '../../../../hj/lib/strategyrun.mjs'
+import { activeRun } from '../../../../hj/lib/runcontext.mjs'
 import { claimNextWake, completeWake, failWake } from '../../../../hj/lib/wakequeue.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { mailLive } from '../../../../hj/lib/mail/index.mjs'
@@ -2191,6 +2192,28 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
       try { jobClaim = claimJob(root, parsed.app_id, { holder: `app-${randomUUID()}`, by: 'app', model: null }) } catch (error) { return sendNode(res, error?.status ?? 409, { ok: false, error: String(error?.message ?? error).slice(0, 400), busy: true, claim: error?.claim ?? null }) }
     }
     const releaseClaim = () => { if (jobClaim && root) { try { releaseJobClaim(root, parsed.app_id, { holder: jobClaim.holder }) } catch { /* expires on its own */ } } }
+    // Plan 058 slice 3: a task started by the person's own button is a direct owner request for one named role or one
+    // contact. The host records it and its requirement check before any agent starts. Hax cannot create this request.
+    let ownerRun = null
+    let ownerSubject = null
+    const ownerAbilities = root ? OWNER_TASK_ABILITIES[parsed.op] : null
+    if (ownerAbilities && (parsed.app_id || parsed.contact_id)) {
+      ownerSubject = parsed.app_id
+        ? { kind: 'job', id: parsed.app_id, name: plan.title ?? null }
+        : { kind: 'contact', id: parsed.contact_id, name: null }
+      let startedRun
+      try {
+        startedRun = startOwnerRun(root, { subject: ownerSubject, action: parsed.op, abilities: ownerAbilities, ownerWords: parsed.reason ?? parsed.words ?? null, now: new Date() })
+      } catch (error) {
+        releaseClaim()
+        return sendNode(res, 409, { ok: false, error: `could not record the person's request: ${String(error?.message ?? error).slice(0, 400)}` })
+      }
+      if (!startedRun.ok) {
+        releaseClaim()
+        return sendNode(res, 409, { ok: false, error: `This needs something first. ${startedRun.run.outcome?.says ?? 'Its run is blocked.'}`, missing: startedRun.run.blocked_by ?? [], owner_request: { role: ownerSubject.id, action: parsed.op, run: startedRun.run.id } })
+      }
+      ownerRun = startedRun.run
+    }
     const planTrack = plan.track ?? planWay?.track ?? null
     let planPreset = null
     if (planTrack && typeof trackPreset === 'function') {
@@ -2200,19 +2223,35 @@ export function makeOp({ port, hj, create, agents, started = new Map(), trackPre
     let made
     try { made = await create({ title: planTitle, ...(planPreset ? { agentPreset: planPreset } : {}) }) } catch (error) {
       releaseClaim()
+      if (ownerRun) { try { cancelOwnerRun(root, ownerRun.id, { now: new Date(), says: 'The agent could not be started.' }) } catch { /* the failed start is enough */ } }
       return sendNode(res, 500, { ok: false, error: `could not start Hax: ${String(error?.message ?? error).slice(0, 300)}` })
     }
+    if (ownerRun) {
+      const ownerClaim = claimOwnerRun(root, ownerRun.id, { sessionId: made.sessionId, now: new Date() })
+      if (!ownerClaim.ok) {
+        releaseClaim()
+        try { cancelOwnerRun(root, ownerRun.id, { now: new Date(), says: ownerClaim.error ?? 'The owner request could not start.' }) } catch { /* keep the refusal */ }
+        return sendNode(res, ownerClaim.blocked ? 409 : 500, { ok: false, error: String(ownerClaim.error ?? 'The person\'s request could not start.').slice(0, 400), ...(ownerClaim.run?.blocked_by?.length ? { missing: ownerClaim.run.blocked_by } : {}) })
+      }
+    }
     try {
-      const prompt = parsed.op === 'way_start' && planWay && typeof wayBrief === 'function' ? await wayBrief(planWay) : plan.prompt
+      const basePrompt = parsed.op === 'way_start' && planWay && typeof wayBrief === 'function' ? await wayBrief(planWay) : plan.prompt
+      const prompt = ownerRun
+        ? `The person directly asked for this one ${ownerSubject.kind === 'job' ? 'role' : 'contact'} and action: ${parsed.op} on ${ownerSubject.id}${ownerSubject.name && ownerSubject.kind === 'job' ? ` (${ownerSubject.name})` : ''}. It is recorded as their request under run ${ownerRun.id}. Work on that ${ownerSubject.kind} only; anything else needs its own strategy step.\n\n${basePrompt}`
+        : basePrompt
       made.agent.followup({ role: 'user', id: randomUUID(), content: [{ type: 'text', text: prompt }], source: { kind: 'user' } })
-    } catch (error) { releaseClaim(); return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) }) }
+    } catch (error) {
+      releaseClaim()
+      if (ownerRun) { try { finishActiveRun(root, { now: new Date(), reason: 'error', sessionId: made.sessionId }) } catch { /* keep the refusal */ } }
+      return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 500) })
+    }
     if (jobRoute && parsed.app_id) {
       try {
         await hj(['job', 'update', parsed.app_id, '--state', parsed.op === 'job_apply' ? 'applying' : 'preparing', '--next', parsed.op === 'job_apply' ? 'Fill, read back and submit the application in the owner\'s Chrome' : 'Check, follow the strategy, draft and pack; then report ready', '--json'])
       } catch (error) { console.warn('hj-data: could not update the job ledger after starting its agent', error?.message ?? error) }
     }
-    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), ...(jobClaim ? { claim: { app_id: parsed.app_id, holder: jobClaim.holder } } : {}), at: Date.now() })
-    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}), ...(jobRoute ? { track: jobRoute.track ?? null, agent: jobRoute.agent, strategy_id: jobRoute.strategy_id ?? null } : {}) })
+    started.set(made.sessionId, { op: parsed.op, app_id: parsed.app_id, ...(planTrack ? { track: planTrack.id ?? null } : {}), ...(planWay ? { way_in: planWay.app_id } : {}), ...(jobRoute ? { job: parsed.app_id } : {}), ...(jobClaim ? { claim: { app_id: parsed.app_id, holder: jobClaim.holder } } : {}), ...(ownerRun ? { owner_run: ownerRun.id } : {}), at: Date.now() })
+    return sendNode(res, 200, { ok: true, kind: 'task', op: parsed.op, app_id: parsed.app_id, sessionId: made.sessionId, title: planTitle, result: plan.result, ...(planPreset ? { wayAgentPreset: planPreset } : {}), ...(jobRoute ? { track: jobRoute.track ?? null, agent: jobRoute.agent, strategy_id: jobRoute.strategy_id ?? null } : {}), ...(ownerRun ? { owner_request: { kind: ownerSubject.kind, id: ownerSubject.id, ...(ownerSubject.kind === 'job' ? { role: ownerSubject.id } : {}), action: parsed.op, run: ownerRun.id } } : {}) })
   }
 }
 
@@ -3869,9 +3908,17 @@ export function apply(ctx, config = {}) {
       if (typeof ctx.on !== 'function') return () => {}
       const off = ctx.on('session/event', (session, event) => {
         const id = session?.id ?? session?.sessionId ?? event?.sessionId ?? null
-        if (event?.type !== 'turn/end' || !id || id !== keeper.homeId) return
+        if (event?.type !== 'turn/end' || !id) return
+        let should = id === keeper.homeId
+        if (!should) {
+          try {
+            const active = activeRun(root)
+            should = Boolean(active?.session_id && active.session_id === id)
+          } catch { should = false }
+        }
+        if (!should) return
         try {
-          finishActiveRun(root, { now: config.now ? new Date(config.now) : new Date(), reason: event?.data?.reason?.kind ?? null })
+          finishActiveRun(root, { now: config.now ? new Date(config.now) : new Date(), reason: event?.data?.reason?.kind ?? null, sessionId: id })
         } catch (error) {
           console.warn('hj-data: could not finish the active strategy run', error?.message ?? error)
         }

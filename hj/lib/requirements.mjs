@@ -285,3 +285,19 @@ export function resolveStrategyRequirements(root, strategy, options = {}) {
     steps,
   }
 }
+
+/** The requirements of one ability on its own, for a run the person directly commanded and no strategy step covers. */
+export function resolveAbilityRequirements(root, abilityId, options = {}) {
+  const ability = abilityOf(abilityId)
+  if (!ability) return { requirements: [], missing: [], gates: [], problems: [`HaxJobs has no ability "${abilityId}"`] }
+  const problems = contractProblems(ability)
+  let list = []
+  try {
+    list = validateRequirements(ability.needs ?? [], `ability ${abilityId} needs`).map((req) => resolveRequirement(root, req, options))
+  } catch (error) {
+    return { requirements: [], missing: [], gates: [], problems: [...problems, error.message] }
+  }
+  const seen = new Set()
+  const resolved = list.filter((req) => { if (seen.has(req.key)) return false; seen.add(req.key); return true })
+  return { requirements: resolved, missing: resolved.filter((r) => r.state === 'missing'), gates: resolved.filter((r) => r.state === 'gate'), problems }
+}
