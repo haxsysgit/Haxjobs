@@ -130,7 +130,8 @@ cites. `hj model status` carries the block counts. It is read-only.
 ## Corrections and history
 
 A correction replaces the value and moves the old one into the object's `history`
-(`{on, field, was, now, source, why}`), so the current value is the value and the past is beside it. There is no
+(`{on, field, was, now, source, why, run?}`), so the current value is the value and the past is beside it. When the
+change was made inside a host run, `run` is that run's id; a field or object meta may also carry the run id. There is no
 superseded status and no second fact for the same thing.
 
 Where a value may go can be corrected without touching the value: `hj model set <path> --usage form_only
