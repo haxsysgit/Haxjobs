@@ -61,8 +61,23 @@ function InPlan({ plan }) {
     <div className="jp-note">
       <p>This job follows your plan <button type="button" className="link" onClick={() => { openPlan(plan.id); goPlace('hj-hax') }}>{plan.title}</button></p>
       <ol className="jp-plan">
-        {steps.map((s) => <li key={s.id} className={`is-${s.status === 'done' ? 'done' : 'pending'}`}><span>{s.status === 'done' ? 'Done' : 'To do'}</span><div><b>{s.label}</b> <em>{s.who === 'you' ? 'You' : 'Hax'}{s.yes ? ', with your yes' : ''}</em></div></li>)}
+        {steps.map((s) => <li key={s.id} className={`is-${s.status === 'done' ? 'done' : s.blocked_run ? 'blocked' : 'pending'}`}><span>{s.status === 'done' ? 'Done' : s.blocked_run ? 'Blocked' : 'To do'}</span><div><b>{s.label}</b> <em>{s.who === 'you' ? 'You' : 'Hax'}{s.yes ? ', with your yes' : ''}</em>{s.run ? <small> Run {s.run.id} ({s.run.status})</small> : null}{s.blocked_run ? <p>{s.blocked_run.says}</p> : null}</div></li>)}
       </ol>
+    </div>
+  )
+}
+
+const OWN_ACTION = { job_get_ready: 'Get it ready', job_apply: 'Apply for me', prepare_role: 'Prepare this role', check_role: 'Check this role', onboard_pack: 'Get it ready', walk_application: 'Walk me through it', prepare_interview: 'Prepare me', lead_ready: 'Get the lead ready', way_start: 'Start the way in', way_change: 'Change the way in', way_ask: 'Ask Hax about it', person_ask: 'Ask Hax about them' }
+
+/** Plan 058: the person's own request for this one role, kept apart from the plan. */
+function OwnRequests({ list }) {
+  if (!list?.length) return null
+  return (
+    <div className="jp-note">
+      <p>You asked Hax to do this for this role, outside your plans:</p>
+      <ul className="checks">
+        {list.map((r) => <li key={r.id}><b>{OWN_ACTION[r.action] ?? String(r.action ?? 'Work').replace(/_/g, ' ')}</b> <em>{r.status}{r.actions ? `, ${r.actions} recorded ${r.actions === 1 ? 'action' : 'actions'}` : ''}</em>{r.outcome ? <p>{r.outcome}</p> : null}</li>)}
+      </ul>
     </div>
   )
 }
@@ -300,10 +315,10 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   const theCase = Boolean(role?.hiring_case?.case) || Boolean(role?.lead)
   // The case leads the page of a recruiter's lead until it has gone; for any other job it is one of the notes behind it.
   const caseFirst = theCase && Boolean(view?.lead) && !out
-  const planSteps = Boolean(view?.jobPlan) || view?.jobPath?.steps?.length > 0
+  const planSteps = Boolean(view?.jobPlan) || view?.jobPath?.steps?.length > 0 || (view?.ownerRequests?.length ?? 0) > 0
   const notes = view ? [
     fitRead && (out || !fitPlain.shown) ? ['fit', 'Why Hax chose it'] : null,
-    planSteps ? ['plan', view.jobPlan ? 'In your plan' : 'Steps'] : null,
+    planSteps ? ['plan', view.jobPlan ? 'In your plan' : view.ownerRequests?.length ? 'Your request' : 'Steps'] : null,
     totalSteps || view.actions.some((a) => a.id === 'check') ? ['checks', shownSteps ? `Checks, ${passed} of ${shownSteps} passed` : 'Checks'] : null,
     theCase && !caseFirst ? ['case', 'The case'] : null,
     view.applying.cards.length || view.applying.steps.length ? ['applying', out ? 'How it was applied for' : 'How to apply'] : null,
@@ -454,7 +469,7 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
                 <span>Hax’s notes</span>
                 {notes.map(([id, label]) => <button key={id} type="button" aria-pressed={behind === id} onClick={() => setBehind(behind === id ? null : id)}>{label}</button>)}
               </div>
-              {behind === 'plan' ? view.jobPlan ? <InPlan plan={view.jobPlan} /> : <PlanSteps path={view.jobPath} agentCalled={agentCalled} /> : null}
+              {behind === 'plan' ? <><OwnRequests list={view.ownerRequests} />{view.jobPlan ? <InPlan plan={view.jobPlan} /> : view.jobPath ? <PlanSteps path={view.jobPath} agentCalled={agentCalled} /> : null}</> : null}
               {behind === 'checks' ? <div className="jp-note" {...refAttrs(askJob('check'), askPart('Checks'))}>{checksList}</div> : null}
               {behind === 'case' ? <CaseCard hiringCase={role?.hiring_case} lead={role?.lead} busy={busy} running={running} onReady={onLeadReady} /> : null}
               {behind === 'fit' ? <div className="jp-note">{fitPlain.shown && out ? <FitReasons fit={fitPlain} /> : null}<div className="fold-md"><Markdown text={fitRead} /></div></div> : null}

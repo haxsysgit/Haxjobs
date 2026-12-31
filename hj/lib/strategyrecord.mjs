@@ -42,7 +42,22 @@ export function jobPlan(root, appId) {
   const strategy = lead && readStrategyVersion(root, lead.id, lead.version)
   if (!strategy) return null
   const started = (s) => !['time', 'agreed', 'review'].includes(s.starts.on)
-  return { id: lead.id, title: strategy.title, steps: stepList(readContext(root), strategy, appId).filter(started).map((s) => ({ id: s.id, label: s.label, who: s.actor === 'person' ? 'you' : 'hax', yes: s.sends && s.actor !== 'person', status: s.status, done_at: s.done_at })) }
+  const allRuns = readRuns(root, { strategy: lead.id }).filter((r) => r.subject?.id === appId)
+  const latestFor = (stepId, status = null) => [...allRuns].reverse().find((r) => r.step === stepId && (!status || r.status === status)) ?? null
+  const ownerRuns = readRuns(root, { source: 'owner' }).filter((r) => r.subject?.id === appId)
+  return {
+    id: lead.id, title: strategy.title,
+    steps: stepList(readContext(root), strategy, appId).filter(started).map((s) => {
+      const run = latestFor(s.id)
+      const blocked = latestFor(s.id, 'blocked')
+      return {
+        id: s.id, label: s.label, who: s.actor === 'person' ? 'you' : 'hax', yes: s.sends && s.actor !== 'person', status: s.status, done_at: s.done_at,
+        ability: s.ability ?? null, run: run ? { id: run.id, status: run.status, outcome: run.outcome?.says ?? null } : null,
+        ...(blocked ? { blocked_run: { id: blocked.id, says: blocked.outcome?.says ?? null, blocked_by: blocked.blocked_by ?? [] } } : {}),
+      }
+    }),
+    runs: summariseRuns(allRuns), owner_runs: summariseRuns(ownerRuns),
+  }
 }
 
 /** Put one job on a strategy's current version, on purpose. `from` names the one it replaces. */
@@ -72,13 +87,17 @@ export function strategyResults(root, { id = null, now = new Date() } = {}) {
     const tasks = usage.filter((u) => ids.has(u.app_id))
     const looks = ctx.runs.filter((r) => (r.labels ?? []).some((l) => l.strategy === book.id))
     const found = new Set(ctx.contacts.filter((c) => (c.found_under ? c.found_under.id === book.id : (c.apps ?? []).some((a) => ids.has(a)))).map((c) => c.id))
+    const mineRuns = readRuns(root, { strategy: book.id })
+    const ownerRuns = readRuns(root, { source: 'owner' })
     return {
       id: book.id, title: book.title, version: book.version, status: book.status,
       signs: signs.map(({ about, ...s }) => s), rungs, jobs: mine.length, people: found.size,
       shared_jobs: mine.filter((s) => s.strategies.length > 1).length,
       model_tokens: tasks.length ? tasks.reduce((n, u) => n + (u.input_tokens ?? 0) + (u.output_tokens ?? 0), 0) : null,
       failed_runs: tasks.filter((u) => u.outcome !== 'ok').length + looks.filter((r) => (r.reads ?? []).length > 0 && r.reads.every((x) => ['failed', 'missing'].includes(x.status))).length,
-      runs: summariseRuns(readRuns(root, { strategy: book.id })),
+      runs: summariseRuns(mineRuns),
+      owner_runs: summariseRuns(ownerRuns),
+      all_runs: summariseRuns([...mineRuns, ...ownerRuns]),
     }
   })
 }

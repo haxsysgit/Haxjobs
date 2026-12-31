@@ -107,7 +107,7 @@ function enqueueStrategySteps(root, at, add) {
   for (const d of steps) {
     if (seen.has(d.key) || (wait && d.kind === 'strategy_step')) continue
     let run = null
-    if (d.kind === 'strategy_step') {
+    if (d.kind === 'strategy_step' || d.kind === 'strategy_look') {
       // Plan 058: the run is created and its requirements checked before anything wakes. A blocked step is recorded
       // and wakes nobody; a ready one wakes the agent with its run id.
       const prepared = prepareDueStepRun(root, d, { now: at })

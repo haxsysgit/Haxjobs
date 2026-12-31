@@ -170,3 +170,10 @@ html.hax-conversation .hjp-did .hjf-acts, html.hax-conversation .hjp-mine .hjf-a
 .hjp-req p { margin: 3px 0 0; color: var(--ink-2); }
 .hjp-reqs .hjp-req-action { color: var(--ink); font-weight: 500; }
 .hjp-card .hjp-reqs { margin: 16px 0 4px; padding: 14px 16px; }
+
+/* Plan 058: the person's own one-role requests, kept apart from the plans. */
+.hjp-own { margin: 22px 0 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.hjp-own h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.hjp-own ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.hjp-own li { display: grid; gap: 2px; font-size: 12.5px; }
+.hjp-own small { color: var(--ink-3); font-size: 11.5px; }

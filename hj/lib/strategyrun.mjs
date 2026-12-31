@@ -1,9 +1,8 @@
 // Plan 058 slice 2: one run for each real attempt to carry out a strategy step.
 //
-// The engine, not Hax, creates a run when a step is due, checks its requirements there, and records the outcome,
-// evidence, cost and time. A run that is missing a requirement is recorded as blocked and wakes nobody. Two real
-// abilities are wired here: people (browser) and mail-read (mail). Later slices put every ability and tool on the same
-// record; the run shape and the active context are the foundation they use.
+// The engine, not Hax, creates a run when a step is due or the person asks for one named role, checks its
+// requirements there, and records the outcome, evidence, cost and time. A run that is missing a requirement is
+// recorded as blocked and wakes nobody. Every job tool is mapped to an ability contract in toolcoverage.mjs.
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -15,6 +14,9 @@ import { abilityOf } from './ladder.mjs'
 import { contractProblems, resolveAbilityRequirements, resolveStrategyRequirements } from './requirements.mjs'
 import { occurrences } from './strategyproof.mjs'
 import { readContext } from './jobsubjects.mjs'
+import { abilitiesForTool, isJobTool } from './toolcoverage.mjs'
+
+export { JOB_ACTION_TOOLS, isJobTool } from './toolcoverage.mjs'
 
 export const RUN_SCHEMA = 'hax.strategy-run/1'
 export const RUN_DIR = 'campaign/strategies/runs'
@@ -22,7 +24,7 @@ export const RUN_ID = /^srun-[a-z0-9-]{8,}$/
 export const RUN_STATUSES = Object.freeze(['blocked', 'open', 'done', 'acted', 'incomplete'])
 export const RUN_ACTIVE_TTL_MS = ACTIVE_TTL_MS
 
-/** The two abilities wired in this slice. Every tool in the list needs an active run of that ability. */
+/** The tools whose own cases record a richer action and evidence; all other job tools use the generic boundary record. */
 export const RUN_TOOL_ABILITIES = Object.freeze({
   mail_live: 'mail-read',
   mail_search: 'mail-read',
@@ -39,24 +41,6 @@ export const RUN_TOOL_ABILITIES = Object.freeze({
   site_fill: 'apply',
 })
 
-/** Job-seeking tools that must sit inside the host's active run. Non-job work (setup, repair, record, strategy) is not here. */
-export const JOB_ACTION_TOOLS = new Set([
-  'timeline_add', 'pack', 'fill_record', 'refill_plan', 'posting_save', 'review_record', 'lead_add', 'way_plan', 'site_fill',
-  'save_role', 'unsave_role', 'saved_list', 'hold_set', 'hold_lift', 'hold_list', 'agency',
-  'event_add', 'research_add', 'source_posting', 'source_check', 'posting_gates', 'posting_facts', 'profile_gate',
-  'assess_form', 'assess_source', 'assess_facts', 'assess_second', 'assess_legitimacy', 'assess_class', 'assess_gates',
-  'assess_evidence', 'assess_score', 'assess_against', 'assess_review', 'assess_commit', 'assess_override', 'assess_status',
-  'draft_plan', 'draft_company', 'draft_write', 'draft_read', 'draft_commit', 'pack_cv', 'pack_reword', 'pack_commit', 'pack_tailor', 'cv_edit',
-  'case_build', 'case_show', 'case_check', 'case_audit', 'case_critic', 'case_ready',
-  'contact_add', 'contact_stage', 'contact_show', 'contact_due', 'contact_route', 'contact_research', 'contact_reach',
-  'way_show', 'jobs_same', 'jobs_close', 'jobs_reopen', 'jobs_join',
-  'mail_review', 'mail_decide', 'mail_propose', 'mail_apply', 'mail_live', 'mail_search', 'mail_thread', 'mail_message',
-  'mail_attachment', 'mail_labels', 'mail_label_create', 'mail_file', 'mail_draft', 'mail_compose', 'mail_notify',
-])
-
-/** Operations that are the person's own press or setup, even when they name a role. */
-const NON_JOB_OPS = new Set(['contest_gate', 'check_dispute', 'mail_connect', 'mail_disconnect', 'permission_set', 'mail_tool_permission_set'])
-
 /** The ability whose requirements a direct owner request carries for each app task operation. */
 export const OWNER_TASK_ABILITIES = Object.freeze({
   prepare_role: ['check-fit', 'documents'],
@@ -72,13 +56,6 @@ export const OWNER_TASK_ABILITIES = Object.freeze({
   way_ask: ['check-fit'],
   person_ask: ['check-fit'],
 })
-
-/** Whether a tool is job-seeking work at all. Unknown job work is refused; setup and record tools are not here. */
-export function isJobTool(tool, args = {}) {
-  if (JOB_ACTION_TOOLS.has(tool) || Object.prototype.hasOwnProperty.call(RUN_TOOL_ABILITIES, tool)) return true
-  if (tool === 'op_run' && (args?.app_id || args?.contact_id) && !NON_JOB_OPS.has(String(args?.name ?? args?.op ?? ''))) return true
-  return false
-}
 
 const stamp = (d = new Date()) => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z')
 const nowOf = (value) => (value instanceof Date ? value : new Date(value ?? Date.now()))
@@ -229,7 +206,7 @@ function strategyOfRun(root, run) {
  * new open run is made for the next attempt. The caller queues the wake only for an open run.
  */
 export function prepareDueStepRun(root, due, { now = new Date() } = {}) {
-  if (due?.kind !== 'strategy_step') return { skip: true, reason: 'not a strategy step' }
+  if (due?.kind !== 'strategy_step' && due?.kind !== 'strategy_look') return { skip: true, reason: 'not a strategy step' }
   const at = nowOf(now)
   const version = due.labels?.[0]?.version ?? due.version ?? null
   const strategy = (version ? readStrategyVersion(root, due.strategy, version) : null) ?? readStrategy(root, due.strategy)
@@ -435,11 +412,6 @@ export function releaseRunForWake(root, { runId, now = new Date() } = {}) {
   return clearActiveRun(root, { runId, now: nowOf(now) })
 }
 
-function runToolProblem(tool) {
-  if (!Object.prototype.hasOwnProperty.call(RUN_TOOL_ABILITIES, tool)) return null
-  return RUN_TOOL_ABILITIES[tool]
-}
-
 const APP_IDS = ['app_id', 'app', 'apps', 'role_id', 'job']
 const CONTACT_IDS = ['id', 'contact_id', 'contacts', 'person_id']
 const idsIn = (args, fields) => [...new Set(fields.flatMap((key) => [args?.[key]].flat()).filter((v) => typeof v === 'string' && OWNER_ID.test(v)))]
@@ -485,12 +457,13 @@ export function checkJobTool(root, tool, { args = {}, now = new Date() } = {}) {
     }
     return { ok: true, protected: true, run, active }
   }
-  const mapped = runToolProblem(tool)
-  if (mapped && run.ability !== mapped) return { ok: false, error: `This tool belongs to "${mapped}", but the active run is for "${run.ability ?? 'no ability'}".` }
-  if (mapped) {
-    const contract = abilityOf(mapped)
-    if (!contract || contractProblems(contract).length) return { ok: false, error: `The ability "${mapped}" has no complete contract, so its tools cannot act.` }
+  const allowed = abilitiesForTool(tool)
+  if (!allowed.length) return { ok: false, error: `The job tool "${tool}" has no ability contract, so it cannot act.` }
+  if (!run.ability || !allowed.includes(run.ability)) {
+    return { ok: false, error: `This tool belongs to ${allowed.map((id) => `"${id}"`).join(' or ')}, but the active run is for "${run.ability ?? 'no ability'}".` }
   }
+  const contract = abilityOf(run.ability)
+  if (!contract || contractProblems(contract).length) return { ok: false, error: `The ability "${run.ability}" has no complete contract, so its tools cannot act.` }
   const check = freshCheck(root, run, at)
   if (check.error) {
     if (check.info) {
@@ -630,6 +603,45 @@ export function finishActiveRun(root, { now = new Date(), reason = null, session
   }
   clearActiveRun(root, { runId: run.id, now: at })
   return run
+}
+
+/** Finish a run the engine itself carried out (a watch look): record its action and evidence, then close it. */
+export function finishEngineRun(root, runId, { now = new Date(), status = 'done', evidence = null, summary = null, ms = 0 } = {}) {
+  const at = nowOf(now)
+  let saved = null
+  withLock(fileOf(root, runId), () => {
+    const run = readRun(root, runId)
+    if (!run || run.status !== 'open') return
+    const ev = evidenceList(evidence)
+    const cost = run.cost ?? { actions: 0, tool_ms: 0, time_ms: 0, model_tokens: null }
+    const next = {
+      ...run,
+      status,
+      outcome: { kind: status, says: status === 'done' ? 'The engine did this step.' : (summary ?? 'The engine could not do this step.') },
+      actions: [...(run.actions ?? []), { tool: 'watch_look', at: stamp(at), ms: Math.max(0, Number(ms) || 0), ...(summary ? { summary: String(summary).slice(0, 200) } : {}) }],
+      evidence: [...(run.evidence ?? []), ...ev],
+      cost: { ...cost, actions: (cost.actions ?? 0) + 1, tool_ms: (cost.tool_ms ?? 0) + Math.max(0, Number(ms) || 0), time_ms: Math.max(0, at.getTime() - Date.parse(run.started_at)) },
+      updated_at: stamp(at),
+      finished_at: stamp(at),
+    }
+    saved = writeLocked(root, next)
+  })
+  return saved
+}
+
+/** Add the model tokens a turn used to its run, even when the turn-end handler closed the run first. */
+export function addRunTokens(root, runId, tokens, { now = new Date() } = {}) {
+  const n = Number(tokens)
+  if (!runId || !Number.isFinite(n) || n <= 0) return null
+  const at = nowOf(now)
+  let saved = null
+  withLock(fileOf(root, runId), () => {
+    const run = readRun(root, runId)
+    if (!run) return
+    const cost = run.cost ?? { actions: 0, tool_ms: 0, time_ms: 0, model_tokens: null }
+    saved = writeLocked(root, { ...run, cost: { ...cost, model_tokens: (Number.isFinite(cost.model_tokens) ? cost.model_tokens : 0) + n }, updated_at: stamp(at) })
+  })
+  return saved
 }
 
 /** Counts for the review and the plan read. Cost is taken from the runs, never guessed. */

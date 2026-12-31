@@ -377,6 +377,7 @@ export function jobView(role, row = null, lines = [], way = null, { people = tru
     // Steps from before the person's plan took this line over are history, and stay out of the way.
     jobPath: !role.job_plan && !role.job_path_over && role.job_path && typeof role.job_path === 'object' ? role.job_path : null,
     jobPlan: role.job_plan && Array.isArray(role.job_plan.steps) ? role.job_plan : null,
+    ownerRequests: Array.isArray(role.job_owner_requests) ? role.job_owner_requests : [],
     stepOf: n,
     stageLabel: track[Math.min(track.length - 1, Math.max(0, n - 1))]?.label || 'Found',
     offerAnswer: role.offer_answer === 'accepted' || role.offer_answer === 'declined' ? role.offer_answer : null,

@@ -71,6 +71,10 @@ Never plan a step to learn something, or leave jobs out, over a gap they were no
        nothing for it outside the person's own request, and suggest a plan for that kind of work. A direct owner request
        for one named role comes from the job's own button; you cannot make one yourself, and it covers that one role
        and its requirements only.
+     - Each job tool belongs to the ability its contract names. Work with the tools the step's ability allows; if a tool
+       refuses because the run is for another ability, do not switch tools to get round it. Timeline lines, proofs,
+       contacts, mail records, model changes and task use carry the run id, and the review counts them; the person's own
+       one-role requests show apart from the plans.
    - `watch-boards` (the Watchtower) is for work that is **mainly** filled from public job adverts. Where the work comes
      mainly through auditions, agents, casting, referrals, events or commissions, add no `watch-boards` step, even if
      some listings exist: the person checks those listings, or a `research` step does.
