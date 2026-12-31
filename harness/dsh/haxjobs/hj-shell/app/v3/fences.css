@@ -94,7 +94,7 @@ html.hax-conversation .hjf-pending {
   display: flex; align-items: center; gap: 8px; padding: 11px 14px; color: var(--ink-3); font-size: 13px;
 }
 html.hax-conversation .hjf-pending-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: var(--blue); flex: none;
+  width: 2px; height: 11px; border-radius: 1px; background: var(--ink-2); flex: none;
   animation: hjf-pulse 1.2s ease-in-out infinite;
 }
 @keyframes hjf-pulse {
@@ -157,7 +157,7 @@ html.hax-conversation .hjj.hjj.hjj .hjj-acts { display: flex; flex-wrap: wrap; g
 html.hax-conversation .hjj.hjj.hjj.hjj .hjf-btn { height: 34px; padding: 0 14px; font-size: 13px; }
 html.hax-conversation .hjj.hjj.hjj .hjj-run { display: inline-flex; align-items: center; gap: 9px; padding: 6px 0; border: 0; background: none; color: var(--ink-2); font: 500 13.5px/1.4 var(--font-ui); cursor: pointer; }
 html.hax-conversation .hjj.hjj.hjj .hjj-run:hover { color: var(--ink); }
-html.hax-conversation .hjj.hjj.hjj .hjj-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); animation: hjf-pulse 1.2s ease-in-out infinite; }
+html.hax-conversation .hjj.hjj.hjj .hjj-dot { width: 2px; height: 12px; border-radius: 1px; background: var(--ink-2); }
 html.hax-conversation .hjj.hjj.hjj .hjj-wait { display: grid; gap: 10px; padding: 6px 0; }
 html.hax-conversation .hjj.hjj.hjj .hjj-wait i { height: 12px; width: 46%; border-radius: 6px; background: var(--wash); }
 html.hax-conversation .hjj.hjj.hjj .hjj-wait i + i { width: 72%; }

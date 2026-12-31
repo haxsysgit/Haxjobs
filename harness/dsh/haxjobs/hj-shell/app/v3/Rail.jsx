@@ -19,10 +19,10 @@ const CSS_RAIL = `
   background: transparent; color: var(--v3-muted); font-family: 'Public Sans', system-ui, sans-serif; font-size: 14px; font-weight: 500;
   text-align: left; cursor: pointer; box-sizing: border-box; }
 .v3-nav-item:hover { background: var(--v3-hover); color: var(--v3-ink); }
-.v3-nav-item.on { background: var(--v3-on); color: var(--v3-ink); font-weight: 600; }
-.v3-nav-item.on svg { color: var(--v3-accent); }
-.v3-nav-n { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--v3-accent-ink); letter-spacing: .01em; white-space: nowrap; }
-.v3-nav-dot { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--v3-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--v3-accent) 18%, transparent); }
+.v3-nav-item.on { background: var(--v3-on); color: var(--v3-ink); font-weight: 600; box-shadow: inset 0 0 0 1px var(--v3-line); }
+.v3-nav-item.on svg { color: var(--v3-ink); }
+.v3-nav-n { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--v3-muted); letter-spacing: .01em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v3-nav-status { margin-left: auto; font-size: 11px; font-weight: 500; color: var(--v3-muted); white-space: nowrap; }
 /* Plan 047: the agents, under Hax. They step in by the width of Hax's mark, so the list reads as Hax's team. */
 .v3-nav-agents { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 5px; padding: 0; list-style: none; }
 .v3-nav-fold { position: relative; }
@@ -36,8 +36,6 @@ const CSS_RAIL = `
 .v3-nav-item.agent.paused { opacity: .62; }
 .v3-nav-item .st { margin-left: auto; flex: none; font-size: 11px; font-weight: 500; color: var(--v3-muted); }
 .v3-nav-item .st.asks { color: var(--v3-accent-ink); font-weight: 600; }
-.v3-nav-item .v3-nav-dot { flex: none; }
-.v3-nav-item .v3-nav-dot.new { box-shadow: none; }
 .v3-rail.rail .v3-nav-item.agent { padding: 0; justify-content: center; }
 .v3-limited { display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 0 0 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: var(--amber-wash); color: var(--v3-ink); font-family: 'Public Sans', system-ui, sans-serif; text-align: left; cursor: pointer; box-sizing: border-box; }
 .v3-limited svg { flex: none; margin-top: 1px; color: var(--amber); }
@@ -116,7 +114,7 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
       {COLUMN.map((place) => {
         const on = (section === place.id && !(place.id === 'search' && talking)) || (place.id === 'jobs' && section === 'job') || (place.id === 'team' && section === 'desk')
         const badge = place.id === 'jobs' && newCount ? <span className="v3-nav-n">{newCount} new</span>
-          : place.id === 'team' && running ? <span className="v3-nav-dot" aria-label="Working" /> : null
+          : place.id === 'team' && running ? <span className="v3-nav-status">Working</span> : null
         const row = (
           <button key={place.id} type="button" className={`v3-nav-item${on ? ' on' : ''}`} onClick={() => select(place)}
             aria-current={on ? 'page' : undefined} aria-label={place.label} title={place.label}>
@@ -138,7 +136,6 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
               {wide === false ? null : (
                 <button type="button" className={`v3-nav-arrow${unfolded ? ' open' : ''}`} aria-expanded={unfolded} aria-controls="v3-nav-agents" onClick={() => setFold(!unfolded)}
                   aria-label={unfolded ? 'Fold your team away' : calling ? `Show your team. ${calling.name}: ${calling.says}` : 'Show your team'} title={unfolded ? 'Fold away' : 'Show your team'}>
-                  {!unfolded && calling ? <span className={`v3-nav-dot ${calling.state}`} /> : null}
                   <Icon name="chev" size={13} />
                 </button>
               )}
@@ -151,7 +148,7 @@ export function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, us
                       aria-current={talking === a.id ? 'page' : undefined} aria-label={`${a.name}, ${a.role}${a.says ? `: ${a.says}` : ''}`} title={a.role}>
                       <Bot agent={a} size={16} mood={a.state === 'asks' ? 'asks' : a.state === 'paused' ? 'rest' : 'open'} />
                       {wide === false ? null : <span className="nm">{a.name}</span>}
-                      {wide === false ? null : a.state === 'working' || a.state === 'new' ? <span className={`v3-nav-dot ${a.state}`} /> : a.state ? <span className={`st ${a.state}`}>{a.state === 'asks' ? 'Asks you' : 'Paused'}</span> : null}
+                      {wide === false ? null : a.state === 'working' || a.state === 'new' ? <span className="st">{a.state === 'working' ? 'Working' : 'New'}</span> : a.state ? <span className={`st ${a.state}`}>{a.state === 'asks' ? 'Asks you' : 'Paused'}</span> : null}
                     </button>
                   </li>
                 ))}
@@ -220,7 +217,7 @@ export function V3Foot({ wide = true, openYou, usePanelInfo }) {
             style={anchor ? { position: 'fixed', left: `${anchor.left}px`, bottom: `${anchor.bottom}px`, right: 'auto', width: '248px' } : undefined}>
             <div className="v3-menu-head">
               <span className="v3-foot-avatar" aria-hidden="true">{String(first)[0]?.toUpperCase() || 'Y'}</span>
-              <div><b>{state.person.fullName || 'You'}</b><span>One search on this computer</span></div>
+              <div><b>{state.person.fullName || 'You'}</b></div>
             </div>
             <button type="button" className="v3-menu-item" role="menuitem" onClick={goYou}><Icon name="you" size={15} /><span>You and profile</span></button>
             <button type="button" className="v3-menu-item" role="menuitem" onClick={() => goSettings('person')}><Icon name="bolt" size={15} /><span>Settings</span></button>

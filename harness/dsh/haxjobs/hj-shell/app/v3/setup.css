@@ -11,7 +11,7 @@
 .hjs-setup-scrim .hjs-setup-lede { margin: 0; max-width: 46ch; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
 .hjs-setup-scrim .hjs-setup-points { display: grid; gap: 12px; margin: 0; padding: 18px 0 0; border-top: 1px solid var(--rule); list-style: none; color: var(--ink-3); font-size: 12.5px; line-height: 1.45; }
 .hjs-setup-scrim .hjs-setup-points li { position: relative; padding-left: 15px; }
-.hjs-setup-scrim .hjs-setup-points li::before { content: ''; position: absolute; left: 0; top: .58em; width: 5px; height: 5px; border-radius: 50%; background: var(--action); }
+.hjs-setup-scrim .hjs-setup-points li::before { content: ''; position: absolute; left: 0; top: .3em; width: 2px; height: 11px; border-radius: 1px; background: var(--ink-3); }
 .hjs-setup-scrim .hjs-setup-option { margin: 0; }
 .hjs-setup-scrim .hjs-setup-option + .hjs-setup-or { margin-top: 20px; }
 .hjs-setup-scrim .hjs-setup-option h2 { margin: 0 0 5px; font-family: var(--font-display); font-size: 18px; line-height: 1.2; letter-spacing: -.01em; }

@@ -34,12 +34,22 @@ export function decisions({ ready = [], worth = [] } = {}, busy = () => false, n
 }
 
 /** The top of the page: what wants an answer, then the rest of the search in a quieter line. */
-export function jobsLine({ decide = 0, back = 0, sent = 0, working = 0 } = {}) {
+export function jobsLine({ decide = 0, back = 0, sent = 0, working = 0, fresh = 0 } = {}) {
+  const lead = decide
+    ? `${plural(decide, 'job')} ${decide === 1 ? 'wants' : 'want'} your answer`
+    : fresh
+      ? `${plural(fresh, 'new role')} to check`
+      : working
+        ? 'Hax is checking your next role'
+        : back
+          ? `${plural(back, 'reply')} ${back === 1 ? 'is' : 'are'} in`
+          : 'Your job queue is clear'
   return {
-    lead: decide ? `${plural(decide, 'job')} ${decide === 1 ? 'wants' : 'want'} your answer` : 'Nothing wants your answer',
+    lead,
     rest: [
-      working ? `Hax is working on ${working}.` : '',
-      back ? `${plural(back, 'employer')} ${back === 1 ? 'has' : 'have'} replied.` : '',
+      working && !(lead === 'Hax is checking your next role') ? `Hax is working on ${working}.` : '',
+      fresh && !lead.startsWith(`${fresh} new `) ? `${fresh} new ${fresh === 1 ? 'role' : 'roles'} not checked yet.` : '',
+      back && !(lead === `${plural(back, 'reply')} ${back === 1 ? 'is' : 'are'} in`) ? `${plural(back, 'employer')} ${back === 1 ? 'has' : 'have'} replied.` : '',
       sent ? `${sent} ${sent === 1 ? 'is' : 'are'} out waiting.` : '',
     ].filter(Boolean).join(' '),
   }
