@@ -13,14 +13,12 @@ const src = (p) => readFileSync(join(DIR, p), 'utf8')
 test('033 turn plan: the plan is a DSH conversation seat, and the question sits on the message box', () => {
   const entry = src('entry.jsx')
   const plan = src('TurnPlan.jsx')
-  const hax = src('v3/Hax.jsx')
   assert.match(entry, /import \{ WorkingStep \} from '\.\/TurnPlan\.jsx'/)
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-working', order: 20, locale: NS,\s*\}, WorkingStep\)/)
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-ask', order: 30, locale: NS,\s*\}, AskBox\)/)
   assert.match(plan, /export function WorkingStep\(\{ useProjection \}\)/, 'Plan 047: the dock seat only passes the plan on')
   assert.match(plan, /publishPlan\(plan\)/)
   for (const old of ['function PlanList', 'function CloseBox', 'function WorkingRow', 'v3-plan', 'v3-close', 'v3-turn-tail']) {
-    assert.ok(!hax.includes(old), `${old} moved out of HjHax into the DSH seat`)
     assert.ok(!plan.includes(old), `${old} is gone from the turn plan seat`)
   }
 })

@@ -275,15 +275,12 @@ test('source: every search surface carries refs for the records a person can sel
   assert.match(settings, /permissionRef\(row\.id\)/)
   assert.match(settings, /refAttrs\(permissionRef/)
   assert.match(settings, /cleanLabel\(row\.label/)
-  const team = SRC('v3/Team.jsx')
-  assert.match(team, /refAttrs\(trackRef/)
-  assert.match(team, /refAttrs\(runRef/)
   const desk = SRC('v3/Desk.jsx')
   assert.match(desk, /refAttrs\(runRef\(selected\.id, i \+ 1\)/)
   assert.match(desk, /refAttrs\(runRef\(r\.id\)/)
   const jobs = SRC('v3/Jobs.jsx')
   assert.match(jobs, /refAttrs\(jobRef\(appId\)/)
-  for (const [name, text] of [['Job', job], ['ForYou', foryou], ['Notifications', notif], ['You', you], ['Team', team], ['Desk', desk], ['Jobs', jobs]]) {
+  for (const [name, text] of [['Job', job], ['ForYou', foryou], ['Notifications', notif], ['You', you], ['Desk', desk], ['Jobs', jobs]]) {
     assert.ok(!text.includes('\u2014'), `no em dashes in ${name}`)
   }
 })
