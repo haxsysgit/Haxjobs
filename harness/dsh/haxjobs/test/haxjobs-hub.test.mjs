@@ -213,7 +213,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   for (const needle of ['V3Frame title="For you"', 'place="hub"', 'heroContent(', 'heroGreeting(', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
-    'Your search', 'What has moved', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
+    'Your search', 'What changed, and why it matters', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   for (const gone of ['At a glance', 'The team at work', 'signalTiles(', 'hub-duo']) {
@@ -435,6 +435,15 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   assert.deepEqual(closes.facts, [], 'the closing line is not repeated as a Due fact')
   const roleCloses = plain(briefDecision({ needs: [{ id: 'closing2', title: 'A role closing soon', say: 'The role closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing2' }] }))
   assert.deepEqual(roleCloses.facts, [], 'a close written mid-sentence still settles the Due fact')
+  const withJob = plain(briefDecision({
+    needs: [{ id: 'closing3', title: 'A role closing soon', say: 'Closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing3' }],
+    jobs: [{ app_id: '2026-12-20-closing3', place: 'London', pay: '12 to 14 an hour', found: { when: '31 Dec', via_label: 'From you' } }],
+  }))
+  assert.deepEqual(withJob.facts, [
+    { label: 'Where', value: 'London' },
+    { label: 'Pay', value: '12 to 14 an hour' },
+    { label: 'Found', value: '31 Dec, from you' },
+  ], 'real job facts fill the ledger when the need has fewer than three of its own')
 
   assert.equal(plain(briefDecision({ needs: [{ id: 'x', title: 'Put away', put_away: true }], approvals: [] })), null)
   const approval = plain(briefDecision({ needs: [], approvals: [{ id: 'req-1' }] }))
@@ -455,7 +464,7 @@ test('059 For you: the brief uses real reads and real stops, not a local feed or
   const hub = source('v3/Hub.jsx')
   const css = source('v3/hub.css')
   for (const needle of [
-    'briefOpening(', 'briefDecision(', 'Open Needs you', 'Your search, in words.', 'What has moved',
+    'briefOpening(', 'briefDecision(', 'Open Needs you', 'Your search, in words.', 'What changed, and why it matters',
     'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
     'openNeeds(decision.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',

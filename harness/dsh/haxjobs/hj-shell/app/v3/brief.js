@@ -30,7 +30,7 @@ export function briefOpening({ count = 0, reading = false, failed = false } = {}
  * The one decision for the Now section: the first truth-filtered need, else the first pending approval. Only fields
  * the need carries become facts; no pay, hours, journey or deadline is invented.
  */
-export function briefDecision({ needs = [], approvals = [], sends = [] } = {}) {
+export function briefDecision({ needs = [], approvals = [], sends = [], jobs = [] } = {}) {
   const list = (Array.isArray(needs) ? needs : [])
     .filter((n) => n && typeof n === 'object' && n.put_away !== true && n.finished !== true && n.done !== true)
   const need = list[0]
@@ -51,6 +51,15 @@ export function briefDecision({ needs = [], approvals = [], sends = [] } = {}) {
     const closesInLead = /^(?:closes|due|starts|opens)\b/i.test(lead) || (dueWords && lead.toLowerCase().includes(dueWords.toLowerCase()))
     if (clean(need.due)) { if (!closesInLead) add('Due', shortDay(need.due)) }
     else if (clean(need.when) && !closesInLead) add('When', clean(need.when))
+    // The Jobs read carries the role's own place, pay and finding day; those fill the ledger when the need has fewer
+    // than three facts of its own. Nothing is added unless the row for this app id is already read.
+    const job = need.app_id && Array.isArray(jobs) ? jobs.find((j) => j && j.app_id === need.app_id) : null
+    if (job) {
+      add('Where', job.place)
+      add('Pay', job.pay)
+      const found = clean(job.found?.when)
+      if (found) add('Found', job.found?.via_label ? `${found}, ${String(job.found.via_label).toLowerCase()}` : found)
+    }
     return {
       kind: 'need',
       id: clean(need.id),
