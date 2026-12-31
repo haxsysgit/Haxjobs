@@ -22,7 +22,7 @@ export const PASSED = Symbol.for('haxjobs.guard.passed')
 const require = createRequire(import.meta.url)
 const SOURCE_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
 const CODE = existsSync(join(SOURCE_ROOT, 'harness', 'dsh', 'surfaces.json')) ? realpathSync(SOURCE_ROOT) : realpathSync(resolve(import.meta.dirname, '..'))
-const runtimeFile = (name) => { try { return require.resolve(`@haxjobs/dsh-runtime/${name}`) } catch { return join(SOURCE_ROOT, 'harness', 'dsh', name) } }
+const runtimeFile = (name) => { try { return require.resolve(`@haxsys/dsh-runtime/${name}`) } catch { return join(SOURCE_ROOT, 'harness', 'dsh', name) } }
 const STATES = ['waiting', 'starting', 'working', 'failed', 'stopped', 'stopping']
 
 /** What Hax may still use. The hj tools here read the person's own record, and none of them brings in words from outside, such as mail or a web page. */

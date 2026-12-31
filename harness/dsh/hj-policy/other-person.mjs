@@ -17,7 +17,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
-import { dshFolderName } from '@haxjobs/dsh-runtime/bin/chat-store.mjs'
+import { dshFolderName } from '@haxsys/dsh-runtime/bin/chat-store.mjs'
 
 const PATH_KEY = /(?:^|_)(?:path|paths|file|files|folder|dir|directory|cwd|workdir|root)$|^(?:filePath|workingDirectory)$/i
 const WORDS_ONLY = new Set(['echo', 'printf', 'print', 'write-output', 'write-host'])

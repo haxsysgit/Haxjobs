@@ -7,10 +7,10 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { loadRegistry, matchUrl } from '@haxjobs/hj/lib/sites.mjs'
-import { strategySummary } from '@haxjobs/hj/lib/strategyhax.mjs'
-import { improvementSummary } from '@haxjobs/hj/lib/modelimprove.mjs'
-import { recordSummary } from '@haxjobs/hj/lib/freshness.mjs'
+import { loadRegistry, matchUrl } from '@haxsys/hj/lib/sites.mjs'
+import { strategySummary } from '@haxsys/hj/lib/strategyhax.mjs'
+import { improvementSummary } from '@haxsys/hj/lib/modelimprove.mjs'
+import { recordSummary } from '@haxsys/hj/lib/freshness.mjs'
 import { decide, urlFromCall } from './lib.mjs'
 
 export const name = 'hj-context'
@@ -19,7 +19,7 @@ export const inject = []
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
 const require = createRequire(import.meta.url)
-const REGISTRY_PATH = (() => { try { return require.resolve('@haxjobs/hj/data/sites/registry.json') } catch { return join(REPO, 'hj', 'data', 'sites', 'registry.json') } })()
+const REGISTRY_PATH = (() => { try { return require.resolve('@haxsys/hj/data/sites/registry.json') } catch { return join(REPO, 'hj', 'data', 'sites', 'registry.json') } })()
 const descriptionOf = (text) => (String(text).match(/^description:\s*(.+)$/m)?.[1] ?? '').trim()
 
 export function apply(ctx, config = {}) {
@@ -36,7 +36,7 @@ export function apply(ctx, config = {}) {
       const localFile = join(code, '.agents', 'skills', skill, 'SKILL.md')
       let file = localFile
       if (!existsSync(file)) {
-        try { file = require.resolve(`@haxjobs/skills/skills/${skill}/SKILL.md`) } catch { file = localFile }
+        try { file = require.resolve(`@haxsys/skills/skills/${skill}/SKILL.md`) } catch { file = localFile }
       }
       if (!existsSync(file)) { trace({ missingSkill: skill }); continue }
       const text = readFileSync(file, 'utf8')

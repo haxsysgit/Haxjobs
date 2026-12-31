@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/dsh-hj-sidebar",
+  "name": "@haxsys/dsh-hj-sidebar",
   "version": "0.1.0",
   "type": "module",
   "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-sidebar 0.3.0-rc.3 (Plan 033): the left column shell with every New session control removed. The person has one Hax.",

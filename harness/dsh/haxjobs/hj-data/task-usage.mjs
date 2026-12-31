@@ -1,10 +1,10 @@
 // Plan 048 slice 3: what each job task used. The app starts a session for one job; this adds up the model use DSH
 // reports on each reply and writes one learning record when the turn ends. Only counts are kept, never the words.
 // Helpers a task starts have their own sessions and are not counted here.
-import { recordRunUsage } from '@haxjobs/hj/lib/learning.mjs'
-import { usageOf } from '@haxjobs/hj/lib/boundedhax.mjs'
-import { activeRun } from '@haxjobs/hj/lib/runcontext.mjs'
-import { addRunTokens } from '@haxjobs/hj/lib/strategyrun.mjs'
+import { recordRunUsage } from '@haxsys/hj/lib/learning.mjs'
+import { usageOf } from '@haxsys/hj/lib/boundedhax.mjs'
+import { activeRun } from '@haxsys/hj/lib/runcontext.mjs'
+import { addRunTokens } from '@haxsys/hj/lib/strategyrun.mjs'
 
 const OUTCOME = { completed: 'ok', aborted: 'stopped', interrupted: 'stopped' }
 

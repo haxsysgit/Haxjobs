@@ -29,16 +29,16 @@ if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
 }
 const dir = join(home, 'profiles', profile)
 const local = {
-  '@haxjobs/skills': join(REPO, '.agents'),
-  '@haxjobs/hj': join(REPO, 'hj'),
-  '@haxjobs/hax-browser': join(REPO, 'harness', 'browser'),
-  '@haxjobs/dsh-runtime': join(REPO, 'harness', 'dsh'),
-  '@haxjobs/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
-  '@haxjobs/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
-  '@haxjobs/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
-  '@haxjobs/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
-  '@haxjobs/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
-  '@haxjobs/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
+  '@haxsys/skills': join(REPO, '.agents'),
+  '@haxsys/hj': join(REPO, 'hj'),
+  '@haxsys/hax-browser': join(REPO, 'harness', 'browser'),
+  '@haxsys/dsh-runtime': join(REPO, 'harness', 'dsh'),
+  '@haxsys/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
+  '@haxsys/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
+  '@haxsys/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
+  '@haxsys/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
+  '@haxsys/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
+  '@haxsys/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
 }
 linkPackages({ root: REPO })
 for (const [name, path] of Object.entries(local)) {
@@ -58,9 +58,9 @@ const manifest = {
     profile: {
       bundles: [
         '@deepseek-ai/dsh-base',
-        '@haxjobs/dsh-haxjobs-web',
-        '@haxjobs/dsh-hax',
-        '@haxjobs/dsh-haxjobs',
+        '@haxsys/dsh-haxjobs-web',
+        '@haxsys/dsh-hax',
+        '@haxsys/dsh-haxjobs',
       ],
     },
     desktopNextScheduleBundle: 2,

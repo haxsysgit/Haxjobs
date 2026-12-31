@@ -19,11 +19,11 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
     assert.match(out, /wrote package\.json and profile patch/)
     const dir = join(home, 'profiles', 'HaxJobsTest')
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    for (const name of ['@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hj-conversation', '@haxjobs/dsh-hj-sidebar', '@haxjobs/dsh-hj-policy']) {
+    for (const name of ['@haxsys/dsh-hax', '@haxsys/dsh-haxjobs', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hj-conversation', '@haxsys/dsh-hj-sidebar', '@haxsys/dsh-hj-policy']) {
       assert.match(pkg.dependencies[name], /^link:\//, name)
       assert.ok(existsSync(pkg.dependencies[name].slice('link:'.length)), `link target exists for ${name}`)
     }
-    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'])
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs'])
     const hardcoded = ['', 'opt', 'haxjobs'].join('/')
     assert.equal(readFileSync(join(dir, 'package.json'), 'utf8').includes(hardcoded), false)
     assert.ok(existsSync(join(dir, 'cordis.patch.yml')))
@@ -63,23 +63,25 @@ test('044: install-profile refuses to replace a different existing profile witho
   }
 })
 
-test('044: profile-links moves old @local names to @haxjobs and rewrites saved links', () => {
+test('044: profile-links moves old @local and @haxjobs names to @haxsys and rewrites saved links', () => {
   const tmp = mkdtempSync(join(tmpdir(), 'hj-profile-links-'))
   try {
     const code = join(tmp, 'code')
     for (const at of Object.values(PACKAGES)) mkdirSync(join(code, at), { recursive: true })
     const profile = join(tmp, 'profile')
     mkdirSync(profile, { recursive: true })
-    const oldDeps = Object.fromEntries(Object.keys(PACKAGES).map((name) => [name.replace('@haxjobs/', '@local/'), `link:/old/${name.split('/').pop()}`]))
+    const oldDeps = Object.fromEntries(Object.keys(PACKAGES).map((name, i) => [name.replace('@haxsys/', i % 2 ? '@local/' : '@haxjobs/'), `link:/old/${name.split('/').pop()}`]))
     writeFileSync(join(profile, 'package.json'), JSON.stringify({
       name: 'dsh-profile-LinksTest',
       private: true,
       dependencies: oldDeps,
-      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs'] } },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@local/dsh-haxjobs'] } },
     }, null, 2) + '\n')
     const saved = [
       '- id: ui-conversation',
       '  name: file:///old/profile/node_modules/@local/dsh-hj-conversation/lib/index.js',
+      '- id: ui-sidebar',
+      '  name: file:///old/profile/node_modules/@haxjobs/dsh-hj-sidebar/lib/index.js',
       '',
     ].join('\n')
     writeFileSync(join(profile, 'cordis.patch.yml'), saved)
@@ -89,11 +91,13 @@ test('044: profile-links moves old @local names to @haxjobs and rewrites saved l
     const pkg = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
     assert.deepEqual(Object.keys(pkg.dependencies).sort(), Object.keys(PACKAGES).sort())
     for (const name of Object.keys(PACKAGES)) assert.match(pkg.dependencies[name], /^link:\//)
-    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'])
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs'])
     for (const name of Object.keys(PACKAGES)) assert.ok(existsSync(join(profile, 'node_modules', ...name.split('/'))), name)
     const patch = readFileSync(join(profile, 'cordis.patch.yml'), 'utf8')
-    assert.match(patch, /node_modules\/@haxjobs\/dsh-hj-conversation\/lib\/index\.js/)
+    assert.match(patch, /node_modules\/@haxsys\/dsh-hj-conversation\/lib\/index\.js/)
+    assert.match(patch, /node_modules\/@haxsys\/dsh-hj-sidebar\/lib\/index\.js/)
     assert.doesNotMatch(patch, /@local\//)
+    assert.doesNotMatch(patch, /@haxjobs\//)
     assert.deepEqual(linksNeeded({ profile, code }), [])
   } finally {
     rmSync(tmp, { recursive: true, force: true })

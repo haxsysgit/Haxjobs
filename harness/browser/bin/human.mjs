@@ -4,8 +4,8 @@
 //   node harness/browser/bin/human.mjs clear <site>     only on the owner's word, after the owner has dealt with the check
 //   node harness/browser/bin/human.mjs open-hours <site|all> --until HH:MM [--reason "..."]   the owner's one-off exception
 import { createHuman } from '../lib/human.mjs'
-import { readPlace } from '@haxjobs/hj/lib/place.mjs'
-import { findRoot } from '@haxjobs/hj/lib/root.mjs'
+import { readPlace } from '@haxsys/hj/lib/place.mjs'
+import { findRoot } from '@haxsys/hj/lib/root.mjs'
 
 const [cmd = 'status', site] = process.argv.slice(2)
 let root = process.env.HAXJOBS_WORKSPACE || process.cwd()

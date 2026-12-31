@@ -3,7 +3,7 @@
 // before the tool runs. It stamps the agent's name on every shell command, where `hj` applies the same rules, and gives
 // a running agent the instructions saved on the Team page, read again at each step. The rules are hj/lib/roles.mjs.
 import { teamTools } from './talk.mjs'
-import { AGENT_ENV, CREATOR_NATIVE_TOOLS, CREATOR_PRESET, agentOfPreset, fileRefusal, roleText, shellRefusal, toolRefusal } from '@haxjobs/hj/lib/roles.mjs'
+import { AGENT_ENV, CREATOR_NATIVE_TOOLS, CREATOR_PRESET, agentOfPreset, fileRefusal, roleText, shellRefusal, toolRefusal } from '@haxsys/hj/lib/roles.mjs'
 
 export const name = 'hj-roles'
 export const inject = ['agents', 'tools']

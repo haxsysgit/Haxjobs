@@ -26,7 +26,7 @@ CLI, and the synthetic demo person shows the shape of a populated folder.
 2. **Clean-slate onboarding and a growing model.** A new person can start in the app, answer Hax's questions with their
    documents, and see their model grow through small cards in the places where they work.
 3. **Packaging and distribution.** A standalone HaxJobs desktop app with its own shell and installers, independent of
-   the DSH Next desktop app, and public npm packages under `@haxjobs/*` published from GitHub Actions. Packaging starts
+   the DSH Next desktop app, and public npm packages under `@haxsys/*` published from GitHub Actions. Packaging starts
    with npm and the developer install, across Linux, macOS and Windows.
 
 ## What is not being built yet

@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/hj",
+  "name": "@haxsys/hj",
   "version": "0.1.0",
   "type": "module",
   "description": "HaxJobs campaign tools (Plan 005): the mechanical steps every agent calls the same way.",

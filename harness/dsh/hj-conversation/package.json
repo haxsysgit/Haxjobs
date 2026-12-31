@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/dsh-hj-conversation",
+  "name": "@haxsys/dsh-hj-conversation",
   "version": "0.1.0",
   "type": "module",
   "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-conversation 0.3.0-rc.3 (Plan 033): DSH's conversation assembly, composer and hero, fitted to HaxJobs with a compact composer and the developer chrome stripped.",

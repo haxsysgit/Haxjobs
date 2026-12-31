@@ -393,7 +393,7 @@ export function createStubProvider(account, { mailDir = null, root = null, fixtu
     if (typeof text !== 'string') throw new Error('mail: the notify text must be text')
     sentCounter += 1
     const id = `sent-${sentCounter}`
-    const messageId = `<sent-${sentCounter}@haxjobs.example>`
+    const messageId = `<sent-${sentCounter}@haxsys.example>`
     const threadId = `t-sent-${sentCounter}`
     state.sent.push({ id, thread_id: threadId, message_id: messageId, to: own, subject, text, at: new Date().toISOString() })
     mutate('sendFixed', { to: own, subject })

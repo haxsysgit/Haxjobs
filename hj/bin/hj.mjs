@@ -282,7 +282,7 @@ import { replayDraft } from '../lib/draft/replay.mjs'
 /** The bounded-Hax runner lives in the HaxJobs bundle; the engine alone has no installer. */
 async function loadHaxRunner() {
   try {
-    return await import('@haxjobs/dsh-haxjobs/contract/run.mjs')
+    return await import('@haxsys/dsh-haxjobs/contract/run.mjs')
   } catch (first) {
     try {
       return await import('../../harness/dsh/haxjobs/contract/run.mjs')

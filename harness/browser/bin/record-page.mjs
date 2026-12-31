@@ -9,7 +9,7 @@
 //        [--index <pages.json> --match <host/path pattern>]
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import { parseSnapshot } from '@haxjobs/hj/sites/adapter.mjs'
+import { parseSnapshot } from '@haxsys/hj/sites/adapter.mjs'
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 

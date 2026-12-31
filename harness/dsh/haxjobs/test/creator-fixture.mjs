@@ -93,11 +93,11 @@ export function writeLiveProfile(dshHome, { profile = 'Haxjobs', versionPath = n
   const dir = join(dshHome, 'profiles', profile)
   mkdirSync(dir, { recursive: true })
   const deps = versionPath
-    ? Object.fromEntries(['hax', 'haxjobs', 'haxjobs-web', 'hj-conversation', 'hj-sidebar', 'hj-policy'].map((name) => [`@haxjobs/dsh-${name}`, `link:${join(versionPath, 'harness', 'dsh', name)}`]))
+    ? Object.fromEntries(['hax', 'haxjobs', 'haxjobs-web', 'hj-conversation', 'hj-sidebar', 'hj-policy'].map((name) => [`@haxsys/dsh-${name}`, `link:${join(versionPath, 'harness', 'dsh', name)}`]))
     : {}
   writeFileSync(join(dir, 'package.json'), JSON.stringify({
     name: `dsh-profile-${profile}`, private: true, dependencies: deps,
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'] } },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs'] } },
   }, null, 2))
   writeFileSync(join(dir, 'cordis.patch.yml'), `# The live profile settings for the test.\n- id: ui-settings\n  name: '@deepseek-ai/dsh-client-ui-settings'\n  config:\n    enabled: true\n`)
   writeFileSync(join(dir, 'cordis.yml'), '[]\n')

@@ -3,10 +3,10 @@
 // and carries on with the queue. The planning and the state file live in hj/lib/checks.mjs; everything the host
 // needs (session creation, the check brief, the completion probe) is passed in so the queue can be tested alone.
 import { randomUUID } from 'node:crypto'
-import { jobDetail } from '@haxjobs/hj/lib/jobs.mjs'
+import { jobDetail } from '@haxsys/hj/lib/jobs.mjs'
 import {
   activeCheckItems, finishCheck, markCheckRunning, CHECK_CONCURRENCY,
-} from '@haxjobs/hj/lib/checks.mjs'
+} from '@haxsys/hj/lib/checks.mjs'
 
 /** What the chain decided for one role, from the role read the jobs place draws. Null while nothing was written. */
 export function checkOutcomeOf(root, appId, now = new Date()) {

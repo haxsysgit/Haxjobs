@@ -14,8 +14,8 @@ const byName = (name) => PACKAGES.find((pkg) => pkg.name === name)
 const manifest = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
 
 const requiredFiles = {
-  '@haxjobs/skills': ['LICENSE', 'skills/assess/SKILL.md', 'skills/pack/SKILL.md'],
-  '@haxjobs/hj': [
+  '@haxsys/skills': ['LICENSE', 'skills/assess/SKILL.md', 'skills/pack/SKILL.md'],
+  '@haxsys/hj': [
     'LICENSE',
     'bin/hj.mjs',
     'bin/hj-mcp.mjs',
@@ -26,7 +26,7 @@ const requiredFiles = {
     'data/sites/registry.json',
     'model/lib/objects.mjs',
   ],
-  '@haxjobs/hax-browser': [
+  '@haxsys/hax-browser': [
     'LICENSE',
     'bin/hax-browser-mcp.mjs',
     'lib/pipe-backend.mjs',
@@ -34,7 +34,7 @@ const requiredFiles = {
     'host/register.mjs',
     'extension/manifest.json',
   ],
-  '@haxjobs/dsh-runtime': [
+  '@haxsys/dsh-runtime': [
     'LICENSE',
     'surfaces.json',
     'creator-authority.json',
@@ -45,7 +45,7 @@ const requiredFiles = {
     'bin/serve.mjs',
     'bin/profile-links.mjs',
   ],
-  '@haxjobs/dsh-haxjobs': [
+  '@haxsys/dsh-haxjobs': [
     'LICENSE',
     'cordis.patch.yml',
     'hj-guard/index.js',
@@ -61,11 +61,11 @@ const requiredFiles = {
     'brand/hax-mascot.svg',
     'profile/cordis.patch.yml',
   ],
-  '@haxjobs/dsh-hax': ['LICENSE', 'cordis.patch.yml', 'hax-activity/index.js', 'hax-label/index.js', 'hax-label/client.js', 'locale/en.json', 'icon.svg'],
-  '@haxjobs/dsh-haxjobs-web': ['LICENSE', 'cordis.patch.yml'],
-  '@haxjobs/dsh-hj-conversation': ['LICENSE', 'lib/index.js', 'lib/client.js', 'locale/en.json'],
-  '@haxjobs/dsh-hj-sidebar': ['LICENSE', 'lib/index.js', 'lib/client.js'],
-  '@haxjobs/dsh-hj-policy': ['LICENSE', 'index.js', 'haxjobs-permissions.mjs', 'other-person.mjs', 'policy.json'],
+  '@haxsys/dsh-hax': ['LICENSE', 'cordis.patch.yml', 'hax-activity/index.js', 'hax-label/index.js', 'hax-label/client.js', 'locale/en.json', 'icon.svg'],
+  '@haxsys/dsh-haxjobs-web': ['LICENSE', 'cordis.patch.yml'],
+  '@haxsys/dsh-hj-conversation': ['LICENSE', 'lib/index.js', 'lib/client.js', 'locale/en.json'],
+  '@haxsys/dsh-hj-sidebar': ['LICENSE', 'lib/index.js', 'lib/client.js'],
+  '@haxsys/dsh-hj-policy': ['LICENSE', 'index.js', 'haxjobs-permissions.mjs', 'other-person.mjs', 'policy.json'],
 }
 
 test('044: every published package carries its runtime files and publication metadata', () => {
@@ -80,8 +80,8 @@ test('044: every published package carries its runtime files and publication met
     assert.ok(json.engines?.node, `${pkg.name} names its Node version`)
     assert.equal(json.publishConfig?.access, 'public')
     assert.ok(Array.isArray(json.files) && json.files.length, `${pkg.name} lists its files`)
-    if (pkg.name === '@haxjobs/dsh-hj-policy') assert.equal(json.main, 'index.js')
-    else if (!['@haxjobs/skills', '@haxjobs/hj', '@haxjobs/hax-browser', '@haxjobs/dsh-runtime'].includes(pkg.name)) {
+    if (pkg.name === '@haxsys/dsh-hj-policy') assert.equal(json.main, 'index.js')
+    else if (!['@haxsys/skills', '@haxsys/hj', '@haxsys/hax-browser', '@haxsys/dsh-runtime'].includes(pkg.name)) {
       assert.ok(json.dsh?.bundle || json.dsh?.client, `${pkg.name} declares its DSH role`)
     }
   }
@@ -93,27 +93,27 @@ test('044: every published package carries its runtime files and publication met
       if (file !== 'LICENSE') assert.ok(listed.includes(file.split('/')[0]), `${name} ships ${file}`)
     }
   }
-  assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs')).dependencies, {
-    '@haxjobs/dsh-hax': '0.1.0',
-    '@haxjobs/dsh-hj-policy': '0.1.0',
-    '@haxjobs/dsh-runtime': '0.1.0',
-    '@haxjobs/hax-browser': '0.1.0',
-    '@haxjobs/hj': '0.1.0',
-    '@haxjobs/skills': '0.1.0',
+  assert.deepEqual(manifest(byName('@haxsys/dsh-haxjobs')).dependencies, {
+    '@haxsys/dsh-hax': '0.1.0',
+    '@haxsys/dsh-hj-policy': '0.1.0',
+    '@haxsys/dsh-runtime': '0.1.0',
+    '@haxsys/hax-browser': '0.1.0',
+    '@haxsys/hj': '0.1.0',
+    '@haxsys/skills': '0.1.0',
   })
-  assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs-web')).dependencies, {
-    '@haxjobs/dsh-hj-conversation': '0.1.0',
-    '@haxjobs/dsh-hj-sidebar': '0.1.0',
+  assert.deepEqual(manifest(byName('@haxsys/dsh-haxjobs-web')).dependencies, {
+    '@haxsys/dsh-hj-conversation': '0.1.0',
+    '@haxsys/dsh-hj-sidebar': '0.1.0',
   })
-  assert.deepEqual(manifest(byName('@haxjobs/dsh-hj-policy')).dependencies, {
-    '@haxjobs/dsh-runtime': '0.1.0',
-    '@haxjobs/hj': '0.1.0',
+  assert.deepEqual(manifest(byName('@haxsys/dsh-hj-policy')).dependencies, {
+    '@haxsys/dsh-runtime': '0.1.0',
+    '@haxsys/hj': '0.1.0',
   })
-  assert.deepEqual(manifest(byName('@haxjobs/hax-browser')).dependencies, { '@haxjobs/hj': '0.1.0' })
-  assert.deepEqual(manifest(byName('@haxjobs/dsh-hax')).dependencies, {
-    '@haxjobs/hax-browser': '0.1.0',
-    '@haxjobs/hj': '0.1.0',
-    '@haxjobs/skills': '0.1.0',
+  assert.deepEqual(manifest(byName('@haxsys/hax-browser')).dependencies, { '@haxsys/hj': '0.1.0' })
+  assert.deepEqual(manifest(byName('@haxsys/dsh-hax')).dependencies, {
+    '@haxsys/hax-browser': '0.1.0',
+    '@haxsys/hj': '0.1.0',
+    '@haxsys/skills': '0.1.0',
   })
 })
 
@@ -139,7 +139,7 @@ test('044: packed tarballs install into a temporary DSH home without source link
       dependencies,
       dsh: {
         profile: {
-          bundles: ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'],
+          bundles: ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs'],
         },
       },
     }, null, 2) + '\n')
@@ -160,8 +160,8 @@ test('044: packed tarballs install into a temporary DSH home without source link
       assert.equal(JSON.parse(readFileSync(join(at, 'package.json'), 'utf8')).name, pkg.name)
       for (const file of requiredFiles[pkg.name]) assert.ok(existsSync(join(at, file)), `${pkg.name} installed ${file}`)
     }
-    assert.ok(existsSync(join(profile, 'node_modules', '@haxjobs', 'dsh-hj-policy', 'index.js')))
-    assert.ok(existsSync(join(profile, 'node_modules', '@haxjobs', 'dsh-hj-conversation', 'lib', 'client.js')))
+    assert.ok(existsSync(join(profile, 'node_modules', '@haxsys', 'dsh-hj-policy', 'index.js')))
+    assert.ok(existsSync(join(profile, 'node_modules', '@haxsys', 'dsh-hj-conversation', 'lib', 'client.js')))
 
     const hardcoded = []
     const walk = (dir) => {
@@ -173,7 +173,7 @@ test('044: packed tarballs install into a temporary DSH home without source link
         if (readFileSync(full, 'utf8').includes(['/home', 'haxsys'].join('/'))) hardcoded.push(full)
       }
     }
-    walk(join(profile, 'node_modules', '@haxjobs'))
+    walk(join(profile, 'node_modules', '@haxsys'))
     assert.deepEqual(hardcoded, [], 'the packed packages carry no hard-coded home path')
   } finally {
     rmSync(tmp, { recursive: true, force: true })
@@ -205,7 +205,7 @@ test('044: a packed tarball install boots HaxJobs with every part working', { sk
       name: 'dsh-profile-HaxjobsPackTest',
       private: true,
       dependencies,
-      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'] } },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs'] } },
     }, null, 2) + '\n')
     copyFileSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'profile', 'cordis.patch.yml'), join(profile, 'cordis.patch.yml'))
     const install = spawnSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock'], {
@@ -227,7 +227,7 @@ test('044: a packed tarball install boots HaxJobs with every part working', { sk
       HAXJOBS_HOME: appHome,
       HAXJOBS_WORKSPACE: join(appHome, 'people', 'dev-example'),
       HJ_WORKSPACE: join(appHome, 'people', 'dev-example'),
-      HJ_CODE: join(profile, 'node_modules', '@haxjobs'),
+      HJ_CODE: join(profile, 'node_modules', '@haxsys'),
       HAXJOBS_SESSIONS: join(tmp, 'chats'),
       HAXJOBS_PROFILE: 'HaxjobsPackTest',
       HAXJOBS_PROFILE_DIR: profile,
