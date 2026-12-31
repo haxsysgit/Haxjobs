@@ -149,7 +149,8 @@ export function checkObjects(list, { themes = [] } = {}) {
     for (const [i, h] of (Array.isArray(o.history) ? o.history : []).entries()) {
       const at = `${id} history[${i}]`
       if (!isObj(h)) { p.push(`${at} must be an object`); continue }
-      for (const k of Object.keys(h)) if (!['on', 'field', 'was', 'now', 'source', 'why'].includes(k)) p.push(`${at} has "${k}"; history has on, field, was, now, source, why`)
+      for (const k of Object.keys(h)) if (!['on', 'field', 'was', 'now', 'source', 'why', 'run'].includes(k)) p.push(`${at} has "${k}"; history has on, field, was, now, source, why, run`)
+      if (h.run !== undefined && !/^srun-[a-z0-9-]{8,}$/.test(String(h.run))) p.push(`${at}.run must be a strategy run id`)
       if (!DATE.test(h.on ?? '')) p.push(`${at}.on must be a date`)
       if (!h.why) p.push(`${at} needs why`)
       if (!h.field || !(Object.hasOwn(fields, h.field) || (h.field.startsWith('details.')))) p.push(`${at}.field "${h.field}" is not a field of ${type}`)

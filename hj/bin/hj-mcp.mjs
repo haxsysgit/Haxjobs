@@ -68,6 +68,7 @@ import * as watchHax from '../lib/watchhax.mjs'
 import { addEvent } from '../lib/events.mjs'
 import * as strategyBook from '../lib/strategy.mjs'
 import { checkToolRun, isJobTool, noteToolAction, RUN_TOOL_ABILITIES } from '../lib/strategyrun.mjs'
+import { activeRun } from '../lib/runcontext.mjs'
 import * as modelImprove from '../lib/modelimprove.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -1470,6 +1471,9 @@ function endJob(root, tool, scope, result, args, dry) {
   return result
 }
 
+/** Model changes made inside a run are part of that run's record, even though model tools are not job tools. */
+const OBSERVED_TOOLS = new Set(['model_set', 'model_add', 'model_history', 'model_confirm', 'model_from_page', 'model_improve_answer'])
+
 // Plan 035: read-only tools still work against the archived repository campaign; write tools refuse and name the
 // canonical person folder. Which tools write is answered in lib/roles.mjs; an unknown tool counts as a write.
 const checkApp = (a) => (typeof a === 'string' && new RegExp(APP_ID).test(a)) || fail(`app_id must look like YYYY-MM-DD-company-role, got ${JSON.stringify(a)}`)
@@ -1503,8 +1507,15 @@ async function run(name, a = {}) {
   const guarded = isJobTool(name, a) && !Object.prototype.hasOwnProperty.call(RUN_TOOL_ABILITIES, name)
   if (guarded && a.app_id !== undefined) checkApp(a.app_id)
   const scope = guarded ? beginJob(root, name, a) : null
+  const activeForRecord = !scope && OBSERVED_TOOLS.has(name) ? activeRun(root, { now: new Date() }) : null
+  const observedScope = activeForRecord ? { runId: activeForRecord.run_id, startedAt: Date.now() } : null
   const dry = ENV_DRY || a.dry_run === true
-  const finish = (result) => (scope ? endJob(root, name, scope, result, a, dry || result?.dry_run === true || result?.wrote === false) : result)
+  const finish = (result) => {
+    const skip = dry || result?.dry_run === true || result?.wrote === false
+    if (scope) return endJob(root, name, scope, result, a, skip)
+    if (observedScope) return endJob(root, name, observedScope, result, a, skip)
+    return result
+  }
   // Plan 041 S4: mail tools set to Needs approval create or reuse a host approval request and stop before acting.
   if (/^mail_/.test(name) && !ENV_DRY && a.dry_run !== true) {
     const preflight = mailApprovalPreflight(root, name, a)
