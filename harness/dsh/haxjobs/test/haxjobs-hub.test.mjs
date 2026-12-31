@@ -210,7 +210,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const entry = source('entry.jsx')
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
-  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'heroContent(', 'heroGreeting(', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
+  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'heroGreeting(', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
     'Your search', 'What changed, and why it matters', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
@@ -401,7 +401,7 @@ test('047: Coming up has closing dates, says what is late, and late follow-ups a
 })
 
 test('059 brief: the opening is deterministic, never guesses on a read, and the Now decision uses only real fields', () => {
-  const { briefOpening, briefDecision } = loadClient().shape
+  const { briefOpening, briefDecision, briefDecisions, briefSections } = loadClient().shape
   assert.deepEqual(plain(briefOpening({ count: 0 })), { state: 'clear', lead: 'Nothing is waiting on you.', tail: 'Here is where your search stands.' })
   assert.equal(plain(briefOpening({ count: 1 })).lead, 'One thing needs you today.')
   assert.equal(plain(briefOpening({ count: 2 })).lead, 'Two things need you today.')
@@ -455,24 +455,43 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   const send = plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'send-1', state: 'sending', payload: { employer: 'Example Co' } }] }))
   assert.equal(send.kind, 'send')
   assert.equal(send.id, 'send-1')
-  assert.equal(send.title, 'A send card needs your attention')
+  assert.equal(send.title, 'A send card for Example Co needs your attention')
   assert.equal(plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'read-only', state: 'yes' }] })), null, 'a send card that needs nothing is not a decision')
   assert.equal(plain(briefDecision({ needs: [], approvals: [] })), null)
+
+  const queue = plain(briefDecisions({
+    needs: [{ id: 'n1', title: 'First need', say: 'Now.' }, { id: 'n2', title: 'Second need' }],
+    approvals: [{ id: 'a1' }],
+    sends: [{ request_id: 's1', state: 'sending', payload: { employer: 'Example Co' } }],
+  }))
+  assert.deepEqual(queue.map((s) => `${s.kind}:${s.id}`), ['need:n1', 'need:n2', 'approval:a1', 'send:s1'], 'every attention item is a billboard slide, in queue order')
+  assert.deepEqual(plain(briefDecision({ needs: [{ id: 'n1', title: 'First need' }, { id: 'n2', title: 'Second need' }] })).id, 'n1', 'the top decision is still the first item')
+
+  assert.deepEqual(plain(briefSections({})), [])
+  assert.deepEqual(plain(briefSections({ hasDecision: true, hasLeads: true })), ['now', 'people'], 'only what exists renders')
+  assert.deepEqual(plain(briefSections({ hasLeads: true, hasSearch: true })), ['people', 'search'])
+  assert.deepEqual(plain(briefSections({ hasSearch: true, hasActivity: true })), ['search', 'moved'], 'old activity sits below the search narrative')
+  assert.deepEqual(plain(briefSections({ hasSearch: true, hasActivity: true, freshActivity: true })), ['moved', 'search'], 'a fresh change moves above the search narrative')
+  assert.deepEqual(plain(briefSections({ liveRuns: 1, hasLeads: true })), ['next', 'people'], 'live work rises above leads')
+  assert.deepEqual(plain(briefSections({ hasDecision: true, liveRuns: 1, hasLeads: true, hasSearch: true, hasActivity: true, freshActivity: true })), ['now', 'next', 'people', 'moved', 'search'])
 })
 
 test('059 For you: the brief uses real reads and real stops, not a local feed or a gate breakdown', () => {
   const hub = source('v3/Hub.jsx')
   const css = source('v3/hub.css')
   for (const needle of [
-    'briefOpening(', 'briefDecision(', 'Open Needs you', 'Your search, in words.', 'What changed, and why it matters',
+    'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'Your search, in words.', 'What changed, and why it matters',
     'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
-    'openNeeds(decision.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
+    'openNeeds(current.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
     'leadRunOf(', 'leadTaskSessions', 'freshAll', 'comingFailed', 'sessionsReady',
+    'TypedDate', 'bb-pager', 'hasDecision:', 'liveRuns:', 'freshActivity',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
-  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace']) {
+  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(']) {
     assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
   }
+  assert.ok(!hub.includes('Hax&apos;s brief') && !hub.includes("Hax's brief"), 'the separate Hax brief section is removed')
+  assert.ok(!css.includes('.hub-brief-open'), 'the removed brief section has no CSS left')
   assert.ok(!css.includes('\u2014') && !hub.includes('\u2014'), 'no em dashes in the brief')
   assert.match(css, /font-family: var\(--font-display\)/)
   assert.match(css, /max-width: 760px/)
