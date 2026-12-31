@@ -71742,7 +71742,7 @@ function Sheet2({ s, questions, person, change = null }) {
     },
     /* @__PURE__ */ import_react27.default.createElement("p", { className: x.yes ? "is-yes" : "" }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: `step:${x.id}`, changed }, x.label)),
     /* @__PURE__ */ import_react27.default.createElement(When, { s, step: x, changed }),
-    x.blocked_run ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Blocked: ", x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
+    x.blocked_run ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
     x.run && x.run.status !== "blocked" && x.run.outcome ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Last attempt: ", x.run.outcome) : null,
     !running && x.choices ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "You choose: ", x.choices.join(" or ")) : null,
     running && x.who === "you" && x.mark && !s.signs.some((sign2) => sign2.mark === x.mark) ? /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: x.mark, label: x.label, choices: x.choices } }, "I did this") : null
