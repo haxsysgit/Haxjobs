@@ -3,7 +3,7 @@
 // wakes Hax; a look reads its recipes. Nothing here sends, signs in or approves, and a step that sends never starts.
 import { activeSince, agreedStrategies, readStrategyVersion, stepsOf } from './strategy.mjs'
 import { occurrences } from './strategyproof.mjs'
-import { finishEngineRun, RUN_ID } from './strategyrun.mjs'
+import { finishEngineRun, prepareDueStepRun, RUN_ID } from './strategyrun.mjs'
 import { readContext } from './jobsubjects.mjs'
 import { usageSummary } from './learning.mjs'
 import { readUserSettings } from './user-settings.mjs'
@@ -184,11 +184,17 @@ export async function runStrategyLook(root, id, stepId, { fetchText, now = new D
   const step = stepsOf(book).find((s) => s.id === stepId && isLook(s))
   const recipes = step ? readRecipes(root).filter((r) => step.recipes.includes(r.id)) : []
   if (!recipes.length) return { ok: true, note: 'The strategy has no recipe to read.' }
-  const runId = typeof run === 'string' && RUN_ID.test(run) ? run : null
+  let runId = typeof run === 'string' && RUN_ID.test(run) ? run : null
+  if (!runId) {
+    // A direct Look now or the app's own sweep runs the look inside a real run too, so every watch look has its id.
+    const prepared = prepareDueStepRun(root, { kind: 'strategy_look', key: `look-now:${id}:${stepId}`, strategy: id, step: stepId, labels: [{ version: book.version }], due_at: new Date(now).toISOString(), title: book.title, label: step.label }, { now })
+    if (prepared?.blocked) return { ok: false, blocked: true, strategy: id, candidates: 0, errors: 0, run: prepared.run?.id ?? null, error: prepared.run?.outcome?.says ?? 'The look is blocked.' }
+    if (prepared?.run?.status === 'open') runId = prepared.run.id
+  }
   const started = Date.now()
   let out
   try {
-    out = await runWatch(root, { fetchText, dryRun: false, now, recipes, by: 'hax', model, labels: labelsFor(book, step).map((l) => ({ ...l, ...(run ? { run } : {}) })) })
+    out = await runWatch(root, { fetchText, dryRun: false, now, recipes, by: 'hax', model, labels: labelsFor(book, step).map((l) => ({ ...l, ...(runId ?? run ? { run: runId ?? run } : {}) })) })
   } catch (error) {
     if (runId) finishEngineRun(root, runId, { now, status: 'incomplete', summary: String(error?.message ?? error) })
     throw error
