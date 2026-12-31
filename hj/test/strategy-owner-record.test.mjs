@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { writePerson } from './helpers.mjs'
 import { addStrategy, agreeStrategy } from '../lib/strategy.mjs'
-import { claimOwnerRun, finishActiveRun, noteToolAction, readRun, startOwnerRun } from '../lib/strategyrun.mjs'
+import { claimOwnerRun, finishActiveRun, noteToolAction, readRun, readRuns, startOwnerRun } from '../lib/strategyrun.mjs'
 import { planView } from '../lib/planview.mjs'
 import { lookBack } from '../lib/strategyreview.mjs'
 import { strategyResults } from '../lib/strategyrecord.mjs'
@@ -15,7 +15,8 @@ import { readRecords } from '../lib/learning.mjs'
 import { runDueChores } from '../lib/wakeworker.mjs'
 import { enqueueDueChores } from '../lib/wakeworker.mjs'
 import { readQueue } from '../lib/wakequeue.mjs'
-import { addRecipe } from '../lib/watchrecipes.mjs'
+import { addRecipe, readRecipeRuns } from '../lib/watchrecipes.mjs'
+import { runStrategyLook } from '../lib/strategyclock.mjs'
 import { attachTaskUsage } from '../../harness/dsh/haxjobs/hj-data/task-usage.mjs'
 
 const NOW = new Date(Date.now() - 60_000)
@@ -151,4 +152,37 @@ test('058: a due watch look gets a run before its wake', () => {
   assert.equal(run.status, 'open')
   assert.equal(run.ability, 'watch-boards')
   assert.equal(run.step, 'look')
+})
+
+test('058: a direct Look now also runs inside a run and carries its id on the look', async () => {
+  const dir = root()
+  fillBasics(dir)
+  const now = new Date()
+  const recipe = {
+    id: 'boards', title: 'boards', purpose: 'Find roles.', sources: [{ id: 'boards-feed', type: 'json-feed', location: 'https://jobs.example.test/boards.json' }],
+    searches: [{ id: 's', source: 'boards-feed', query: 'operative', site: null }], filters: { include_keywords: [], exclude_keywords: [], places: [], rules: [] },
+    limits: { max_results: 5, search_budget: 5 }, stop_rules: { max_empty_reads: null, stop_at_max_results: true },
+    evidence: [{ why: 'Test.', url: 'https://example.org/n', date: '2026-12-20', source_id: 'boards-feed' }],
+  }
+  addRecipe(dir, { ...recipe, runs_for: 'strategy' }, { now, by: 'hax', model: 'deepseek-flash' })
+  const draft = {
+    id: 'look-plan', title: 'Look plan', goal: 'Find work', tracks: ['test'],
+    why: { kind: 'research', says: 'Roles are advertised.', confidence: 'medium', sources: [{ title: 'Guide', url: 'https://example.test/guide', date: '2026-12-01', claim: 'Roles are advertised.' }] },
+    fit: { relies_on: ['Has experience'], missing: [], not_when: [] },
+    parts: [{ name: 'Work', steps: [{ id: 'look', label: 'Look for roles', actor: 'agent', ability: 'watch-boards', recipes: ['boards'], starts: { on: 'time', days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], at: '00:00' } }] }],
+    signs: [{ id: 'talks', label: 'Talks', rung: 'talk', proof: { by: 'person' } }], review: { on: '2027-01-15', change_if: [], stop_if: [] },
+  }
+  addStrategy(dir, draft, { now: new Date(now.getTime() - 2 * 86400000), by: 'hax', model: 'test-model' })
+  agreeStrategy(dir, 'look-plan', { now: new Date(now.getTime() - 86400000), by: 'person', model: null, words: 'Yes.' })
+  const feed = JSON.stringify([{ title: 'Example Operative', employer: 'Synthetic Example', url: 'https://example.test/role/1', location: 'London', posted: '2026-12-31' }])
+  const out = await runStrategyLook(dir, 'look-plan', 'look', { now, fetchText: async () => feed })
+  assert.equal(out.ok, true)
+  assert.equal(out.candidates, 1)
+  const [run] = readRuns(dir, { strategy: 'look-plan' })
+  assert.equal(run.ability, 'watch-boards')
+  assert.equal(run.status, 'done')
+  assert.ok(run.actions.some((a) => a.tool === 'watch_look'))
+  assert.ok(run.evidence.some((e) => e.kind === 'look' && e.candidates === 1))
+  const look = readRecipeRuns(dir).at(-1)
+  assert.ok(look.labels.some((l) => l.run === run.id), 'the look run carries the run id')
 })
