@@ -210,7 +210,7 @@ export async function doWork({ code, app, shot = null }) {
     writeFileSync(settings, JSON.stringify({ ...JSON.parse(readFileSync(settings, 'utf8')), open: 'sam-okafor' }))
     const profile = join(home, '.dsh', 'profiles', 'HaxjobsDev')
     mkdirSync(profile, { recursive: true })
-    writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-profile-HaxjobsDev', private: true, dependencies: {}, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs'] } } }))
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({ name: 'dsh-profile-HaxjobsDev', private: true, dependencies: {}, dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'] } } }))
     const patch = join(home, 'trial.patch.yml')
     writeFileSync(patch, `- id: agent-default-model\n  name: '@deepseek-ai/dsh-agent-default-model'\n  config:\n    provider: deepseek-official\n    model: deepseek-flash\n- id: mcp-browser\n  name: '@deepseek-ai/dsh-mcp-client'\n  disabled: true\n`)
     const port = await freePort()

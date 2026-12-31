@@ -2,20 +2,20 @@
   "name": "dsh-profile-Haxjobs",
   "private": true,
   "dependencies": {
-    "@local/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
-    "@local/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs",
-    "@local/dsh-haxjobs-web": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs-web",
-    "@local/dsh-hj-conversation": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-conversation",
-    "@local/dsh-hj-sidebar": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-sidebar",
-    "@local/dsh-hj-policy": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-policy"
+    "@haxjobs/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax",
+    "@haxjobs/dsh-haxjobs": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs",
+    "@haxjobs/dsh-haxjobs-web": "link:{{HAXJOBS_ROOT}}/harness/dsh/haxjobs-web",
+    "@haxjobs/dsh-hj-conversation": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-conversation",
+    "@haxjobs/dsh-hj-sidebar": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-sidebar",
+    "@haxjobs/dsh-hj-policy": "link:{{HAXJOBS_ROOT}}/harness/dsh/hj-policy"
   },
   "dsh": {
     "profile": {
       "bundles": [
         "@deepseek-ai/dsh-base",
-        "@local/dsh-haxjobs-web",
-        "@local/dsh-hax",
-        "@local/dsh-haxjobs"
+        "@haxjobs/dsh-haxjobs-web",
+        "@haxjobs/dsh-hax",
+        "@haxjobs/dsh-haxjobs"
       ]
     },
     "desktopNextScheduleBundle": 2,

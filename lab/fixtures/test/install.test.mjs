@@ -1,11 +1,12 @@
 // The source-linked profile installer and doctor: write a profile from the checkout with no hard-coded paths.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
+import { linkProfile, linksNeeded, PACKAGES } from '../../../harness/dsh/bin/profile-links.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 const INSTALL = join(REPO, 'scripts', 'install-profile.mjs')
@@ -18,11 +19,11 @@ test('044: install-profile writes a relocatable profile and doctor accepts it', 
     assert.match(out, /wrote package\.json and profile patch/)
     const dir = join(home, 'profiles', 'HaxJobsTest')
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    for (const name of ['@local/dsh-hax', '@local/dsh-haxjobs', '@local/dsh-haxjobs-web', '@local/dsh-hj-conversation', '@local/dsh-hj-sidebar', '@local/dsh-hj-policy']) {
+    for (const name of ['@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hj-conversation', '@haxjobs/dsh-hj-sidebar', '@haxjobs/dsh-hj-policy']) {
       assert.match(pkg.dependencies[name], /^link:\//, name)
       assert.ok(existsSync(pkg.dependencies[name].slice('link:'.length)), `link target exists for ${name}`)
     }
-    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs'])
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'])
     const hardcoded = ['', 'opt', 'haxjobs'].join('/')
     assert.equal(readFileSync(join(dir, 'package.json'), 'utf8').includes(hardcoded), false)
     assert.ok(existsSync(join(dir, 'cordis.patch.yml')))
@@ -59,5 +60,42 @@ test('044: install-profile refuses to replace a different existing profile witho
     assert.equal(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name, 'dsh-profile-HaxJobsTest')
   } finally {
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('044: profile-links moves old @local names to @haxjobs and rewrites saved links', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'hj-profile-links-'))
+  try {
+    const code = join(tmp, 'code')
+    for (const at of Object.values(PACKAGES)) mkdirSync(join(code, at), { recursive: true })
+    const profile = join(tmp, 'profile')
+    mkdirSync(profile, { recursive: true })
+    const oldDeps = Object.fromEntries(Object.keys(PACKAGES).map((name) => [name.replace('@haxjobs/', '@local/'), `link:/old/${name.split('/').pop()}`]))
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-LinksTest',
+      private: true,
+      dependencies: oldDeps,
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs'] } },
+    }, null, 2) + '\n')
+    const saved = [
+      '- id: ui-conversation',
+      '  name: file:///old/profile/node_modules/@local/dsh-hj-conversation/lib/index.js',
+      '',
+    ].join('\n')
+    writeFileSync(join(profile, 'cordis.patch.yml'), saved)
+
+    assert.ok(linksNeeded({ profile, code }).length > 0)
+    linkProfile({ profile, code })
+    const pkg = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
+    assert.deepEqual(Object.keys(pkg.dependencies).sort(), Object.keys(PACKAGES).sort())
+    for (const name of Object.keys(PACKAGES)) assert.match(pkg.dependencies[name], /^link:\//)
+    assert.deepEqual(pkg.dsh.profile.bundles, ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'])
+    for (const name of Object.keys(PACKAGES)) assert.ok(existsSync(join(profile, 'node_modules', ...name.split('/'))), name)
+    const patch = readFileSync(join(profile, 'cordis.patch.yml'), 'utf8')
+    assert.match(patch, /node_modules\/@haxjobs\/dsh-hj-conversation\/lib\/index\.js/)
+    assert.doesNotMatch(patch, /@local\//)
+    assert.deepEqual(linksNeeded({ profile, code }), [])
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
   }
 })

@@ -11,13 +11,16 @@ import { pathToFileURL } from 'node:url'
 
 /** The packages a HaxJobs profile links, and where each is in the code. */
 export const PACKAGES = {
-  '@local/dsh-hax': 'harness/dsh/hax',
-  '@local/dsh-haxjobs': 'harness/dsh/haxjobs',
-  '@local/dsh-haxjobs-web': 'harness/dsh/haxjobs-web',
-  '@local/dsh-hj-conversation': 'harness/dsh/hj-conversation',
-  '@local/dsh-hj-sidebar': 'harness/dsh/hj-sidebar',
-  '@local/dsh-hj-policy': 'harness/dsh/hj-policy',
+  '@haxjobs/dsh-hax': 'harness/dsh/hax',
+  '@haxjobs/dsh-haxjobs': 'harness/dsh/haxjobs',
+  '@haxjobs/dsh-haxjobs-web': 'harness/dsh/haxjobs-web',
+  '@haxjobs/dsh-hj-conversation': 'harness/dsh/hj-conversation',
+  '@haxjobs/dsh-hj-sidebar': 'harness/dsh/hj-sidebar',
+  '@haxjobs/dsh-hj-policy': 'harness/dsh/hj-policy',
 }
+
+/** The names a profile used before the packages moved to the public @haxjobs scope. */
+const LEGACY = Object.fromEntries(Object.keys(PACKAGES).map((name) => [name.replace('@haxjobs/', '@local/'), name]))
 
 const real = (path) => { try { return realpathSync(path) } catch { return null } }
 const stat = (path) => { try { return lstatSync(path) } catch { return null } }
@@ -36,17 +39,48 @@ function settings(profile) {
   const packages = Object.fromEntries(Object.keys(PACKAGES).map((name) => [name, pathToFileURL(join(profile, 'node_modules', name)).href]))
   const after = before
     .replace(/^(\s+name: ["']?)file:\/\/\S*?\/(harness\/dsh\/[\w-]+)(?=\/)/gm, (all, lead, at) => (names[at] ? lead + names[at] : all))
-    .replace(/^(\s+name: ["']?)file:\/\/\S*?\/node_modules\/(@local\/[\w-]+)(?=\/)/gm, (all, lead, name) => (packages[name] ? lead + packages[name] : all))
+    .replace(/^(\s+name: ["']?)file:\/\/\S*?\/node_modules\/(@(?:local|haxjobs)\/[\w-]+)(?=\/)/gm, (all, lead, name) => {
+      const current = LEGACY[name] ?? name
+      return packages[current] ? lead + packages[current] : all
+    })
   return after === before ? null : after
+}
+
+/** The package manifest with our dependencies and bundle rows under the current names. */
+function currentManifest(profile, code) {
+  const pkg = manifest(profile)
+  const deps = { ...(pkg.dependencies ?? {}) }
+  let changed = false
+  for (const oldName of Object.keys(LEGACY)) {
+    if (Object.hasOwn(deps, oldName)) { delete deps[oldName]; changed = true }
+  }
+  const links = Object.fromEntries(Object.entries(PACKAGES).map(([name, at]) => [name, `link:${join(code, at)}`]))
+  for (const [name, link] of Object.entries(links)) {
+    if (deps[name] !== link) { deps[name] = link; changed = true }
+  }
+  const bundles = pkg.dsh?.profile?.bundles
+  if (Array.isArray(bundles)) {
+    const next = bundles.map((name) => LEGACY[name] ?? name)
+    if (next.some((name, i) => name !== bundles[i])) {
+      pkg.dsh = { ...pkg.dsh, profile: { ...pkg.dsh.profile, bundles: next } }
+      changed = true
+    }
+  }
+  if (changed) pkg.dependencies = deps
+  return { pkg, changed }
 }
 
 /** The packages whose link, or whose line in package.json, is not the one in `code`. */
 export function linksNeeded({ profile, code }) {
-  const deps = manifest(profile).dependencies ?? {}
+  const current = currentManifest(profile, code)
+  const deps = current.pkg.dependencies ?? {}
   const links = Object.entries(PACKAGES)
     .filter(([name, at]) => real(join(profile, 'node_modules', name)) !== real(join(code, at)) || deps[name] !== `link:${join(code, at)}`)
     .map(([name]) => name)
-  return settings(profile) === null ? links : [...links, SETTINGS]
+  const changed = [...links]
+  if (current.changed) changed.push('package.json')
+  if (settings(profile) !== null) changed.push(SETTINGS)
+  return changed
 }
 
 /** Writes a whole file or none of it, readable by the owner only, as DSH writes them. */
@@ -60,7 +94,7 @@ export function linkProfile({ profile, code }) {
   const missing = Object.values(PACKAGES).filter((at) => !existsSync(join(code, at)))
   if (missing.length) throw new Error(`the code in ${code} is not whole: ${missing.join(', ')} is missing`)
   const all = linksNeeded({ profile, code })
-  const needed = all.filter((name) => name !== SETTINGS)
+  const needed = all.filter((name) => name !== SETTINGS && name !== 'package.json')
   for (const name of needed) {
     const at = join(profile, 'node_modules', name)
     if (stat(at) && !stat(at).isSymbolicLink()) throw new Error(`${at} is a real folder where a link to HaxJobs' code belongs. Move it away first`)
@@ -76,8 +110,8 @@ export function linkProfile({ profile, code }) {
     symlinkSync(join(code, PACKAGES[name]), next, 'junction')
     renameSync(next, at)
   }
-  const pkg = manifest(profile)
-  pkg.dependencies = { ...pkg.dependencies, ...Object.fromEntries(Object.entries(PACKAGES).map(([name, at]) => [name, `link:${join(code, at)}`])) }
+  const { pkg, changed } = currentManifest(profile, code)
+  if (!changed) return all
   replace(join(profile, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
   return all
 }

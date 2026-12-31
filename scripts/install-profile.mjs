@@ -28,12 +28,12 @@ if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
 }
 const dir = join(home, 'profiles', profile)
 const local = {
-  '@local/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
-  '@local/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
-  '@local/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
-  '@local/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
-  '@local/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
-  '@local/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
+  '@haxjobs/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
+  '@haxjobs/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
+  '@haxjobs/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
+  '@haxjobs/dsh-hj-conversation': join(REPO, 'harness', 'dsh', 'hj-conversation'),
+  '@haxjobs/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
+  '@haxjobs/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
 }
 for (const [name, path] of Object.entries(local)) {
   if (!existsSync(join(path, 'package.json'))) {
@@ -52,9 +52,9 @@ const manifest = {
     profile: {
       bundles: [
         '@deepseek-ai/dsh-base',
-        '@local/dsh-haxjobs-web',
-        '@local/dsh-hax',
-        '@local/dsh-haxjobs',
+        '@haxjobs/dsh-haxjobs-web',
+        '@haxjobs/dsh-hax',
+        '@haxjobs/dsh-haxjobs',
       ],
     },
     desktopNextScheduleBundle: 2,

@@ -1,9 +1,25 @@
 {
-  "name": "@local/dsh-hax",
+  "name": "@haxjobs/dsh-hax",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "The hax profile: deepseek-flash, AGENTS.md as the only instruction file, the hj MCP server, hax-activity and the profile label in the header (HaxJobs Plan 007, slice 2).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh/hax"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
@@ -15,8 +31,13 @@
     "snapshot.mjs",
     "locale/*.json",
     "icon.svg",
-    "hax-activity",
-    "hax-label",
+    "hax-activity/index.js",
+    "hax-activity/package.json",
+    "hax-label/index.js",
+    "hax-label/client.js",
+    "hax-label/icon.svg",
+    "hax-label/locale/en.json",
+    "hax-label/package.json",
     "profile"
   ],
   "scripts": {

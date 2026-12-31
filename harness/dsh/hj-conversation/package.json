@@ -1,9 +1,25 @@
 {
-  "name": "@local/dsh-hj-conversation",
+  "name": "@haxjobs/dsh-hj-conversation",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-conversation 0.3.0-rc.3 (Plan 033): DSH's conversation assembly, composer and hero, fitted to HaxJobs with a compact composer and the developer chrome stripped.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh/hj-conversation"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -37,7 +53,6 @@
       "platform": "web"
     }
   },
-  "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
     "check": "node build.mjs --check"

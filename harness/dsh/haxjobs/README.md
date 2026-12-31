@@ -130,14 +130,12 @@ The profiles live in HaxJobs' own DSH home, `~/.local/share/haxjobs/dsh-home/pro
 installed there.
 
 Each profile loads HaxJobs' packages by link. `serve.mjs` points the links at the folder it was started from (`harness/dsh/bin/profile-links.mjs`,
-Plan 054), so the same profile can run the code from any folder, one folder at a time. `harness/dsh/bin/release.mjs` makes numbered,
-locked versions in `~/.local/share/haxjobs/app`; Settings, Desktop and app, changes between them. No file names a folder of its own. The profiles
-were renamed from `HaxApp` and `HaxAppDev` by moving the folders and re-linking:
+Plan 054), so the same profile can run the code from any folder, one folder at a time. On start it also moves a profile's old `@local`
+package names to the public `@haxjobs` names. `harness/dsh/bin/release.mjs` makes numbered, locked versions in
+`~/.local/share/haxjobs/app`; Settings, Desktop and app, changes between them. No file names a folder of its own. The profiles were
+renamed from `HaxApp` and `HaxAppDev` by moving the folders and re-linking.
 
-    dsh plugin --profile Haxjobs remove @local/dsh-haxapp
-    dsh plugin --profile Haxjobs add @local/dsh-haxjobs@link:<repo>/harness/dsh/haxjobs
-
-Bundle order: dsh-base, @local/dsh-haxjobs-web, @local/dsh-hax, @local/dsh-haxjobs. The third-party
+Bundle order: dsh-base, @haxjobs/dsh-haxjobs-web, @haxjobs/dsh-hax, @haxjobs/dsh-haxjobs. The third-party
 annotation plugin (`@changfenhuang/dsh-annotation`) does not ship with HaxJobs; `dshmarket`, `dsh-bridge-next` and `dsh-mask`
 are not used and not bundled. The dev server's sign-in link is printed in its log
 (`dsh web: http://127.0.0.1:3182/?token=...`).
