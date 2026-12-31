@@ -56,6 +56,13 @@ Never plan a step to learn something, or leave jobs out, over a gap they were no
      - Waiting holds up **every** job, not some. When only some jobs should wait, such as those that ask for one skill,
        wait on nothing and say which jobs, and what happens to them, in the step's own label. `holds_up` in the answer to
        `strategy_save` says what a wait would stop.
+     - `requirements` are extra needs beyond what the ability already declares. Give the route's needs on the strategy
+       and a step's own needs on the step, each as `{ kind, ref }`: `connection` with `browser` or `mail`; `login` with
+       a host; `document` with `cv` or a CV file name; `fact` with `basics` or a model path; `permission` with a
+       permission row id; `approval` with an approval type; `source` with `*` or a saved recipe id; `limit` with
+       `hours_per_week`, `tokens_per_week` or `runs_for_days`; `local` with `person-folder`, `model` or `app`. An
+       approval is a gate at the action, never something obtained in advance. Do not invent a requirement the app cannot
+       check: an unchecked one is shown missing.
    - `watch-boards` (the Watchtower) is for work that is **mainly** filled from public job adverts. Where the work comes
      mainly through auditions, agents, casting, referrals, events or commissions, add no `watch-boards` step, even if
      some listings exist: the person checks those listings, or a `research` step does.

@@ -55,7 +55,8 @@ export function connectionStatus(root, { env = process.env, browserPath = null, 
   }
 }
 
-export const abilityNeeds = (ability) => Array.isArray(ability?.needs) ? ability.needs.filter((n) => CONNECTIONS.includes(n)) : []
+const connectionNeed = (need) => (typeof need === 'string' ? need : need?.kind === 'connection' ? need.ref : null)
+export const abilityNeeds = (ability) => Array.isArray(ability?.needs) ? ability.needs.map(connectionNeed).filter((n) => CONNECTIONS.includes(n)) : []
 export const missingConnections = (status) => CONNECTIONS.filter((id) => status?.[id] && status[id].connected !== true).map((id) => status[id])
 
 /** The connections needed by one set of abilities, in a stable order. */

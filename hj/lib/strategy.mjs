@@ -10,8 +10,10 @@ import { LADDER, abilityOf, abilityForTool, recordEvents } from './ladder.mjs'
 import { readRecipes, readRecipeRuns } from './watchrecipes.mjs'
 import { urlKey } from './watchinbox.mjs'
 import { readStrategies as readOldStrategies } from './strategies.mjs'
+import { contractProblems, validateRequirements } from './requirements.mjs'
 
-export const STRATEGY_RECORD_SCHEMA = 'hax.strategy/2'
+export const STRATEGY_RECORD_SCHEMA = 'hax.strategy/3'
+export const LEGACY_STRATEGY_SCHEMA = 'hax.strategy/2'
 export const STRATEGY_DIR = 'campaign/strategies'
 export const RECORD_STATUS = Object.freeze(['draft', 'agreed', 'paused', 'ended'])
 export const PROOF_BY = Object.freeze(['record', 'look', 'mail', 'file', 'person'])
@@ -77,7 +79,7 @@ function startOf(raw, where, events, dependsOn) {
 }
 
 function stepOf(raw, where, events, recipes) {
-  known(raw, ['id', 'label', 'actor', 'starts', 'ability', 'recipes', 'done', 'sends', 'depends_on', 'choices'], where)
+  known(raw, ['id', 'label', 'actor', 'starts', 'ability', 'recipes', 'done', 'sends', 'depends_on', 'choices', 'requirements'], where)
   slug(raw.id, `${where} id`)
   if (!ACTORS.includes(raw.actor)) fail(`${where} actor must be ${ACTORS.join(', ')}`)
   const dependsOn = texts(raw.depends_on, `${where} depends_on`)
@@ -99,14 +101,16 @@ function stepOf(raw, where, events, recipes) {
     if (raw.actor !== 'person' || done?.proof.by !== 'person') fail(`${where} has choices, so it is the person's step and its done proof is by person`)
     if (choices.length < 2 || choices.length > 4 || choices.some((c) => c.length > 60) || new Set(choices).size !== choices.length) fail(`${where} needs two to four different choices, each a few words`)
   }
-  return { id: raw.id, label: text(raw.label, `${where} label`), actor: raw.actor, starts, ability, recipes: reads, done, sends, depends_on: dependsOn, ...(choices.length ? { choices } : {}) }
+  const requirements = validateRequirements(raw.requirements, `${where} requirements`)
+  return { id: raw.id, label: text(raw.label, `${where} label`), actor: raw.actor, starts, ability, recipes: reads, requirements, done, sends, depends_on: dependsOn, ...(choices.length ? { choices } : {}) }
 }
 
-const FIELDS = ['schema', 'id', 'version', 'status', 'title', 'goal', 'tracks', 'why', 'fit', 'builds_on', 'missing_abilities', 'events', 'parts', 'signs', 'judge', 'limits', 'review', 'agreement', 'notes', 'from_old', 'created_at', 'updated_at', 'by', 'model']
+const FIELDS = ['schema', 'id', 'version', 'status', 'title', 'goal', 'tracks', 'why', 'fit', 'builds_on', 'missing_abilities', 'events', 'parts', 'signs', 'judge', 'limits', 'review', 'requirements', 'agreement', 'notes', 'from_old', 'created_at', 'updated_at', 'by', 'model']
 
 /** Check a whole strategy's shape and return it as saved. A draft may still have gaps: see gapsOf. */
 export function validateStrategyRecord(root, input) {
   known(input, FIELDS, 'the strategy')
+  if (input.schema !== undefined && ![STRATEGY_RECORD_SCHEMA, LEGACY_STRATEGY_SCHEMA].includes(input.schema)) fail('schema must be hax.strategy/3')
   slug(input.id, 'id')
   if (!RECORD_STATUS.includes(input.status)) fail(`status must be one of ${RECORD_STATUS.join(', ')}`)
   if (!Number.isInteger(input.version) || input.version < 1) fail('version must be a whole number from 1')
@@ -131,6 +135,7 @@ export function validateStrategyRecord(root, input) {
     known(p, ['name', 'steps'], `part ${i + 1}`)
     return { name: text(p.name, `part ${i + 1} name`, 120), steps: list(p.steps, `part ${i + 1} steps`).map((s, j) => stepOf(s, `step ${s?.id ?? `${i + 1}.${j + 1}`}`, eventIds, recipes)) }
   })
+  const requirements = validateRequirements(input.requirements, 'requirements')
   const steps = parts.flatMap((p) => p.steps)
   if (!steps.length) fail('at least one step is needed')
   unique(steps, 'steps')
@@ -190,7 +195,7 @@ export function validateStrategyRecord(root, input) {
     fit: { relies_on: texts(fit.relies_on, 'fit relies_on'), missing: texts(fit.missing, 'fit missing'), not_when: texts(fit.not_when, 'fit not_when') },
     builds_on: buildsOn,
     missing_abilities: list(input.missing_abilities, 'missing_abilities').map((m) => { known(m, ['id', 'why'], 'a missing ability'); return { id: slug(m.id, 'missing ability id'), why: text(m.why, 'why it is missing', 300) } }),
-    events, parts, signs,
+    events, parts, signs, requirements,
     judge: { questions: texts(judge.questions, 'judge questions'), gates: texts(judge.gates, 'judge gates') },
     limits, review: { on: review.on ?? null, change_if: texts(review.change_if, 'review change_if'), stop_if: texts(review.stop_if, 'review stop_if'), ...(checks.length ? { checks } : {}) },
     agreement: input.agreement ?? null, notes: texts(input.notes, 'notes'), from_old: from,
@@ -211,6 +216,10 @@ export function gapsOf(root, strategy, { joins = true } = {}) {
   const byId = new Map(steps.map((s) => [s.id, s]))
   for (const step of steps) {
     if (step.ability && !abilityOf(step.ability) && !missing.has(step.ability)) gaps.push(`that it can be done: HaxJobs has no ability "${step.ability}"; list it as missing`)
+    if (step.ability && abilityOf(step.ability)) {
+      const problems = contractProblems(abilityOf(step.ability))
+      if (problems.length) gaps.push(`that it can be done: the ability "${step.ability}" has no complete contract (${problems.join('; ')})`)
+    }
     if (step.ability === 'watch-boards' && step.starts.on === 'time' && !step.recipes.length) gaps.push(`that it can be done: "${step.label}" does not say which boards to read; save them (boards_save) and name them in the step's recipes`)
     if (!step.ability && step.actor !== 'person') gaps.push(`that it can be done: the step "${step.label}" names no ability`)
   }
@@ -238,14 +247,35 @@ const fileOf = (root, id) => join(dirOf(root), `${slug(id, 'id')}.json`)
 const proposedFileOf = (root, id) => join(dirOf(root), 'proposed', `${slug(id, 'id')}.json`)
 const changesFile = (root) => join(dirOf(root), 'changes.jsonl')
 
+/**
+ * A saved strategy before requirements were recorded still reads whole. The schema and empty requirement lists are
+ * added in memory; no requirement is marked present. Old reviews keep their meaning because substance() ignores both
+ * the schema label and empty requirement lists.
+ */
+export function upgradeStrategyRecord(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  if (raw.schema !== STRATEGY_RECORD_SCHEMA && raw.schema !== LEGACY_STRATEGY_SCHEMA && raw.schema !== undefined) return raw
+  const missingTop = !Array.isArray(raw.requirements)
+  const missingSteps = Array.isArray(raw.parts) && raw.parts.some((part) => Array.isArray(part.steps) && part.steps.some((step) => !Array.isArray(step.requirements)))
+  if (raw.schema === STRATEGY_RECORD_SCHEMA && !missingTop && !missingSteps) return raw
+  return {
+    ...raw,
+    schema: STRATEGY_RECORD_SCHEMA,
+    requirements: missingTop ? [] : raw.requirements,
+    ...(Array.isArray(raw.parts) && missingSteps
+      ? { parts: raw.parts.map((part) => ({ ...part, steps: Array.isArray(part.steps) ? part.steps.map((step) => (Array.isArray(step.requirements) ? step : { ...step, requirements: [] })) : part.steps })) }
+      : {}),
+  }
+}
+
 export function readStrategy(root, id) {
   const file = fileOf(root, id)
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+  return existsSync(file) ? upgradeStrategyRecord(JSON.parse(readFileSync(file, 'utf8'))) : null
 }
 /** A change to a running strategy that is waiting for the person's Agree. The running record is left as it is. */
 export function readProposed(root, id) {
   const file = proposedFileOf(root, id)
-  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
+  return existsSync(file) ? upgradeStrategyRecord(JSON.parse(readFileSync(file, 'utf8'))) : null
 }
 function saveProposed(root, record) {
   const file = proposedFileOf(root, record.id)
@@ -278,7 +308,8 @@ export function readStrategyVersion(root, id, version) {
   if (current?.version === version) return current
   const proposed = readProposed(root, id)
   if (proposed?.version === version) return proposed
-  return readChanges(root).filter((c) => c.strategy_id === id && c.before?.version === version).at(-1)?.before ?? null
+  const before = readChanges(root).filter((c) => c.strategy_id === id && c.before?.version === version).at(-1)?.before
+  return before ? upgradeStrategyRecord(before) : null
 }
 /** When a strategy was last switched on. Nothing that happened before then starts a step. */
 export function activeSince(root, id) {
