@@ -31,7 +31,6 @@
 .hjs-side-head { padding: 10px 10px 10px; border-top: 1px solid var(--rule); }
 .hjs-side-head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
 .hjs-context { display: inline-flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--ink-3); font-size: 12px; }
-.hjs-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; animation: hjs-breathe 2.8s ease-in-out infinite; }
 .hjs-search { display: flex; align-items: center; gap: 8px; margin: 0 2px 8px; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink-3); transition: border-color .16s ease, box-shadow .16s ease; }
 .hjs-search:focus-within { border-color: var(--rule-2); box-shadow: 0 0 0 6px color-mix(in srgb, var(--action) 8%, transparent); }
 .hjs-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 13px; }
@@ -42,12 +41,10 @@
 .hjs-nav-group + .hjs-nav-group { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--rule); }
 .hjs-group-label { padding: 2px 10px 4px; color: var(--ink-3); font-size: 11.5px; font-weight: 550; letter-spacing: .01em; }
 .hjs-nav-btn { position: relative; width: 100%; display: flex; align-items: center; gap: 10px; padding: 6px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); text-align: left; font-size: 13.5px; font-weight: 400; transition: background-color .16s ease, color .16s ease; }
-.hjs-nav-btn::before { content: ''; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 2px; border-radius: 2px; background: var(--action); transform: scaleY(0); opacity: 0; transition: transform .2s ease, opacity .2s ease; }
 .hjs-nav-btn:hover { background: var(--wash); color: var(--ink); }
 .hjs-nav-btn.on { background: var(--selected); color: var(--ink); font-weight: 550; }
-.hjs-nav-btn.on::before { transform: scaleY(1); opacity: 1; }
 .hjs-nav-btn svg { flex: none; color: var(--ink-3); transition: color .16s ease; }
-.hjs-nav-btn.on svg { color: var(--blue); }
+.hjs-nav-btn.on svg { color: var(--ink-2); }
 .hjs-side-foot { display: flex; align-items: center; gap: 7px; padding: 8px 10px 0; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 11.5px; }
 .hjs-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--paper); }
 .hjs-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 26px 38px 16px; }
@@ -71,17 +68,20 @@
 .hjs-card-label { display: none; }
 .hjs-card-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 15px; font-weight: 600; }
 .hjs-label-gap { margin-top: 22px; }
-.hjs-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 13px 10px; margin: 0 -10px; border-radius: 10px; border-bottom: 1px solid var(--rule); transition: background-color .16s ease; }
+.hjs-row { display: flex; align-items: center; justify-content: space-between; gap: 18px 24px; flex-wrap: wrap; padding: 13px 10px; margin: 0 -10px; border-radius: 10px; border-bottom: 1px solid var(--rule); transition: background-color .16s ease; }
 .hjs-row:hover { background: color-mix(in srgb, var(--wash) 72%, transparent); }
 .hjs-rows > .hjs-row:last-child, .hjs-row:last-child { border-bottom: 0; }
-.hjs-row-main { min-width: 0; flex: 1; }
+.hjs-row-main { min-width: 0; flex: 1 1 300px; }
 .hjs-row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .hjs-row-title b { font-size: 14px; font-weight: 550; color: var(--ink); }
 .hjs-named { display: inline-flex; align-items: center; gap: 8px; }
 .hjs-row-main p { margin: 3px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; max-width: 58ch; }
-.hjs-row-control { flex: none; display: flex; align-items: center; gap: 8px; }
+.hjs-row-control { flex: 0 1 auto; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .hjs-row[data-setting="person-place"] { flex-direction: column; align-items: stretch; gap: 10px; }
 .hjs-row[data-setting="person-place"] .hjs-row-control { flex-wrap: wrap; }
+.hjs-row[data-setting="signin-allow"] { flex-direction: column; align-items: stretch; }
+.hjs-row[data-setting="signin-allow"] .hjs-row-main, .hjs-row[data-setting="person-place"] .hjs-row-main { flex: 0 0 auto; }
+.hjs-row[data-setting="signin-allow"] .hjs-row-control { justify-content: flex-start; }
 .hjs-value { color: var(--ink-3); font-size: 12.5px; white-space: nowrap; }
 .hjs-tag { color: var(--ink-3); font-size: 11px; }
 .hjs-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border: 0; border-radius: 6px; color: var(--ink-2); font-size: 11px; font-weight: 400; white-space: nowrap; background: var(--paper-3); }
@@ -224,7 +224,7 @@
 @keyframes hjs-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @keyframes hjs-breathe { 0%, 100% { opacity: 1; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 35%, transparent); } 50% { opacity: .7; box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) {
-  .hjs-modal, .hjs-panel, .hjs-panel > *, .hjs-confirm-scrim, .hjs-confirm, .hjs-live-dot { animation: none !important; transition: none !important; }
+  .hjs-modal, .hjs-panel, .hjs-panel > *, .hjs-confirm-scrim, .hjs-confirm { animation: none !important; transition: none !important; }
 }
 @media (max-width: 860px) {
   .hjs-scrim { padding: 0; }
@@ -240,7 +240,6 @@
   .hjs-nav-group + .hjs-nav-group { margin: 0; padding: 0; border: 0; }
   .hjs-group-label, .hjs-side-foot { display: none; }
   .hjs-nav-btn { width: auto; flex: none; padding: 7px 10px; white-space: nowrap; font-size: 12.5px; }
-  .hjs-nav-btn::before { display: none; }
   .hjs-head { padding: 14px 18px 10px; }
   .hjs-head h1 { font-size: 20px; }
   .hjs-content { padding: 4px 18px 30px; }
@@ -336,7 +335,7 @@
 .hjs-chat-turn .hjs-chat-used { color: var(--ink-3); font-size: 12px; }
 .hjs-chat-step span { display: block; opacity: .8; }
 .hjs-chat-turn .hjs-chat-live { color: var(--ink-3); display: flex; align-items: center; gap: 4px; }
-.hjs-chat-live i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); }
+.hjs-chat-live i { width: 2px; height: 10px; border-radius: 1px; background: var(--ink-2); }
 .hjs-chat-live i:last-of-type { margin-right: 6px; }
 
 /* Plan 054: Parts of HaxJobs. How it is now, then each part that is not working, then every kind, folded. */
@@ -358,3 +357,11 @@
 .hjs-parts-kind li { break-inside: avoid; }
 .hjs-parts-kind li em { margin-left: 8px; font-style: normal; color: var(--amber); }
 @media (prefers-reduced-motion: reduce) { .hjs-parts-kind svg { transition: none; } }
+
+/* Plan 054: long settings controls stack cleanly instead of squeezing the description into a word column. */
+.hjs-signin-sites { width: 100%; min-width: 0; }
+.hjs-site-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.hjs-site-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 11px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper-2); }
+.hjs-site-list li span { min-width: 0; font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+.hjs-site-input { width: 220px; max-width: 100%; }
+@media (max-width: 760px) { .hjs-row[data-setting="signin-allow"] .hjs-ctlrow { align-items: stretch; } .hjs-site-input { width: 100%; } }

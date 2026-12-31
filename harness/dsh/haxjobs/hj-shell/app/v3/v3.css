@@ -68,7 +68,6 @@
 .hj3 .nav-item.on { background: color-mix(in srgb, var(--rail-ink) 10%, transparent); color: var(--rail-ink); font-weight: 600; }
 .hj3 .nav-item.on svg { color: var(--blue); }
 .hj3 .nav-n { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--blue-ink); letter-spacing: .01em; }
-.hj3 .nav-live { margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent); }
 .hj3 .rail-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rail-rule); }
 .hj3 .rail-person { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
 .hj3 .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: var(--on-fill); display: grid; place-items: center; font-family: var(--font-display); font-size: 12px; font-weight: 700; flex: none; }
@@ -94,7 +93,7 @@
 .hj3 .foryou .n { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hj3 .foryou.urgent { border-color: var(--red); color: var(--red); }
 .hj3 .foryou.urgent .n { background: var(--red); color: var(--on-fill); }
-.hj3 .foryou .fy-unread { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); border: 2px solid var(--paper); }
+.hj3 .foryou .fy-unread { position: absolute; top: 6px; right: 7px; width: 2px; height: 9px; border-radius: 1px; background: var(--ink-2); }
 .hj3 .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 40px 40px; }
 .hj3 .page { max-width: 1120px; margin: 0 auto; }
 .hj3 .dock { flex: none; border-top: 1px solid var(--rule); background: var(--paper); padding: 9px 40px 10px; }
@@ -127,13 +126,13 @@
 .hj3 .chip.is-gap { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, var(--rule)); }
 .hj3 .chip.is-new { color: var(--blue-ink); border-color: color-mix(in srgb, var(--blue) 40%, var(--rule)); background: var(--blue-wash); }
 .hj3 .chip.is-clash { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, var(--rule)); }
-.hj3 .sdot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: var(--ink-3); }
-.hj3 .sdot.is-working, .hj3 .sdot.is-running, .hj3 .sdot.is-listening { background: var(--blue); }
+.hj3 .sdot { width: 2px; height: 11px; border-radius: 1px; display: inline-block; flex: none; background: var(--ink-3); }
+.hj3 .sdot.is-working, .hj3 .sdot.is-running, .hj3 .sdot.is-listening { background: var(--ink-2); }
 .hj3 .sdot.is-waiting, .hj3 .sdot.is-urgent { background: var(--red); }
 .hj3 .sdot.is-done { background: var(--green); }
 .hj3 .sdot.is-quiet, .hj3 .sdot.is-stopped { background: var(--ink-3); }
-.hj3 .sdot.is-new { background: var(--blue); }
-.hj3 .sdot.is-read { background: transparent; box-shadow: inset 0 0 0 1px var(--rule-2); }
+.hj3 .sdot.is-new { background: var(--ink-2); }
+.hj3 .sdot.is-read { background: var(--rule-2); box-shadow: none; }
 .hj3 .state-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--rule-2); font-size: 11px; color: var(--ink-2); background: var(--card); }
 .hj3 .state-pill.is-running, .hj3 .state-pill.is-working { border-color: color-mix(in srgb, var(--blue) 45%, var(--rule-2)); color: var(--blue-ink); }
 .hj3 .state-pill.is-waiting { border-color: color-mix(in srgb, var(--red) 45%, var(--rule-2)); color: var(--red); }
@@ -169,7 +168,7 @@
 .hj3 .jtitle { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .hj3 .jtitle b { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hj3 .jsub { font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hj3 .newdot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); flex: none; }
+.hj3 .newdot { width: 2px; height: 10px; border-radius: 1px; background: var(--ink-2); flex: none; }
 .hj3 .jstate { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hj3 .jstate-word { font-size: 12.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hj3 .list-end { padding: 12px 2px; font-size: 11.5px; color: var(--ink-3); border-bottom: 1px solid var(--rule); }
@@ -623,7 +622,7 @@
 .hj3 .foryou .n { background: var(--ink); color: var(--on-ink); }
 .hj3 .foryou.urgent { border-color: var(--red); color: var(--red); }
 .hj3 .foryou.urgent .n { background: var(--red); color: var(--on-fill); }
-.hj3 .foryou .fy-unread { border-color: var(--paper); }
+
 .hj3 .top-brand-mark { display: none; }
 .hj3 .top-theme { display: none; }
 .hj3 .scroll { padding: 14px 32px 32px; }
@@ -1585,7 +1584,7 @@
 /* Plan 033 S6: the morning start card, the watch tools under a built morning, and the Watch tower sheet. */
 .hj3 .morning-start { border: 1px solid var(--action); background: var(--card); border-radius: 16px; padding: 16px 18px; margin: 6px 0 18px; }
 .hj3 .morning-start-head { display: flex; align-items: flex-start; gap: 11px; }
-.hj3 .morning-start-ic { width: 32px; height: 32px; border-radius: 50%; background: var(--action); color: var(--on-action); display: grid; place-items: center; flex: none; }
+.hj3 .morning-start-ic { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--rule); background: var(--wash); color: var(--ink-2); display: grid; place-items: center; flex: none; }
 .hj3 .morning-start-head h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -.02em; margin: 0 0 3px; }
 .hj3 .morning-start-head p { font-size: 13px; color: var(--ink-2); line-height: 1.5; margin: 0; max-width: 62ch; }
 .hj3 .morning-start-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 13px 0 6px; }
@@ -1616,7 +1615,7 @@
   .hj3 .watch-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
-.hj3 .watch-running .running-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--action); margin-top: 5px; flex: none; animation: hj3pulse 1.1s ease-in-out infinite; }
+.hj3 .watch-running .running-dot { width: 2px; height: 11px; border-radius: 1px; background: var(--ink-2); margin-top: 3px; flex: none; }
 @keyframes hj3pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
 /* Plan 034: the people behind a job, on A job */
@@ -2003,7 +2002,7 @@
 .hj3 .who-filter { display: flex; align-items: center; gap: 4px; }
 .hj3 .who-filter button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; }
 .hj3 .who-filter button:hover { background: var(--wash); }
-.hj3 .who-filter button[aria-pressed="true"] { border-color: var(--who, var(--action)); background: var(--wash); }
+.hj3 .who-filter button[aria-pressed="true"] { border-color: var(--ink-2); background: var(--wash); }
 /* The stages keep their words; with little room the agents and job families move to a line of their own. */
 .hj3 .jobs-page .jobs-bar { flex-wrap: wrap; }
 .hj3 .jobs-page .jobs-bar .tabs { flex: 1 0 auto; max-width: 100%; }

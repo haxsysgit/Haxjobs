@@ -120,7 +120,7 @@ function SettingsModal({ state }) {
           <div className="hjs-brand"><span className="hjs-brand-mark" aria-hidden="true"><Mark size={20} /></span><span>HaxJobs</span></div>
           <div className="hjs-side-head">
             <h2 id="hjs-title">Settings</h2>
-            <span className="hjs-context"><span className="hjs-live-dot" aria-hidden="true" />{first ? `${first}'s search` : 'Your search'}</span>
+            <span className="hjs-context">{first ? `${first}'s search` : 'Your search'}</span>
           </div>
           <label className="hjs-search">
             <Icon name="search" size={15} />
@@ -141,7 +141,7 @@ function SettingsModal({ state }) {
               </div>
             ))}
           </nav>
-          <div className="hjs-side-foot"><span className="hjs-live-dot" aria-hidden="true" />Local only</div>
+          <div className="hjs-side-foot">Local only</div>
         </aside>
         <main className="hjs-main">
           <header className="hjs-head">
@@ -251,7 +251,7 @@ function PersonSection({ state, navigate }) {
     <>
       <div className="hjs-person">
         <span className="hjs-avatar" aria-hidden="true">{initial}</span>
-        <div><b>{name}</b><span>One search on this computer.</span></div>
+        <div><b>{name}</b></div>
       </div>
       <Row id="person-profile" title="Your profile and record" desc="Your experience, evidence and preferences.">
         <button type="button" className="hjs-btn" onClick={() => openYouTab('model')}>Open You</button>
@@ -359,12 +359,18 @@ function SearchSection({ state, navigate }) {
       {boards ? <Row id="search-sources" title="Watch sources" desc={sourceLine}>
         <button type="button" className="hjs-btn" onClick={() => openPlace('hj-hub', openWatch)}>Open watch</button>
       </Row> : null}
-      <Row id="signin-allow" title="Sign-in sites" desc={allowSites.length ? `Hax may sign in on these sites without asking again: ${allowSites.map((x) => x.host).join(', ')}. This covers a saved login, Google, an email link and a one-time sign-in code. Sign-up and password reset still ask.` : 'Hax asks before every sign-in. Allow one exact site here, or approve one sign-in card, and later sign-ins on that site do not ask again. Sign-up and password reset still ask.'} badge={allowSites.length ? `${allowSites.length} site${allowSites.length === 1 ? '' : 's'}` : 'Ask each time'}>
-        <div className="hjs-ctlrow">
-          <label className="hjs-check"><span>Site</span><input type="text" className="hjs-num" aria-label="Site host for sign-in" placeholder="careers.example.com" value={allowHost} disabled={busy} onChange={(e) => setAllowHost(e.target.value)} /></label>
-          <button type="button" className="hjs-btn" disabled={busy || !allowHost.trim()} onClick={() => allowSignIn('allow')}>Allow sign-in</button>
+      <Row id="signin-allow" title="Sign-in sites" desc={allowSites.length ? 'Sites where Hax may sign in without asking again. Sign-up and password reset still ask.' : 'Hax asks before every sign-in. Add one exact site here, or approve a sign-in card once, and later sign-ins on that site do not ask again.'} badge={allowSites.length ? `${allowSites.length} site${allowSites.length === 1 ? '' : 's'}` : 'Ask each time'}>
+        <div className="hjs-signin-sites">
+          {allowSites.length ? (
+            <ul className="hjs-site-list" aria-label="Sign-in sites allowed">
+              {allowSites.map((x) => <li key={x.host}><span>{x.host}</span><button type="button" className="hjs-btn" disabled={busy} onClick={() => allowSignIn('revoke', x.host)}>Remove</button></li>)}
+            </ul>
+          ) : null}
+          <div className="hjs-ctlrow">
+            <label className="hjs-check"><span>Site</span><input type="text" className="hjs-text hjs-site-input" aria-label="Site host for sign-in" placeholder="careers.example.com" value={allowHost} disabled={busy} onChange={(e) => setAllowHost(e.target.value)} /></label>
+            <button type="button" className="hjs-btn" disabled={busy || !allowHost.trim()} onClick={() => allowSignIn('allow')}>Allow sign-in</button>
+          </div>
         </div>
-        {allowSites.length ? <div className="hjs-ctlrow">{allowSites.map((x) => <button key={x.host} type="button" className="hjs-btn" disabled={busy} onClick={() => allowSignIn('revoke', x.host)}>Remove {x.host}</button>)}</div> : null}
       </Row>
       <Row id="spend-ceiling" title="Spending ceiling" desc={spending.enabled === false ? 'Off. Background runs still have their own token and time limits. Your chats have no limit.' : `Hax starts no new background run once those runs have used ${Number(spending.daily_tokens).toLocaleString()} tokens (how much Hax reads and writes) today or ${Number(spending.monthly_tokens).toLocaleString()} this month. Your chats are not counted or stopped.`} badge={spending.enabled === false ? 'Off' : 'On'}>
         <div className="hjs-ctlrow">

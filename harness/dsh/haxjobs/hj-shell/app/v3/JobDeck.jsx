@@ -1,9 +1,8 @@
 // Plan 047 (owner, 22 and 24 December): the jobs that want a yes or no, one well-made card at a time. The card holds what
 // decides it, so nobody has to open the job: where, pay, when it closes, what fits, what counts against, and the papers
-// that would go. Drag it right for yes or left for later, or use the buttons. Applying always takes the button itself: a
-// slip of the hand must never send anything.
+// that would go. The actions are buttons, so a slip of the hand can never answer a job by accident. Applying always takes
+// its own button.
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { motion, useMotionValue, useTransform } from 'framer-motion'
 import { Icon } from './icons.jsx'
 import { Who } from '../Bot.jsx'
 import { whoHas } from '../agent-chats.js'
@@ -15,7 +14,6 @@ import { askOf, cardFacts } from './jobs-view.js'
 import { PaperSheet, paperTitle } from './PaperSheet.jsx'
 import { cleanLabel, jobRef, refAttrs } from './ask.js'
 
-const FAR = 130
 const clean = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 const read = new Map()
 
@@ -64,26 +62,14 @@ function Reasons({ view }) {
 }
 
 function Card({ row, act, busy, error }) {
-  const x = useMotionValue(0)
-  const tilt = useTransform(x, [-300, 300], [-5, 5])
-  const yesInk = useTransform(x, [30, FAR], [0, 1]), laterInk = useTransform(x, [-FAR, -30], [1, 0])
   const [view] = useRole(row.app_id)
   const [paper, setPaper] = useState(null)
   // How Hax would send it is Hax's own note, not something the employer gets.
   const papers = (view?.papers ?? []).filter((p) => p.name !== 'SEND.md')
   const actions = actionsOf(row), yes = actions.find((a) => a.primary), no = actions.find((a) => a.id === 'aside')
   const has = whoHas(getV3().data, row.app_id)
-  const swipeYes = yes && yes.id !== 'apply'
-  const drop = (_e, info) => { if (busy) return; if (info.offset.x > FAR && swipeYes) act(yes); else if (info.offset.x < -FAR) act(LATER) }
   return (
-    <motion.article className="jd-card" style={{ x, rotate: tilt }} drag={busy ? false : 'x'} dragSnapToOrigin dragElastic={swipeYes ? 0.8 : { left: 0.8, right: 0.12 }} dragConstraints={{ left: 0, right: 0 }} onDragEnd={drop}
-      // The horizontal swipe belongs to dragging (x is a live motion value). The card is replaced, not kept while an
-      // exit animation runs: a finished exit left the answered card invisible in the layout on 26 December.
-      initial={{ opacity: 0, scale: .97, y: 14 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 34 }} aria-label={`${clean(row.role)} at ${clean(row.company)}`} {...refAttrs(jobRef(row.app_id), `Jobs · ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`)}>
-      {swipeYes ? <motion.span className="jd-stamp is-yes" style={{ opacity: yesInk }} aria-hidden="true">{yes.label}</motion.span> : null}
-      <motion.span className="jd-stamp is-later" style={{ opacity: laterInk }} aria-hidden="true">Later</motion.span>
-      <header>
+    <article className="jd-card" aria-label={`${clean(row.role)} at ${clean(row.company)}`} {...refAttrs(jobRef(row.app_id), `Jobs · ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`)}>      <header>
         <p className="jd-co">{clean(row.company) || 'Unknown employer'}{has ? <Who agent={has} named /> : null}</p>
         <h3>{clean(row.role) || 'Role'}</h3>
         <p className="jd-facts">{cardFacts(row).map((f) => <span key={f.text} className={f.soon ? 'is-soon' : undefined}>{f.text}</span>)}</p>
@@ -103,7 +89,7 @@ function Card({ row, act, busy, error }) {
       </footer>
       <button type="button" className="jd-open" onClick={() => openJob(row.app_id)}>Open the job <Icon name="chevR" size={13} /></button>
       <PaperSheet paper={paper} onClose={() => setPaper(null)} />
-    </motion.article>
+    </article>
   )
 }
 

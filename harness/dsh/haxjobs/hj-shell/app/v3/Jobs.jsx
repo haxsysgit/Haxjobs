@@ -89,7 +89,7 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
   const asks = decisions({ ready: mine(rows.ready), worth: mine(rows.worth) }, isBusy)
   const working = [...(rows.worth ?? []), ...(rows.ready ?? []), ...(rows.new ?? []), ...(rows.sent ?? [])].filter((r) => isBusy(r.app_id) && mine([r]).length)
   const watch = watchSummary(read?.watch)
-  const line = jobsLine({ decide: asks.length, back: count('back'), sent: count('sent'), working: working.length })
+  const line = jobsLine({ decide: asks.length, back: count('back'), sent: count('sent'), working: working.length, fresh: count('new') })
   const noJobs = ready && !listId && !searching && !asks.length && !working.length && !count('back') && !count('sent') && !count('new') && !count('later') && !count('aside')
 
   const act = async (action, row) => {
@@ -181,12 +181,14 @@ export function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus
         <>
           <JobDeck rows={asks} reload={again} runStop={runStop} />
           {block('working', 'Hax is working on', working, { most: 12 })}
+          {block('found', 'New finds', mine(rows.new), {
+            most: 6,
+            note: count('new') ? `${count('new')} waiting` : '',
+            act: count('new') ? <button type="button" className="link" disabled={checking} onClick={checkThem} title={[watch?.last, watch?.next].filter(Boolean).join(' · ') || undefined}>{checking ? 'Starting…' : 'Have Hax check them'}</button> : null,
+          })}
           {block('back', 'Replies', mine(rows.back))}
           {block('sent', 'Sent', mine(rows.sent), { most: 5, note: 'newest first' })}
           <nav className="jb-more" aria-label="More jobs">
-            {count('new') ? (
-              <div className="jb-tile"><button type="button" onClick={() => setJobTab('found')}><b>{count('new')}</b><span>new finds, not checked yet</span></button><button type="button" className="link" disabled={checking} onClick={checkThem} title={[watch?.last, watch?.next].filter(Boolean).join(' · ') || undefined}>{checking ? 'Starting…' : 'Have Hax check them'}</button></div>
-            ) : null}
             <div className="jb-tile"><button type="button" onClick={() => setJobTab('later')}><b>{count('later')}</b><span>kept for later</span></button></div>
             <div className="jb-tile"><button type="button" onClick={() => setJobTab('aside')}><b>{count('aside')}</b><span>put aside</span></button></div>
           </nav>
