@@ -5,25 +5,16 @@ import { shortDay } from './dashboard.js'
 import { countedSends } from './needs-cards.js'
 
 const clean = (value) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '')
-const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
-
-/** "Two" for the small counts, the number itself for a long list. */
-export function countWord(value) {
-  const n = Math.max(0, Math.trunc(Number(value) || 0))
-  return NUMBER_WORDS[n] ?? String(n)
-}
 
 /**
- * The opening line under the live Hax card. `count` is the real waiting count (approvals, sends and truth-filtered
- * needs). Reading and failed reads never say nothing waits.
+ * The headline for the billboard when there is no single attention item: reading, a failed read, a fresh plan, or a
+ * clear day. Reading and failed reads never say nothing waits, and no extra line explains the state.
  */
-export function briefOpening({ count = 0, reading = false, failed = false } = {}) {
-  if (failed) return { state: 'failed', lead: 'Your brief could not be read just now.', tail: 'Nothing here is being guessed.' }
-  if (reading) return { state: 'reading', lead: 'Reading your search…', tail: '' }
-  const n = Math.max(0, Math.trunc(Number(count) || 0))
-  if (!n) return { state: 'clear', lead: 'Nothing is waiting on you.', tail: 'Here is where your search stands.' }
-  if (n === 1) return { state: 'one', lead: 'One thing needs you today.', tail: 'The rest can wait until you have read it.' }
-  return { state: 'many', lead: `${countWord(n)} things need you today.`, tail: 'The rest can wait until you have read it.' }
+export function briefOpening({ reading = false, failed = false, planReady = false } = {}) {
+  if (failed) return { state: 'failed', headline: 'Your brief could not be read just now.' }
+  if (reading) return { state: 'reading', headline: 'Reading your search…' }
+  if (planReady) return { state: 'clear', headline: 'Your first plan is ready.' }
+  return { state: 'clear', headline: 'Nothing needs you right now.' }
 }
 
 /**
@@ -69,8 +60,6 @@ export function briefDecisions({ needs = [], approvals = [], sends = [], jobs = 
     if (job) {
       add('Where', job.place)
       add('Pay', job.pay)
-      const found = clean(job.found?.when)
-      if (found) add('Found', job.found?.via_label ? `${found}, ${String(job.found.via_label).toLowerCase()}` : found)
     }
     out.push({
       kind: 'need',
@@ -90,7 +79,7 @@ export function briefDecisions({ needs = [], approvals = [], sends = [], jobs = 
       id: clean(a.id) || clean(a.request_id),
       appId: null,
       title: employer ? `An approval for ${employer} is waiting` : 'One approval to read and decide',
-      lead: employer ? `For ${employer}.` : 'Your yes is needed in Needs you.',
+      lead: '',
       facts: [],
       urgent: false,
     })
@@ -103,7 +92,7 @@ export function briefDecisions({ needs = [], approvals = [], sends = [], jobs = 
       id: clean(send.request_id) || clean(send.id),
       appId,
       title: employer ? `A send card for ${employer} needs your attention` : 'A send card needs your attention',
-      lead: employer ? `For ${employer}.` : 'Nothing is sent without your yes.',
+      lead: '',
       facts: [],
       urgent: false,
     })

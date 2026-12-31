@@ -213,7 +213,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   for (const needle of ['V3Frame title="For you"', 'place="hub"', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
-    'Your search', 'What changed, and why it matters', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
+    'Your search', 'What changed', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   for (const gone of ['At a glance', 'The team at work', 'signalTiles(', 'hub-duo']) {
@@ -364,8 +364,8 @@ test('047 S3: a Needs you card keeps its reminders behind More and says why it m
   assert.doesNotMatch(ny, />Snooze</, 'no separate Snooze')
   assert.doesNotMatch(ny, /\['Urgent' : null, item\.source_word/, 'no Urgent · source · kind line on every card')
   assert.match(ny, /export function needWhy\(/)
-  const hub = readFileSync(join(DIR, 'app', 'v3', 'Hub.jsx'), 'utf8')
-  assert.match(hub, /Reading your search…/, 'the hero never says nothing waits before it has looked')
+  const brief = readFileSync(join(DIR, 'app', 'v3', 'brief.js'), 'utf8')
+  assert.match(brief, /Reading your search…/, 'the hero never says nothing waits before it has looked')
 })
 
 test('047: a Needs you card shows at most two answers, Hax\'s own first, and the rest wait behind More', async () => {
@@ -402,13 +402,11 @@ test('047: Coming up has closing dates, says what is late, and late follow-ups a
 
 test('059 brief: the opening is deterministic, never guesses on a read, and the Now decision uses only real fields', () => {
   const { briefOpening, briefDecision, briefDecisions, briefSections } = loadClient().shape
-  assert.deepEqual(plain(briefOpening({ count: 0 })), { state: 'clear', lead: 'Nothing is waiting on you.', tail: 'Here is where your search stands.' })
-  assert.equal(plain(briefOpening({ count: 1 })).lead, 'One thing needs you today.')
-  assert.equal(plain(briefOpening({ count: 2 })).lead, 'Two things need you today.')
-  assert.equal(plain(briefOpening({ count: 13 })).lead, '13 things need you today.')
+  assert.deepEqual(plain(briefOpening({})), { state: 'clear', headline: 'Nothing needs you right now.' })
+  assert.deepEqual(plain(briefOpening({ planReady: true })), { state: 'clear', headline: 'Your first plan is ready.' })
   assert.equal(plain(briefOpening({ reading: true })).state, 'reading')
   assert.equal(plain(briefOpening({ failed: true })).state, 'failed')
-  assert.doesNotMatch(plain(briefOpening({ failed: true })).lead, /Nothing needs you|0/)
+  assert.doesNotMatch(plain(briefOpening({ failed: true })).headline, /Nothing needs you|0/)
 
   const need = {
     id: 'today:offer-1', kind: 'offer', title: 'An offer from Example Co', say: 'Evening Cleaner', app_id: '2026-12-20-example',
@@ -443,20 +441,20 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   assert.deepEqual(withJob.facts, [
     { label: 'Where', value: 'London' },
     { label: 'Pay', value: '12 to 14 an hour' },
-    { label: 'Found', value: '31 Dec, from you' },
-  ], 'real job facts fill the ledger when the need has fewer than three of its own')
+  ], 'real job facts fill the ledger when the need has fewer than three of its own; the found date stays out of the decision')
 
   assert.equal(plain(briefDecision({ needs: [{ id: 'x', title: 'Put away', put_away: true }], approvals: [] })), null)
   const approval = plain(briefDecision({ needs: [], approvals: [{ id: 'req-1' }] }))
   assert.equal(approval.kind, 'approval')
   assert.equal(approval.id, 'req-1')
   assert.equal(approval.title, 'One approval to read and decide')
-  assert.equal(approval.lead, 'Your yes is needed in Needs you.')
+  assert.equal(approval.lead, '')
   assert.equal('req-1', approval.id)
   const send = plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'send-1', state: 'sending', payload: { employer: 'Example Co' } }] }))
   assert.equal(send.kind, 'send')
   assert.equal(send.id, 'send-1')
   assert.equal(send.title, 'A send card for Example Co needs your attention')
+  assert.equal(send.lead, '')
   assert.equal(plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'read-only', state: 'yes' }] })), null, 'a send card that needs nothing is not a decision')
   assert.equal(plain(briefDecision({ needs: [], approvals: [] })), null)
 
@@ -481,14 +479,15 @@ test('059 For you: the brief uses real reads and real stops, not a local feed or
   const hub = source('v3/Hub.jsx')
   const css = source('v3/hub.css')
   for (const needle of [
-    'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'Your search, in words.', 'What changed, and why it matters',
+    'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'Your search', 'What changed',
     'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
     'openNeeds(current.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
     'leadRunOf(', 'leadTaskSessions', 'freshAll', 'comingFailed', 'sessionsReady',
     'TypedDate', 'hasDecision:', 'liveRuns:', 'freshActivity',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
-  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(', 'bb-pager', 'Ask Hax about this', 'What Hax has so far', 'more decision']) {
+  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(', 'bb-pager', 'Ask Hax about this', 'What Hax has so far', 'more decision',
+    'Your next useful step', 'What Hax is doing', 'The evidence, in words', 'Since you last looked', 'What changed, and why it matters', 'Your search, in words.', 'Nothing is sent, submitted or approved', 'one clear next step', 'Getting a lead ready means', 'Recruiter lead from']) {
     assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
   }
   assert.ok(!hub.includes('Hax&apos;s brief') && !hub.includes("Hax's brief"), 'the separate Hax brief section is removed')

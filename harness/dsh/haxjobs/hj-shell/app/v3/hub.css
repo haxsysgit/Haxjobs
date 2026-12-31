@@ -32,7 +32,6 @@
 .bb-date { position: absolute; top: 28px; right: 40px; z-index: 4; display: inline-flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--ink-2) 62%, transparent); font-family: var(--font-mono); font-size: 10px; letter-spacing: .14em; line-height: 1; white-space: nowrap; pointer-events: none; text-shadow: 0 0 9px color-mix(in srgb, var(--blue) 38%, transparent); }
 .bb-cursor { display: inline-block; width: 6px; height: 11px; margin-left: 2px; background: color-mix(in srgb, var(--ink-2) 72%, transparent); opacity: .7; }
 .bb-cursor.is-done { animation: bb-blink 1.15s steps(2, start) infinite; }
-.bb-brief { margin: 0 0 8px; max-width: 48ch; color: var(--ink-2); font-size: 14px; line-height: 1.5; letter-spacing: -.005em; text-wrap: pretty; }
 .bb-swap, .hub-now-swap { animation: bb-in .52s cubic-bezier(.22, .9, .3, 1) backwards; }
 
 /* Hax and the jobs employers have now, going round it (orbit.js, Orbit.jsx). Places and movement are set on the elements by
@@ -66,8 +65,7 @@
 .orbit-key-item.is-offer i { background: var(--green); }
 .orbit-key-item.is-sent i { width: 5px; height: 5px; background: var(--ink-3); }
 
-.hub-brief-empty { padding-bottom: 30px; }
-.hub-brief-empty .hub-sec-rail::after { display: none; }
+.hub-brief-empty { display: block; padding-bottom: 30px; }
 
 /* The reading column and the narrow margin. */
 .hub-brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; align-items: start; margin-top: 0; }
@@ -78,7 +76,6 @@
 .hub-sec-rail::after { content: ''; position: absolute; top: 36px; bottom: -56px; left: 4px; width: 1px; background: var(--rule); }
 .hub-brief-sec:last-child .hub-sec-rail::after { bottom: 0; }
 .hub-sec-body { min-width: 0; }
-.hub-eyebrow { margin: 0 0 11px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .09em; text-transform: uppercase; line-height: 1.4; }
 .hub-sec-title { margin: 0 0 16px; font-family: var(--font-display); font-size: clamp(26px, 2.45vw, 35px); font-weight: 520; line-height: 1.15; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
 .hub-now-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 2.45vw, 35px); font-weight: 520; line-height: 1.15; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
 .hub-now-lead { margin: 20px 0 0; max-width: 780px; color: var(--ink-2); font-size: clamp(17px, 1.35vw, 19px); line-height: 1.6; letter-spacing: -.012em; text-wrap: pretty; }
@@ -88,6 +85,8 @@
 
 /* Now: one real decision, with the facts the read carries. */
 .hub-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 30px 0 26px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.hub-facts.is-1 { grid-template-columns: minmax(0, 1fr); }
+.hub-facts.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hub-facts > div { min-width: 0; padding: 20px 18px 21px 0; }
 .hub-facts > div + div { padding-left: 20px; border-left: 1px solid var(--rule); }
 .hub-facts dt { margin: 0 0 7px; color: var(--ink-3); font-size: 11px; line-height: 1.4; }
@@ -95,9 +94,6 @@
 .hub-now-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; margin-top: 28px; }
 .hub-now-primary { height: 42px; padding: 0 16px; font-size: 13px; gap: 9px; }
 .hub-now-acts .link.quiet { font-size: 13px; }
-.hub-safe-line { display: flex; align-items: center; gap: 7px; margin: 18px 0 0; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
-.hub-safe-line svg { flex: none; }
-
 /* Next: the live runs, from real sessions. */
 .hub-runs { margin-top: 4px; }
 .hub-run { padding: 20px 0; border-top: 1px solid var(--rule); }
@@ -120,7 +116,6 @@
 .hub-lead:first-child { border-top: 0; padding-top: 4px; }
 .hub-lead-avatar { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--wash); color: var(--ink-2); font-family: var(--font-mono); font-size: 10px; }
 .hub-lead-copy { min-width: 0; }
-.hub-lead-from { display: block; margin-bottom: 5px; color: var(--ink-3); font-size: 10px; line-height: 1.45; }
 .hub-lead-title { margin: 0; color: var(--ink); font-family: var(--font-ui); font-size: 15px; font-weight: 570; line-height: 1.35; letter-spacing: -.01em; }
 .hub-lead-role { margin: 2px 0 0; color: var(--blue); font-size: 12px; line-height: 1.4; }
 .hub-lead-state { margin: 6px 0 0; color: var(--green); font-size: 11px; font-weight: 500; }
@@ -144,11 +139,10 @@
 .hub-search-quiet { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 22px; font-size: 11px; }
 .hub-inline-link { display: inline; padding: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--blue) 32%, transparent); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: color .15s ease, border-color .15s ease; }
 .hub-inline-link:hover { border-bottom-color: var(--blue); color: var(--blue); }
-.hub-move-line { margin-top: 20px; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
 .hj3 .hub-looking { margin: 12px 0 0; max-width: 62ch; color: var(--ink-3); font-size: 11px; line-height: 1.55; }
 
 /* Moved: real activity from the hub read, with the fresh and seen split. */
-.hub-fresh-key { margin: 2px 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.hub-fresh-key { margin: 14px 0 10px; max-width: 68ch; color: var(--ink-2); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 .hub-activity-list { margin-top: 2px; }
 .hub-day { margin: 18px 0 2px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
 .hub-activity-list > .hub-day:first-child { margin-top: 6px; }
@@ -169,7 +163,7 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
 .hub-list-more { margin-top: 14px; font-size: 11px; }
 
 /* The margin: quiet agenda rows, watch, mail and team, in the reference's small voice. */
-.hub-brief-margin { position: sticky; top: 18px; align-self: start; padding: 48px 0 30px 29px; border-left: 1px solid var(--rule); }
+.hub-brief-margin { position: sticky; top: 18px; align-self: start; padding: 54px 0 30px 29px; border-left: 1px solid var(--rule); }
 .hub-margin-head { margin-bottom: 19px; }
 .hub-margin-title { margin: 0; font-family: var(--font-display); font-size: 15px; font-weight: 550; letter-spacing: -.01em; line-height: 1.3; color: var(--ink-2); }
 .hub-margin-list { display: flex; flex-direction: column; }
@@ -184,7 +178,6 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
 .hub-margin-text span { color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
 .hub-margin-go { align-self: center; color: var(--ink-3); display: grid; place-items: center; }
 .hub-margin-block { padding: 20px 0; border-top: 1px solid var(--rule); }
-.hub-margin-label { margin: 0 0 8px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
 .hub-margin-strong { margin: 0 0 4px; color: var(--ink); font-size: 12px; font-weight: 570; line-height: 1.4; }
 .hub-margin-copy { margin: 0 0 10px; color: var(--ink-3); font-size: 11px; line-height: 1.55; }
 .hub-margin-block .link.quiet { font-size: 11px; }
@@ -195,14 +188,13 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
 .hub-face:first-child { margin-left: 0; }
 .hub-face.is-working { box-shadow: 0 0 0 2px var(--rule-2); }
 .hub-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
-.hub-safe-line, .hub-read-error { text-wrap: pretty; }
+.hub-read-error { text-wrap: pretty; }
 
 /* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */
 .hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 28px 0 0; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }
 .hub-elicitation-copy { min-width: 0; max-width: 62ch; }
 .hub-elicitation h2 { margin: 5px 0 6px; font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); line-height: 1.08; letter-spacing: -.025em; }
 .hub-elicitation p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
-.hub-elicitation .hub-elicitation-note { margin: 0; color: var(--ink-3); font-size: 12px; }
 .hub-elicitation-act { flex: 0 0 auto; }
 .hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }
 
@@ -220,6 +212,7 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
 }
 @container (max-width: 720px) {
   .hub-hero { grid-template-columns: 1fr; min-height: 0; padding: 24px 22px 18px; gap: 8px; }
+  .hub-hero-copy { padding-top: 20px; }
   .orbit { max-width: 420px; }
 }
 @media (max-width: 760px) {
@@ -230,7 +223,6 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
   .hub-hero-line { font-size: 13px; line-height: 1.45; }
   .hub-hero-acts { margin-top: 22px; gap: 8px; }
   .bb-date { top: 20px; right: 20px; font-size: 8.5px; letter-spacing: .1em; }
-  .bb-brief { margin-bottom: 8px; font-size: 13px; line-height: 1.45; }
   .hub-cta-link { font-size: 12px; }
   .hub-brief-sec { display: block; padding: 38px 2px 40px; }
   .hub-sec-rail { display: none; }
