@@ -2,7 +2,7 @@
   "name": "dsh-profile-HaxJobs",
   "private": true,
   "dependencies": {
-    "@haxjobs/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax"
+    "@haxsys/dsh-hax": "link:{{HAXJOBS_ROOT}}/harness/dsh/hax"
   },
   "dsh": {
     "profile": {
@@ -10,7 +10,7 @@
         "@deepseek-ai/dsh-base",
         "@deepseek-ai/dsh-web-app",
         "dsh-community-market",
-        "@haxjobs/dsh-hax",
+        "@haxsys/dsh-hax",
         "@agents-anywhere/dsh-bridge-next"
       ]
     }

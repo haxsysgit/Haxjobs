@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/dsh-hj-policy",
+  "name": "@haxsys/dsh-hj-policy",
   "version": "0.1.0",
   "type": "module",
   "main": "index.js",
@@ -28,8 +28,8 @@
     "policy.json"
   ],
   "dependencies": {
-    "@haxjobs/dsh-runtime": "0.1.0",
-    "@haxjobs/hj": "0.1.0"
+    "@haxsys/dsh-runtime": "0.1.0",
+    "@haxsys/hj": "0.1.0"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

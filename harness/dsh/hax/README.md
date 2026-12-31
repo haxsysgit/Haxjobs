@@ -56,7 +56,7 @@ keep the plugin revision they started with.
   `hax-label/client.js`) is loaded from this folder by absolute path, so a new session picks up
   the change with no reinstall.
 - A change to `cordis.patch.yml` (a new row) needs the profile to re-read it:
-  `plugin_manager`, `action: set_bundle`, `target: @haxjobs/dsh-hax`, `enabled: true`. That
+  `plugin_manager`, `action: set_bundle`, `target: @haxsys/dsh-hax`, `enabled: true`. That
   recomposes the profile live, mounts the new row, and writes no profile file. A row that is
   still not there after that needs an app restart.
 - A browser half (`hax-label/client.js`) reaches the window when the Host serves the page, and
@@ -73,9 +73,9 @@ keep the plugin revision they started with.
 
 ## Remove
 
-- `plugin_manager`, `action: remove_bundle`, `target: @haxjobs/dsh-hax`
+- `plugin_manager`, `action: remove_bundle`, `target: @haxsys/dsh-hax`
 - If the profile will not start, open `~/.dsh/profiles/HaxJobs/package.json` and
-  remove `"@haxjobs/dsh-hax"` from `dsh.profile.bundles`. Nothing else in the profile was
+  remove `"@haxsys/dsh-hax"` from `dsh.profile.bundles`. Nothing else in the profile was
   changed by the install.
 
 ## How to see the work

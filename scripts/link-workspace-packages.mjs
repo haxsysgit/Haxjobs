@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Link this checkout's HaxJobs packages under node_modules/@haxjobs so source code and tests can import them
+// Link this checkout's HaxJobs packages under node_modules/@haxsys so source code and tests can import them
 // by their published names, the same names a tarball install uses. The links live in the ignored node_modules
 // folder; nothing is published or installed globally.
 import { dirname, resolve } from 'node:path'

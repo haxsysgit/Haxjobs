@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/dsh-runtime",
+  "name": "@haxsys/dsh-runtime",
   "version": "0.1.0",
   "type": "module",
   "description": "Shared HaxJobs helpers for DeepSeek Harness: profile links, app copies, releases, chat stores, the web server entry and surface registration.",
@@ -35,6 +35,6 @@
     "bin/package-links.mjs"
   ],
   "dependencies": {
-    "@haxjobs/hj": "0.1.0"
+    "@haxsys/hj": "0.1.0"
   }
 }

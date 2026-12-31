@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+// Publish the HaxJobs packages under the owner's npm username scope.
+//
+//   node scripts/publish-packages.mjs [--dry-run]             # default: checks, packs and runs npm publish --dry-run
+//   node scripts/publish-packages.mjs --publish --yes [--otp 123456]
+//
+// Nothing is published without --publish and --yes. The first publish of a new package has to be done directly
+// because npm only lets you configure GitHub trusted publishing on a package that already exists.
+import { spawnSync } from 'node:child_process'
+import { readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { PACKAGES, REPO, packAll } from './pack-packages.mjs'
+
+const args = process.argv.slice(2)
+const publish = args.includes('--publish')
+const yes = args.includes('--yes')
+const otpAt = args.indexOf('--otp')
+const otp = otpAt >= 0 ? args[otpAt + 1] ?? null : null
+const npm = process.env.NPM || 'npm'
+const SCOPE = '@haxsys/'
+const OWNER = 'haxsys'
+
+function fail(message) {
+  console.error(`publish: ${message}`)
+  process.exit(1)
+}
+
+function runNpm(npmArgs, options = {}) {
+  return spawnSync(npm, npmArgs, {
+    cwd: options.cwd ?? REPO,
+    env: { ...process.env, npm_config_update_notifier: 'false' },
+    encoding: 'utf8',
+    stdio: options.inherit ? 'inherit' : 'pipe',
+    timeout: options.timeout ?? 180000,
+  })
+}
+
+const manifestOf = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
+
+// Check every package before touching npm.
+for (const pkg of PACKAGES) {
+  const json = manifestOf(pkg)
+  if (json.name !== pkg.name) fail(`${pkg.folder}/package.json names ${json.name}, expected ${pkg.name}`)
+  if (!json.name.startsWith(SCOPE)) fail(`${json.name} is not under ${SCOPE}`)
+  if (json.private === true) fail(`${json.name} is still private`)
+  if (json.publishConfig?.access !== 'public') fail(`${json.name} does not say publishConfig.access = public`)
+  if (!json.version) fail(`${json.name} has no version`)
+}
+
+if (publish && !yes) fail('--publish needs --yes as well. Nothing was published.')
+if (otpAt >= 0 && !/^\d{6}$/.test(otp ?? '')) fail('--otp needs the six-digit code from your authenticator')
+
+if (publish) {
+  const who = runNpm(['whoami'])
+  const user = (who.stdout ?? '').trim()
+  if (who.status !== 0 || user !== OWNER) {
+    fail(`npm must be logged in as ${OWNER} (npm whoami said ${user || 'nothing'}). Run npm login first. Nothing was published.`)
+  }
+}
+
+// Pack all packages first so the published files are the same ones the packaging test proves.
+let packed = null
+try {
+  packed = packAll()
+  for (const item of packed.packages) {
+    if (!item.name.startsWith(SCOPE)) fail(`${item.name} packed outside ${SCOPE}`)
+  }
+  console.log(`publish: ${packed.packages.length} tarballs made and checked`)
+} catch (error) {
+  fail(`packing failed: ${error.message}`)
+} finally {
+  if (packed?.out) rmSync(packed.out, { recursive: true, force: true })
+}
+
+const alreadyPublished = (name, version) => {
+  const view = runNpm(['view', `${name}@${version}`, 'version', '--json'])
+  return view.status === 0 && String(view.stdout ?? '').trim().replaceAll('"', '') === version
+}
+
+let done = 0
+for (const pkg of PACKAGES) {
+  const version = manifestOf(pkg).version
+  if (publish && alreadyPublished(pkg.name, version)) {
+    console.log(`skip  ${pkg.name}@${version} (already on npm)`)
+    continue
+  }
+  const npmArgs = ['publish', '--access', 'public', '--ignore-scripts']
+  if (otp) npmArgs.push('--otp', otp)
+  if (!publish) {
+    npmArgs.push('--dry-run')
+    const dry = runNpm(npmArgs, { cwd: join(REPO, pkg.folder) })
+    if (dry.status !== 0) {
+      fail(`${pkg.name} dry run failed:\n${(dry.stderr || dry.stdout || '').trim().slice(-1200)}`)
+    }
+    console.log(`dry   ${pkg.name}@${version} public`)
+    done += 1
+    continue
+  }
+  console.log(`\npublish ${pkg.name}@${version}`)
+  const sent = runNpm(npmArgs, { cwd: join(REPO, pkg.folder), inherit: true })
+  if (sent.status !== 0) {
+    fail(`${pkg.name} did not publish. Fix the cause and run the same command again; packages already on npm are skipped.\n${done} package(s) were published before this failure.`)
+  }
+  done += 1
+}
+
+if (!publish) {
+  console.log(`\npublish: dry run passed for ${done} package(s). Nothing was published.`)
+  console.log('next: npm login as haxsys, then node scripts/publish-packages.mjs --publish --yes')
+} else {
+  console.log(`\npublish: finished. ${done} package(s) were published. Check with: npm view @haxsys/haxjobs version`)
+}

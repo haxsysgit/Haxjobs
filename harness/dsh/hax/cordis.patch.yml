@@ -36,7 +36,7 @@
         transport: stdio
         command: node
         args:
-          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','hj','bin','hj-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'hj','bin','hj-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'hj','bin','hj-mcp.mjs'),path.join(process.cwd(),'hj','bin','hj-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
+          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxsys','hj','bin','hj-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'hj','bin','hj-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'hj','bin','hj-mcp.mjs'),path.join(process.cwd(),'hj','bin','hj-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
         # Only this server may suggest agents, so a suggestion on Team is always Hax's own.
         env: { HAX_IN_APP: '1' }
         # Plan 021: the open person's folder, where hj finds their manifest.
@@ -98,7 +98,7 @@
         transport: stdio
         command: node
         args:
-          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','hax-browser','bin','hax-browser-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'harness','browser','bin','hax-browser-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'harness','browser','bin','hax-browser-mcp.mjs'),path.join(process.cwd(),'harness','browser','bin','hax-browser-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
+          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxsys','hax-browser','bin','hax-browser-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'harness','browser','bin','hax-browser-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'harness','browser','bin','hax-browser-mcp.mjs'),path.join(process.cwd(),'harness','browser','bin','hax-browser-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
           - --driver=hax
           - '--label=Hax, HaxJobs profile'
           - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || process.cwd()) + '/campaign/applications'"
@@ -668,7 +668,7 @@
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
                 # The campaign's own skills, so Hax sees assess, draft, pack and the site skills as
                 # skills and not just as files. They come from the folder the app was started from.
-                - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','skills','skills'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'.agents','skills'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'.agents','skills'),path.join(process.cwd(),'.agents','skills')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
+                - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxsys','skills','skills'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'.agents','skills'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'.agents','skills'),path.join(process.cwd(),'.agents','skills')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
                 # Then the open person's folder, for skills of their own. The app's copy of a shared skill wins: a folder's
                 # older copy of the LinkedIn skills sent without asking the `Send connection notes` permission row.
                 - !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/.agents/skills'"

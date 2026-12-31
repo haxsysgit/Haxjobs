@@ -336,7 +336,7 @@ test('stub provider: addMessage appends history; writes log one mutation each an
   assert.equal(stub.state.sent.length, 0)
   const sent = await stub.sendFixed({ to: STUB_USER.toUpperCase(), subject: 'HaxJobs: your morning', text: 'Good morning.' })
   assert.equal(sent.to, STUB_USER)
-  assert.equal(sent.message_id, '<sent-1@haxjobs.example>')
+  assert.equal(sent.message_id, '<sent-1@haxsys.example>')
   assert.equal(stub.state.sent.length, 1)
   assert.equal(stub.state.sent[0].subject, 'HaxJobs: your morning')
   assert.equal(stub.mutations.length, 5)

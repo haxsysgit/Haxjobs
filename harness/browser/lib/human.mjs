@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const DEFAULT_REGISTRY = join(HERE, '..', '..', '..', 'hj', 'data', 'sites', 'registry.json')
-import { checkPace } from '@haxjobs/hj/lib/pace-check.mjs'
-import { homeDir } from '@haxjobs/hj/lib/home.mjs'
+import { checkPace } from '@haxsys/hj/lib/pace-check.mjs'
+import { homeDir } from '@haxsys/hj/lib/home.mjs'
 /** One count for this computer, in the app's own folder: a numbered version cannot be written to, and two copies of the code must not each allow a full day. */
 export const paceDir = () => join(homeDir(), 'browser')
 export { checkPace }

@@ -1,6 +1,6 @@
 // Plan 047 step 2: the tools Hax and the agents talk with. They live in the app, not in the shared hj server,
 // because only the app knows which agent is calling, so a message is always signed by the agent that sent it.
-import { handOver, noteFor, takeJob, tell } from '@haxjobs/hj/lib/teamtalk.mjs'
+import { handOver, noteFor, takeJob, tell } from '@haxsys/hj/lib/teamtalk.mjs'
 
 const said = { schema: { type: 'object', additionalProperties: true }, render: (_args, value) => [{ type: 'text', text: value.said }] }
 const to = { type: 'string', description: 'Who it is for: "hax", or an agent\'s id or name.' }

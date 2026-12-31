@@ -14,10 +14,10 @@ import { RECORDING_PLAYER } from './player.mjs'
 import { TOOLS } from './tools.mjs'
 import { render } from './snapshot.mjs'
 import { createHuman, HumanRefusal, searchOf } from './human.mjs'
-import { homeDir } from '@haxjobs/hj/lib/home.mjs'
-import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '@haxjobs/hj/lib/cred.mjs'
-import { takeCredentialResult } from '@haxjobs/hj/lib/credential-results.mjs'
-import { loadRegistry, matchUrl } from '@haxjobs/hj/lib/sites.mjs'
+import { homeDir } from '@haxsys/hj/lib/home.mjs'
+import { parseMask, looksLikeMask, maskOf, normalizeHost, isValidName, isDeniedHost } from '@haxsys/hj/lib/cred.mjs'
+import { takeCredentialResult } from '@haxsys/hj/lib/credential-results.mjs'
+import { loadRegistry, matchUrl } from '@haxsys/hj/lib/sites.mjs'
 
 export class ToolRefusal extends Error {}
 // Errors the link raises (not running, busy, went away, stopped by the owner) are already one plain line.

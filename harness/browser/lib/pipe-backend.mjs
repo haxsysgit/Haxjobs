@@ -7,7 +7,7 @@
 // such as {event: "stopped", by: "owner"} when the owner presses Stop. Every failure of the link is
 // one plain line for the agent, never a hang.
 import net from 'node:net'
-import { BROWSERS, browserOf, runtimeDir, defaultPipe, tokenPathFor, readPipeToken } from '@haxjobs/hj/lib/browser-pipe.mjs'
+import { BROWSERS, browserOf, runtimeDir, defaultPipe, tokenPathFor, readPipeToken } from '@haxsys/hj/lib/browser-pipe.mjs'
 import { LinkError } from './server.mjs'
 
 export { BROWSERS, browserOf, runtimeDir, defaultPipe, tokenPathFor, readPipeToken }

@@ -2,9 +2,9 @@
 // session for a requested job, then wakes Hax when the builder has a tested card or a refusal to report. It never builds,
 // approves or writes a job itself; the builder's own tools do that. Tests inject create, tell and the clock.
 import { randomUUID } from 'node:crypto'
-import { homeFor } from '@haxjobs/hj/lib/root.mjs'
-import { CREATOR_PRESET, creatorPresent } from '@haxjobs/hj/lib/creator-mode.mjs'
-import { openRouter } from '@haxjobs/hj/lib/agentjobs.mjs'
+import { homeFor } from '@haxsys/hj/lib/root.mjs'
+import { CREATOR_PRESET, creatorPresent } from '@haxsys/hj/lib/creator-mode.mjs'
+import { openRouter } from '@haxsys/hj/lib/agentjobs.mjs'
 
 export function createCreatorRunner({
   root, appHome = homeFor(root), person, create, tell = null, ensurePreset = null,

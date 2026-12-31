@@ -12,7 +12,7 @@
 // switched off, watchSchedule off, a read-only sandbox and no shell. The copy's tool gate refuses mail, browser,
 // sending and every write; writeInCopy in creator-scope.mjs is the guarded write path for allowed changes.
 //
-// runInProfile in contract/run.mjs cannot start the full HaxJobs app: it builds a headless @haxjobs/dsh-hax profile with
+// runInProfile in contract/run.mjs cannot start the full HaxJobs app: it builds a headless @haxsys/dsh-hax profile with
 // @deepseek-ai/dsh-headless, writes the HaxJobs DSH home, and runs one brief through DSH's coding-agent headless mode.
 // That is not the HaxJobs window, preset or bundle. This module therefore starts the real full app through serve.mjs.
 import { spawn } from 'node:child_process'
@@ -226,9 +226,9 @@ export function writeCopyProfile({ copyDir, profile, liveProfile = null, now = n
     if (!patch && existsSync(join(source, 'cordis.patch.yml'))) patch = readFileSync(join(source, 'cordis.patch.yml'), 'utf8')
     if (!cordis && existsSync(join(source, 'cordis.yml'))) cordis = readFileSync(join(source, 'cordis.yml'), 'utf8')
   }
-  const bundles = pkg?.dsh?.profile?.bundles?.includes('@haxjobs/dsh-haxjobs') && pkg?.dsh?.profile?.bundles?.includes('@haxjobs/dsh-hax')
+  const bundles = pkg?.dsh?.profile?.bundles?.includes('@haxsys/dsh-haxjobs') && pkg?.dsh?.profile?.bundles?.includes('@haxsys/dsh-hax')
     ? pkg.dsh.profile.bundles
-    : ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs']
+    : ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs']
   const made = {
     ...(pkg ?? {}),
     name: `dsh-profile-${profile}`,

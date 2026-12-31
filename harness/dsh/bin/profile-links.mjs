@@ -11,20 +11,23 @@ import { pathToFileURL } from 'node:url'
 
 /** The packages a HaxJobs profile links, and where each is in the code. */
 export const PACKAGES = {
-  '@haxjobs/skills': '.agents',
-  '@haxjobs/hj': 'hj',
-  '@haxjobs/hax-browser': 'harness/browser',
-  '@haxjobs/dsh-runtime': 'harness/dsh',
-  '@haxjobs/dsh-hax': 'harness/dsh/hax',
-  '@haxjobs/dsh-haxjobs': 'harness/dsh/haxjobs',
-  '@haxjobs/dsh-haxjobs-web': 'harness/dsh/haxjobs-web',
-  '@haxjobs/dsh-hj-conversation': 'harness/dsh/hj-conversation',
-  '@haxjobs/dsh-hj-sidebar': 'harness/dsh/hj-sidebar',
-  '@haxjobs/dsh-hj-policy': 'harness/dsh/hj-policy',
+  '@haxsys/skills': '.agents',
+  '@haxsys/hj': 'hj',
+  '@haxsys/hax-browser': 'harness/browser',
+  '@haxsys/dsh-runtime': 'harness/dsh',
+  '@haxsys/dsh-hax': 'harness/dsh/hax',
+  '@haxsys/dsh-haxjobs': 'harness/dsh/haxjobs',
+  '@haxsys/dsh-haxjobs-web': 'harness/dsh/haxjobs-web',
+  '@haxsys/dsh-hj-conversation': 'harness/dsh/hj-conversation',
+  '@haxsys/dsh-hj-sidebar': 'harness/dsh/hj-sidebar',
+  '@haxsys/dsh-hj-policy': 'harness/dsh/hj-policy',
 }
 
-/** The names a profile used before the packages moved to the public @haxjobs scope. */
-const LEGACY = Object.fromEntries(Object.keys(PACKAGES).map((name) => [name.replace('@haxjobs/', '@local/'), name]))
+/** The names a profile used before the packages moved to the @haxsys username scope. */
+const LEGACY = Object.fromEntries(Object.keys(PACKAGES).flatMap((name) => {
+  const base = name.replace('@haxsys/', '')
+  return [[`@local/${base}`, name], [`@haxjobs/${base}`, name]]
+}))
 
 const real = (path) => { try { return realpathSync(path) } catch { return null } }
 const stat = (path) => { try { return lstatSync(path) } catch { return null } }

@@ -1,5 +1,5 @@
 {
-  "name": "@haxjobs/dsh-haxjobs",
+  "name": "@haxsys/dsh-haxjobs",
   "version": "0.1.0",
   "type": "module",
   "description": "HaxJobs: the HaxJobs app profile, built from the HaxJobs workbench (Plan 017a). Reads the campaign, writes nothing.",
@@ -41,12 +41,12 @@
     "hj-turn"
   ],
   "dependencies": {
-    "@haxjobs/dsh-hax": "0.1.0",
-    "@haxjobs/dsh-runtime": "0.1.0",
-    "@haxjobs/hax-browser": "0.1.0",
-    "@haxjobs/hj": "0.1.0",
-    "@haxjobs/skills": "0.1.0",
-    "@haxjobs/dsh-hj-policy": "0.1.0"
+    "@haxsys/dsh-hax": "0.1.0",
+    "@haxsys/dsh-runtime": "0.1.0",
+    "@haxsys/hax-browser": "0.1.0",
+    "@haxsys/hj": "0.1.0",
+    "@haxsys/skills": "0.1.0",
+    "@haxsys/dsh-hj-policy": "0.1.0"
   },
   "scripts": {
     "test": "node --test \"test/*.test.mjs\""

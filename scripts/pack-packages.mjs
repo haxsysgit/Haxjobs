@@ -15,16 +15,16 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The packages installed into a HaxJobs DSH profile, in dependency-safe order. */
 export const PACKAGES = [
-  { name: '@haxjobs/skills', folder: '.agents' },
-  { name: '@haxjobs/hj', folder: 'hj' },
-  { name: '@haxjobs/hax-browser', folder: 'harness/browser' },
-  { name: '@haxjobs/dsh-runtime', folder: 'harness/dsh' },
-  { name: '@haxjobs/dsh-hj-policy', folder: 'harness/dsh/hj-policy' },
-  { name: '@haxjobs/dsh-hax', folder: 'harness/dsh/hax' },
-  { name: '@haxjobs/dsh-hj-conversation', folder: 'harness/dsh/hj-conversation' },
-  { name: '@haxjobs/dsh-hj-sidebar', folder: 'harness/dsh/hj-sidebar' },
-  { name: '@haxjobs/dsh-haxjobs-web', folder: 'harness/dsh/haxjobs-web' },
-  { name: '@haxjobs/dsh-haxjobs', folder: 'harness/dsh/haxjobs' },
+  { name: '@haxsys/skills', folder: '.agents' },
+  { name: '@haxsys/hj', folder: 'hj' },
+  { name: '@haxsys/hax-browser', folder: 'harness/browser' },
+  { name: '@haxsys/dsh-runtime', folder: 'harness/dsh' },
+  { name: '@haxsys/dsh-hj-policy', folder: 'harness/dsh/hj-policy' },
+  { name: '@haxsys/dsh-hax', folder: 'harness/dsh/hax' },
+  { name: '@haxsys/dsh-hj-conversation', folder: 'harness/dsh/hj-conversation' },
+  { name: '@haxsys/dsh-hj-sidebar', folder: 'harness/dsh/hj-sidebar' },
+  { name: '@haxsys/dsh-haxjobs-web', folder: 'harness/dsh/haxjobs-web' },
+  { name: '@haxsys/dsh-haxjobs', folder: 'harness/dsh/haxjobs' },
 ]
 
 /** Pack every package into `out`; return the tarball paths and npm's own file list. */

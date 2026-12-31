@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { findRoot, paths } from '@haxjobs/hj/lib/root.mjs'
+import { findRoot, paths } from '@haxsys/hj/lib/root.mjs'
 import { BROWSERS } from '../lib/pipe-backend.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))

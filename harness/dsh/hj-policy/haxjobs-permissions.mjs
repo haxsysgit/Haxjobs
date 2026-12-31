@@ -3,14 +3,14 @@
 // exception the owner chose (23 December): a connection note may pass the base browser-send refusal when Send connection
 // notes is Always, inside the person's limits (hj/lib/connection-notes.mjs). A message typed and sent in one step (compose)
 // passes when the messages row is Always, or on Ask first when the person pressed Send on the card that showed it. An invalid or unreadable permissions file closes every tool.
-import { readPermissions } from '@haxjobs/hj/lib/permissions.mjs'
-import { ensureActionApproval, consumeActionGrant, signInSpec } from '@haxjobs/hj/lib/approval-actions.mjs'
-import { defaultBankPath, readBank, parseMask } from '@haxjobs/hj/lib/cred.mjs'
-import { isSigninAllowed, isCoveredBySigninAllow } from '@haxjobs/hj/lib/signin-rules.mjs'
-import { submitFrozen } from '@haxjobs/hj/lib/freeze.mjs'
-import { noteAllowed, noteStep, recordPress } from '@haxjobs/hj/lib/connection-notes.mjs'
-import { messageGate } from '@haxjobs/hj/lib/outbox.mjs'
-import { OPS } from '@haxjobs/hj/lib/ops.mjs'
+import { readPermissions } from '@haxsys/hj/lib/permissions.mjs'
+import { ensureActionApproval, consumeActionGrant, signInSpec } from '@haxsys/hj/lib/approval-actions.mjs'
+import { defaultBankPath, readBank, parseMask } from '@haxsys/hj/lib/cred.mjs'
+import { isSigninAllowed, isCoveredBySigninAllow } from '@haxsys/hj/lib/signin-rules.mjs'
+import { submitFrozen } from '@haxsys/hj/lib/freeze.mjs'
+import { noteAllowed, noteStep, recordPress } from '@haxsys/hj/lib/connection-notes.mjs'
+import { messageGate } from '@haxsys/hj/lib/outbox.mjs'
+import { OPS } from '@haxsys/hj/lib/ops.mjs'
 
 const READ_BROWSER = new Set(['take_snapshot', 'list_pages', 'get_console_message', 'list_console_messages', 'wait_for', 'get_css_styles', 'resize_page', 'select_page', 'close_page', 'navigate_page', 'new_page', 'hover'])
 const PREPARE_BROWSER = new Set(['fill', 'fill_form', 'type_text', 'select_option', 'upload_file', 'press_key', 'drag', 'evaluate_script', 'handle_dialog'])

@@ -17,8 +17,8 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { openPerson } from '@haxjobs/hj/lib/home.mjs'
-import { snapshotCampaign } from '@haxjobs/hj/lib/data/snapshot.mjs'
+import { openPerson } from '@haxsys/hj/lib/home.mjs'
+import { snapshotCampaign } from '@haxsys/hj/lib/data/snapshot.mjs'
 import { checkCopy, copyPath, digest, runtimeHome, setLock, walk } from './dsh-app.mjs'
 import { linkWorkspacePackages } from './package-links.mjs'
 
@@ -115,7 +115,7 @@ export function writeCommit({ repo, commit, to, parts = [] }) {
 /** A DSH home of its own for `code`, with profiles that load that code. Some tests start the app, and must start this one. */
 async function trialHome(code) {
   const home = join(code, '.trial-home')
-  const bundles = ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs']
+  const bundles = ['@deepseek-ai/dsh-base', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hax', '@haxsys/dsh-haxjobs']
   const { linkProfile } = await import(pathToFileURL(join(code, 'harness', 'dsh', 'bin', 'profile-links.mjs')).href)
   for (const name of ['Haxjobs', 'HaxjobsDev']) {
     const profile = join(home, 'profiles', name)
