@@ -12,8 +12,8 @@ import { loadModel } from './model.mjs'
 import { resolve } from '../model/lib/objects.mjs'
 import { loadProfiles } from './profile.mjs'
 import { fetchPage } from './watchfetch.mjs'
-import { abilities, abilityOf, LADDER, LADDER_LABELS } from './ladder.mjs'
-import { connectionStatus, connectionsForAbilities } from './connections.mjs'
+import { abilities, LADDER, LADDER_LABELS } from './ladder.mjs'
+import { resolveStrategyRequirements } from './requirements.mjs'
 import { addStrategy, agreeStrategy, gapsOf, isFor, readChanges, readProposed, readStrategy, readStrategyRecords, readStrategyVersion, updateStrategy, stepsOf, stoppedByThem } from './strategy.mjs'
 import { readStrategies as readOldStrategies } from './strategies.mjs'
 import { readTracks } from './tracks.mjs'
@@ -84,10 +84,18 @@ export function askFirst(root) {
   ]
 }
 
-/** What a reader judged: everything but whether it is switched on, who wrote it last, and the days and times in it. */
-function substance({ version, status, agreement, created_at, updated_at, by, model, review, parts, ...rest }) {
-  const steps = parts.map((p) => ({ ...p, steps: p.steps.map((x) => (x.starts.on === 'time' ? { ...x, starts: { on: 'time' } } : x)) }))
-  return JSON.stringify({ ...rest, review: { ...review, on: null }, parts: steps })
+const withoutEmptyRequirements = (item) => {
+  if (!item || !Array.isArray(item.requirements) || item.requirements.length) return item
+  const { requirements, ...rest } = item
+  return rest
+}
+/** What a reader judged: everything but whether it is switched on, who wrote it last, the schema label, empty requirement lists and the days and times in it. */
+function substance({ schema, version, status, agreement, created_at, updated_at, by, model, requirements, review, parts, ...rest }) {
+  const steps = parts.map((p) => ({ ...p, steps: p.steps.map((x) => {
+    const clean = withoutEmptyRequirements(x)
+    return clean.starts.on === 'time' ? { ...clean, starts: { on: 'time' } } : clean
+  }) }))
+  return JSON.stringify({ ...rest, ...(requirements?.length ? { requirements } : {}), review: { ...review, on: null }, parts: steps })
 }
 const substanceSha = (text) => createHash('sha256').update(text).digest('hex')
 /** The latest reading that still holds: a pause, an undo or a new time changes nothing a reader judged. */
@@ -315,7 +323,8 @@ export function starters() {
       fit: { relies_on: ['model/path: what it gives'], missing: ['what is missing'], not_when: ['when it would not suit'] },
       builds_on: [], missing_abilities: [{ id: 'name', why: 'what HaxJobs cannot do yet' }],
       events: [{ id: 'name', label: 'something that happens', proof: { by: 'record | look | mail | file | person' } }],
-      parts: [{ name: 'a stage, in this strategy\'s own words', steps: [{ id: 'name', label: 'what is done', actor: 'hax | agent | person', ability: 'an ability id, or left out for the person', starts: { on: 'agreed (once, when they say yes) | time (days, at; repeats every week) | wait (days, unless) | event (event) | review | person' }, done: { says: 'what done means', proof: { by: 'record (event) | mail | file | person' } }, sends: false, depends_on: [], choices: ['only for a step where the person picks: two to four short answers they press'] }] }],
+      requirements: ['optional route needs, each as { kind, ref }: connection browser/mail; login a host; document cv or a CV file; fact basics or a model path; permission a row id; approval an approval type; source "*" or a recipe id; limit hours_per_week, tokens_per_week or runs_for_days; local person-folder, model or app'],
+      parts: [{ name: 'a stage, in this strategy\'s own words', steps: [{ id: 'name', label: 'what is done', actor: 'hax | agent | person', ability: 'an ability id, or left out for the person', starts: { on: 'agreed (once, when they say yes) | time (days, at; repeats every week) | wait (days, unless) | event (event) | review | person' }, requirements: ['optional extra needs for this step, in the same shape as the route requirements'], done: { says: 'what done means', proof: { by: 'record (event) | mail | file | person' } }, sends: false, depends_on: [], choices: ['only for a step where the person picks: two to four short answers they press'] }] }],
       signs: [{ id: 'name', label: 'what would show it is working', rung: 'talk | interview | offer | job, or left out', proof: { by: 'person' }, expect: { min: 0, max: 5, per: 'week | month' } }],
       review: { on: 'YYYY-MM-DD', change_if: [], stop_if: [], checks: [{ then: 'change | stop', says: 'the rule in plain words', of: 'the id of a sign, or of a step that has done', under: 1, after: { of: 'another such id', count: 20 } }] }, notes: ['each route compared, and why the others were dropped'],
     },
@@ -331,13 +340,9 @@ export function strategySummary(root, { inApp = false } = {}) {
   // A draft that is ready is named, so asking about it brings back its card and not a retelling.
   const ready = inApp ? records.filter((s) => s.status === 'draft' && !stillNeeded(root, s).length).map((s) => `"${s.title}" is not agreed yet and is ready for their yes. When it comes up, show its card (a \`\`\`strategy block holding ${s.id}); never ask for that yes with ask_user_question or wrap_up.`) : []
   const waiting = agreed.filter((s) => readProposed(root, s.id)).map((s) => `- ${s.id}: a change to "${s.title}" is waiting for their Agree. The plan as agreed carries on meanwhile; their press on "Change it" was not a yes to the new words.`)
-  const connections = connectionStatus(root)
-  const noConnection = (s) => {
-    const used = stepsOf(s).map((step) => step.ability).filter(Boolean).map((id) => abilityOf(id)).filter(Boolean)
-    return connectionsForAbilities(used).filter((id) => connections[id]?.connected !== true).map((id) => connections[id]?.label ?? id)
-  }
-  const waitingConnection = agreed.map((s) => [s, noConnection(s)]).filter(([, names]) => names.length)
-    .map(([s, names]) => `- ${s.id}: ${names.join(' and ')} is not connected. Its site steps wait; the rest of the plan may carry on. Do not tell the person a site step ran or hand the work back.`)
+  const missingRequirements = (s) => resolveStrategyRequirements(root, s).missing.map((r) => r.label)
+  const waitingRequirements = agreed.map((s) => [s, missingRequirements(s)]).filter(([, names]) => names.length)
+    .map(([s, names]) => `- ${s.id}: ${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} not ready. Only steps that need them wait; do not tell the person that work ran or hand it back.`)
   if (!agreed.length) return `[HaxJobs strategies] No strategy is agreed yet${drafts ? ` (${drafts} draft${drafts === 1 ? '' : 's'} waiting to be talked through). ${NOT_YET}` : '.'} A strategy is an agreed way to get this person hired. When the work is about getting them a job, use the strategy skill to work one out with them.${ready.length ? ` ${ready.join(' ')}` : ''}`
-  return ['[HaxJobs strategies] Agreed with this person. Say which one a piece of work belongs to; question work that belongs to none.', ...agreed.map((s) => `- ${s.id} v${s.version}: ${s.title} (${s.goal}); ${stepsOf(s).length} steps; review ${s.review.on}`), ...waiting, ...waitingConnection, ...ready, ...(drafts ? [NOT_YET] : [])].join('\n')
+  return ['[HaxJobs strategies] Agreed with this person. Say which one a piece of work belongs to; question work that belongs to none.', ...agreed.map((s) => `- ${s.id} v${s.version}: ${s.title} (${s.goal}); ${stepsOf(s).length} steps; review ${s.review.on}`), ...waiting, ...waitingRequirements, ...ready, ...(drafts ? [NOT_YET] : [])].join('\n')
 }

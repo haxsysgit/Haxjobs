@@ -1,13 +1,19 @@
 {
   "schema": "hax.abilities/1",
-  "about": "What HaxJobs can do today. A strategy's step uses one of these, is done by the person, or lists what is missing. An ability that sends can only be started by the person.",
+  "about": "What HaxJobs can do today, with a complete contract for each ability: what it does, whether it sends, what it needs, what proves a step done and what it records. A strategy's step uses one of these, is done by the person, or lists what is missing. An ability that sends can only be started by the person.",
   "abilities": [
     {
       "id": "watch-boards",
       "label": "Watchtower",
       "does": "Reads job boards and careers pages for new roles.",
       "sends": false,
-      "tools": []
+      "tools": [],
+      "needs": [
+        { "kind": "source", "ref": "*" },
+        { "kind": "permission", "ref": "find" }
+      ],
+      "proves": ["look"],
+      "records": "Roles found by a saved recipe, with the recipe and the run."
     },
     {
       "id": "find-employers",
@@ -17,8 +23,13 @@
       "tools": [],
       "skill": "discover-recon",
       "needs": [
-        "browser"
-      ]
+        "browser",
+        { "kind": "permission", "ref": "browser" },
+        { "kind": "permission", "ref": "find" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["file", "record"],
+      "records": "The employers and sources worth keeping, with the checks that kept them."
     },
     {
       "id": "sweep-boards",
@@ -26,7 +37,13 @@
       "does": "Reads thousands of employers' public job boards once in a while for roles nobody pointed at.",
       "sends": false,
       "tools": [],
-      "skill": "discover-sweep"
+      "skill": "discover-sweep",
+      "needs": [
+        { "kind": "permission", "ref": "find" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["file", "record"],
+      "records": "The roles the wide read found, with their board and source."
     },
     {
       "id": "events",
@@ -35,7 +52,13 @@
       "sends": false,
       "tools": [
         "event_add"
-      ]
+      ],
+      "needs": [
+        { "kind": "permission", "ref": "find" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["record"],
+      "records": "The events kept, their dates and where they were found."
     },
     {
       "id": "research",
@@ -45,7 +68,12 @@
       "tools": [
         "research_add",
         "source_check"
-      ]
+      ],
+      "needs": [
+        { "kind": "permission", "ref": "find" }
+      ],
+      "proves": ["file", "record"],
+      "records": "Dated research notes and the sources behind them."
     },
     {
       "id": "check-fit",
@@ -56,7 +84,13 @@
         "posting_gates",
         "posting_facts",
         "profile_gate"
-      ]
+      ],
+      "needs": [
+        { "kind": "permission", "ref": "find" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["record"],
+      "records": "The role score and the facts the check used."
     },
     {
       "id": "documents",
@@ -66,7 +100,14 @@
       "tools": [
         "pack_",
         "draft"
-      ]
+      ],
+      "needs": [
+        { "kind": "permission", "ref": "docs" },
+        { "kind": "fact", "ref": "basics" },
+        { "kind": "document", "ref": "cv" }
+      ],
+      "proves": ["file", "record"],
+      "records": "The documents written and the files that hold them."
     },
     {
       "id": "people",
@@ -78,8 +119,13 @@
         "contact_research"
       ],
       "needs": [
-        "browser"
-      ]
+        "browser",
+        { "kind": "permission", "ref": "browser" },
+        { "kind": "permission", "ref": "find" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["record"],
+      "records": "The people kept and the research about them."
     },
     {
       "id": "mail-read",
@@ -89,7 +135,9 @@
       "tools": [],
       "needs": [
         "mail"
-      ]
+      ],
+      "proves": ["mail", "record"],
+      "records": "The mail read and the records it supports."
     },
     {
       "id": "apply",
@@ -100,8 +148,16 @@
         "site_fill"
       ],
       "needs": [
-        "browser"
-      ]
+        "browser",
+        { "kind": "permission", "ref": "browser" },
+        { "kind": "permission", "ref": "prepare" },
+        { "kind": "permission", "ref": "submit" },
+        { "kind": "approval", "ref": "submit" },
+        { "kind": "fact", "ref": "basics" },
+        { "kind": "document", "ref": "cv" }
+      ],
+      "proves": ["record"],
+      "records": "The application sent and what the site showed."
     },
     {
       "id": "message",
@@ -114,8 +170,13 @@
         "register"
       ],
       "needs": [
-        "browser"
-      ]
+        "browser",
+        { "kind": "permission", "ref": "browser" },
+        { "kind": "permission", "ref": "messages" },
+        { "kind": "fact", "ref": "basics" }
+      ],
+      "proves": ["record"],
+      "records": "The message sent and any reply recorded."
     }
   ]
 }

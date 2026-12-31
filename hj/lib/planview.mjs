@@ -13,6 +13,7 @@ import { DAY_ORDER as ORDER, daysWords } from './daywords.mjs'
 import { readRecipe } from './watchrecipes.mjs'
 import { connectionStatus, connectionsForAbilities } from './connections.mjs'
 import { abilityOf } from './ladder.mjs'
+import { resolveStrategyRequirements } from './requirements.mjs'
 
 const fail = (message) => { throw new Error(message) }
 const lower = (text) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text)
@@ -100,17 +101,20 @@ const markOf = (item) => (item.proof.by === 'person' ? item.proof.as ?? item.id 
 const chosen = (ctx, s, step) => ctx.proofs.filter((p) => p.choice && p.name === (step.done.proof.as ?? step.id) && p.labels?.some((l) => l.strategy === s.id)).at(-1)?.choice ?? null
 
 /** A change to a running plan, in the shape the card and the page need, with whether it is ready for their Agree. */
-function proposedOf(root, s) {
+function proposedOf(root, s, now = new Date()) {
   const p = readProposed(root, s.id)
   if (!p) return null
   const waits = waitsOf(root, p)
+  const reqs = resolveStrategyRequirements(root, p, { now })
   return {
     id: p.id, version: p.version, title: p.title, goal: p.goal, tracks: p.tracks, boards: boardsOf(root, p),
     why: { says: p.why.says, sure: p.why.confidence, trial: p.why.kind === 'trial', seen: p.why.seen, sources: p.why.sources.map(({ title, url, date, claim }) => ({ title, url, date, claim })) },
     relies: p.fit.relies_on.map((r) => r.split(':').slice(1).join(':').trim()).filter(Boolean),
     unsure: p.fit.missing, not_when: p.fit.not_when,
+    requirements: reqs.requirements, missing_requirements: reqs.missing,
     parts: p.parts.map((part) => ({ name: part.name, steps: part.steps.map((x) => ({
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(p, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(p, x),
+      requirements: reqs.steps[x.id]?.requirements ?? [], blocked: reqs.steps[x.id]?.blocked === true,
       ...(x.choices ? { choices: x.choices } : {}),
     })) })),
     signs: p.signs.map((x) => ({ id: x.id, label: x.label, rung: x.rung, expect: x.expect })),
@@ -123,11 +127,12 @@ function proposedOf(root, s) {
 function strategyOf(root, s, { ctx, now, all, connections }) {
   const changes = all.filter((c) => c.strategy_id === s.id)
   const running = s.status === 'agreed' || s.status === 'paused'
+  const reqs = s.status === 'ended' ? { requirements: [], missing: [], gates: [], steps: {} } : resolveStrategyRequirements(root, s, { now })
   const results = running ? strategyResults(root, { id: s.id, now })[0] : null
   const waits = s.status === 'agreed' || s.status === 'ended' ? null : waitsOf(root, s)
   const today = now.toISOString().slice(0, 10)
   const look = s.status === 'agreed' && changes.some((c) => c.action === 'agree') ? lookWords(lookBack(root, s.id, { now, ctx, changes: all })) : null
-  const proposed = s.status === 'agreed' ? proposedOf(root, s) : null
+  const proposed = s.status === 'agreed' ? proposedOf(root, s, now) : null
   return {
     id: s.id, version: s.version, status: s.status, title: s.title, goal: s.goal, tracks: s.tracks, boards: boardsOf(root, s),
     why: { says: s.why.says, sure: s.why.confidence, trial: s.why.kind === 'trial', seen: s.why.seen, sources: s.why.sources.map(({ title, url, date, claim }) => ({ title, url, date, claim })) },
@@ -136,8 +141,10 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
     builds_on: s.builds_on.map((id) => readStrategy(root, id)?.title).filter(Boolean),
     cannot_yet: s.missing_abilities.map((m) => m.why),
     missing_connections: s.status === 'ended' ? [] : missingConnectionsOf(s, connections),
+    requirements: reqs.requirements, missing_requirements: reqs.missing,
     parts: s.parts.map((p) => ({ name: p.name, steps: p.steps.map((x) => ({
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(s, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(s, x),
+      requirements: reqs.steps[x.id]?.requirements ?? [], blocked: reqs.steps[x.id]?.blocked === true,
       once: x.starts.on === 'agreed', time: x.starts.on === 'time' ? { days: x.starts.days, at: x.starts.at } : null,
       done: running && x.done ? { count: occurrences(ctx, s, { id: x.id, proof: x.done.proof }).length, says: x.done.says } : null,
       mark: running && x.done ? markOf({ id: x.id, proof: x.done.proof }) : null,

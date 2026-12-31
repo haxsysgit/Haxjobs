@@ -8,7 +8,7 @@ import { homeSession } from './store.js'
 import { CardHead, useFold } from './v3/Fold.jsx'
 import { Icon } from './v3/icons.jsx'
 import { planOwner, sendReply } from './live.js'
-import { DAYS, LIVE, asChanged, changeList, changeMarks, changeMessage, changeStage, changedLines, closePlan, dayWords, expectWords, judgeWords, openPlan, listWords, markList, planOpen, planShown, seenNext, splitCardId, standing, stepGroups, subscribePlanOpen, yoursNow, endedWord } from './plan.js'
+import { DAYS, LIVE, REQUIREMENT_WORD, asChanged, changeList, changeMarks, changeMessage, changeStage, changedLines, closePlan, dayWords, expectWords, judgeWords, openPlan, listWords, markList, planOpen, planShown, seenNext, splitCardId, standing, stepGroups, subscribePlanOpen, yoursNow, endedWord } from './plan.js'
 
 const plainError = (error) => { const t = String(error?.message ?? error).replace(/^(strategy|improve): /, ''); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? '' : '.'}` : 'That did not go through.' }
 const endDot = (text) => (/[.!?]$/.test(text) ? text : `${text}.`)
@@ -66,6 +66,26 @@ function ConnectionCheck() {
       <button type="button" className="btn small primary" disabled={busy} onClick={check}>{busy ? 'Checking…' : 'Check again'}</button>
       {note ? <span className="hjp-connect-note" role="status">{note}</span> : null}
     </div>
+  )
+}
+
+/** What a plan needs, before the steps it needs it for. Every plan reads the same list in the talk and on its page. */
+function Requirements({ s }) {
+  if (!s.requirements?.length) return null
+  return (
+    <section className="hjp-connect hjp-reqs" aria-label="What this plan needs">
+      <h2>What this plan needs</h2>
+      <ul className="hjp-req-list">
+        {s.requirements.map((x) => (
+          <li key={x.key} className={`hjp-req is-${x.state}`}>
+            <div className="hjp-req-head"><b>{x.label}</b><span>{REQUIREMENT_WORD[x.state] ?? x.state}</span></div>
+            {x.detail ? <p>{x.detail}</p> : null}
+            {x.action && x.action !== x.detail ? <p className="hjp-req-action">{x.action}</p> : null}
+          </li>
+        ))}
+      </ul>
+      {s.requirements.some((x) => x.kind === 'connection' && x.state === 'missing') ? <ConnectionCheck /> : null}
+    </section>
   )
 }
 
@@ -293,6 +313,7 @@ function RunningCard({ s }) {
       {!open ? null : looking ? <LookBack s={s} /> : (
         <>
           {changed ? <p className="hjp-changed">Hax changed {changed} {changed === 1 ? 'line' : 'lines'} since you last read this. They are marked in the whole plan. {undo}</p> : null}
+          <Requirements s={s} />
           <div className="jd-whys">
             <Steps icon="you" title="You do" steps={g.you.filter((x) => x !== mine).map(once)} />
             <Steps icon="play" title="Hax does" steps={g.hax.map(once)} more={g.more} tone="is-good" />
@@ -498,9 +519,10 @@ function Sheet({ s, questions, person, change = null }) {
       <Row s={s} line={s.why.says} note={s.why.trial ? 'A trial, to find out' : SURE[s.why.sure]}>
         <p><Words k="why" changed={changed}>{s.why.says}</Words></p>
         {s.why.sources.length ? <ul className="hjp-sources">{s.why.sources.map((x) => <li key={x.url}><a href={x.url} target="_blank" rel="noreferrer noopener">{x.title}</a>, {dayWords(x.date)}</li>)}</ul> : null}
-        {s.why.seen.map((x) => <p key={x}>{endDot(x)}</p>)}
+      {s.why.seen.map((x) => <p key={x}>{endDot(x)}</p>)}
       </Row>
       {s.relies.length ? <Row s={s} line="What it rests on"><h2>Why it suits you</h2><ul>{s.relies.map((x) => <li key={x}>{x}</li>)}</ul></Row> : null}
+      <Requirements s={s} />
       {s.parts.map((p) => (
         <section key={p.name}>
           <h2>{p.name}</h2>
@@ -509,6 +531,7 @@ function Sheet({ s, questions, person, change = null }) {
               note={x.yes ? <>Nothing goes out without your yes, every time.{x.done?.count ? <b>{x.done.count} so far</b> : null}</> : x.done?.count ? <><b>{x.done.count} so far</b>{x.done.says}</> : null}>
               <p className={x.yes ? 'is-yes' : ''}><Words k={`step:${x.id}`} changed={changed}>{x.label}</Words></p>
               <When s={s} step={x} changed={changed} />
+              {x.blocked ? <p className="hjp-hint">This step waits until the needed requirements above are ready.</p> : null}
               {!running && x.choices ? <p className="hjp-hint">You choose: {x.choices.join(' or ')}</p> : null}
               {running && x.who === 'you' && x.mark && !s.signs.some((sign) => sign.mark === x.mark) ? <Did s={s} mark={{ name: x.mark, label: x.label, choices: x.choices }}>I did this</Did> : null}
             </Row>
@@ -521,13 +544,6 @@ function Sheet({ s, questions, person, change = null }) {
         <h2>How we will both know it is working</h2>
         {s.signs.map((x) => <Row key={x.id} s={s} note={running ? <b>{x.count ?? 0} so far</b> : null}><p>{x.label}{x.expect ? <span className="hjp-expect">, about {expectWords(x.expect)}</span> : null}</p>{x.mark ? <Did s={s} mark={{ name: x.mark, label: x.label }} /> : null}</Row>)}
       </section>
-      {s.missing_connections?.length ? (
-        <section className="hjp-connect" aria-label="Connection needed">
-          <h2>{s.missing_connections.some((c) => c.id === 'browser') ? 'This plan needs Chrome for its site steps' : 'This plan needs a connection'}</h2>
-          <p>You can read and change the plan now. {s.missing_connections.map((c) => c.help).filter(Boolean).join(' ')}</p>
-          <ConnectionCheck />
-        </section>
-      ) : null}
       <Row s={s} note={null}>
         <ReviewDay s={s} changed={changed} />
         {s.review.change_if.length ? <p>We change it if: {listWords(s.review.change_if)}</p> : null}

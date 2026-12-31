@@ -3,6 +3,7 @@
 import { dateFormat } from './when.js'
 
 export const LIVE = ['agreed', 'draft', 'paused']
+export const REQUIREMENT_WORD = Object.freeze({ present: 'Ready', missing: 'Not ready', gate: 'Your yes at the action' })
 export const DAYS = [['mon', 'Mon'], ['tue', 'Tue'], ['wed', 'Wed'], ['thu', 'Thu'], ['fri', 'Fri'], ['sat', 'Sat'], ['sun', 'Sun']]
 
 /** 20 January, with the year only when it is not this one. */

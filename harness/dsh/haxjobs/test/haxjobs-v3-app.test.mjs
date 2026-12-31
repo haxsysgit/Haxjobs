@@ -46,10 +46,14 @@ test('Plan 057: Connectors shows Chrome from the real connection read', () => {
   assert.match(reads, /connections: Object\.freeze\(\['connections', '--json'\]\)/)
 })
 
-test('Plan 057: a plan shows a missing connection and a check-again action without blocking', () => {
+test('Plan 057 and 058: a plan shows its requirements and a check-again action without blocking', () => {
   const plan = src('plan.jsx')
-  assert.match(plan, /s\.missing_connections/)
-  assert.match(plan, /This plan needs Chrome for its site steps/)
+  assert.match(plan, /s\.requirements/)
+  assert.match(plan, /What this plan needs/)
+  assert.match(plan, /REQUIREMENT_WORD/)
+  assert.match(plan, /kind === 'connection' && x\.state === 'missing'/)
+  assert.match(plan, /function Requirements/)
+  assert.ok((plan.match(/<Requirements s=\{s\} \/>/g) ?? []).length >= 2)
   assert.match(plan, /Check again/)
   assert.doesNotMatch(plan, /openSettings\(/) 
   assert.match(readFileSync(join(import.meta.dirname, '..', '..', '..', '..', 'hj', 'lib', 'planview.mjs'), 'utf8'), /missing_connections: .*missingConnectionsOf/)
