@@ -4,8 +4,9 @@
 //   node scripts/publish-packages.mjs [--dry-run]             # default: checks, packs and runs npm publish --dry-run
 //   node scripts/publish-packages.mjs --publish --yes [--otp 123456]
 //
-// Nothing is published without --publish and --yes. The first publish of a new package has to be done directly
-// because npm only lets you configure GitHub trusted publishing on a package that already exists.
+// Nothing is published without --publish and --yes. A brand-new package's first publish has to be staged first
+// (`npm stage publish` in the package folder, then approve it under Staged Packages on npmjs.com). After that,
+// direct publishes and GitHub trusted publishing work.
 import { spawnSync } from 'node:child_process'
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -99,7 +100,7 @@ for (const pkg of PACKAGES) {
   console.log(`\npublish ${pkg.name}@${version}`)
   const sent = runNpm(npmArgs, { cwd: join(REPO, pkg.folder), inherit: true })
   if (sent.status !== 0) {
-    fail(`${pkg.name} did not publish. Fix the cause and run the same command again; packages already on npm are skipped.\n${done} package(s) were published before this failure.`)
+    fail(`${pkg.name} did not publish. Fix the cause and run the same command again; packages already on npm are skipped.\n${done} package(s) were published before this failure.\nIf npm said E_STAGE_REQUIRED, this is a brand-new package: run npm stage publish --access public --ignore-scripts in its folder, then approve it on npmjs.com under Staged Packages.`)
   }
   done += 1
 }
