@@ -275,7 +275,7 @@ export function markRunStopped(id, stopped) {
   emit()
 }
 
-/** Show a HaxJobs theme (Hax, Editorial, Paper or Slate); legacy 'dark'/'light' still map cleanly. */
+/** Show a HaxJobs theme (Hax, Matte, Editorial, Paper, Slate or High contrast); legacy 'dark'/'light' still map cleanly. */
 function showTheme(theme) {
   const id = normaliseTheme(theme)
   v3.themeId = id

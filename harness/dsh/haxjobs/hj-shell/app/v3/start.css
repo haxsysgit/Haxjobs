@@ -1,16 +1,16 @@
 /* Plan 043 slice 4: the first Hax conversation's start card, above the composer. DSH theme tokens keep it in the
    conversation's light or dark surface without borrowing HaxJobs' page root. */
-.hax-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; margin: 0 0 10px; padding: 17px 19px 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent); border-radius: 14px; background: var(--dsw-alias-bg-layer-2, #27231F); color: var(--dsw-alias-label-primary); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }
+.hax-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; margin: 0 0 10px; padding: 17px 19px 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent); border-radius: 14px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }
 .hax-start-head { min-width: 0; }
 .hax-start h2 { margin: 0 0 5px; font-family: var(--font-display, 'Archivo', sans-serif); font-size: 20px; line-height: 1.12; letter-spacing: -.02em; color: var(--dsw-alias-label-primary); }
 .hax-start p { margin: 0; max-width: 58ch; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; }
 .hax-start-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .hax-start-btn { min-height: 34px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .hax-start-btn:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent); }
-.hax-start-btn.primary { border-color: var(--dsw-alias-label-primary); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base, #171512); font-weight: 700; }
-.hax-start-btn.primary:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-button-info-fill, #2AA5E6)); }
-.hax-start-btn:focus-visible { outline: 2px solid var(--dsw-alias-button-info-fill, #2AA5E6); outline-offset: 2px; }
+.hax-start-btn.primary { border-color: var(--dsw-alias-label-primary); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); font-weight: 700; }
+.hax-start-btn.primary:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-button-info-fill)); }
+.hax-start-btn:focus-visible { outline: 2px solid var(--dsw-alias-button-info-fill); outline-offset: 2px; }
 .hax-start-btn:disabled { opacity: .55; cursor: default; }
 .hax-start-file { display: none; }
-.hax-start-error { grid-column: 1 / -1; margin: 0; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 30%, #c44); background: color-mix(in srgb, #c44 12%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; }
+.hax-start-error { grid-column: 1 / -1; margin: 0; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 30%, var(--dsw-alias-state-error-primary)); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; }
 @media (max-width: 720px) { .hax-start { grid-template-columns: 1fr; gap: 13px; padding: 14px 14px 13px; border-radius: 12px; } .hax-start-acts { justify-content: flex-start; } .hax-start-btn { flex: 1 1 auto; text-align: center; } }

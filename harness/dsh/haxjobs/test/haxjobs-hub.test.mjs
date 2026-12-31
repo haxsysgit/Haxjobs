@@ -399,3 +399,74 @@ test('047: Coming up has closing dates, says what is late, and late follow-ups a
   assert.deepEqual(plain(followUps(people)), { shown: [{ id: '1', group: 'due', due: '2026-12-21' }], late: 2 })
   assert.deepEqual(plain(followUps(people.slice(1))), { shown: [], late: 2 }, 'nothing due this week still says there are late ones')
 })
+
+test('059 brief: the opening is deterministic, never guesses on a read, and the Now decision uses only real fields', () => {
+  const { briefOpening, briefDecision } = loadClient().shape
+  assert.deepEqual(plain(briefOpening({ count: 0 })), { state: 'clear', lead: 'Nothing is waiting on you.', tail: 'Here is where your search stands.' })
+  assert.equal(plain(briefOpening({ count: 1 })).lead, 'One thing needs you today.')
+  assert.equal(plain(briefOpening({ count: 2 })).lead, 'Two things need you today.')
+  assert.equal(plain(briefOpening({ count: 13 })).lead, '13 things need you today.')
+  assert.equal(plain(briefOpening({ reading: true })).state, 'reading')
+  assert.equal(plain(briefOpening({ failed: true })).state, 'failed')
+  assert.doesNotMatch(plain(briefOpening({ failed: true })).lead, /Nothing needs you|0/)
+
+  const need = {
+    id: 'today:offer-1', kind: 'offer', title: 'An offer from Example Co', say: 'Evening Cleaner', app_id: '2026-12-20-example',
+    job_next: 'Offer received; decide with Hax', urgent_why: 'Offer not answered', due: '2026-12-22',
+  }
+  const now = plain(briefDecision({ needs: [need] }))
+  assert.equal(now.kind, 'need')
+  assert.equal(now.id, 'today:offer-1')
+  assert.equal(now.appId, '2026-12-20-example')
+  assert.equal(now.title, 'An offer from Example Co')
+  assert.equal(now.lead, 'Evening Cleaner')
+  assert.deepEqual(now.facts.map((f) => f.label), ['Where it stands', 'Why now', 'Due'])
+  assert.equal(now.facts[2].value, '22 Dec')
+  assert.equal('pay' in now, false, 'no invented pay field')
+
+  const bare = plain(briefDecision({ needs: [{ id: 'n', title: 'A question from Hax' }] }))
+  assert.equal(bare.title, 'A question from Hax')
+  assert.equal(bare.lead, '')
+  assert.deepEqual(bare.facts, [], 'a bare need does not grow facts')
+  assert.equal(bare.appId, null)
+
+  const closes = plain(briefDecision({ needs: [{ id: 'closing', title: 'A role closing soon', say: 'Closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing' }] }))
+  assert.equal(closes.lead, 'Closes Sun 3 Jan.')
+  assert.deepEqual(closes.facts, [], 'the closing line is not repeated as a Due fact')
+  const roleCloses = plain(briefDecision({ needs: [{ id: 'closing2', title: 'A role closing soon', say: 'The role closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing2' }] }))
+  assert.deepEqual(roleCloses.facts, [], 'a close written mid-sentence still settles the Due fact')
+
+  assert.equal(plain(briefDecision({ needs: [{ id: 'x', title: 'Put away', put_away: true }], approvals: [] })), null)
+  const approval = plain(briefDecision({ needs: [], approvals: [{ id: 'req-1' }] }))
+  assert.equal(approval.kind, 'approval')
+  assert.equal(approval.id, 'req-1')
+  assert.equal(approval.title, 'One approval to read and decide')
+  assert.equal(approval.lead, 'Open Needs you to read it and decide.')
+  assert.equal('req-1', approval.id)
+  const send = plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'send-1', state: 'sending', payload: { employer: 'Example Co' } }] }))
+  assert.equal(send.kind, 'send')
+  assert.equal(send.id, 'send-1')
+  assert.equal(send.title, 'A send card needs your attention')
+  assert.equal(plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'read-only', state: 'yes' }] })), null, 'a send card that needs nothing is not a decision')
+  assert.equal(plain(briefDecision({ needs: [], approvals: [] })), null)
+})
+
+test('059 For you: the brief uses real reads and real stops, not a local feed or a gate breakdown', () => {
+  const hub = source('v3/Hub.jsx')
+  const css = source('v3/hub.css')
+  for (const needle of [
+    'briefOpening(', 'briefDecision(', 'Open Needs you', 'Your search, in words.', 'What has moved',
+    'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
+    'openNeeds(decision.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
+    'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
+    'leadRunOf(', 'leadTaskSessions', 'freshAll', 'comingFailed', 'sessionsReady',
+  ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
+  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace']) {
+    assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
+  }
+  assert.ok(!css.includes('\u2014') && !hub.includes('\u2014'), 'no em dashes in the brief')
+  assert.match(css, /font-family: var\(--font-display\)/)
+  assert.match(css, /max-width: 760px/)
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'the brief uses tokens, not literal colours')
+  assert.ok(!hub.includes('Mara') && !hub.includes('Iris'), 'no prototype agents are carried into the product page')
+})

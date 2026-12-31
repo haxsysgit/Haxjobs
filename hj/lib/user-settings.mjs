@@ -14,7 +14,7 @@ export const SETTINGS_SCHEMA = 'hax.settings/1'
 export const DIGESTS = Object.freeze(['morning', 'evening', 'off'])
 export const NOTICE_VALUES = Object.freeze(['always', 'ask', 'never'])
 /** The app's themes, by the ids in hj-shell/app/v3/themes.js. A test keeps the two the same. */
-export const LOOK_THEMES = Object.freeze({ hax: 'Hax, warm dark', editorial: 'Editorial, cream light', paper: 'Paper, ivory and terracotta', slate: 'Slate, cool dark', contrast: 'High contrast, black on white' })
+export const LOOK_THEMES = Object.freeze({ hax: 'Hax, warm dark', matte: 'Matte, calm matte dark', editorial: 'Editorial, cream light', paper: 'Paper, ivory and terracotta', slate: 'Slate, cool dark', contrast: 'High contrast, black on white' })
 export const DEFAULT_SETTINGS = Object.freeze({
   watch: Object.freeze({ schedule: true, hours: Object.freeze([8, 20]), checks_per_look: null }),
   waiting: Object.freeze({ reply_days: null }),
