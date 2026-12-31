@@ -1,6 +1,6 @@
-// Plan 059: the deterministic words for the For you brief. No React, no DOM, no reads and no model call: the opening
-// and the next decision are written from what the reads already carry. Missing fields stay missing; nothing is
-// guessed, and the Hax card keeps Hax's own headline.
+// Plan 059: the deterministic words for the For you brief and its billboard. No React, no DOM, no reads and no model
+// call: the opening, every attention item and the section order are written from what the reads already carry.
+// Missing fields stay missing and nothing is guessed.
 import { shortDay } from './dashboard.js'
 import { countedSends } from './needs-cards.js'
 
@@ -27,14 +27,14 @@ export function briefOpening({ count = 0, reading = false, failed = false } = {}
 }
 
 /**
- * The one decision for the Now section: the first truth-filtered need, else the first pending approval. Only fields
- * the need carries become facts; no pay, hours, journey or deadline is invented.
+ * Every item that needs the owner, in queue order: truth-filtered needs, pending approvals and waiting send cards.
+ * Only fields the reads carry become facts; no pay, hours, journey or deadline is invented.
  */
-export function briefDecision({ needs = [], approvals = [], sends = [], jobs = [] } = {}) {
+export function briefDecisions({ needs = [], approvals = [], sends = [], jobs = [] } = {}) {
+  const out = []
   const list = (Array.isArray(needs) ? needs : [])
     .filter((n) => n && typeof n === 'object' && n.put_away !== true && n.finished !== true && n.done !== true)
-  const need = list[0]
-  if (need) {
+  for (const need of list) {
     const title = clean(need.title) || clean(need.work) || clean(need.say) || 'A decision is waiting for you'
     const lead = clean(need.say) && clean(need.say) !== title ? clean(need.say) : ''
     const facts = []
@@ -60,7 +60,7 @@ export function briefDecision({ needs = [], approvals = [], sends = [], jobs = [
       const found = clean(job.found?.when)
       if (found) add('Found', job.found?.via_label ? `${found}, ${String(job.found.via_label).toLowerCase()}` : found)
     }
-    return {
+    out.push({
       kind: 'need',
       id: clean(need.id),
       appId: clean(need.app_id) || null,
@@ -68,32 +68,53 @@ export function briefDecision({ needs = [], approvals = [], sends = [], jobs = [
       lead,
       facts,
       urgent: need.urgent === true,
-    }
+    })
   }
   const pending = (Array.isArray(approvals) ? approvals : []).filter((a) => a && typeof a === 'object')
-  if (pending.length) {
-    const a = pending[0]
-    return {
+  for (const a of pending) {
+    const employer = clean(a.employer) || clean(a.payload?.employer)
+    out.push({
       kind: 'approval',
       id: clean(a.id) || clean(a.request_id),
       appId: null,
-      title: 'One approval to read and decide',
+      title: employer ? `An approval for ${employer} is waiting` : 'One approval to read and decide',
       lead: 'Open Needs you to read it and decide.',
       facts: [],
       urgent: false,
-    }
+    })
   }
-  const send = countedSends(sends)[0]
-  if (send) {
-    return {
+  for (const send of countedSends(sends)) {
+    const employer = clean(send.payload?.employer)
+    const appId = clean(send.payload?.app_id) || null
+    out.push({
       kind: 'send',
       id: clean(send.request_id) || clean(send.id),
-      appId: null,
-      title: 'A send card needs your attention',
+      appId,
+      title: employer ? `A send card for ${employer} needs your attention` : 'A send card needs your attention',
       lead: 'Open Needs you to read it and decide.',
       facts: [],
       urgent: false,
-    }
+    })
   }
-  return null
+  return out
+}
+
+/** The top decision for Now: the first item in the queues, or null when nothing needs the owner. */
+export function briefDecision(input = {}) {
+  return briefDecisions(input)[0] || null
+}
+
+/**
+ * The sections For you shows, and their order, from what is actually available now. A section with nothing behind it
+ * does not render. Each has a rank: Now first; live work rises when Hax is working; leads next; fresh changes rise
+ * above Search while old changes sit below it; Search last. The result is a plain list of section ids.
+ */
+export function briefSections({ hasDecision = false, liveRuns = 0, hasLeads = false, hasSearch = false, hasActivity = false, freshActivity = false } = {}) {
+  const sections = []
+  if (hasDecision) sections.push({ id: 'now', rank: 100 })
+  if (Number(liveRuns) > 0) sections.push({ id: 'next', rank: 90 })
+  if (hasLeads) sections.push({ id: 'people', rank: 80 })
+  if (hasActivity) sections.push({ id: 'moved', rank: freshActivity ? 70 : 45 })
+  if (hasSearch) sections.push({ id: 'search', rank: 50 })
+  return sections.sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id)).map((s) => s.id)
 }
