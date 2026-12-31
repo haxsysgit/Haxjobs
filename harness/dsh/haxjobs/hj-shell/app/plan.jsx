@@ -210,6 +210,7 @@ function Counts({ look }) {
       <dl className="hjp-counts">{look.signs.map((x) => <div key={x.id}><dt>{x.label}{x.expected ? <span className="hjp-expect">, we hoped for {x.expected}</span> : null}</dt><dd>{x.count}</dd></div>)}</dl>
       <p className="hjf-note">{look.cost.join('. ')}.</p>
       {look.shared.map((x) => <p className="hjf-note" key={x}>{x}</p>)}
+      {look.owner_runs?.total ? <p className="hjf-note">Your own requests: {look.owner_runs.total} {look.owner_runs.total === 1 ? 'run' : 'runs'}, {look.owner_runs.actions} recorded {look.owner_runs.actions === 1 ? 'action' : 'actions'}. They are kept separate from this plan.</p> : null}
     </>
   )
 }
@@ -531,7 +532,8 @@ function Sheet({ s, questions, person, change = null }) {
               note={x.yes ? <>Nothing goes out without your yes, every time.{x.done?.count ? <b>{x.done.count} so far</b> : null}</> : x.done?.count ? <><b>{x.done.count} so far</b>{x.done.says}</> : null}>
               <p className={x.yes ? 'is-yes' : ''}><Words k={`step:${x.id}`} changed={changed}>{x.label}</Words></p>
               <When s={s} step={x} changed={changed} />
-              {x.blocked ? <p className="hjp-hint">This step waits until the needed requirements above are ready.</p> : null}
+              {x.blocked_run ? <p className="hjp-hint">Blocked: {x.blocked_run.says}</p> : x.blocked ? <p className="hjp-hint">This step waits until the needed requirements above are ready.</p> : null}
+              {x.run && x.run.status !== 'blocked' && x.run.outcome ? <p className="hjp-hint">Last attempt: {x.run.outcome}</p> : null}
               {!running && x.choices ? <p className="hjp-hint">You choose: {x.choices.join(' or ')}</p> : null}
               {running && x.who === 'you' && x.mark && !s.signs.some((sign) => sign.mark === x.mark) ? <Did s={s} mark={{ name: x.mark, label: x.label, choices: x.choices }}>I did this</Did> : null}
             </Row>
@@ -570,7 +572,28 @@ function Sheet({ s, questions, person, change = null }) {
 }
 
 /** Every plan as its card. Ones that are over are kept out of the way below. */
-function AllPlans({ list }) {
+const ACTION_WORDS = { job_get_ready: 'get it ready', job_apply: 'apply for me', prepare_role: 'prepare this role', check_role: 'check this role', onboard_pack: 'get it ready', walk_application: 'walk me through it', prepare_interview: 'prepare me', lead_ready: 'get the lead ready', way_start: 'start the way in', way_change: 'change the way in', way_ask: 'ask about it', person_ask: 'ask about them' }
+const STATUS_WORDS = { blocked: 'blocked', open: 'in progress', done: 'done', acted: 'did some work', incomplete: 'stopped early' }
+
+/** Plan 058: the person's own requests for one role or contact, kept apart from the plans. */
+function OwnRequests({ list }) {
+  if (!list?.length) return null
+  return (
+    <section className="hjp-own" aria-label="Your own requests">
+      <h2>Your own requests</h2>
+      <ul>
+        {list.map((r) => (
+          <li key={r.id}>
+            <b>{ACTION_WORDS[r.action] ?? String(r.action ?? 'work').replace(/_/g, ' ')}</b>{r.role ? <> for <span>{r.name || r.role}</span></> : null}
+            <small>{STATUS_WORDS[r.status] ?? r.status}{r.outcome ? `: ${r.outcome}` : ''} {r.actions ? `(${r.actions} recorded ${r.actions === 1 ? 'action' : 'actions'})` : ''}</small>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function AllPlans({ list, own = [] }) {
   const live = list.filter((s) => LIVE.includes(s.status))
   const over = list.filter((s) => !LIVE.includes(s.status))
   return (
@@ -578,6 +601,7 @@ function AllPlans({ list }) {
       <h1 tabIndex={-1}>Your plans</h1>
       {live.length ? <div className="hjp-stack">{live.map((s) => <PlanCard key={s.id} s={s} />)}</div> : <p className="hjp-hint">There is no plan yet. Ask Hax how to get the job you want, and one starts here.</p>}
       {over.length ? <details className="hjp-history"><summary>Stopped or put aside ({over.length})</summary><div className="hjp-stack">{over.map((s) => <PlanCard key={s.id} s={s} />)}</div></details> : null}
+      <OwnRequests list={own} />
     </div>
   )
 }
@@ -599,7 +623,7 @@ export function PlanPage() {
         {s ? <Link onClick={() => openPlan()}><Icon name="back" size={13} /> All plans</Link> : <span />}
         <Link onClick={closePlan}>Close</Link>
       </div>
-      {!data.plan ? <Waiting /> : s ? <Pages key={s.id} s={s} questions={data.plan.questions.filter((q) => !q.answered)} person={person.first} /> : <AllPlans list={strategies} />}
+      {!data.plan ? <Waiting /> : s ? <Pages key={s.id} s={s} questions={data.plan.questions.filter((q) => !q.answered)} person={person.first} /> : <AllPlans list={strategies} own={data.plan.own_requests ?? []} />}
     </aside>
   )
 }

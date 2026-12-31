@@ -67,7 +67,8 @@
       "sends": false,
       "tools": [
         "research_add",
-        "source_check"
+        "source_check",
+        "source_posting"
       ],
       "needs": [
         { "kind": "permission", "ref": "find" }
@@ -81,9 +82,14 @@
       "does": "Reads an advert and checks it against the person's record.",
       "sends": false,
       "tools": [
+        "assess_",
+        "posting_save",
         "posting_gates",
         "posting_facts",
-        "profile_gate"
+        "profile_gate",
+        "lead_add",
+        "case_",
+        "review_record"
       ],
       "needs": [
         { "kind": "permission", "ref": "find" },
@@ -99,7 +105,12 @@
       "sends": false,
       "tools": [
         "pack_",
-        "draft"
+        "draft",
+        "cv_edit",
+        "assess_",
+        "case_",
+        "lead_add",
+        "review_record"
       ],
       "needs": [
         { "kind": "permission", "ref": "docs" },
@@ -116,7 +127,15 @@
       "sends": false,
       "tools": [
         "contact_add",
-        "contact_research"
+        "contact_stage",
+        "contact_show",
+        "contact_due",
+        "contact_route",
+        "contact_research",
+        "contact_reach",
+        "way_show",
+        "way_plan",
+        "agency"
       ],
       "needs": [
         "browser",
@@ -142,7 +161,12 @@
         "mail_thread",
         "mail_message",
         "mail_attachment",
-        "mail_labels"
+        "mail_labels",
+        "mail_label_create",
+        "mail_file",
+        "mail_draft",
+        "mail_compose",
+        "mail_notify"
       ],
       "needs": [
         "mail"
@@ -156,7 +180,9 @@
       "does": "Fills and sends applications.",
       "sends": true,
       "tools": [
-        "site_fill"
+        "site_fill",
+        "fill_record",
+        "refill_plan"
       ],
       "needs": [
         "browser",
@@ -177,8 +203,8 @@
       "sends": true,
       "tools": [
         "contact_reach",
-        "agency call",
-        "register"
+        "agency",
+        "mail_compose"
       ],
       "needs": [
         "browser",

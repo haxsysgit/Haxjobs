@@ -3,6 +3,7 @@
 // wakes Hax; a look reads its recipes. Nothing here sends, signs in or approves, and a step that sends never starts.
 import { activeSince, agreedStrategies, readStrategyVersion, stepsOf } from './strategy.mjs'
 import { occurrences } from './strategyproof.mjs'
+import { finishEngineRun, RUN_ID } from './strategyrun.mjs'
 import { readContext } from './jobsubjects.mjs'
 import { usageSummary } from './learning.mjs'
 import { readUserSettings } from './user-settings.mjs'
@@ -183,9 +184,21 @@ export async function runStrategyLook(root, id, stepId, { fetchText, now = new D
   const step = stepsOf(book).find((s) => s.id === stepId && isLook(s))
   const recipes = step ? readRecipes(root).filter((r) => step.recipes.includes(r.id)) : []
   if (!recipes.length) return { ok: true, note: 'The strategy has no recipe to read.' }
-  const out = await runWatch(root, { fetchText, dryRun: false, now, recipes, by: 'hax', model, labels: labelsFor(book, step).map((l) => ({ ...l, ...(run ? { run } : {}) })) })
-  if (lookFailed(out)) throw new Error(LOOK_FAILED_MESSAGE)
+  const runId = typeof run === 'string' && RUN_ID.test(run) ? run : null
+  const started = Date.now()
+  let out
+  try {
+    out = await runWatch(root, { fetchText, dryRun: false, now, recipes, by: 'hax', model, labels: labelsFor(book, step).map((l) => ({ ...l, ...(run ? { run } : {}) })) })
+  } catch (error) {
+    if (runId) finishEngineRun(root, runId, { now, status: 'incomplete', summary: String(error?.message ?? error) })
+    throw error
+  }
+  if (lookFailed(out)) {
+    if (runId) finishEngineRun(root, runId, { now, status: 'incomplete', summary: LOOK_FAILED_MESSAGE, evidence: { kind: 'look', recipes: recipes.map((r) => r.id), candidates: out.candidates?.length ?? 0, failed: true }, ms: Date.now() - started })
+    throw new Error(LOOK_FAILED_MESSAGE)
+  }
   if (out.candidates.length) writeWatchInbox(root, out.candidates, { now, run: 'strategy' })
+  if (runId) finishEngineRun(root, runId, { now, status: 'done', summary: `Watch look read ${out.candidates.length} new role${out.candidates.length === 1 ? '' : 's'}`, evidence: { kind: 'look', recipes: recipes.map((r) => r.id), candidates: out.candidates.length, errors: out.errors?.length ?? 0 }, ms: Date.now() - started })
   return { ok: true, strategy: id, candidates: out.candidates.length, errors: out.errors.length }
 }
 

@@ -14,6 +14,7 @@ import { readRecipe } from './watchrecipes.mjs'
 import { connectionStatus, connectionsForAbilities } from './connections.mjs'
 import { abilityOf } from './ladder.mjs'
 import { resolveStrategyRequirements } from './requirements.mjs'
+import { readRuns, summariseRuns } from './strategyrun.mjs'
 
 const fail = (message) => { throw new Error(message) }
 const lower = (text) => (/^[A-Z][a-z]|^A /.test(text) ? text[0].toLowerCase() + text.slice(1) : text)
@@ -82,15 +83,19 @@ const SAID = { add: 'Hax suggested this', update: 'Changed', agree: 'You agreed'
 
 /** A look back in the person's words: what it brought, what it cost, and what Hax suggests. */
 function lookWords(look) {
-  const { days, model_tokens: tokens, your_hours: hours } = look.cost
+  const { days, model_tokens: tokens, your_hours: hours, run_actions: actions, owner_run_actions: ownerActions } = look.cost
+  const cost = [`${count(days, 'day')} so far`, `Model use: ${tokens === null ? 'not recorded' : `${tokens.toLocaleString('en-GB')} tokens`}`, `Your time: ${hours === null ? 'not recorded' : count(hours, 'hour')}`]
+  if (Number.isFinite(actions)) cost.push(`Recorded actions for this plan: ${actions}`)
+  if (Number.isFinite(ownerActions)) cost.push(`Your own requests: ${ownerActions} recorded actions`)
   return {
     open: look.open, verdict: look.verdict, title: look.verdict_words, proposal: look.proposal, proposal_words: look.proposal_words,
     because: look.because[0], learnt: look.learnt,
     // What Hax suggests comes first.
     choices: [look.proposal, ...Object.keys(CHOICE_WORDS).filter((c) => c !== look.proposal)].map((c) => [c, CHOICE_WORDS[c]]),
     signs: look.signs.map(({ id, label, count: n, expected }) => ({ id, label, count: n, expected })),
-    cost: [`${count(days, 'day')} so far`, `Model use: ${tokens === null ? 'not recorded' : `${tokens.toLocaleString('en-GB')} tokens`}`, `Your time: ${hours === null ? 'not recorded' : count(hours, 'hour')}`],
+    cost,
     shared: look.shared.map((x) => `${x.name} is also under ${x.with.join(' and ')}. It counts once.`),
+    owner_runs: look.owner_runs ?? null,
   }
 }
 
@@ -129,6 +134,8 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
   const running = s.status === 'agreed' || s.status === 'paused'
   const reqs = s.status === 'ended' ? { requirements: [], missing: [], gates: [], steps: {} } : resolveStrategyRequirements(root, s, { now })
   const results = running ? strategyResults(root, { id: s.id, now })[0] : null
+  const runs = running ? readRuns(root, { strategy: s.id }) : []
+  const latestFor = (stepId, status = null) => [...runs].reverse().find((r) => r.step === stepId && (!status || r.status === status)) ?? null
   const waits = s.status === 'agreed' || s.status === 'ended' ? null : waitsOf(root, s)
   const today = now.toISOString().slice(0, 10)
   const look = s.status === 'agreed' && changes.some((c) => c.action === 'agree') ? lookWords(lookBack(root, s.id, { now, ctx, changes: all })) : null
@@ -145,6 +152,8 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
     parts: s.parts.map((p) => ({ name: p.name, steps: p.steps.map((x) => ({
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(s, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(s, x),
       requirements: reqs.steps[x.id]?.requirements ?? [], blocked: reqs.steps[x.id]?.blocked === true,
+      run: latestFor(x.id) ? { id: latestFor(x.id).id, status: latestFor(x.id).status, outcome: latestFor(x.id).outcome?.says ?? null } : null,
+      blocked_run: latestFor(x.id, 'blocked') ? { id: latestFor(x.id, 'blocked').id, says: latestFor(x.id, 'blocked').outcome?.says ?? null, blocked_by: latestFor(x.id, 'blocked').blocked_by ?? [] } : null,
       once: x.starts.on === 'agreed', time: x.starts.on === 'time' ? { days: x.starts.days, at: x.starts.at } : null,
       done: running && x.done ? { count: occurrences(ctx, s, { id: x.id, proof: x.done.proof }).length, says: x.done.says } : null,
       mark: running && x.done ? markOf({ id: x.id, proof: x.done.proof }) : null,
@@ -155,6 +164,7 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
     review: { on: s.review.on, due: Boolean(s.review.on && s.review.on <= today), change_if: s.review.change_if, stop_if: s.review.stop_if },
     ready: s.status === 'draft' && waits === null, waits, proposed,
     since: s.status === 'agreed' ? activeSince(root, s.id) : null, suggested_at: s.created_at, agreed_at: s.agreement?.at ?? null,
+    runs: results?.runs ?? null, owner_runs: results?.owner_runs ?? null, all_runs: results?.all_runs ?? null,
     undo: undoOf(changes), lines: linesOf(s),
     past: Object.fromEntries(changes.filter((c) => c.before).slice(-8).map((c) => [c.before.version, linesOf(c.before)])),
     changes: changes.slice(-12).reverse().map((c) => ({ id: c.id, at: c.at, says: c.by === 'person' || c.action !== 'update' ? saidOf(c) : 'Hax changed it' })),
@@ -184,9 +194,17 @@ export function planView(root, { now = new Date() } = {}) {
   const guesses = new Set(openGaps(root).filter((g) => !g.said_by_them).map((g) => g.path))
   const connections = connectionStatus(root)
   const order = { agreed: 0, draft: 1, paused: 2, ended: 3 }
+  const ownerRuns = readRuns(root, { source: 'owner' }).sort((a, b) => String(b.started_at ?? '').localeCompare(String(a.started_at ?? ''))).slice(0, 20)
   return {
     strategies: records.map((s) => strategyOf(root, s, { ctx, now, all, connections })).sort((a, b) => order[a.status] - order[b.status]),
     questions: proposals(root).slice(-40).map((p) => questionOf(p, guesses)),
+    own_requests: ownerRuns.map((r) => ({
+      id: r.id, request_id: r.owner_request?.id ?? null, role: r.subject?.id ?? null, kind: r.subject?.kind ?? null, action: r.owner_request?.action ?? null,
+      status: r.status, outcome: r.outcome?.says ?? null, started_at: r.started_at, finished_at: r.finished_at,
+      actions: r.actions?.length ?? 0, evidence: r.evidence?.length ?? 0, cost: r.cost ?? null,
+      ...(r.subject?.kind === 'job' ? { name: r.subject?.name ?? null } : {}),
+    })),
+    own_request_counts: summariseRuns(readRuns(root, { source: 'owner' })),
   }
 }
 

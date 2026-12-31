@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { basename, dirname, join, resolve } from 'node:path'
 import { secretsDir as personSecretsDir } from '../home.mjs'
 import { loadPerson } from '../person.mjs'
+import { activeRun } from '../runcontext.mjs'
 
 const LABEL = /^[a-z][a-z0-9-]{0,23}$/
 const PROVIDERS = new Set(['imap', 'gmail', 'stub'])
@@ -209,7 +210,14 @@ export function writeRecord(mailDir, record) {
   const file = recordPath(mailDir, record.account, record.date, record.id)
   if (existsSync(file)) return false
   mkdirSync(join(file, '..'), { recursive: true })
-  writeFileSync(file, JSON.stringify(record, null, 2) + '\n')
+  let saved = record
+  try {
+    if (basename(dirname(resolve(mailDir))) === 'campaign' && !record.run) {
+      const run = activeRun(dirname(dirname(resolve(mailDir))))
+      if (run) saved = { ...record, run: run.run_id }
+    }
+  } catch { /* a mail record still saves when the run context cannot be read */ }
+  writeFileSync(file, JSON.stringify(saved, null, 2) + '\n')
   return true
 }
 
@@ -236,7 +244,11 @@ export function listRecords(mailDir, label = null) {
 export function updateRecord(mailDir, record, patch) {
   const file = recordPath(mailDir, record.account, record.date, record.id)
   const now = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : record
-  const next = { ...now, ...patch }
+  let run = null
+  try {
+    if (basename(dirname(resolve(mailDir))) === 'campaign' && !now.run) run = activeRun(dirname(dirname(resolve(mailDir))))
+  } catch { run = null }
+  const next = { ...now, ...patch, ...(run ? { run: run.run_id } : {}) }
   writeFileSync(file, JSON.stringify(next, null, 2) + '\n')
   return next
 }

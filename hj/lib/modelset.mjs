@@ -19,6 +19,7 @@ import { SCHEMA, SOURCE_SCHEMA } from '../model/schema/types.mjs'
 import { checkBank } from '../model/lib/bank.mjs'
 import { buildNames, checkNames, mergeAliases, namesPath } from '../model/lib/names.mjs'
 import { citedBy } from '../model/lib/cited.mjs'
+import { activeRun } from './runcontext.mjs'
 
 const readJson = (f) => JSON.parse(readFileSync(f, 'utf8').replace(/^﻿/, ''))
 const today = () => new Date().toISOString().slice(0, 10)
@@ -27,6 +28,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const FIELD_PATH = /^([a-z-]+)\/([a-z0-9-]+)\.([A-Za-z0-9_.]+)$/
 const DETAIL_PATH = /^([a-z-]+)\/([a-z0-9-]+)#([a-z0-9-]+)\.([A-Za-z0-9_]+)$/ // achievement/x#key.text: a detail by its key
 const OBJ_ID = /^([a-z-]+)\/([a-z0-9-]+)$/
+const activeRunId = (root) => { try { return activeRun(root)?.run_id ?? null } catch { return null } }
 
 /** The build, in this campaign's folders: { text, model, problems }. */
 function buildHere(root) {
@@ -201,7 +203,7 @@ export function modelSet(root, { path, value, source = null, sourceId = null, so
     o.meta = o.meta ?? { default: {} }
     const { confirmed_on: _before, ...held } = o.meta[field] ?? {} // a new value is as old as its own source
     o.meta[field] = { ...held, source: src.id, ...(status ? { status } : {}), ...(usage ? { usage } : {}), ...(usageNote ? { usage_note: usageNote } : {}) }
-    if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why })
+    if (old !== undefined) (o.history ??= []).push({ on: date, field: fieldPath, was: old, now: value, source: src.id, why, ...(activeRunId(root) ? { run: activeRunId(root) } : {}) })
     put(file, JSON.stringify(o, null, 2) + '\n')
     const lines = []
     if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${path}.` })
@@ -246,7 +248,7 @@ export function modelHistory(root, { path, on, was, now, source = null, sourceId
     const hist = (o.history ??= [])
     if (hist.some((h) => h.field === fieldPath && h.on === on && same(h.was, was) && same(h.now, now))) throw new Error(`hj model history: that history entry is already recorded for ${path}`)
     const src = sourceFor(root, put, { source, sourceId, sourceName, date })
-    hist.push({ on, field: fieldPath, was, now, source: src.id, why })
+    hist.push({ on, field: fieldPath, was, now, source: src.id, why, ...(activeRunId(root) ? { run: activeRunId(root) } : {}) })
     put(file, JSON.stringify(o, null, 2) + '\n')
     const lines = []
     if (src.added) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${path}.` })
@@ -269,7 +271,7 @@ export function modelAdd(root, { id, values, source = null, sourceId = null, sou
     // A source object is its own source: it says where a fact came from, so it cannot come from another source.
     const selfSource = m[1] === 'source' && !source && !sourceId
     const src = selfSource ? { id, added: true } : sourceFor(root, put, { source, sourceId, sourceName, date, email })
-    put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status: status ?? (email ? 'document_reported' : 'user_reported'), usage } }, history: [] }, null, 2) + '\n')
+    put(file, JSON.stringify({ id, values, meta: { default: { source: src.id, status: status ?? (email ? 'document_reported' : 'user_reported'), usage, ...(activeRunId(root) ? { run: activeRunId(root) } : {}) } }, history: [] }, null, 2) + '\n')
     const lines = []
     if (src.added && !selfSource) lines.push({ source: src.id, action: 'added', paths: [src.id], why: `The owner's words for ${id}.` })
     lines.push({ source: src.id, action: 'added', paths: [id], why })
@@ -501,7 +503,7 @@ export function modelConfirm(root, { path, words, date = today(), dryRun = false
   return transaction(root, (put) => {
     const o = readJson(file)
     if (o.values?.[field] === undefined || o.values[field] === null) throw new Error(`hj model confirm: ${path} holds nothing to confirm`)
-    o.meta[field] = { ...(o.meta[field] ?? {}), confirmed_on: date }
+    o.meta[field] = { ...(o.meta[field] ?? {}), confirmed_on: date, ...(activeRunId(root) ? { run: activeRunId(root) } : {}) }
     put(file, JSON.stringify(o, null, 2) + '\n')
     const source = o.meta[field].source ?? o.meta.default.source
     const revision = bump(root, put, date, [{ source, action: 'confirmed', paths: [path], why: words.trim() }])

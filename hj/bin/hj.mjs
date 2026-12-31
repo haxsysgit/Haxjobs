@@ -1227,7 +1227,7 @@ function runWatchForWorker(root, { report = false, hax = false } = {}) {
     return summary
   })()
 }
-const workerHandlers = (root) => ({ strategy_look: (wake) => runStrategyLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), run: wake.id }) })
+const workerHandlers = (root) => ({ strategy_look: (wake) => runStrategyLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), run: wake.payload?.run ?? wake.id }) })
 async function workerCmd({ pos, opt }) {
   const sub = pos[0] ?? 'status'
   const json = opt.json === true

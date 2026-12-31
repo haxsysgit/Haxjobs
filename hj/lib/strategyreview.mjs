@@ -144,10 +144,15 @@ export function lookBack(root, id, { now = new Date(), ctx = null, changes = nul
   const jobs = ctx.subjects.filter((s) => s.strategies.some((x) => x.id === id))
   const titleOf = (other) => readStrategy(root, other)?.title ?? other
   const shared = jobs.filter((s) => s.strategies.length > 1).map((s) => ({ name: s.name, with: s.strategies.filter((x) => x.id !== id).map((x) => titleOf(x.id)) }))
-  const runs = summariseRuns(readRuns(root, { strategy: id }))
+  const strategyRuns = readRuns(root, { strategy: id })
+  const ownerRuns = readRuns(root, { source: 'owner' }).filter((r) => String(r.started_at ?? '') >= started && String(r.started_at ?? '') <= stamp(now))
+  const runs = summariseRuns(strategyRuns)
+  const offPlan = summariseRuns(ownerRuns)
+  const allRuns = summariseRuns([...strategyRuns, ...ownerRuns])
   const cost = {
     ...costOf(root, strategy, new Set(jobs.map((j) => j.id)), days, past),
     ...(runs.total ? { run_actions: runs.actions, run_time_ms: runs.time_ms, run_model_tokens: runs.model_tokens } : {}),
+    ...(offPlan.total ? { owner_run_actions: offPlan.actions, owner_run_time_ms: offPlan.time_ms, owner_run_model_tokens: offPlan.model_tokens } : {}),
   }
   const rule = (stop ?? change)?.says ?? null
   const asked = (test) => past.some(test)
@@ -159,7 +164,7 @@ export function lookBack(root, id, { now = new Date(), ctx = null, changes = nul
   return {
     id, version: strategy.version, title: strategy.title, status: strategy.status,
     days, due, review_on: strategy.review.on, started_at: started,
-    signs, steps, jobs: jobs.length, shared, cost, runs,
+    signs, steps, jobs: jobs.length, shared, cost, runs, owner_runs: offPlan, all_runs: allRuns,
     verdict, verdict_words: VERDICT_WORDS[verdict], proposal, proposal_words: CHOICE_WORDS[proposal], rule,
     because: [why, ...(signs.length ? [`So far: ${countWords(signs)}.`] : [])],
     learnt: `"${strategy.title}", after ${days} ${days === 1 ? 'day' : 'days'}: ${countWords(signs)}.`,

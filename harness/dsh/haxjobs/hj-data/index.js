@@ -83,7 +83,7 @@ import { planView, planAct } from '../../../../hj/lib/planview.mjs'
 import { youView, youAct } from '../../../../hj/lib/youview.mjs'
 import { attachTaskUsage } from './task-usage.mjs'
 import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '../../../../hj/lib/wakeworker.mjs'
-import { cancelOwnerRun, claimOwnerRun, finishActiveRun, OWNER_TASK_ABILITIES, startOwnerRun } from '../../../../hj/lib/strategyrun.mjs'
+import { cancelOwnerRun, claimOwnerRun, finishActiveRun, OWNER_TASK_ABILITIES, readRuns, startOwnerRun } from '../../../../hj/lib/strategyrun.mjs'
 import { activeRun } from '../../../../hj/lib/runcontext.mjs'
 import { claimNextWake, completeWake, failWake } from '../../../../hj/lib/wakequeue.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
@@ -425,6 +425,11 @@ export async function readRole(appId, { root, readFile = (p) => fsReadFile(p, 'u
     const plan = jobPlan(root, appId)
     if (plan) merged.job_plan = plan
     else if (path && j?.track && agreedFor(root, j.track).length) merged.job_path_over = true
+    merged.job_owner_requests = readRuns(root, { source: 'owner' }).filter((r) => r.subject?.id === appId).map((r) => ({
+      id: r.id, request_id: r.owner_request?.id ?? null, action: r.owner_request?.action ?? null, status: r.status,
+      outcome: r.outcome?.says ?? null, started_at: r.started_at, finished_at: r.finished_at,
+      actions: r.actions?.length ?? 0, evidence: r.evidence?.length ?? 0,
+    }))
   } catch { /* role reads still work without the ledger */ }
   return merged
 }
@@ -3358,7 +3363,7 @@ export function startWatchScheduler({
     gate.running = true
     try {
       const beforeKeys = typeof afterLook === 'function' ? inboxKeys(root) : null
-      const out = await runBookLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), now: at, run: wake.id })
+      const out = await runBookLook(root, wake.payload.strategy, wake.payload.step, { fetchText: makeFetchText({}), now: at, run: wake.payload.run ?? wake.id })
       completeWake(root, { id: wake.id, state: 'done', result: { ok: true, candidates: out.candidates ?? 0 }, now: at })
       if (typeof afterLook === 'function') { try { await afterLook(out, { beforeKeys, now: at, run: 'scheduled' }) } catch (error) { log('hj-data: planning checks after a strategy look failed', error) } }
     } catch (error) {
@@ -4017,7 +4022,7 @@ export function apply(ctx, config = {}) {
     // role; for APPLY/MAYBE starts its track agent on preparation). No submission happens here.
     ctx.effect(() => attachCheckEvents(ctx, { root, checkRunner, started, routeJobAfterCheck }))
     // Plan 048: what each job task used, against its job.
-    ctx.effect(() => attachTaskUsage(ctx, { root, started }))
+    ctx.effect(() => attachTaskUsage(ctx, { root, started, homeId: keeper.homeId }))
     // Plan 017i slice 7: the base CV's PDF, inline beside its markdown.
     const cvRoute = makeCvRoute({ port: () => ctx.webServer.port, pdf: (name) => readCvPdf({ root, name }) })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: CV_ROUTE, resource: cvRoute }))

@@ -18,6 +18,7 @@ import { strategyResults } from '../lib/strategyrecord.mjs'
 import { listRecords } from '../lib/mail/store.mjs'
 import { readTimeline } from '../lib/timeline.mjs'
 import { paths } from '../lib/root.mjs'
+import { showContacts } from '../lib/contact.mjs'
 
 const SERVER = join(import.meta.dirname, '..', 'bin', 'hj-mcp.mjs')
 const NOW = new Date(Date.now() - 60 * 60_000)
@@ -194,6 +195,8 @@ test('058: connecting the requirements lets the next runs act, with evidence, co
           assert.equal(acted.cost.actions, 1)
           assert.ok(acted.cost.tool_ms >= 0)
           assert.ok(acted.cost.time_ms >= 0)
+          const contact = showContacts(dir).contacts.find((c) => c.id === result.json.id)
+          assert.equal(contact?.run, run.id, 'the contact record carries the run id')
           const line = readTimeline(paths(dir).timeline).events.find((e) => e.event === 'contact/found')
           assert.ok(line.labels.some((l) => l.run === run.id), 'the contact line carries the run id')
         } else {
@@ -201,6 +204,7 @@ test('058: connecting the requirements lets the next runs act, with evidence, co
           assert.equal(result.isError, false, result.text)
           const record = listRecords(paths(dir).mail)[0]
           assert.ok(record?.message_id, 'the live mail read stored a message')
+          assert.equal(record.run, run.id, 'the mail record carries the run id')
           const proof = call(dir, 'strategy_prove', { id: 'run-plan', name: 'read-replies', ref: record.message_id, model: 'deepseek-flash' })
           assert.equal(proof.isError, false, proof.text)
           const done = readRun(dir, run.id)

@@ -15,6 +15,7 @@ import { append, readTimeline, effective, heldIds, roleStates } from './timeline
 import { normaliseName } from './source.mjs'
 import { withLock } from './lock.mjs'
 import { readStrategy } from './strategy.mjs'
+import { activeRun } from './runcontext.mjs'
 
 export const KINDS = ['hiring_manager', 'technical_lead', 'senior_engineer', 'founder', 'in_house_recruiter', 'agency_recruiter', 'other']
 // event, job_thread and funding_round: the sources beyond LinkedIn (Plan 013 S7, 2026-11-25).
@@ -120,7 +121,8 @@ export function addContact(root, { name = null, role, company, kind, foundVia, r
     const rec = {
       schema: 'hax.contact/1', id, name, role, company, kind, profile_url: profileUrl, read_at: url ? [{ url, on: day(now) }] : [],
       found: { via: foundVia, reason, on: date }, connected: !!connected, apps, stage: connected ? 'connected' : 'found',
-      messages_without_reply: 0, history: [{ stage: 'found', at: tsOf(now) }],
+      messages_without_reply: 0, history: [{ stage: 'found', at: tsOf(now), ...(activeRun(root) ? { run: activeRun(root).run_id } : {}) }],
+      ...(activeRun(root) ? { run: activeRun(root).run_id } : {}),
     }
     if (book) rec.found_under = { id: book.id, version: book.version }
     if (note) rec.note = note
@@ -194,7 +196,7 @@ export function stageContact(root, id, stage, { by = 'agent', model, now = new D
     if (stage === 'replied') rec.messages_without_reply = 0
     if (app && !rec.apps.includes(app)) rec.apps.push(app)
     const when = existing ? new Date(line.ts) : now
-    rec.history.push({ stage, at: tsOf(when), line })
+    rec.history.push({ stage, at: tsOf(when), line, ...(activeRun(root) ? { run: activeRun(root).run_id } : {}) })
     rec.next = nextFor(rec, when, caps(root))
     if (!dryRun) writeFileSync(file, JSON.stringify(rec, null, 2) + '\n')
     return { id, stage, line, record: rec, dry_run: dryRun }
