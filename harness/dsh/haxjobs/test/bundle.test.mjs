@@ -20,7 +20,7 @@ function overrides() {
 }
 
 test('the package has the name and a non-empty version the loader needs (dsh-client-plugin skill, rule 1)', () => {
-  assert.equal(PKG.name, '@local/dsh-haxjobs')
+  assert.equal(PKG.name, '@haxjobs/dsh-haxjobs')
   assert.match(PKG.version, /^\d+\.\d+\.\d+/)
   assert.equal(PKG.dsh?.bundle?.patch, './cordis.patch.yml')
 })

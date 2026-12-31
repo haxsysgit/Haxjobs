@@ -1,9 +1,25 @@
 {
-  "name": "@local/dsh-hj-sidebar",
+  "name": "@haxjobs/dsh-hj-sidebar",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "HaxJobs' fork of @deepseek-ai/dsh-client-ui-sidebar 0.3.0-rc.3 (Plan 033): the left column shell with every New session control removed. The person has one Hax.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh/hj-sidebar"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
@@ -30,7 +46,6 @@
       "platform": "web"
     }
   },
-  "license": "MIT",
   "scripts": {
     "build": "node build.mjs",
     "check": "node build.mjs --check"

@@ -1,10 +1,32 @@
 {
-  "name": "hj-policy",
+  "name": "@haxjobs/dsh-hj-policy",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "main": "index.js",
   "description": "The owner's safety rules for agents on DeepSeek Harness (HaxJobs Plan 004).",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh/hj-policy"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "index.js",
+    "haxjobs-permissions.mjs",
+    "other-person.mjs",
+    "policy.json"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs"
   }

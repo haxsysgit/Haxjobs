@@ -24,12 +24,12 @@ export function makeProfile({ source, profile, name, bundle }) {
   writeFileSync(join(profile, 'package.json'), JSON.stringify({
     name: `dsh-profile-${name}`,
     private: true,
-    dependencies: { '@local/dsh-hax': `link:${bundle}` },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless', '@local/dsh-hax'] } },
+    dependencies: { '@haxjobs/dsh-hax': `link:${bundle}` },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-headless', '@haxjobs/dsh-hax'] } },
   }, null, 2) + '\n')
   writeFileSync(join(profile, 'cordis.patch.yml'), '[]\n')
   // DSH follows the installed link, not package.json, and the copied link still points at the source's bundle.
-  const installed = join(profile, 'node_modules', '@local', 'dsh-hax')
+  const installed = join(profile, 'node_modules', '@haxjobs', 'dsh-hax')
   mkdirSync(dirname(installed), { recursive: true })
   rmSync(installed, { recursive: true, force: true })
   symlinkSync(resolve(bundle), installed, 'junction')

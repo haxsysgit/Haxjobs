@@ -18,7 +18,7 @@ plugin, and the app replaces or adds plugins. It does not ask the user to go int
   (`ctx.sessionProjections.register`). **Client half** (the browser): React through `window.__ModuleLoader__`, slots only.
 - **Profile**: `~/.dsh/profiles/<name>/` with `package.json` (`dsh.profile.bundles`, in order) and `cordis.patch.yml`.
   The plugin list is built in layers: our forks of dsh-base and dsh-web-app (`harness/dsh/haxjobs-base`, `haxjobs-web`,
-  Plan 018), `@local/dsh-hax`, `@local/dsh-haxjobs`, the profile's
+  Plan 018), `@haxjobs/dsh-hax`, `@haxjobs/dsh-haxjobs`, the profile's
   patch, then `--patch`. A patch row switches a row off (`disabled: true`), replaces its whole `config`, or `insert`s
   rows. `dsh --profile Haxjobs --dump-config` prints the result, with which layer changed each row.
 - **Slots**: the window is a tree of seats. `single`: the lowest `priority` wins, so `priority: -1` replaces DSH's
@@ -112,7 +112,7 @@ the online guides are older.
    write goes into `hj` first, as a command and a tool, and the app calls that. Never write campaign files from the app.
 2. **One operation, two callers.** A button and Hax's tool call the same `hj` operation. A button that types a sentence
    into a chat is the shape the owner rejected on 2026-12-07.
-3. **Names.** Nothing permanent is called HaxApp. Packages `@local/dsh-haxjobs*`, plugin ids `haxjobs-*`, routes
+3. **Names.** Nothing permanent is called HaxApp. Packages `@haxjobs/dsh-haxjobs*`, plugin ids `haxjobs-*`, routes
    `/haxjobs/*`, keys `haxjobs-*`, projections `haxjobs.*`. The visible name is `appName` in the patch.
 4. **Styles inside DSH's chat** go into the page once and use a class pair (`.hx-theme.hj-...`), because a later copy of
    the Register sheet wins a tie. Match DSH's row metrics (13px, 24px lines) when sitting beside its rows.

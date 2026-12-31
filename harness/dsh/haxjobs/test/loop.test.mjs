@@ -109,7 +109,7 @@ test('upgrade loop: a composed tree is read as id, name and disablement, with th
     held:
       - match: 2026-11-23-exampleco8-
         why: held
-# == @local/dsh-haxjobs
+# == @haxjobs/dsh-haxjobs
 - id: preset-hax
   name: '@deepseek-ai/dsh-agent-preset'
 `)
@@ -336,7 +336,7 @@ const DSH_APP = process.env.DSH_APP || '/opt/DSH NEXT'
 const hasDsh = existsSync(join(DSH_APP, 'dsh-desktop-next'))
 const devProfileFile = join(homedir(), '.dsh', 'profiles', 'HaxjobsDev', 'package.json')
 let hasDevProfile = false
-try { hasDevProfile = String(JSON.parse(readFileSync(devProfileFile, 'utf8'))?.dependencies?.['@local/dsh-haxjobs'] ?? '').includes(REPO) } catch { hasDevProfile = false }
+try { hasDevProfile = String(JSON.parse(readFileSync(devProfileFile, 'utf8'))?.dependencies?.['@haxjobs/dsh-haxjobs'] ?? '').includes(REPO) } catch { hasDevProfile = false }
 
 test('upgrade loop: the installed client package source reader reads a real package tree through Electron', { skip: !hasDsh }, () => {
   const read = readInstalledSource('@deepseek-ai/dsh-session-store')

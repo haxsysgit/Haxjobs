@@ -36,11 +36,11 @@ if (existsSync(manifest)) {
   try {
     const pkg = JSON.parse(readFileSync(manifest, 'utf8'))
     const bundles = pkg?.dsh?.profile?.bundles ?? []
-    for (const name of ['@local/dsh-hax', '@local/dsh-haxjobs', '@local/dsh-haxjobs-web']) {
+    for (const name of ['@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs', '@haxjobs/dsh-haxjobs-web']) {
       if (!bundles.includes(name)) warn(`profile ${profile} does not list ${name} in dsh.profile.bundles`)
     }
     if (bundles.includes('@changfenhuang/dsh-annotation')) warn(`profile ${profile} still lists @changfenhuang/dsh-annotation`)
-    for (const name of ['@local/dsh-hj-conversation', '@local/dsh-hj-sidebar', '@local/dsh-hj-policy']) {
+    for (const name of ['@haxjobs/dsh-hj-conversation', '@haxjobs/dsh-hj-sidebar', '@haxjobs/dsh-hj-policy']) {
       if (!pkg?.dependencies?.[name]) warn(`profile ${profile} does not depend on ${name}`)
     }
     ok(`profile ${profile} at ${dir}`)

@@ -1,12 +1,32 @@
 {
-  "name": "@local/dsh-haxjobs-web",
+  "name": "@haxjobs/dsh-haxjobs-web",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "HaxJobs' own copy of the dsh-web-app bundle (Plan 018, rebuilt for DSH 0.2.3 in 018.5): the browser app's plugins, by name, with the coding app cut out.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh/haxjobs-web"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "files": [
     "cordis.patch.yml"
   ],
+  "dependencies": {
+    "@haxjobs/dsh-hj-conversation": "0.1.0",
+    "@haxjobs/dsh-hj-sidebar": "0.1.0"
+  },
   "dsh": {
     "bundle": {
       "patch": [

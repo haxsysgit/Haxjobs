@@ -113,7 +113,7 @@ export function writeCommit({ repo, commit, to, parts = [] }) {
 /** A DSH home of its own for `code`, with profiles that load that code. Some tests start the app, and must start this one. */
 async function trialHome(code) {
   const home = join(code, '.trial-home')
-  const bundles = ['@deepseek-ai/dsh-base', '@local/dsh-haxjobs-web', '@local/dsh-hax', '@local/dsh-haxjobs']
+  const bundles = ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs']
   const { linkProfile } = await import(pathToFileURL(join(code, 'harness', 'dsh', 'bin', 'profile-links.mjs')).href)
   for (const name of ['Haxjobs', 'HaxjobsDev']) {
     const profile = join(home, 'profiles', name)

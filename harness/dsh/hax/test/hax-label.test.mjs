@@ -100,7 +100,9 @@ test('the row loads this bundle\'s own plugin, and the bundle ships it', () => {
   assert.match(ROW, /hax-label\/index\.js/)
   assert.equal(existsSync(join(PLUGIN_DIR, 'index.js')), true)
   assert.equal(existsSync(join(PLUGIN_DIR, 'client.js')), true)
-  assert.equal(BUNDLE.files.includes('hax-label'), true, 'the bundle lists the plugin folder in files')
+  for (const file of ['hax-label/index.js', 'hax-label/client.js', 'hax-label/package.json']) {
+    assert.equal(BUNDLE.files.includes(file), true, `the bundle lists ${file} in files`)
+  }
 })
 
 test('the plugin is a package the Client loader can take', () => {
