@@ -12,6 +12,7 @@ import { openWayIn, binWayIn, restoreWayIn, readWayIns, showWayIn, planWayIn, ad
 import { addContact, researchContact, reachContact, stageContact } from '../lib/contact.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
 import { foryou } from '../lib/foryou.mjs'
+import { addStrategy, agreeStrategy } from '../lib/strategy.mjs'
 
 const HJ = join(import.meta.dirname, '..', 'bin', 'hj.mjs')
 const made = []
@@ -34,6 +35,7 @@ function rootWith(lines = [], tracks = []) {
     mkdirSync(join(root, 'model', 'track'), { recursive: true })
     for (const t of tracks) writeFileSync(join(root, 'model', 'track', `${t.id}.json`), JSON.stringify({ id: `track/${t.id}`, values: t.values, meta: {}, history: [] }, null, 2))
   }
+  addPeoplePlan(root, tracks)
   return root
 }
 
@@ -42,6 +44,22 @@ const sent = (app, extra = {}) => line('application/submitted', app, { submitted
 
 const DATA_TRACK = { id: 'example-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-example-analysis', order: 1 } }
 const AI_TRACK = { id: 'ai-operations', values: { name: 'AI operations', aim: 'Next', branches: ['AI operations', 'Agent operations'], state: 'active', agent: 'hax-track-ai-operations', order: 2 } }
+
+/** Plan 058: people work opens only for an agreed strategy that names people. */
+function addPeoplePlan(root, tracks) {
+  const names = tracks.map((t) => t.values?.name ?? t.name).filter(Boolean)
+  if (!names.length) return
+  const draft = {
+    id: 'people-plan', title: 'Meet the people behind the job', goal: 'Get a conversation with someone who hires', tracks: names,
+    why: { kind: 'research', says: 'People hire people.', confidence: 'medium', sources: [{ title: 'Guide', url: 'https://example.test/people', date: '2026-12-01', claim: 'People hire people.' }] },
+    fit: { relies_on: ['Has experience'], missing: [], not_when: [] },
+    parts: [{ name: 'People', steps: [{ id: 'find-people', label: 'Find the people behind the job', actor: 'agent', ability: 'people', starts: { on: 'agreed' } }] }],
+    signs: [{ id: 'talks', label: 'Conversations', rung: 'talk', proof: { by: 'person' } }],
+    review: { on: '2027-01-15', change_if: [], stop_if: [] },
+  }
+  addStrategy(root, draft, { now: NOW, by: 'hax', model: 'deepseek-flash' })
+  agreeStrategy(root, draft.id, { now: NOW, by: 'person', model: null, words: 'Yes.' })
+}
 
 test('034 S1: a sent career job opens a way in with its track agent and next step; other roles stay out', () => {
   const career = '2026-11-20-acme-data-engineer'
@@ -97,6 +115,14 @@ test('034 S1: the job track matches by id, profile, branch phrase or shared word
   assert.equal(trackForRole(tracks, { track: 'track/example-analysis', role: 'Anything' })?.id, 'example-analysis')
   const fakeProfiles = { out_of_scope: [], profiles: [{ id: 'llm-applications', name: 'AI and agent engineering', kind: 'office', covers: ['Applied AI Engineer'], signals: [], strong_signals: [] }] }
   assert.equal(trackForRole(tracks, { profile: 'llm-applications', role: 'Applied AI Engineer', profiles: fakeProfiles })?.id, 'ai-operations')
+})
+
+test('058: a career job with no agreed people plan opens no way in, and an old plan does not open one', () => {
+  const app = '2026-11-20-acme-data-engineer'
+  const root = rootWith([scored(app, 'Acme', 'Data Engineer', { class: 'career' }), sent(app)])
+  assert.equal(careerSentJob(root, app, { now: NOW, profiles: null }), null)
+  assert.equal(openWayIn(root, app, { now: NOW }), null)
+  assert.deepEqual(readWayIns(root, { now: NOW }).ways, [])
 })
 
 test('034 S1: opening writes one record, bin and restore change the read, and a dry run writes nothing', () => {
@@ -362,7 +388,7 @@ test('033 distill: an ended job (rejected, withdrawn, ghosted) closes its people
     line('response/received', acked, { kind: 'acknowledged', received_at: '2026-11-21' }),
     scored(offer, 'Delta', 'Data Engineer', { class: 'career' }), sent(offer),
     line('outcome/recorded', offer, { outcome: 'offer' }),
-  ])
+  ], [DATA_TRACK])
   assert.equal(careerSentJob(root, rejected, { now: NOW, profiles: null }), null)
   assert.equal(careerSentJob(root, withdrawn, { now: NOW, profiles: null }), null)
   assert.equal(careerSentJob(root, acked, { now: NOW, profiles: null })?.company, 'Gamma')

@@ -106,8 +106,9 @@ export function nextSteps(root, { now = new Date() } = {}) {
   try { profiles = loadProfiles(root) } catch { /* no profiles file, or a broken one: no hiring-manager steps */ }
   const wantsPeople = (r) => {
     if (!profiles) return false
-    const { profile, kind } = profileOf(profiles, r)
-    return peopleWork(root, { appId: r.app_id, profile, track: r.track, profiles }) ?? kind === 'office'
+    const { profile } = profileOf(profiles, r)
+    // Plan 058: no agreed strategy with people work means no people steps. The older office-profile fallback is gone.
+    return peopleWork(root, { appId: r.app_id, profile, track: r.track, profiles }) === true
   }
   const waitDays = readUserSettings(root).waiting?.reply_days ?? null
   for (const r of rows) {

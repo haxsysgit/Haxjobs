@@ -29,7 +29,12 @@ export function labelsForLine(timelinePath, line) {
   // of append() cannot pass it.
   try {
     const run = activeRun(dirname(campaign))
-    if (run) return [{ strategy: run.strategy, version: run.version, step: run.step, ability: run.ability, run: run.run_id }]
+    if (run) {
+      return [{
+        strategy: run.strategy ?? null, version: run.version ?? null, step: run.step ?? null, ability: run.ability ?? null, run: run.run_id,
+        ...(run.source === 'owner' ? { owner_request: run.owner_request?.id ?? null } : {}),
+      }]
+    }
   } catch { /* no active context, or not a person folder: use the job labels below */ }
   const job = line.app_id && /^[a-z0-9-]+$/.test(line.app_id) ? readJson(join(campaign, 'jobs', `${line.app_id}.json`)) : null
   const under = (job?.strategies ?? []).map(({ id, version }) => {

@@ -815,7 +815,7 @@ export const OPS = Object.freeze({
   },
   job_get_ready: {
     label: 'Get it ready', kind: 'task', needs: ['app_id'], result: 'SEND.md',
-    does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the track strategy, drafts and packs the tailored CV, answers and SEND.md, and sets up the job search path. Nothing is submitted or sent in this phase.',
+    does: 'The role\'s track agent (or Hax when no active track fits) gets it ready: checks it if needed, follows the agreed plan that covers the job, drafts and packs the tailored CV, answers and SEND.md. A job with no agreed plan says so, and no older researched plan is followed. Nothing is submitted or sent in this phase.',
     plan: (root, r) => {
       const deps = jobDependencies(root, r.app_id)
       if (!deps.ok) throw new Error(`job_get_ready: ${r.app_id} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`)
@@ -839,7 +839,7 @@ export const OPS = Object.freeze({
   },
   job_apply: {
     label: 'Apply for me', kind: 'task', needs: ['app_id'], result: 'application/submitted',
-    does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job path. It never submits another role.',
+    does: 'The role\'s track agent applies through the owner\'s Chrome with the HaxJobs browser extension: the owner clicking Apply for me on this exact job names this one role for sending. The agent fills the form, reads it back, asks the owner if a fact or binding declaration is missing, submits, records the submission, reads the acknowledgement mail and updates the job record. It never submits another role.',
     plan: (root, r) => {
       const deps = jobDependencies(root, r.app_id)
       if (!deps.ok) throw new Error(`job_apply: ${r.app_id} waits on ${deps.unmet.map((u) => `${u.id} (${u.state ?? 'missing'})`).join(', ')}; finish those first`)

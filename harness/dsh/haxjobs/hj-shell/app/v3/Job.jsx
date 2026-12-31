@@ -173,11 +173,6 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
   }, [state.data.wayin, appId])
   // Plan 037 Block 0: a hands-on/income job has no People step (it follows a strategy path, not people-finding); career
   // jobs keep the nine-step track for now. The kind comes from the campaign's own profiles read, never a name list.
-  const profileKind = useMemo(() => {
-    const list = state.data.profiles?.profiles ?? (Array.isArray(state.data.profiles) ? state.data.profiles : [])
-    const id = role?.path ?? role?.profile ?? row?.profile ?? null
-    return list.find((p) => p && p.id === id)?.kind ?? null
-  }, [state.data.profiles, role, row])
   // Plan 037: people work is shown only where the job's strategy says people are core (or for legacy way-ins); a
   // strategy path with people_policy none/optional (cleaning, public sector, office bridge) has no People step.
   const strategyPeople = useMemo(() => {
@@ -185,8 +180,9 @@ export function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus,
     const id = role?.job_path?.strategy_id ?? null
     return id ? (list.find((x) => x && x.id === id)?.people_policy ?? null) : null
   }, [state.data.strategies, role])
-  // Plan 048: the agreed strategy says whether people are part of this job; with none, the older rules stand.
-  const showPeople = way !== null || role?.people_work === true || (role?.people_work !== false && profileKind !== 'hands_on' && profileKind !== 'operator' && (!role?.job_path || strategyPeople === 'core'))
+  // Plan 058: the agreed strategy says whether people are part of this job (or an old way-in is still readable). No
+  // profile-kind fallback opens people work for a job with no agreed strategy.
+  const showPeople = way !== null || role?.people_work === true || strategyPeople === 'core'
   const view = useMemo(() => jobView(role, row, [], way, { people: showPeople }), [role, row, way, showPeople])
   const askJobId = view?.appId || appId
   const askContext = view ? `A job · ${view.company}${view.role ? `, ${view.role}` : ''}` : ''

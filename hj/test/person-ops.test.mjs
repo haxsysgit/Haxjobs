@@ -10,6 +10,7 @@ import { readTimeline } from '../lib/timeline.mjs'
 import { showWayIn } from '../lib/wayin.mjs'
 import { addContact, showContacts } from '../lib/contact.mjs'
 import { runOp, planOp } from '../lib/ops.mjs'
+import { addStrategy, agreeStrategy } from '../lib/strategy.mjs'
 
 const made = []
 test.after(() => { for (const d of made) rmSync(d, { recursive: true, force: true }) })
@@ -18,7 +19,7 @@ const NOW = new Date('2026-12-15T10:00:00Z')
 const W = { by: 'owner', model: 'haxjobs-app', now: NOW }
 const line = (event, app_id, extra = {}) => JSON.stringify({ ts: '2026-11-20T10:00:00Z', event, app_id, campaign_id: 'c1', model_revision: 18, by: 'agent', model: 'deepseek-flash', ...extra })
 const APP = '2026-11-20-acme-data-engineer'
-const TRACK = { id: 'example-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst'], state: 'active', agent: 'hax-track-example-analysis', order: 1 } }
+const TRACK = { id: 'example-analysis', values: { name: 'Data and analysis', aim: 'Goal', branches: ['Data analyst', 'Data engineer'], state: 'active', agent: 'hax-track-example-analysis', order: 1 } }
 
 function root() {
   const r = mkdtempSync(join(tmpdir(), 'hj-person-ops-'))
@@ -32,6 +33,16 @@ function root() {
   writeFileSync(join(r, 'campaign', 'surfaces', 'policy.json'), JSON.stringify({ retired_emails: [], never_reintroduce: [] }))
   mkdirSync(join(r, 'model', 'track'), { recursive: true })
   writeFileSync(join(r, 'model', 'track', `${TRACK.id}.json`), JSON.stringify({ id: `track/${TRACK.id}`, values: TRACK.values, meta: {}, history: [] }))
+  const plan = {
+    id: 'people-plan', title: 'Meet the people behind the job', goal: 'Get a conversation with someone who hires', tracks: ['Data and analysis'],
+    why: { kind: 'research', says: 'People hire people.', confidence: 'medium', sources: [{ title: 'Guide', url: 'https://example.test/people', date: '2026-12-01', claim: 'People hire people.' }] },
+    fit: { relies_on: ['Has experience'], missing: [], not_when: [] },
+    parts: [{ name: 'People', steps: [{ id: 'find-people', label: 'Find the people behind the job', actor: 'agent', ability: 'people', starts: { on: 'agreed' } }] }],
+    signs: [{ id: 'talks', label: 'Conversations', rung: 'talk', proof: { by: 'person' } }],
+    review: { on: '2027-01-15', change_if: [], stop_if: [] },
+  }
+  addStrategy(r, plan, { now: NOW, by: 'hax', model: 'deepseek-flash' })
+  agreeStrategy(r, plan.id, { now: NOW, by: 'person', model: null, words: 'Yes.' })
   return r
 }
 

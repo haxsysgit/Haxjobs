@@ -122,11 +122,6 @@ function linesOf(evs) {
   return { submitted: of('application/submitted'), scored: of('role/scored'), staged: of('application/staged'), outcome: of('outcome/recorded') }
 }
 
-function profileKind(profiles, { profile = null, track = null, role = '' } = {}) {
-  if (!profiles) return null
-  try { return profileOf(profiles, { profile, track, role }).kind ?? null } catch { return null }
-}
-
 function routeKind(profiles, title) {
   if (!profiles || !title) return null
   try {
@@ -143,7 +138,7 @@ function routeKind(profiles, title) {
  * career job. Never a gig or scam, a role rule 29 rules out, or one in the bin. Finding the people starts when the job is packed (staged) and
  * carries on when it is sent (submitted). Returns the facts of the job, or null.
  */
-export function careerSentJob(root, appId, { now = new Date(), events = null, profiles = undefined, tracks = undefined } = {}) {
+export function careerSentJob(root, appId, { now = new Date(), events = null, profiles = undefined, tracks = undefined, existingOnly = false } = {}) {
   const evs = effective(events ?? readTimeline(paths(root).timeline).events)
   const onHold = heldIds(evs, now)
   if (onHold.has(appId)) return null
@@ -171,14 +166,13 @@ export function careerSentJob(root, appId, { now = new Date(), events = null, pr
   if (!profile && loadedProfiles) {
     try { profile = profileOf(loadedProfiles, { profile: null, track: lineTrack, role: title }).profile ?? null } catch { profile = null }
   }
-  // Plan 048: the agreed strategy says whether people are part of this. Work already begun with someone stays in view.
-  // With no strategy covering the job, hands-on and operator work has none, as before strategies.
-  const people = peopleWork(root, { appId, profile, track: lineTrack, profiles: loadedProfiles })
-  if (people === false && !existsSync(wayInFile(root, appId))) return null
-  if (people === null && (['hands-on', 'operator'].includes(cls) || (loadedProfiles && [profileKind(loadedProfiles, { profile: lineProfile, track: lineTrack, role: title }), routeKind(loadedProfiles, title)].includes('hands_on')))) return null
   const activeTracks = tracks === undefined ? readTracks(root, { now }).tracks : (tracks ?? [])
   const url = cleanOrNull(lines.scored?.url ?? lines.staged?.url ?? lines.submitted?.url)
   const track = trackForRole(activeTracks, { track: lineTrack, profile, role: title, company: company ?? '', url: url ?? '', profiles: loadedProfiles })
+  // Plan 058: people work comes from an agreed strategy that names people or message. A job with no such strategy does
+  // not fall back to an older profile-kind rule; an old way-in record stays readable, but new people work never opens.
+  const people = peopleWork(root, { appId, profile, track, profiles: loadedProfiles })
+  if (people !== true && !(existingOnly && existsSync(wayInFile(root, appId)))) return null
   return {
     app_id: appId,
     company,
@@ -550,7 +544,7 @@ export function readWayIns(root, { now = new Date(), includeBinned = true } = {}
   for (const [appId] of roleEvents(evs)) {
     if (legacyAllowed && !legacyAllowed.has(appId)) continue
     if (pathIds.has(appId)) continue
-    const job = careerSentJob(root, appId, { now, events, profiles, tracks })
+    const job = careerSentJob(root, appId, { now, events, profiles, tracks, existingOnly: true })
     if (!job) continue
     const rec = records.get(appId) ?? null
     if (rec?.state === 'closed') continue

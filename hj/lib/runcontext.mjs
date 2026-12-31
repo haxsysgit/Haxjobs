@@ -1,7 +1,7 @@
-// Plan 058 slice 2: the host-issued active run context. The host writes it before it wakes an agent for a strategy
-// step and clears it when the step's turn ends. Tools read it; Hax never supplies it as an argument. In a real person
-// folder the app's owner register (outside the folder Hax can write) must hold the same sealed context, so editing the
-// file cannot widen a run.
+// Plan 058: the host-issued active run context. The host writes it before it wakes an agent for a strategy step or a
+// direct owner request, and clears it when that turn ends. Tools read it; Hax never supplies it as an argument. In a
+// real person folder the app's owner register (outside the folder Hax can write) must hold the same sealed context, so
+// editing the file cannot widen a run.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -34,6 +34,9 @@ export function activeRun(root, { now = new Date() } = {}) {
   let doc
   try { doc = JSON.parse(readFileSync(file, 'utf8')) } catch { return null }
   if (!plain(doc) || doc.schema !== ACTIVE_RUN_SCHEMA || !RUN_ID.test(String(doc.run_id ?? ''))) return null
+  if (!['strategy', 'owner'].includes(doc.source)) return null
+  if (doc.source === 'strategy' && (!doc.strategy || !doc.step)) return null
+  if (doc.source === 'owner' && !plain(doc.owner_request)) return null
   if (!doc.expires_at || !Number.isFinite(Date.parse(doc.expires_at)) || Date.parse(doc.expires_at) <= now.getTime()) return null
   const held = ownerValue(root, 'strategy_run', 'active')
   if (held.protected) {
@@ -43,21 +46,27 @@ export function activeRun(root, { now = new Date() } = {}) {
 }
 
 /** Seal and publish the active run context. Refuses when the protected register cannot record it. */
-export function setActiveRun(root, runId, { now = new Date(), ttlMs = ACTIVE_TTL_MS, strategy, version, step, ability, subject = null } = {}) {
+export function setActiveRun(root, runId, { now = new Date(), ttlMs = ACTIVE_TTL_MS, source = 'strategy', strategy = null, version = null, step = null, ability = null, abilities = null, subject = null, ownerRequest = null, sessionId = null } = {}) {
   if (!RUN_ID.test(String(runId ?? ''))) throw new Error('run context: the run id is not a strategy run id')
+  if (!['strategy', 'owner'].includes(source)) throw new Error('run context: source must be strategy or owner')
+  if (source === 'strategy' && (!strategy || !step)) throw new Error('run context: a strategy and step are needed')
+  if (source === 'owner' && !plain(ownerRequest)) throw new Error('run context: an owner request is needed')
   const at = now instanceof Date ? now : new Date(now)
   const doc = {
     schema: ACTIVE_RUN_SCHEMA,
     run_id: runId,
-    strategy: String(strategy ?? ''),
+    source,
+    strategy: strategy ? String(strategy) : null,
     version: Number.isInteger(version) ? version : null,
-    step: String(step ?? ''),
+    step: step ? String(step) : null,
     ability: ability ? String(ability) : null,
+    ...(Array.isArray(abilities) && abilities.length ? { abilities: abilities.map(String) } : {}),
     subject: subject ?? null,
+    ...(ownerRequest ? { owner_request: ownerRequest } : {}),
+    session_id: sessionId ? String(sessionId) : null,
     started_at: stamp(at),
     expires_at: stamp(new Date(at.getTime() + ttlMs)),
   }
-  if (!doc.strategy || !doc.step) throw new Error('run context: a strategy and step are needed')
   const file = fileOf(root)
   const sealed = { run_id: runId, digest: sealOf(doc), started_at: doc.started_at, expires_at: doc.expires_at }
   // Record the host's side first: a file written without it proves nothing in a real person folder.
