@@ -36,6 +36,7 @@
     "hj-guard",
     "hj-roles",
     "hj-shell",
+    "!hj-shell/node_modules",
     "hj-sites",
     "hj-tasks",
     "hj-turn"

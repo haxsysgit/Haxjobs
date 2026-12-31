@@ -124,6 +124,7 @@ test('044: packed tarballs install into a temporary DSH home without source link
     for (const pkg of PACKAGES) assert.ok(packed.packages.some((item) => item.name === pkg.name))
     for (const item of packed.packages) {
       assert.ok(existsSync(item.tarball), `${item.name} tarball exists`)
+      assert.equal(item.files.some((file) => /(^|\/)node_modules\//.test(file)), false, `${item.name} carries no nested node_modules`)
       for (const file of requiredFiles[item.name]) {
         assert.ok(item.files.includes(file), `${item.name} tarball contains ${file}`)
       }
