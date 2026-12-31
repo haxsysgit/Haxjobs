@@ -10674,7 +10674,7 @@ var require_settings = __commonJS({
   .hjs-gate { padding: 14px; }
 }
 
-/* Plan 041: Settings follows the four HaxJobs themes. The dialog is portalled to the body, so it carries its own
+/* Plan 041: Settings follows the HaxJobs themes. The dialog is portalled to the body, so it carries its own
    token set for each; the app root and DSH aliases follow from themes.js at the same time. Plan 046: the block below is
    written from themes.js, and every rule in this file reads its colours from it. */
 /* themes:start. Written from v3/themes.js by \`node tokens/check-palettes.mjs --write\`. Do not edit by hand. */
@@ -10695,6 +10695,12 @@ var require_settings = __commonJS({
   --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;
   --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;
   --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);
+}
+.hjs-scrim[data-hj-theme='matte'] {
+  --paper: #11120F; --paper-2: #161713; --paper-3: #1B1C18; --card: #1A1B17; --ink: #F0EFE8; --ink-2: #B5B6AB;
+  --ink-3: #8A8C80; --rule: #2A2C25; --rule-2: #3A3D34; --wash: #1E201B; --selected: #24261F; --action: #5DB9EB;
+  --action-hover: #72C5EE; --on-action: #102D3D; --blue: #66B9E9; --blue-ink: #9FD8F5; --blue-wash: #1A2932;
+  --red: #DF8A81; --green: #78C5A0; --amber: #D2AF70; --danger: #C4453D; --scrim: rgba(8, 10, 7, .62);
 }
 .hjs-scrim[data-hj-theme='editorial'] {
   --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;
@@ -13349,7 +13355,7 @@ var require_v3 = __commonJS({
   .hj3 .case-card { padding: 12px 12px 13px; }
 }
 
-/* Plan 041: four HaxJobs themes on the .hj3 root. The theme id rides data-hj-theme while data-theme keeps the
+/* Plan 041: the HaxJobs themes on the .hj3 root. The theme id rides data-hj-theme while data-theme keeps the
    light/dark scheme for older rules; all four move the rail, pages, conversation, Needs you and Settings together.
    Every colour is chosen in themes.js (Plan 046); the block below is written from it. */
 /* themes:start. Written from v3/themes.js by \`node tokens/check-palettes.mjs --write\`. Do not edit by hand. */
@@ -13387,6 +13393,16 @@ var require_v3 = __commonJS({
   --amber-wash: #2C2214; --raw-bg: #0B0907; --raw-ink: #E5DDD0; --raw-rule: #2E2924;
   --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55); --on-ink: #171512;
   --scrim: rgba(8, 6, 4, .62); --danger: #c4453d; --selected: #2C2621; --page: #171512; color-scheme: dark;
+}
+.hj3[data-hj-theme='matte'] {
+  --paper: #11120F; --paper-2: #161713; --paper-3: #1B1C18; --card: #1A1B17; --ink: #F0EFE8; --ink-2: #B5B6AB;
+  --ink-3: #8A8C80; --rule: #2A2C25; --rule-2: #3A3D34; --wash: #1E201B; --line: #2A2C25; --rail: #0D0E0C;
+  --rail-2: #131410; --rail-ink: #F0EFE8; --rail-muted: #9A9C90; --rail-rule: #2A2C25; --blue: #66B9E9;
+  --action: #5DB9EB; --action-hover: #72C5EE; --on-action: #102D3D; --blue-ink: #9FD8F5; --blue-wash: #1A2932;
+  --red: #DF8A81; --red-wash: #33221F; --green: #78C5A0; --green-wash: #182A22; --amber: #D2AF70;
+  --amber-wash: #2D2618; --raw-bg: #0B0C0A; --raw-ink: #E8E7DF; --raw-rule: #2A2C25;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55); --on-ink: #11120F;
+  --scrim: rgba(8, 10, 7, .62); --danger: #C4453D; --selected: #24261F; --page: #11120F; color-scheme: dark;
 }
 .hj3[data-hj-theme='editorial'] {
   --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;
@@ -14205,7 +14221,7 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
 // app/v3/start.css
 var require_start = __commonJS({
   "app/v3/start.css"(exports, module2) {
-    module2.exports = "/* Plan 043 slice 4: the first Hax conversation's start card, above the composer. DSH theme tokens keep it in the\n   conversation's light or dark surface without borrowing HaxJobs' page root. */\n.hax-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; margin: 0 0 10px; padding: 17px 19px 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent); border-radius: 14px; background: var(--dsw-alias-bg-layer-2, #27231F); color: var(--dsw-alias-label-primary); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }\n.hax-start-head { min-width: 0; }\n.hax-start h2 { margin: 0 0 5px; font-family: var(--font-display, 'Archivo', sans-serif); font-size: 20px; line-height: 1.12; letter-spacing: -.02em; color: var(--dsw-alias-label-primary); }\n.hax-start p { margin: 0; max-width: 58ch; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; }\n.hax-start-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }\n.hax-start-btn { min-height: 34px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }\n.hax-start-btn:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent); }\n.hax-start-btn.primary { border-color: var(--dsw-alias-label-primary); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base, #171512); font-weight: 700; }\n.hax-start-btn.primary:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-button-info-fill, #2AA5E6)); }\n.hax-start-btn:focus-visible { outline: 2px solid var(--dsw-alias-button-info-fill, #2AA5E6); outline-offset: 2px; }\n.hax-start-btn:disabled { opacity: .55; cursor: default; }\n.hax-start-file { display: none; }\n.hax-start-error { grid-column: 1 / -1; margin: 0; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 30%, #c44); background: color-mix(in srgb, #c44 12%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; }\n@media (max-width: 720px) { .hax-start { grid-template-columns: 1fr; gap: 13px; padding: 14px 14px 13px; border-radius: 12px; } .hax-start-acts { justify-content: flex-start; } .hax-start-btn { flex: 1 1 auto; text-align: center; } }\n";
+    module2.exports = "/* Plan 043 slice 4: the first Hax conversation's start card, above the composer. DSH theme tokens keep it in the\n   conversation's light or dark surface without borrowing HaxJobs' page root. */\n.hax-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; margin: 0 0 10px; padding: 17px 19px 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent); border-radius: 14px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }\n.hax-start-head { min-width: 0; }\n.hax-start h2 { margin: 0 0 5px; font-family: var(--font-display, 'Archivo', sans-serif); font-size: 20px; line-height: 1.12; letter-spacing: -.02em; color: var(--dsw-alias-label-primary); }\n.hax-start p { margin: 0; max-width: 58ch; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; }\n.hax-start-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }\n.hax-start-btn { min-height: 34px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }\n.hax-start-btn:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent); }\n.hax-start-btn.primary { border-color: var(--dsw-alias-label-primary); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); font-weight: 700; }\n.hax-start-btn.primary:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-button-info-fill)); }\n.hax-start-btn:focus-visible { outline: 2px solid var(--dsw-alias-button-info-fill); outline-offset: 2px; }\n.hax-start-btn:disabled { opacity: .55; cursor: default; }\n.hax-start-file { display: none; }\n.hax-start-error { grid-column: 1 / -1; margin: 0; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 30%, var(--dsw-alias-state-error-primary)); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; }\n@media (max-width: 720px) { .hax-start { grid-template-columns: 1fr; gap: 13px; padding: 14px 14px 13px; border-radius: 12px; } .hax-start-acts { justify-content: flex-start; } .hax-start-btn { flex: 1 1 auto; text-align: center; } }\n";
   }
 });
 
@@ -61160,7 +61176,7 @@ var init_GLTFLoader = __esm({
 // app/v3/hub.css
 var require_hub = __commonJS({
   "app/v3/hub.css"(exports, module2) {
-    module2.exports = "/* For you: the hero with the jobs and team in orbit, one row of stages, what has moved beside what is around the\n   search. Centred at 1120px, container queries for the narrower window when Needs you is docked, v3 tokens only,\n   light and dark. */\n.hj3 .hub-page { max-width: 1120px; margin: 0 auto; padding-bottom: 44px; container-type: inline-size; }\n.hj3 .hub-page .tone-blue { --tone-color: var(--blue); --tone-wash: var(--blue-wash); --tone-ink: var(--blue-ink); }\n.hj3 .hub-page .tone-green { --tone-color: var(--green); --tone-wash: var(--green-wash); --tone-ink: var(--green); }\n.hj3 .hub-page .tone-amber { --tone-color: var(--amber); --tone-wash: var(--amber-wash); --tone-ink: var(--amber); }\n.hj3 .hub-page .tone-red { --tone-color: var(--red); --tone-wash: var(--red-wash); --tone-ink: var(--red); }\n.hj3 .hub-page .tone-muted, .hj3 .hub-page .tone-ink { --tone-color: var(--ink-3); --tone-wash: var(--paper-2); --tone-ink: var(--ink-2); }\n.hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 8px 0 0; }\n.hj3 .hub-empty { font-size: 12px; color: var(--ink-3); padding: 8px 2px; }\n\n/* Hero */\n.hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr); align-items: center; gap: 18px; padding: 28px 28px 22px; border: 1px solid var(--rule); border-radius: 24px; background: var(--card); overflow: hidden; box-shadow: 0 1px 2px rgba(8, 16, 20, .05), 0 18px 44px rgba(8, 16, 20, .1); }\n.hub-hero-wash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 130% at 88% 8%, color-mix(in srgb, var(--blue) 24%, transparent) 0%, transparent 54%), radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--amber) 9%, transparent) 0%, transparent 58%), linear-gradient(135deg, color-mix(in srgb, var(--card) 90%, var(--blue) 10%), var(--card) 58%); }\n.hub-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; mask-image: linear-gradient(90deg, transparent, black 45%, black); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%, black); }\n.hub-hero-copy { position: relative; z-index: 1; min-width: 0; }\n.hub-hello { font-family: var(--font-display); font-size: 17px; font-weight: 500; letter-spacing: -.01em; line-height: 1.3; color: var(--ink-2); margin: 0 0 10px; }\n.hub-headline { font-family: var(--font-display); font-size: clamp(28px, 2.8vw, 36px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: var(--ink); margin: 0; max-width: 26ch; text-wrap: balance; }\n.hub-hero-line { font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 48ch; margin: 16px 0 0; text-wrap: pretty; }\n.hub-hero-acts { margin-top: 24px; }\n.hub-hero-learning { margin-left: 2px; padding: 0; font-size: 12px; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }\n.hub-hero-learning:hover { text-decoration-color: var(--ink); }\n.hub-hero-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.hub-cta { height: 38px; padding: 0 15px; border-radius: 10px; font-size: 12.5px; gap: 7px; }\n.hub-cta .mark { width: 16px; height: 16px; }\n\n/* Hax and the jobs employers have now, going round it (orbit.js, Orbit.jsx). Places and movement are set on the elements by\n   one clock, so nothing here animates or eases them. */\n.orbit { position: relative; z-index: 1; width: 100%; max-width: 460px; aspect-ratio: 460 / 372; margin: 0 auto; }\n.orbit-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }\n.orbit-hax { position: absolute; left: 50%; top: 43%; width: 28%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 1; }\n/* The cube's own glow reaches the edge of its canvas; it fades out there rather than stopping at a line. */\n.orbit-hax canvas { mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent), linear-gradient(transparent, black 14%, black 86%, transparent); mask-composite: intersect; }\n.orbit-job { --job: var(--blue); --job-ink: var(--blue-ink); position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; will-change: transform, opacity; }\n.orbit-job.is-offer { --job: var(--green); --job-ink: var(--green); }\n.orbit-mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: -.02em; color: var(--job-ink); background: color-mix(in srgb, var(--job) 14%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--job) 52%, transparent), 0 6px 16px rgba(8, 16, 20, .18); transition: box-shadow .2s ease; }\n.orbit-job.is-offer .orbit-mark { width: 42px; height: 42px; font-size: 13.5px; }\n.orbit-job.is-on .orbit-mark { box-shadow: inset 0 0 0 2px var(--job), 0 8px 22px color-mix(in srgb, var(--job) 34%, transparent); }\n.orbit-job:focus-visible { outline: none; }\n.orbit-job:focus-visible .orbit-mark { outline: 2px solid var(--job); outline-offset: 3px; }\n.orbit-name { position: absolute; top: calc(100% + 4px); max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; line-height: 1.3; color: var(--ink-2); text-shadow: 0 0 4px var(--card), 0 0 4px var(--card), 0 0 8px var(--card); transition: opacity .15s ease; }\n.orbit-card { position: absolute; top: calc(100% + 8px); left: 50%; width: 184px; margin-left: -92px; transform: translate(var(--side, 0px), -4px); display: grid; gap: 2px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); box-shadow: 0 10px 28px rgba(8, 16, 20, .22); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease, transform .18s ease, visibility 0s .18s; }\n.orbit-job[data-low='true'] .orbit-card { top: auto; bottom: calc(100% + 8px); transform: translate(var(--side, 0px), 4px); }\n.orbit-job.is-on .orbit-card, .orbit-job[data-low='true'].is-on .orbit-card { opacity: 1; visibility: visible; transform: translate(var(--side, 0px), 0); transition-delay: 0s; }\n.orbit-job.is-on .orbit-name { opacity: 0; }\n.orbit-card b { font-size: 12.5px; font-weight: 600; }\n.orbit-card span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11.5px; line-height: 1.35; color: var(--ink-2); }\n.orbit-card em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--job-ink); }\n.orbit-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid; justify-items: center; gap: 1px; }\n.orbit-foot p { margin: 0; font-size: 11.5px; color: var(--ink-3); }\n.orbit-key { display: flex; gap: 4px; }\n.orbit-key-item { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .16s ease; }\n.orbit-key-item:hover, .orbit-key-item:focus-visible { background: color-mix(in srgb, var(--ink) 8%, transparent); }\n.orbit-key-item b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }\n.orbit-key-item i { width: 2px; height: 11px; border-radius: 1px; background: var(--ink-2); }\n.orbit-key-item.is-offer i { background: var(--green); }\n.orbit-key-item.is-sent i { width: 5px; height: 5px; background: var(--ink-3); }\n\n/* Section frames */\n.hub-sec { margin-top: 30px; }\n.hub-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 11px; }\n\n\n/* When the window is narrow, the hero stacks and the orbit scales. */\n@container (max-width: 720px) {\n  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px 18px; }\n  .orbit { max-width: 420px; }\n}\n@media (max-width: 760px) {\n  .hub-hero { border-radius: 20px; }\n  .hub-hello { font-size: 31px; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }\n}\n\n/* Plan 039: a recruiter lead row on For you. */\n.hub-lead .hub-read-error { padding-top: 0; }\n\n/* Plan 047 S1: the redesigned For you. The hero says one thing; the search is one row of stages; the page ends in what\n   changed beside what is around the search. */\n.hub-hero-acts .hub-cta { height: 40px; padding: 0 16px; font-size: 13.5px; }\n.hub-sec-head h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 0; display: flex; align-items: baseline; gap: 10px; }\n.hub-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }\n.hub-stage { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 22px 4px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }\n.hub-stage::after { content: ''; position: absolute; right: 8px; top: -3px; width: 7px; height: 7px; border-top: 2px solid var(--rule-2); border-right: 2px solid var(--rule-2); transform: rotate(45deg); }\n.hub-stage:last-child::after { display: none; }\n.hub-stage-bar { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; margin-bottom: 12px; }\n.hub-stage-bar i { position: absolute; inset: 0; border-radius: 2px; background: var(--tone-color); transform-origin: left; transform: scaleX(var(--fill)); }\n.hub-stage-num { font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }\n.hub-stage-label { font-size: 13.5px; font-weight: 600; margin-top: 6px; }\n.hub-stage-sub { font-size: 12px; color: var(--ink-3); }\n.hub-stage:hover .hub-stage-label { color: var(--blue-ink); }\n.hub-stage:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; border-radius: 6px; }\n.hub-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 40px; align-items: start; }\n.hub-cols .hub-sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }\n.hub-list { display: flex; flex-direction: column; }\n.hub-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 8px 6px; margin: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; }\nbutton.hub-row { cursor: pointer; }\nbutton.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash); }\n.hub-row:focus-visible, .hub-row-text:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 8px; }\n.hub-row-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); }\n.hub-row-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }\ndiv.hub-row .hub-row-text:not(button) { cursor: default; }\n.hub-row-text b { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hub-row-text span { font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.hub-row-time { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hub-row-go { color: var(--ink-3); display: grid; place-items: center; }\nbutton.hub-row:hover .hub-row-go { color: var(--ink); }\n.hub-row-act { display: flex; align-items: center; gap: 4px; }\n.hub-row-x { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; }\n.hub-row-x:hover { background: var(--wash); color: var(--ink); }\n.hub-row-note { grid-column: 2 / -1; margin: -2px 0 2px; font-size: 12.5px; color: var(--ink-2); }\n.hub-row.is-fresh::before { content: ''; position: absolute; left: -10px; top: 50%; width: 2px; height: 12px; margin-top: -6px; border-radius: 1px; background: var(--ink-2); }\n.hub-list-more { margin-top: 10px; font-size: 12.5px; }\n.hub-status { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }\n.hub-faces { display: flex; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }\n.hub-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); border: 2px solid var(--paper); margin-left: -7px; }\n.hub-face:first-child { margin-left: 0; }\n.hub-face.is-working { box-shadow: 0 0 0 2px var(--rule-2); }\n@container (max-width: 760px) { .hub-cols { grid-template-columns: minmax(0, 1fr); } .hub-path { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }\n@media (prefers-reduced-motion: no-preference) {\n  .hub-hello, .hub-headline, .hub-hero-line { animation: hub-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }\n  .hub-headline { animation-delay: .12s; } .hub-hero-line { animation-delay: .3s; }\n  .hub-stage-bar i { animation: hub-fill .9s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(.8s + var(--i) * 120ms); }\n}\n@keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }\n@keyframes hub-fill { from { transform: scaleX(0); } }\n/* Plan 047 S1: how the search is moving. One sentence and fourteen day bars, this week brighter than last. */\n.hub-path-head { align-items: flex-end; margin-bottom: 14px; }\n.hub-pace-line { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }\n.hub-pace { position: relative; display: grid; grid-template-columns: repeat(14, 10px); gap: 4px; align-items: end; height: 54px; padding-bottom: 18px; box-sizing: border-box; }\n.hub-pace-day { display: block; width: 10px; height: calc(var(--h) * 36px); min-height: 3px; border-radius: 2px; background: var(--rule-2); transform-origin: bottom; }\n.hub-pace-day.is-week { background: color-mix(in srgb, var(--blue) 70%, transparent); }\n.hub-pace-day.is-today { background: var(--blue); }\n.hub-pace-cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; font-size: 10.5px; line-height: 14px; color: var(--ink-3); white-space: nowrap; }\n.hub-pace-cap span:last-child { text-align: right; color: var(--ink-2); }\n.hub-stage-gain { font-style: normal; font-weight: 600; color: var(--green); }\n@media (prefers-reduced-motion: no-preference) {\n  .hub-pace-day { animation: hub-grow .7s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(.9s + var(--i) * 35ms); }\n}\n@keyframes hub-grow { from { transform: scaleY(0); } }\n\n/* Hax's own looking, in one quiet sentence under the news. */\n.hj3 .hub-looking { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); max-width: 60ch; }\n\n/* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */\n.hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }\n.hub-elicitation-copy { min-width: 0; max-width: 62ch; }\n.hub-elicitation h2 { margin: 5px 0 6px; font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); line-height: 1.08; letter-spacing: -.025em; }\n.hub-elicitation p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }\n.hub-elicitation .hub-elicitation-note { margin: 0; color: var(--ink-3); font-size: 12px; }\n.hub-elicitation-act { flex: 0 0 auto; }\n.hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }\n@media (max-width: 620px) { .hub-elicitation { padding: 15px 16px; } .hub-elicitation-act { width: 100%; justify-content: center; } }\n/* A quiet search is still a real state, not four zero tiles. */\n";
+    module2.exports = "/* For you: the live Hax card opens a calm, written brief. The page is built from the real reads: the next decision,\n   Hax's live work, the recruiter leads, the search in words, the real activity and the near dates in the margin.\n   The colours are the HaxJobs theme tokens only; the layout is a reading column with a narrow margin. */\n.hj3 .hub-page { max-width: 1120px; margin: 0 auto; padding-bottom: 44px; container-type: inline-size; }\n.hj3 .hub-page .tone-blue { --tone-color: var(--blue); --tone-wash: var(--blue-wash); --tone-ink: var(--blue-ink); }\n.hj3 .hub-page .tone-green { --tone-color: var(--green); --tone-wash: var(--green-wash); --tone-ink: var(--green); }\n.hj3 .hub-page .tone-amber { --tone-color: var(--amber); --tone-wash: var(--amber-wash); --tone-ink: var(--amber); }\n.hj3 .hub-page .tone-red { --tone-color: var(--red); --tone-wash: var(--red-wash); --tone-ink: var(--red); }\n.hj3 .hub-page .tone-muted, .hj3 .hub-page .tone-ink { --tone-color: var(--ink-3); --tone-wash: var(--paper-2); --tone-ink: var(--ink-2); }\n.hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 8px 0 0; }\n.hj3 .hub-empty { font-size: 12px; color: var(--ink-3); padding: 8px 2px; }\n\n/* Hero: kept from the live For you. Hax's headline, the live actions and the orbit are not rebuilt here. */\n.hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr); align-items: center; gap: 18px; padding: 28px 28px 22px; border: 1px solid var(--rule); border-radius: 24px; background: var(--card); overflow: hidden; box-shadow: 0 1px 2px rgba(8, 16, 20, .05), 0 18px 44px rgba(8, 16, 20, .1); }\n.hub-hero-wash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 130% at 88% 8%, color-mix(in srgb, var(--blue) 24%, transparent) 0%, transparent 54%), radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--amber) 9%, transparent) 0%, transparent 58%), linear-gradient(135deg, color-mix(in srgb, var(--card) 90%, var(--blue) 10%), var(--card) 58%); }\n.hub-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; mask-image: linear-gradient(90deg, transparent, black 45%, black); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%, black); }\n.hub-hero-copy { position: relative; z-index: 1; min-width: 0; }\n.hub-hello { font-family: var(--font-display); font-size: 17px; font-weight: 500; letter-spacing: -.01em; line-height: 1.3; color: var(--ink-2); margin: 0 0 10px; }\n.hub-headline { font-family: var(--font-display); font-size: clamp(28px, 2.8vw, 36px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: var(--ink); margin: 0; max-width: 26ch; text-wrap: balance; }\n.hub-hero-line { font-size: 15px; line-height: 1.6; color: var(--ink-2); max-width: 48ch; margin: 16px 0 0; text-wrap: pretty; }\n.hub-hero-acts { margin-top: 24px; }\n.hub-hero-learning { margin-left: 2px; padding: 0; font-size: 12px; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }\n.hub-hero-learning:hover { text-decoration-color: var(--ink); }\n.hub-hero-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }\n.hub-cta { height: 38px; padding: 0 15px; border-radius: 10px; font-size: 12.5px; gap: 7px; }\n.hub-cta .mark { width: 16px; height: 16px; }\n.hub-hero-acts .hub-cta { height: 40px; padding: 0 16px; font-size: 13.5px; }\n\n/* Hax and the jobs employers have now, going round it (orbit.js, Orbit.jsx). Places and movement are set on the elements by\n   one clock, so nothing here animates or eases them. */\n.orbit { position: relative; z-index: 1; width: 100%; max-width: 460px; aspect-ratio: 460 / 372; margin: 0 auto; }\n.orbit-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }\n.orbit-hax { position: absolute; left: 50%; top: 43%; width: 28%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 1; }\n.orbit-hax canvas { mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent), linear-gradient(transparent, black 14%, black 86%, transparent); mask-composite: intersect; }\n.orbit-job { --job: var(--blue); --job-ink: var(--blue-ink); position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; will-change: transform, opacity; }\n.orbit-job.is-offer { --job: var(--green); --job-ink: var(--green); }\n.orbit-mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: -.02em; color: var(--job-ink); background: color-mix(in srgb, var(--job) 14%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--job) 52%, transparent), 0 6px 16px rgba(8, 16, 20, .18); transition: box-shadow .2s ease; }\n.orbit-job.is-offer .orbit-mark { width: 42px; height: 42px; font-size: 13.5px; }\n.orbit-job.is-on .orbit-mark { box-shadow: inset 0 0 0 2px var(--job), 0 8px 22px color-mix(in srgb, var(--job) 34%, transparent); }\n.orbit-job:focus-visible { outline: none; }\n.orbit-job:focus-visible .orbit-mark { outline: 2px solid var(--job); outline-offset: 3px; }\n.orbit-name { position: absolute; top: calc(100% + 4px); max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; line-height: 1.3; color: var(--ink-2); text-shadow: 0 0 4px var(--card), 0 0 4px var(--card), 0 0 8px var(--card); transition: opacity .15s ease; }\n.orbit-card { position: absolute; top: calc(100% + 8px); left: 50%; width: 184px; margin-left: -92px; transform: translate(var(--side, 0px), -4px); display: grid; gap: 2px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--card); box-shadow: 0 10px 28px rgba(8, 16, 20, .22); text-align: left; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease, transform .18s ease, visibility 0s .18s; }\n.orbit-job[data-low='true'] .orbit-card { top: auto; bottom: calc(100% + 8px); transform: translate(var(--side, 0px), 4px); }\n.orbit-job.is-on .orbit-card, .orbit-job[data-low='true'].is-on .orbit-card { opacity: 1; visibility: visible; transform: translate(var(--side, 0px), 0); transition-delay: 0s; }\n.orbit-job.is-on .orbit-name { opacity: 0; }\n.orbit-card b { font-size: 12.5px; font-weight: 600; }\n.orbit-card span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 11.5px; line-height: 1.35; color: var(--ink-2); }\n.orbit-card em { font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--job-ink); }\n.orbit-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid; justify-items: center; gap: 1px; }\n.orbit-foot p { margin: 0; font-size: 11.5px; color: var(--ink-3); }\n.orbit-key { display: flex; gap: 4px; }\n.orbit-key-item { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; transition: background .16s ease; }\n.orbit-key-item:hover, .orbit-key-item:focus-visible { background: color-mix(in srgb, var(--ink) 8%, transparent); }\n.orbit-key-item b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }\n.orbit-key-item i { width: 2px; height: 11px; border-radius: 1px; background: var(--ink-2); }\n.orbit-key-item.is-offer i { background: var(--green); }\n.orbit-key-item.is-sent i { width: 5px; height: 5px; background: var(--ink-3); }\n\n/* The opening line under the live card. */\n.hub-brief-open { margin-top: 38px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }\n.hub-brief-kicker { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }\n.hub-brief-headline { margin: 0; max-width: 940px; font-family: var(--font-display); font-size: clamp(34px, 4.35vw, 56px); font-weight: 500; line-height: 1.08; letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }\n.hub-brief-tail { color: var(--ink-3); }\n.hub-brief-open-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; }\n.hub-brief-open-foot p { margin: 0; max-width: 66ch; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }\n.hub-quiet-link { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }\n.hub-quiet-link:hover { color: var(--ink); }\n.hub-quiet-link svg { transition: transform .16s ease; }\n.hub-quiet-link:hover svg { transform: translateX(3px); }\n.hub-brief-failed { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--red) 40%, var(--rule)); border-radius: 12px; background: var(--red-wash); }\n.hub-brief-failed p { margin: 0; color: var(--ink); font-size: 13.5px; }\n\n/* The reading column and the narrow margin. */\n.hub-brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 52px; align-items: start; margin-top: 6px; }\n.hub-brief-main { min-width: 0; }\n.hub-brief-sec { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 18px; padding: 26px 0 28px; border-top: 1px solid var(--rule); }\n.hub-brief-sec:first-child { border-top: 0; }\n.hub-sec-rail { padding-top: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; line-height: 1.4; }\n.hub-sec-body { min-width: 0; }\n.hub-eyebrow { margin: 0 0 8px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4; }\n.hub-sec-title { margin: 0 0 12px; font-family: var(--font-display); font-size: clamp(24px, 2.4vw, 31px); font-weight: 600; line-height: 1.15; letter-spacing: -.032em; color: var(--ink); text-wrap: balance; }\n.hub-now-title { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(28px, 3.2vw, 38px); font-weight: 600; line-height: 1.12; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }\n.hub-now-lead { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; line-height: 1.55; }\n.hub-brief-line { margin: 0 0 12px; max-width: 68ch; color: var(--ink-2); font-size: 14px; line-height: 1.65; text-wrap: pretty; }\n.hub-moved-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }\n\n/* Now: one real decision, with the facts the read carries. */\n.hub-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 18px 0 22px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }\n.hub-facts > div { min-width: 0; padding: 14px 18px 14px 0; }\n.hub-facts > div + div { padding-left: 18px; border-left: 1px solid var(--rule); }\n.hub-facts dt { margin: 0 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }\n.hub-facts dd { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 16px; font-weight: 500; line-height: 1.35; letter-spacing: -.015em; }\n.hub-now-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }\n.hub-now-primary { height: 42px; padding: 0 17px; font-size: 13.5px; gap: 8px; }\n.hub-safe-line { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }\n.hub-safe-line svg { margin-top: 2px; flex: none; }\n.hub-more-needs { margin: 10px 0 0; font-size: 12.5px; }\n\n/* Next: the live runs, from real sessions. */\n.hub-runs { margin-top: 4px; }\n.hub-run { padding: 14px 0; border-top: 1px solid var(--rule); }\n.hub-run:first-child { border-top: 0; padding-top: 6px; }\n.hub-run-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; }\n.hub-run-name { color: var(--ink); font-size: 14px; font-weight: 650; }\n.hub-run-state { color: var(--blue-ink); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }\n.hub-run-doing { margin: 5px 0 9px; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }\n.hub-run-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }\n.hub-stop-button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; }\n.hub-stop-button:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hub-stop-button:disabled { opacity: .55; cursor: default; }\n.hub-next-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }\n\n/* People: real recorder leads, with the real operations. */\n.hub-leads { margin-top: 6px; }\n.hub-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 20px; padding: 16px 0; border-top: 1px solid var(--rule); }\n.hub-lead:first-child { border-top: 0; padding-top: 4px; }\n.hub-lead-copy { min-width: 0; }\n.hub-lead-from { display: block; margin-bottom: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .055em; text-transform: uppercase; }\n.hub-lead-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }\n.hub-lead-state { margin: 5px 0 0; color: var(--green); font-size: 12.5px; font-weight: 600; }\n.hub-lead-state.is-failed { color: var(--red); }\n.hub-lead-note { margin: 6px 0 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }\n.hub-lead-acts { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }\n.hub-lead-primary { display: inline-flex; }\n.hub-lead-acts .btn.small { min-height: 32px; }\n.hub-held-leads { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }\n.hub-held-leads > button { display: inline-flex; align-items: center; gap: 6px; }\n.hub-held-list { margin-top: 8px; }\n.hub-held-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); font-size: 13px; }\n.hub-held-row:last-child { border-bottom: 0; }\n\n/* Search: the real stages and the real movement, in words. */\n.hub-search-counts p { margin: 0 0 10px; max-width: 68ch; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }\n.hub-search-quiet { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; }\n.hub-inline-link { display: inline; padding: 0; border: 0; border-bottom: 1px solid var(--rule-2); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }\n.hub-inline-link:hover { border-bottom-color: var(--ink); }\n.hub-move-line { margin-top: 14px; }\n.hj3 .hub-looking { margin: 12px 0 0; max-width: 62ch; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; }\n\n/* Moved: real activity from the hub read, with the fresh and seen split. */\n.hub-fresh-key { margin: 2px 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }\n.hub-activity-list { margin-top: 2px; }\n.hub-day { margin: 18px 0 2px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }\n.hub-activity-list > .hub-day:first-child { margin-top: 6px; }\n.hub-seen-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; }\n.hub-seen-divider::before, .hub-seen-divider::after { content: ''; height: 1px; flex: 1; background: var(--rule); }\n.hub-list { display: flex; flex-direction: column; }\n.hub-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 9px 4px; margin: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; }\nbutton.hub-row { cursor: pointer; }\nbutton.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash); }\n.hub-row:focus-visible, .hub-row-text:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 8px; }\n.hub-row-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); }\n.hub-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n.hub-row-text b { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.4; }\n.hub-row-text span { color: var(--ink-3); font-size: 12px; line-height: 1.45; }\n.hub-row-time { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hub-row-text .hub-new { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px; background: var(--blue-wash); color: var(--blue-ink); font-family: var(--font-mono); font-size: 9px; line-height: 1.4; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }\n.hub-row.is-fresh::before { content: ''; position: absolute; left: -9px; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--blue); }\n.hub-list-more { margin-top: 12px; font-size: 12.5px; }\n\n/* The margin: near dates, follow-ups, watch, mail and the team. */\n.hub-brief-margin { position: sticky; top: 18px; align-self: start; padding-left: 28px; border-left: 1px solid var(--rule); }\n.hub-margin-head { margin-bottom: 10px; }\n.hub-margin-title { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; color: var(--ink); }\n.hub-margin-list { display: flex; flex-direction: column; }\n.hub-margin-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.hub-margin-row:hover .hub-margin-text b { color: var(--blue-ink); }\n.hub-margin-row:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }\n.hub-margin-ic { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--paper-2); color: var(--ink-3); }\n.hub-margin-ic.is-soon { background: var(--amber-wash); color: var(--amber); }\n.hub-margin-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n.hub-margin-text b { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.4; }\n.hub-margin-text span { color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }\n.hub-margin-block { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--rule); }\n.hub-margin-label { margin: 0 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }\n.hub-margin-strong { margin: 0 0 3px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.4; }\n.hub-margin-copy { margin: 0 0 8px; color: var(--ink-3); font-size: 12px; line-height: 1.55; }\n.hub-margin-team { display: flex; align-items: center; gap: 10px; }\n.hub-margin-team .hub-status { margin: 0; }\n.hub-faces { display: flex; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }\n.hub-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); border: 2px solid var(--paper); margin-left: -7px; }\n.hub-face:first-child { margin-left: 0; }\n.hub-face.is-working { box-shadow: 0 0 0 2px var(--rule-2); }\n.hub-status { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }\n\n/* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */\n.hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }\n.hub-elicitation-copy { min-width: 0; max-width: 62ch; }\n.hub-elicitation h2 { margin: 5px 0 6px; font-family: var(--font-display); font-size: clamp(24px, 3vw, 32px); line-height: 1.08; letter-spacing: -.025em; }\n.hub-elicitation p { margin: 0 0 6px; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }\n.hub-elicitation .hub-elicitation-note { margin: 0; color: var(--ink-3); font-size: 12px; }\n.hub-elicitation-act { flex: 0 0 auto; }\n.hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }\n\n@container (max-width: 920px) {\n  .hub-brief-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }\n  .hub-brief-margin { position: static; padding-left: 0; padding-top: 22px; border-left: 0; border-top: 1px solid var(--rule); }\n}\n@container (max-width: 720px) {\n  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px 18px; }\n  .orbit { max-width: 420px; }\n}\n@media (max-width: 760px) {\n  .hub-hero { border-radius: 20px; }\n  .hub-brief-open { margin-top: 28px; padding-bottom: 22px; }\n  .hub-brief-headline { font-size: 34px; }\n  .hub-brief-sec { grid-template-columns: 1fr; gap: 6px; padding: 22px 0 24px; }\n  .hub-sec-rail { padding-top: 0; }\n  .hub-facts { grid-template-columns: 1fr; }\n  .hub-facts > div { padding: 12px 0; }\n  .hub-facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }\n  .hub-lead { grid-template-columns: 1fr; align-items: start; }\n  .hub-lead-acts { justify-content: flex-start; }\n  .hub-margin-title { font-size: 20px; }\n  .hub-elicitation { padding: 15px 16px; }\n  .hub-elicitation-act { width: 100%; justify-content: center; }\n}\n@media (prefers-reduced-motion: no-preference) {\n  .hub-hello, .hub-headline, .hub-hero-line { animation: hub-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }\n  .hub-headline { animation-delay: .12s; }\n  .hub-hero-line { animation-delay: .3s; }\n  .hub-brief-open { animation: hub-brief-in .55s cubic-bezier(.2, .7, .2, 1) backwards; }\n  .hub-row.is-fresh, .hub-run { animation: hub-row-in .4s cubic-bezier(.2, .7, .2, 1) backwards; }\n}\n@keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }\n@keyframes hub-brief-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }\n@keyframes hub-row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }\n@media (prefers-reduced-motion: reduce) {\n  .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }\n}\n";
   }
 });
 
@@ -61915,12 +61931,12 @@ function loadPopped(storage) {
   }
 }
 function savePopped(storage, ids) {
-  const clean17 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
+  const clean18 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
   try {
-    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean17));
+    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean18));
   } catch {
   }
-  return clean17;
+  return clean18;
 }
 function markPopped(storage, id, ids = null) {
   if (typeof id !== "string" || !id) return Array.isArray(ids) ? ids : loadPopped(storage);
@@ -63907,6 +63923,51 @@ var PALETTES = {
     sidebar: "#171512",
     swatch: { bg: "#171512", surface: "#2A2520", ink: "#F3EEE4", accent: "#5BB9ED" }
   },
+  matte: {
+    id: "matte",
+    name: "Matte",
+    note: "Calm matte dark",
+    scheme: "dark",
+    paper: "#11120F",
+    paper2: "#161713",
+    paper3: "#1B1C18",
+    card: "#1A1B17",
+    ink: "#F0EFE8",
+    ink2: "#B5B6AB",
+    ink3: "#8A8C80",
+    rule: "#2A2C25",
+    rule2: "#3A3D34",
+    wash: "#1E201B",
+    blue: "#66B9E9",
+    action: "#5DB9EB",
+    actionHover: "#72C5EE",
+    onAction: "#102D3D",
+    blueInk: "#9FD8F5",
+    blueWash: "#1A2932",
+    red: "#DF8A81",
+    redWash: "#33221F",
+    green: "#78C5A0",
+    greenWash: "#182A22",
+    amber: "#D2AF70",
+    amberWash: "#2D2618",
+    rawBg: "#0B0C0A",
+    rawInk: "#E8E7DF",
+    rawRule: "#2A2C25",
+    line: "#2A2C25",
+    rail: "#0D0E0C",
+    rail2: "#131410",
+    railInk: "#F0EFE8",
+    railMuted: "#9A9C90",
+    railRule: "#2A2C25",
+    selected: "#24261F",
+    danger: "#C4453D",
+    scrim: "rgba(8, 10, 7, .62)",
+    shadow: "0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55)",
+    railOn: "rgba(255, 255, 255, .10)",
+    railHover: "rgba(255, 255, 255, .06)",
+    sidebar: "#11120F",
+    swatch: { bg: "#11120F", surface: "#1A1B17", ink: "#F0EFE8", accent: "#66B9E9" }
+  },
   editorial: {
     id: "editorial",
     name: "Editorial",
@@ -64113,7 +64174,7 @@ var FIXED = Object.freeze({
   "--doc-code-bg": "#F4F2EC",
   "--doc-red": "#B0212C"
 });
-var THEMES = Object.freeze([PALETTES.hax, PALETTES.editorial, PALETTES.paper, PALETTES.slate, PALETTES.contrast].map((t) => Object.freeze({ ...t, swatch: Object.freeze({ ...t.swatch }) })));
+var THEMES = Object.freeze([PALETTES.hax, PALETTES.matte, PALETTES.editorial, PALETTES.paper, PALETTES.slate, PALETTES.contrast].map((t) => Object.freeze({ ...t, swatch: Object.freeze({ ...t.swatch }) })));
 var THEME_IDS = Object.freeze(THEMES.map((t) => t.id));
 var DEFAULT_THEME = "hax";
 function normaliseTheme(value) {
@@ -65192,9 +65253,9 @@ function setQuoteTarget(next) {
   };
 }
 function openQuoteReply({ text: text2, top = 0, left = 0 } = {}) {
-  const clean17 = String(text2 ?? "").replace(/\r\n?/g, "\n").trim();
-  if (!clean17) return false;
-  open = { key: quoteKey(clean17), text: clean17, top: Number(top) || 0, left: Number(left) || 0 };
+  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").trim();
+  if (!clean18) return false;
+  open = { key: quoteKey(clean18), text: clean18, top: Number(top) || 0, left: Number(left) || 0 };
   emit4();
   return true;
 }
@@ -65941,17 +66002,17 @@ function nearestRefs(nodes, refOf) {
   return out;
 }
 function trimQuote(text2, max = MAX_QUOTE) {
-  const clean17 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean17) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean17.length <= max) return clean17;
-  const cut = clean17.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean18) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean18.length <= max) return clean18;
+  const cut = clean18.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function trimQuestion(text2, max = MAX_QUESTION) {
-  const clean17 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean17) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean17.length <= max) return clean17;
-  const cut = clean17.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean18) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean18.length <= max) return clean18;
+  const cut = clean18.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function quoteLines(text2) {
@@ -67592,12 +67653,12 @@ function siteMark(entry) {
   return words6[0].slice(0, 2).toUpperCase();
 }
 function suggestCredentialName(host, existing = []) {
-  const clean17 = String(host ?? "").trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split("/")[0].replace(/:\d+$/, "").replace(/\.$/, "");
-  const labels = clean17.split(".").filter(Boolean);
+  const clean18 = String(host ?? "").trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split("/")[0].replace(/:\d+$/, "").replace(/\.$/, "");
+  const labels = clean18.split(".").filter(Boolean);
   while (labels.length && SUFFIXES.has(labels.join("."))) labels.pop();
   while (labels.length && PREFIXES.has(labels[0])) labels.shift();
   while (labels.length > 1 && SUFFIXES.has(labels[labels.length - 1])) labels.pop();
-  const base = (labels[0] ?? clean17.split(".")[0] ?? "login").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "login";
+  const base = (labels[0] ?? clean18.split(".")[0] ?? "login").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "login";
   const taken = new Set((Array.isArray(existing) ? existing : []).map((x) => String(x)));
   if (!taken.has(base)) return base;
   for (let n = 2; n < 100; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
@@ -68570,14 +68631,14 @@ async function needBeside(need, question) {
   return true;
 }
 async function replyForYouNeed(need, text2) {
-  const clean17 = String(text2 ?? "").trim();
-  if (!clean17) return { ok: false };
+  const clean18 = String(text2 ?? "").trim();
+  if (!clean18) return { ok: false };
   if (String(need.id).startsWith("question:")) {
     const q = parseQuestionId(need.id);
     if (!q) return { ok: false };
-    await answerQuestion({ ...q, text: clean17 });
+    await answerQuestion({ ...q, text: clean18 });
   } else {
-    if (!await needBeside(need, clean17)) await sendReply(clean17, homeSession.chosen());
+    if (!await needBeside(need, clean18)) await sendReply(clean18, homeSession.chosen());
   }
   await reloadV3(["foryou", "today"]);
   return { ok: true };
@@ -72259,7 +72320,7 @@ var SETTINGS_INDEX = Object.freeze([
   { section: "chat", anchor: "chat-keep", title: "What stays after it folds", keywords: ["final answer", "replies", "collapse", "fold"] },
   { section: "chat", anchor: "chat-usage", title: "Tokens used", keywords: ["usage", "tokens", "performance", "time", "cost"] },
   { section: "chat", anchor: "chat-busy", title: "Sending while Hax is busy", keywords: ["queue", "steer", "enter", "send", "busy", "interrupt"] },
-  { section: "appearance", anchor: "appearance-theme", title: "Theme", keywords: ["theme", "dark", "light", "contrast", "appearance", "colour", "color", "editorial", "paper", "slate"] },
+  { section: "appearance", anchor: "appearance-theme", title: "Theme", keywords: ["theme", "dark", "light", "contrast", "appearance", "colour", "color", "matte", "editorial", "paper", "slate"] },
   { section: "appearance", anchor: "appearance-raw", title: "Raw event trail", keywords: ["raw", "trail", "under the desk", "events", "details", "advanced"] },
   { section: "team", anchor: "team-tech", title: "Technical details on the Team page", keywords: ["team", "agents", "model", "tokens", "technical", "advanced"] },
   { section: "privacy", anchor: "privacy-local", title: "Local-only data", keywords: ["local", "privacy", "cloud", "account", "computer"] },
@@ -74651,8 +74712,8 @@ function weekMovement(items = [], now = Date.now()) {
     } else if (kind === "scored" || kind === "outreach" || kind === "contact_found") work = 1;
     days[at2].work += work;
   }
-  const plural4 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const said = (w) => [w.sent ? `${plural4(w.sent, "sent", "sent")}` : "", w.replies ? plural4(w.replies, "reply", "replies") : "", w.packed ? `${w.packed} packed` : ""].filter(Boolean).join(", ");
+  const plural5 = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const said = (w) => [w.sent ? `${plural5(w.sent, "sent", "sent")}` : "", w.replies ? plural5(w.replies, "reply", "replies") : "", w.packed ? `${w.packed} packed` : ""].filter(Boolean).join(", ");
   const now7 = said(week), then7 = said(last);
   const sentence3 = now7 ? `This week: ${now7}.${then7 ? ` Last week: ${then7}.` : " Nothing last week."}` : then7 ? `Quiet so far this week. Last week: ${then7}.` : "No applications or replies in the last two weeks.";
   const peak = Math.max(1, ...days.map((d) => d.work));
@@ -78826,19 +78887,19 @@ function SetupGate({ remote, accountSignIn, accountUi }) {
   };
   const createPerson = async (event) => {
     event?.preventDefault?.();
-    const clean17 = name.trim();
-    if (!clean17) {
+    const clean18 = name.trim();
+    if (!clean18) {
       setError("Tell Hax what to call you first.");
       return;
     }
     setError("");
     setBusy("person");
     try {
-      const res = await fetch("/haxjobs/setup", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ action: "create_person", name: clean17 }) });
+      const res = await fetch("/haxjobs/setup", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ action: "create_person", name: clean18 }) });
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.ok === false) throw new Error(body?.error || "The local folder could not be created.");
       setHost((h) => ({ ...h, personReady: true }));
-      setMade(clean17);
+      setMade(clean18);
     } catch (err) {
       setError(String(err?.message ?? err));
     } finally {
@@ -81134,10 +81195,86 @@ function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
 
 // app/v3/Hub.jsx
 var import_hub3 = __toESM(require_hub(), 1);
+
+// app/v3/brief.js
+var clean17 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+function countWord(value) {
+  const n = Math.max(0, Math.trunc(Number(value) || 0));
+  return NUMBER_WORDS[n] ?? String(n);
+}
+function briefOpening({ count = 0, reading = false, failed = false } = {}) {
+  if (failed) return { state: "failed", lead: "Your brief could not be read just now.", tail: "Nothing here is being guessed." };
+  if (reading) return { state: "reading", lead: "Reading your search\u2026", tail: "" };
+  const n = Math.max(0, Math.trunc(Number(count) || 0));
+  if (!n) return { state: "clear", lead: "Nothing is waiting on you.", tail: "Here is where your search stands." };
+  if (n === 1) return { state: "one", lead: "One thing needs you today.", tail: "The rest can wait until you have read it." };
+  return { state: "many", lead: `${countWord(n)} things need you today.`, tail: "The rest can wait until you have read it." };
+}
+function briefDecision({ needs: needs2 = [], approvals = [], sends = [] } = {}) {
+  const list2 = (Array.isArray(needs2) ? needs2 : []).filter((n) => n && typeof n === "object" && n.put_away !== true && n.finished !== true && n.done !== true);
+  const need = list2[0];
+  if (need) {
+    const title = clean17(need.title) || clean17(need.work) || clean17(need.say) || "A decision is waiting for you";
+    const lead = clean17(need.say) && clean17(need.say) !== title ? clean17(need.say) : "";
+    const facts = [];
+    const seen = new Set([title, lead].filter(Boolean));
+    const add = (label, value) => {
+      const text2 = clean17(value);
+      if (!text2 || seen.has(text2) || facts.length >= 3) return;
+      seen.add(text2);
+      facts.push({ label, value: text2 });
+    };
+    if (clean17(need.job_next)) add("Where it stands", clean17(need.job_next));
+    if (clean17(need.urgent_why)) add("Why now", clean17(need.urgent_why));
+    const dueWords2 = clean17(need.due) ? shortDay2(need.due) : "";
+    const closesInLead = /^(?:closes|due|starts|opens)\b/i.test(lead) || dueWords2 && lead.toLowerCase().includes(dueWords2.toLowerCase());
+    if (clean17(need.due)) {
+      if (!closesInLead) add("Due", shortDay2(need.due));
+    } else if (clean17(need.when) && !closesInLead) add("When", clean17(need.when));
+    return {
+      kind: "need",
+      id: clean17(need.id),
+      appId: clean17(need.app_id) || null,
+      title,
+      lead,
+      facts,
+      urgent: need.urgent === true
+    };
+  }
+  const pending3 = (Array.isArray(approvals) ? approvals : []).filter((a) => a && typeof a === "object");
+  if (pending3.length) {
+    const a = pending3[0];
+    return {
+      kind: "approval",
+      id: clean17(a.id) || clean17(a.request_id),
+      appId: null,
+      title: "One approval to read and decide",
+      lead: "Open Needs you to read it and decide.",
+      facts: [],
+      urgent: false
+    };
+  }
+  const send = countedSends(sends)[0];
+  if (send) {
+    return {
+      kind: "send",
+      id: clean17(send.request_id) || clean17(send.id),
+      appId: null,
+      title: "A send card needs your attention",
+      lead: "Open Needs you to read it and decide.",
+      facts: [],
+      urgent: false
+    };
+  }
+  return null;
+}
+
+// app/v3/Hub.jsx
 var TRAIL_PAGE = Math.max(HUB_PER_PAGE, 12);
-var openNeeds2 = () => {
+var openNeeds2 = (id) => {
   try {
-    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-needs"));
+    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-needs", { detail: id ? { id } : {} }));
   } catch {
   }
 };
@@ -81147,7 +81284,12 @@ var openNotifications = () => {
   } catch {
   }
 };
-var shortDayName = (label) => label.replace(/^([A-Z][a-z]{2})[a-z]*/, "$1").replace(/^(\d{1,2} [A-Z][a-z]{2})[a-z]*/, "$1");
+var sendAsk = (detail) => {
+  try {
+    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:ask-hax", { detail }));
+  } catch {
+  }
+};
 function openLink(link) {
   if (!link || typeof link !== "object") return;
   try {
@@ -81162,7 +81304,7 @@ function openLink(link) {
       return;
     }
     if (link.type === "needs") {
-      openNeeds2();
+      openNeeds2(link.id);
       return;
     }
     if (link.type === "notifications") {
@@ -81255,6 +81397,9 @@ function ElicitationBanner({ elicitation, openHax: openHax2, openLearning, hasWo
   if (hasWork || elicitation.ready) return null;
   return /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-elicitation", "aria-label": "Getting to know you" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-elicitation-copy" }, /* @__PURE__ */ import_react71.default.createElement("h2", null, goal ? "Your goal so far" : "Start with what you have"), /* @__PURE__ */ import_react71.default.createElement("p", null, goal ? `\u201C${goal}\u201D` : "Hax can read a CV, take a pasted profile or start from one sentence. It learns what matters for your first strategy, then carries on learning as the work goes."), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-elicitation-note" }, open3 ? `${open3} question${open3 === 1 ? "" : "s"} open.` : "No strategy yet.")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-elicitation-acts" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn primary hub-elicitation-act", onClick: openHax2 }, /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 16 }), " Talk to Hax"), has ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn ghost hub-elicitation-act", onClick: openLearning }, "See what Hax has") : null));
 }
+function plural4(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
 function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
   const state4 = useV3();
   const data = state4.data;
@@ -81267,6 +81412,9 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const [leadNote, setLeadNote] = (0, import_react71.useState)(null);
   const [leadError, setLeadError] = (0, import_react71.useState)(null);
   const [leadTasks, setLeadTasks] = (0, import_react71.useState)({});
+  const [runStopping, setRunStopping] = (0, import_react71.useState)(null);
+  const [runError, setRunError] = (0, import_react71.useState)(null);
+  const [showHeldLeads, setShowHeldLeads] = (0, import_react71.useState)(false);
   const personId = state4.person?.id || "person";
   (0, import_react71.useEffect)(() => {
     loadV3().catch(() => {
@@ -81327,6 +81475,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
+  const sessionsReady = !list2 || !list2.phase || list2.phase === "ready";
   const stoppedIds = (0, import_react71.useMemo)(() => new Set(state4.stoppedRuns ?? []), [state4.stoppedRuns]);
   const tr = (0, import_react71.useMemo)(() => tracksFrom(data.tracks), [data.tracks]);
   const sessionList = (0, import_react71.useMemo)(
@@ -81336,20 +81485,24 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const leadId = (0, import_react71.useMemo)(() => leadSessionId(sessionList.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [sessionList]);
   const ways = (0, import_react71.useMemo)(() => waysFrom(data.wayin), [data.wayin]);
   const roster = (0, import_react71.useMemo)(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways]);
-  const haxRuns = (0, import_react71.useMemo)(() => sessionList.filter((r) => r.worker?.kind === "hax" && r.id !== leadId && (r.state === "running" || r.state === "waiting")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)), [sessionList, leadId]);
   const leadBusy = sessionList.some((r) => r.id === leadId && (r.state === "running" || r.state === "waiting"));
   const heldLeadIds = (0, import_react71.useMemo)(() => {
-    const list3 = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : [];
-    return new Set(list3.map((h) => h && h.id).filter(Boolean));
+    const listHeld = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : [];
+    return new Set(listHeld.map((h) => h && h.id).filter(Boolean));
   }, [data.holds]);
   const visibleLeads = (0, import_react71.useMemo)(() => (leads ?? []).filter((l) => !heldLeadIds.has(l.appId)), [leads, heldLeadIds]);
+  const heldLeads = (0, import_react71.useMemo)(() => (leads ?? []).filter((l) => heldLeadIds.has(l.appId)), [leads, heldLeadIds]);
   const LEAD_RELOAD = ["hub", "foryou", "today", "jobs", "jobsNew", "wayin", "holds", "tracks"];
-  const leadTaskOf = (appId) => {
+  const leadRunOf = (appId) => {
     const task = leadTasks[appId];
     if (!task) return null;
     const row = task.sessionId ? sessionList.find((r) => r.id === task.sessionId) : null;
     const live = !row || row.state === "running" || row.state === "waiting";
-    return live ? { ...task, state: row?.state || "running" } : null;
+    return { ...task, state: row?.state || "running", stateText: row?.stateText || "", failed: row?.failed === true, live };
+  };
+  const leadTaskOf = (appId) => {
+    const run = leadRunOf(appId);
+    return run && run.live ? run : null;
   };
   const openLead = (lead) => {
     setCameFrom("hj-hub", "For you", lead.appId);
@@ -81395,6 +81548,28 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       setLeadBusyId(null);
     }
   };
+  const stopLead = async (lead) => {
+    const task = leadTaskOf(lead.appId);
+    if (!task?.sessionId || typeof runStop !== "function") return;
+    setLeadBusyId(`${lead.appId}:stop`);
+    setLeadError(null);
+    try {
+      await runStop(task.sessionId);
+      markJobTask(lead.appId, null);
+      setLeadTasks((prev) => {
+        const next = { ...prev };
+        delete next[lead.appId];
+        return next;
+      });
+      setLeadNote(null);
+      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)]);
+    } catch (e) {
+      setLeadError({ appId: lead.appId, text: "That did not stop cleanly. Try again when you can." });
+      console.warn("haxjobs: could not stop the lead task", e);
+    } finally {
+      setLeadBusyId(null);
+    }
+  };
   const putLeadAside = async (lead) => {
     if (leadBusyId) return;
     setLeadBusyId(`${lead.appId}:aside`);
@@ -81417,30 +81592,66 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       setLeadBusyId(null);
     }
   };
+  const restoreLead = async (lead) => {
+    if (leadBusyId) return;
+    setLeadBusyId(`${lead.appId}:restore`);
+    setLeadError(null);
+    try {
+      await op({ op: "job_restore", app_id: lead.appId });
+      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)]);
+    } catch (e) {
+      setLeadError({ appId: lead.appId, text: "That did not finish. Try again when you can." });
+      console.warn("haxjobs: could not bring the lead back", e);
+    } finally {
+      setLeadBusyId(null);
+    }
+  };
   const leadRow = (lead) => {
     const busy = Boolean(leadBusyId && String(leadBusyId).startsWith(`${lead.appId}:`));
     const starting = leadBusyId === `${lead.appId}:ready`;
-    const task = leadTaskOf(lead.appId);
-    const note = leadNote && leadNote.appId === lead.appId ? leadNote : null;
+    const run = leadRunOf(lead.appId);
+    const task = run?.live ? run : null;
+    const ended = run && !run.live ? run : null;
+    const note = leadNote && leadNote.appId === lead.appId && task ? leadNote : null;
     const err = leadError && leadError.appId === lead.appId ? leadError.text : "";
     const disabled = busy || Boolean(task);
     const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company;
-    return /* @__PURE__ */ import_react71.default.createElement("div", { key: lead.appId, className: "hub-row hub-lead", "aria-label": `Recruiter lead: ${title}` }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-ic tone-blue", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: lead.channelIcon || "people", size: 15 })), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-row-text", onClick: () => openLead(lead), "aria-label": `Open ${title}` }, /* @__PURE__ */ import_react71.default.createElement("b", null, lead.company, lead.role ? `, ${lead.role}` : ""), /* @__PURE__ */ import_react71.default.createElement("span", null, task ? "Hax is getting it ready" : `Recruiter lead${lead.sender ? ` from ${lead.sender}` : ""}`)), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-act" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn primary small", disabled, onClick: () => getLeadReady(lead), "aria-label": `Get ${title} ready` }, starting ? "Starting\u2026" : task ? "On it" : "Get it ready"), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-row-x", disabled, onClick: () => putLeadAside(lead), "aria-label": `Put ${title} aside`, title: "Put aside" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "x", size: 13 }))), note ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-row-note", role: "status" }, note.sessionId ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link", onClick: () => openDeskRun(note.sessionId) }, "Watch Hax get it ready") : note.text) : null, err ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error hub-row-note", role: "alert" }, err) : null);
+    return /* @__PURE__ */ import_react71.default.createElement("div", { key: lead.appId, className: `hub-lead${task ? " is-working" : ""}` }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-lead-copy" }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-lead-from" }, "Recruiter lead", lead.sender ? ` from ${lead.sender}` : "", lead.receivedWhen ? ` \xB7 ${lead.receivedWhen}` : ""), /* @__PURE__ */ import_react71.default.createElement("h3", { className: "hub-lead-title" }, lead.company, lead.role ? `, ${lead.role}` : ""), lead.ready && !task ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-lead-state" }, lead.readinessWord || "Ready for you to name") : null, ended?.failed && !lead.ready ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-lead-state is-failed" }, "Hax did not finish getting ", lead.company, " ready.") : null, ended && ended.state === "stopped" && !ended.failed && !lead.ready ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-lead-state" }, "Hax stopped getting ", lead.company, " ready.") : null, note ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-lead-note", role: "status" }, note.sessionId ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link", onClick: () => openDeskRun(note.sessionId) }, "Watch Hax get it ready") : note.text) : null, err ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error hub-lead-note", role: "alert" }, err) : null), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-lead-acts" }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-lead-primary" }, task ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-stop-button", disabled: busy, onClick: () => stopLead(lead), "aria-label": `Stop getting ${title} ready` }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "stop", size: 12 }), " Stop") : /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn primary small", disabled, onClick: () => getLeadReady(lead), "aria-label": `Get ${title} ready` }, starting ? "Starting\u2026" : "Get it ready")), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn ghost small", onClick: () => openLead(lead), "aria-label": `Open ${title}` }, "Open"), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn ghost small", disabled, onClick: () => putLeadAside(lead), "aria-label": `Put ${title} aside` }, "Put aside")));
   };
   const now = Date.now();
   const lastSeenAt = seen.ready ? seen.at : state4.loaded ? readSeen(personId) : 0;
   const { news, looking } = (0, import_react71.useMemo)(() => searchNews(data.hub?.items ?? []), [data.hub]);
   const rows2 = (0, import_react71.useMemo)(() => foldItems(news), [news]);
   const inbox = inboxBlocks(rows2, { lastSeen: lastSeenAt, now, limit });
+  const rowBlocks = inbox.blocks.filter((b) => b.type === "row");
+  const hasLastSeen = lastSeenAt > 0;
+  const freshAll = hasLastSeen ? rows2.filter((r) => (Number(r.atMs) || 0) > lastSeenAt).length : 0;
+  const moreChanges = inbox.hasMore ? Math.max(1, rows2.length - rowBlocks.length) : Math.max(0, rows2.length - rowBlocks.length);
   const waiting = needsWaitingCount(data);
-  const needsCount = waiting.count;
+  const truthNeeds = Array.isArray(data.foryou?.truth?.needs) ? data.foryou.truth.needs : [];
+  const readingBrief = !data.foryou || !data.approvals && !errors.approvals;
+  const briefFailed = Boolean(errors.foryou || errors.approvals);
+  const opening = briefOpening({ count: waiting.count, reading: readingBrief, failed: briefFailed });
+  const decision = briefDecision({
+    needs: truthNeeds,
+    approvals: Array.isArray(data.approvals?.pending) ? data.approvals.pending : [],
+    sends: Array.isArray(data.approvals?.sends) ? data.approvals.sends : []
+  });
   const [toAnswer, setToAnswer] = (0, import_react71.useState)(null);
+  const [toAnswerError, setToAnswerError] = (0, import_react71.useState)(false);
   (0, import_react71.useEffect)(() => {
     let on = true;
-    if (data.jobs) Promise.all([loadJobs("ready"), loadJobs("worth")]).then(([a, b]) => {
-      if (on) setToAnswer({ ready: a?.rows ?? [], worth: b?.rows ?? [] });
-    }).catch(() => {
-    });
+    if (data.jobs) {
+      setToAnswerError(false);
+      Promise.all([loadJobs("ready"), loadJobs("worth")]).then(([a, b]) => {
+        if (on) setToAnswer({ ready: a?.rows ?? [], worth: b?.rows ?? [] });
+      }).catch(() => {
+        if (on) {
+          setToAnswerError(true);
+          setToAnswer({ ready: [], worth: [] });
+        }
+      });
+    }
     return () => {
       on = false;
     };
@@ -81454,7 +81665,6 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const hubError = Boolean(errors.hub);
   const savedAgents = (0, import_react71.useMemo)(() => (Array.isArray(data.team?.agents) ? data.team.agents : []).filter((agent) => agent && agent.state === "active").map((agent) => ({ key: `agent:${agent.id}`, kind: "agent", id: agent.id, name: cleanLabel(calledName(agent), 90), tag: cleanLabel(agent.name || "", 60), doing: cleanLabel(agent.purpose || "", 120), state: "listening", stateText: "Active", look: agent.look, tone: agent.tone, work: [] })), [data.team]);
   const teamRows2 = savedAgents;
-  const truthNeeds = Array.isArray(data.foryou?.truth?.needs) ? data.foryou.truth.needs : [];
   const firstName = state4.loaded && state4.person?.first && state4.person.first !== "You" ? state4.person.first : "";
   const hello = heroGreeting2(now, firstName, lastSeenAt);
   const reading = !data.foryou && !errors.foryou;
@@ -81462,9 +81672,12 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   const strategyAt = Date.parse(strategy?.at || "");
   const headlineAt = Date.parse(data.foryou?.headline?.at || "");
   const strategyNew = Boolean(strategy?.id) && Number.isFinite(strategyAt) && (!Number.isFinite(headlineAt) || strategyAt > headlineAt);
-  const hero = reading ? { source: "app", about: "reading", headline: "Reading your search\u2026", line: "", actions: [], more: 0 } : strategyNew ? { source: "app", about: "strategy", headline: "Your first plan is ready.", line: "Review it and tell Hax what to change.", actions: [{ kind: "plan", label: "Review the plan", target: strategy.id }], more: 0 } : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals });
+  const hero = reading ? { source: "app", about: "reading", headline: "Reading your search\u2026", line: "", actions: [], more: 0 } : briefFailed ? { source: "app", about: "failed", headline: "Hax is still here.", line: "The brief is unavailable. The rest of the page is still available.", actions: [], more: 0 } : strategyNew ? { source: "app", about: "strategy", headline: "Your first plan is ready.", line: "Review it and tell Hax what to change.", actions: [{ kind: "plan", label: "Review the plan", target: strategy.id }], more: 0 } : heroContent({ foryou: data.foryou, needs: truthNeeds, approvals: waiting.approvals });
   const follow3 = followUps(network.rows);
   const coming = comingUp({ events: data.events, needs: truthNeeds, jobs: toAnswer ? [...toAnswer.ready, ...toAnswer.worth] : [], plan: data.hub?.plan, now });
+  const comingFailed = Boolean(errors.events || errors.jobs || errors.foryou || errors.hub || toAnswerError);
+  const comingLoading = !comingFailed && (!data.events && !errors.events || !data.jobs && !errors.jobs || !data.foryou && !errors.foryou || !data.hub && !errors.hub || Boolean(data.jobs) && !toAnswer);
+  const comingReady = !comingFailed && !comingLoading;
   const stageTab = { new: "decide", worth: "decide", ready: "ready", sent: "sent", back: "back", later: "later", aside: "aside" };
   const runAction = (a) => {
     if (!a) return;
@@ -81502,48 +81715,9 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
         openLink({ type: "job", appId: need.app_id });
         return;
       }
-      openNeeds2();
+      openNeeds2(need?.id);
     }
   };
-  const changeRows2 = [];
-  let dayLabel3 = "";
-  for (const block of inbox.blocks) {
-    if (block.type === "day") {
-      dayLabel3 = String(block.label || "");
-      continue;
-    }
-    if (block.type === "divider") continue;
-    changeRows2.push({ ...block, day: dayLabel3 && !/^today$/i.test(dayLabel3) ? /^yesterday$/i.test(dayLabel3) ? "Yesterday" : shortDayName(dayLabel3) : "" });
-  }
-  const trailRows = changeRows2.slice(0, 6);
-  const moreChanges = changeRows2.length > trailRows.length || inbox.hasMore ? Math.max(1, changeRows2.length - trailRows.length) : 0;
-  const trailRow = (block) => {
-    const row = block.row;
-    const view = block.view;
-    const vis = trailVisual(row.kind);
-    const fresh2 = Boolean(block.fresh && lastSeenAt > 0), dest = rowDestination(row), has = dest?.type === "job" ? whoHas(data, dest.appId) : null;
-    return /* @__PURE__ */ import_react71.default.createElement(
-      "button",
-      {
-        key: row.id,
-        type: "button",
-        className: `hub-row${fresh2 ? " is-fresh" : ""}`,
-        ...whoRow(has),
-        onClick: () => openRowDest(dest),
-        ...refAttrs(rowRef(row), `For you \xB7 ${view.title || "Inbox"}`),
-        "aria-label": `${view.title}${view.detail ? `. ${view.detail}` : ""}. ${view.time}. Open it.`
-      },
-      /* @__PURE__ */ import_react71.default.createElement("span", { className: `hub-row-ic tone-${vis.tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: vis.icon, size: 15 })),
-      /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, plainWords(view.title)), view.detail || has ? /* @__PURE__ */ import_react71.default.createElement("span", null, has ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement(Who, { agent: has }), " ") : null, plainWords(view.detail)) : null),
-      /* @__PURE__ */ import_react71.default.createElement("time", { className: "hub-row-time" }, /^\d/.test(block.day) ? block.day : block.day ? `${block.day} ${view.time}` : view.time)
-    );
-  };
-  const working = [roster.hax, ...teamRows2].filter((r) => r && r.state === "working");
-  const statusLine2 = working.length ? `${working.map((r) => r.name).slice(0, 2).join(" and ")} ${working.length === 1 ? "is" : "are"} working now.` : [mail.connected && mail.lastRead ? `Mail read at ${mail.lastRead}.` : "", watch.nextWhen ? `Next look at the boards ${/^\d/.test(watch.nextWhen) ? `at ${watch.nextWhen}` : `on ${watch.nextWhen.replace(" ", " at ")}`}.` : ""].filter(Boolean).join(" ") || (data.hub?.plan?.agreed?.length ? "Hax is following your plan." : "Talk to Hax to work out your way to a job.");
-  const pathMax = Math.max(1, ...pipe.tiles.map((t) => Number(t.value) || 0));
-  const noPipeline = Boolean(data.jobs) && pipe.tiles.every((t) => !Number(t.value));
-  const move = (0, import_react71.useMemo)(() => weekMovement(data.hub?.items ?? [], now), [data.hub, today]);
-  const stageGain = (tile) => tile.id === "answer" ? 0 : Number(move.byTile[tile.id]) || 0;
   const openLearning = () => {
     setDeskTarget(null);
     goPlace("hj-hax");
@@ -81554,31 +81728,82 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       }
     }, 300);
   };
-  return /* @__PURE__ */ import_react71.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react71.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react71.default.createElement(ElicitationBanner, { elicitation: data.elicitation, hasWork: Boolean(data.strategies?.strategies?.length), openHax: () => {
+  const talkToHax = () => {
     setDeskTarget(null);
     goPlace("hj-hax");
-  }, openLearning }), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-hello" }, hello.greeting), /* @__PURE__ */ import_react71.default.createElement("h1", { className: "hub-headline", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's headline") }, hero.headline), hero.line ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-hero-line" }, hero.line) : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-acts" }, hero.actions.map((a, i) => /* @__PURE__ */ import_react71.default.createElement("button", { key: `${a.kind}-${i}`, type: "button", className: `btn ${i === 0 ? "primary" : "ghost"} hub-cta`, onClick: () => runAction(a) }, a.kind === "hax" ? /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 16 }) : null, a.label)), reading || hero.actions.some((a) => a.kind === "hax") ? null : /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: `btn ${hero.actions.length ? "ghost" : "primary"} hub-cta`, onClick: () => {
+  };
+  const askAboutNow = () => {
+    if (!decision) return;
+    const label = `For you \xB7 ${decision.title}`;
+    const quote = [decision.title, decision.lead].filter(Boolean).join(". ");
+    sendAsk({ refs: [{ ref: decision.appId ? jobRef(decision.appId) : lineRef("now-decision"), label }], label, quote, stay: true });
+  };
+  const retryBrief = () => {
+    reloadV3(["foryou", "approvals", "hub", "jobs", "events", "mail", "mailActivity", "watch", "people", "roles", "agencies", "wayin", "holds", "teamDay", "tracks"]).catch(() => {
+    });
+  };
+  const stopTask = async (id) => {
+    if (!id || typeof runStop !== "function") return;
+    setRunStopping(id);
+    setRunError(null);
+    try {
+      await runStop(id);
+      await reloadV3(["foryou", "hub", "approvals", "today", "jobs", "jobsNew", "wayin", "holds", "tracks", "teamDay"]).catch(() => {
+      });
+    } catch (e) {
+      setRunError("That run did not stop cleanly. Try again from Under the desk.");
+      console.warn("haxjobs: could not stop the task", e);
+    } finally {
+      setRunStopping(null);
+    }
+  };
+  const leadTaskSessions = (0, import_react71.useMemo)(() => new Set(Object.values(leadTasks).map((t) => t?.sessionId).filter(Boolean)), [leadTasks]);
+  const liveSessions = (0, import_react71.useMemo)(
+    () => sessionList.filter((r) => (r.state === "running" || r.state === "waiting") && r.id !== leadId && !leadTaskSessions.has(r.id)),
+    [sessionList, leadId, leadTaskSessions]
+  );
+  const liveKnown = sessionsReady && state4.loaded;
+  const workingLine = liveSessions.length ? liveSessions.length === 1 ? `${liveSessions[0].agentName} is working now.` : `${liveSessions.length} runs are working now.` : liveKnown ? "No work is running right now." : "Checking what Hax is doing.";
+  const statusLine2 = liveSessions.length ? workingLine : !liveKnown ? "Checking what Hax is doing." : [mail.connected && mail.lastRead ? `Mail read at ${mail.lastRead}.` : "", watch.nextWhen ? `Next look at the boards ${/^\d/.test(watch.nextWhen) ? `at ${watch.nextWhen}` : `on ${watch.nextWhen.replace(" ", " at ")}`}.` : ""].filter(Boolean).join(" ") || (data.hub?.plan?.agreed?.length ? "Hax is following your plan." : "Talk to Hax to work out your way to a job.");
+  const move = (0, import_react71.useMemo)(() => data.hub ? weekMovement(data.hub.items ?? [], now) : null, [data.hub, today]);
+  const laterJobs = data.jobs ? pipe.later : null;
+  const asideJobs = data.jobs ? pipe.aside : null;
+  const leadsReady = leads !== null && !leadsError;
+  const leadHeading = !leadsReady ? "Recruiter leads" : visibleLeads.length ? `${visibleLeads.length} recruiter ${visibleLeads.length === 1 ? "lead" : "leads"}, ${visibleLeads.length === 1 ? "one clear next step" : "each with a clear next step"}` : "No recruiter leads are waiting";
+  const trailRow = (block) => {
+    const row = block.row;
+    const view = block.view || rowView(row);
+    const vis = trailVisual(row.kind);
+    const dest = rowDestination(row);
+    const has = dest?.type === "job" ? whoHas(data, dest.appId) : null;
+    return /* @__PURE__ */ import_react71.default.createElement(
+      "button",
+      {
+        key: row.id,
+        type: "button",
+        className: `hub-row${block.fresh ? " is-fresh" : ""}`,
+        ...whoRow(has),
+        onClick: () => openRowDest(dest),
+        ...refAttrs(rowRef(row), `For you \xB7 ${view.title || "Inbox"}`),
+        "aria-label": `${view.title}${view.detail ? `. ${view.detail}` : ""}. ${view.time}. Open it.`
+      },
+      /* @__PURE__ */ import_react71.default.createElement("span", { className: `hub-row-ic tone-${vis.tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: vis.icon, size: 15 })),
+      /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, plainWords(view.title), block.fresh ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-new" }, "New") : null), view.detail || has ? /* @__PURE__ */ import_react71.default.createElement("span", null, has ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement(Who, { agent: has }), " ") : null, plainWords(view.detail)) : null),
+      /* @__PURE__ */ import_react71.default.createElement("time", { className: "hub-row-time" }, /^\d/.test(block.day) ? block.day : block.day ? `${block.day} ${view.time}` : view.time)
+    );
+  };
+  const moreNeeds = decision && waiting.count > 1 ? waiting.count - 1 : 0;
+  return /* @__PURE__ */ import_react71.default.createElement(V3Frame, { title: "For you", date: hello.day, place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react71.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-hero", "aria-label": "For you" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-wash", "aria-hidden": "true" }), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-copy" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-hello" }, hello.greeting), /* @__PURE__ */ import_react71.default.createElement("h1", { className: "hub-headline", ...refAttrs(lineRef("opening"), "For you \xB7 Hax's headline") }, hero.headline), hero.line ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-hero-line" }, hero.line) : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-hero-acts" }, hero.actions.map((a, i) => /* @__PURE__ */ import_react71.default.createElement("button", { key: `${a.kind}-${i}`, type: "button", className: `btn ${i === 0 ? "primary" : "ghost"} hub-cta`, onClick: () => runAction(a) }, a.kind === "hax" ? /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 16 }) : null, a.label)), reading || hero.actions.some((a) => a.kind === "hax") ? null : /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: `btn ${hero.actions.length ? "ghost" : "primary"} hub-cta`, onClick: talkToHax }, /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 16 }), " Talk to Hax"), data.elicitation?.strategy ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet hub-hero-learning", onClick: openLearning }, "What Hax has so far") : null), errors.approvals ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read approvals.") : null), /* @__PURE__ */ import_react71.default.createElement(Orbit, { orbit, busy: leadBusy, onJob: (appId) => openLink({ type: "job", appId }), onTab: (tab) => openLink({ type: "jobs", tab }), onHax: () => {
     setDeskTarget(null);
     goPlace("hj-hax");
-  } }, /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 16 }), " Talk to Hax"), data.elicitation?.strategy ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet hub-hero-learning", onClick: openLearning }, "What Hax has so far") : null), errors.approvals ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read approvals.") : null), /* @__PURE__ */ import_react71.default.createElement(Orbit, { orbit, busy: leadBusy, onJob: (appId) => openLink({ type: "job", appId }), onTab: (tab) => openLink({ type: "jobs", tab }), onHax: () => {
+  } })), /* @__PURE__ */ import_react71.default.createElement(ElicitationBanner, { elicitation: data.elicitation, hasWork: Boolean(data.strategies?.strategies?.length), openHax: () => {
     setDeskTarget(null);
     goPlace("hj-hax");
-  } })), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-sec hub-path-sec", "aria-label": "Your search" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-head hub-path-head" }, /* @__PURE__ */ import_react71.default.createElement("div", null, /* @__PURE__ */ import_react71.default.createElement("h2", null, "Your search"), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-pace-line" }, noPipeline ? "No roles in play yet." : data.hub ? move.sentence : "Reading your last two weeks\u2026")), !noPipeline ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-pace", role: "img", "aria-label": `Work done each day for the last two weeks. ${move.sentence}` }, move.days.map((d, i) => /* @__PURE__ */ import_react71.default.createElement("span", { key: d.day, className: `hub-pace-day${d.thisWeek ? " is-week" : ""}${d.today ? " is-today" : ""}`, style: { "--h": Math.max(0.08, d.share), "--i": i }, title: `${d.day}: ${d.work} ${d.work === 1 ? "thing" : "things"} done` })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-pace-cap" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Last week"), /* @__PURE__ */ import_react71.default.createElement("span", null, "This week"))) : null), errors.jobs ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the pipeline.") : null, noPipeline ? null : /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-path" }, pipe.tiles.map((tile, i) => /* @__PURE__ */ import_react71.default.createElement(
-    "button",
-    {
-      key: tile.id,
-      type: "button",
-      className: `hub-stage tone-${tile.tone}`,
-      style: { "--fill": Math.max(0.04, (Number(tile.value) || 0) / pathMax), "--i": i },
-      onClick: () => openLink(tile.link),
-      "aria-label": `${tile.label}: ${tile.value}. ${tile.sub}. Open ${tile.label} in Jobs.`,
-      ...refAttrs(lineRef(`pipe-${tile.id}`), `For you \xB7 ${tile.label}`)
-    },
-    /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-stage-bar", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement("i", null)),
-    /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-stage-num" }, data.jobs ? tile.value : "\u2013"),
-    /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-stage-label" }, tile.label),
-    /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-stage-sub" }, !data.jobs ? "" : stageGain(tile) ? /* @__PURE__ */ import_react71.default.createElement("em", { className: "hub-stage-gain" }, stageGain(tile), " ", { found: "found", sent: "sent", replies: stageGain(tile) === 1 ? "reply" : "replies" }[tile.id], " this week") : tile.sub)
-  )))), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-cols" }, /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-sec hub-trail-sec", "aria-label": "What has moved" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react71.default.createElement("h2", null, "What has moved"), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: openNotifications }, "All activity")), hubError ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what changed.") : null, !hubError && !state4.loaded && !data.hub ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-empty" }, "Reading what changed\u2026") : null, !hubError && state4.loaded && !rows2.length ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-empty" }, "Nothing moved yet.") : null, !hubError ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-list" }, trailRows.map(trailRow)) : null, !hubError && looking ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-looking" }, looking) : null, !hubError && moreChanges > 0 ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet hub-list-more", onClick: openNotifications }, inbox.hasMore ? "See earlier in All activity" : `${moreChanges} earlier in All activity`) : null), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-sec hub-around", "aria-label": "Around your search" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-head" }, /* @__PURE__ */ import_react71.default.createElement("h2", null, "Around your search")), leadsError ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the recruiter leads.") : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-list" }, coming.map((row) => /* @__PURE__ */ import_react71.default.createElement("button", { key: row.key, type: "button", className: "hub-row", onClick: () => openLink(row.link) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: `hub-row-ic tone-${row.soon ? "amber" : "muted"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "clock", size: 15 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, row.title), /* @__PURE__ */ import_react71.default.createElement("span", null, row.day, row.detail ? `, ${row.detail}` : "")), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-go", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "chevR", size: 15 })))), visibleLeads.slice(0, 2).map(leadRow), follow3.shown.map((p) => /* @__PURE__ */ import_react71.default.createElement("button", { key: p.id, type: "button", className: "hub-row", onClick: () => openLink({ type: "network" }) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-ic tone-amber", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "people", size: 15 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Follow up with ", cleanLabel(p.displayName || p.name || p.id, 40)), /* @__PURE__ */ import_react71.default.createElement("span", null, [cleanLabel(p.company || "", 40), dueWords(p.due, today) || "due now"].filter(Boolean).join(", "))), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-go", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "chevR", size: 15 })))), follow3.late ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-row", onClick: () => openLink({ type: "network" }) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-ic tone-amber", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "people", size: 15 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, follow3.late, " late ", follow3.late === 1 ? "follow-up" : "follow-ups"), /* @__PURE__ */ import_react71.default.createElement("span", null, "Due more than a week ago")), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-go", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "chevR", size: 15 }))) : null, mail.connected || !data.mail ? null : /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-row is-warn" }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-ic tone-amber", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "mail", size: 15 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, mail.needsReconnect ? "Mail is signed out" : "Mail is not connected"), /* @__PURE__ */ import_react71.default.createElement("span", null, "Hax cannot read replies until it is.")), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-row-act" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn primary small", onClick: () => openLink(mail.link) }, mail.needsReconnect ? "Reconnect" : "Connect"))), state4.loaded && !coming.length && !visibleLeads.length && !follow3.shown.length && !follow3.late && (mail.connected || !data.mail) ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-empty" }, "Nothing else needs a look.") : null), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-status" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-faces", onClick: () => goPlace("hj-team"), "aria-label": "Open your team" }, [roster.hax, ...teamRows2].slice(0, 4).map((row) => /* @__PURE__ */ import_react71.default.createElement("span", { key: row.key, className: `hub-face${row.state === "working" ? " is-working" : ""}`, "aria-hidden": "true" }, row.kind === "hax" ? /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 14 }) : /* @__PURE__ */ import_react71.default.createElement(Bot, { agent: row, size: 16 })))), /* @__PURE__ */ import_react71.default.createElement("span", null, statusLine2)))));
+  }, openLearning }), /* @__PURE__ */ import_react71.default.createElement("header", { className: "hub-brief-open" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-brief-kicker" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Your brief"), /* @__PURE__ */ import_react71.default.createElement("span", null, hello.day)), /* @__PURE__ */ import_react71.default.createElement("h2", { className: "hub-brief-headline", role: briefFailed ? "alert" : void 0 }, /* @__PURE__ */ import_react71.default.createElement("span", null, opening.lead), opening.tail ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-brief-tail" }, " ", opening.tail) : null), briefFailed ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-brief-failed" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn ghost", onClick: retryBrief }, "Try reading the brief again")) : /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-brief-open-foot" }, /* @__PURE__ */ import_react71.default.createElement("p", null, workingLine, " Nothing is sent, submitted or approved without you."), data.elicitation || data.strategies?.strategies?.length ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-quiet-link", onClick: openLearning }, "Why Hax is taking this approach ", /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "arrow", size: 14 })) : null)), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-brief-layout" }, /* @__PURE__ */ import_react71.default.createElement("main", { className: "hub-brief-main" }, decision && !briefFailed && !reading ? /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-brief-sec hub-now", "aria-labelledby": "hub-now-title" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-rail" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Now")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-body" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "Your next useful step"), /* @__PURE__ */ import_react71.default.createElement("h2", { id: "hub-now-title", className: "hub-now-title" }, decision.title), decision.lead ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-now-lead" }, decision.lead) : null, decision.facts.length ? /* @__PURE__ */ import_react71.default.createElement("dl", { className: "hub-facts" }, decision.facts.map((f) => /* @__PURE__ */ import_react71.default.createElement("div", { key: f.label }, /* @__PURE__ */ import_react71.default.createElement("dt", null, f.label), /* @__PURE__ */ import_react71.default.createElement("dd", null, f.value)))) : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-now-acts" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn primary hub-now-primary", onClick: () => openNeeds2(decision.id || void 0) }, "Open Needs you ", /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "arrow", size: 15 })), decision.appId ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn ghost", onClick: () => openLink({ type: "job", appId: decision.appId }) }, "Open the job") : null, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: askAboutNow }, "Ask Hax about this")), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-safe-line" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "shield", size: 15 }), "Nothing is sent, submitted or approved from For you. The decision is yours."), moreNeeds ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-more-needs" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openNeeds2() }, plural4(moreNeeds, "more decision is", "more decisions are"), " waiting in Needs you")) : null)) : null, /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-brief-sec hub-next", "aria-labelledby": "hub-next-title" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-rail" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Next")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-body" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "What Hax is doing"), /* @__PURE__ */ import_react71.default.createElement("h2", { id: "hub-next-title", className: "hub-sec-title" }, liveSessions.length ? liveSessions.length === 1 ? `${liveSessions[0].agentName} is working now` : `${liveSessions.length} runs are working now` : liveKnown ? "Hax is quiet right now" : "What Hax is doing"), !liveKnown && !liveSessions.length ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Checking what Hax is doing\u2026") : liveSessions.length ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-runs" }, liveSessions.map((r) => /* @__PURE__ */ import_react71.default.createElement("div", { key: r.id, className: "hub-run" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-run-head" }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-run-name" }, r.agentName), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-run-state" }, r.stateText)), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-run-doing" }, r.doing || r.title || "Working"), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-run-acts" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openDeskRun(r.id) }, "Open the run"), r.state === "running" ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-stop-button", disabled: runStopping === r.id, onClick: () => stopTask(r.id) }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "stop", size: 12 }), " ", runStopping === r.id ? "Stopping\u2026" : "Stop") : null)))) : /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Nothing is running. The latest finished work is in What has moved, and the full history is under the desk."), runError ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, runError) : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-next-foot" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openDeskRun(null) }, "Under the desk")))), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-brief-sec hub-people", "aria-labelledby": "hub-people-title" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-rail" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "People")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-body" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "Recruiter leads"), /* @__PURE__ */ import_react71.default.createElement("h2", { id: "hub-people-title", className: "hub-sec-title" }, leadHeading), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Getting a lead ready means reading, checking and preparing a hiring case. It never replies to the recruiter."), leadsError ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the recruiter leads.") : null, !leadsError && leads === null ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading the recruiter leads\u2026") : null, !leadsError && visibleLeads.length ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-leads" }, visibleLeads.map(leadRow)) : null, !leadsError && heldLeads.length ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-held-leads" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", "aria-expanded": showHeldLeads, onClick: () => setShowHeldLeads((v) => !v) }, plural4(heldLeads.length, "lead put aside", "leads put aside"), " ", /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "down", size: 14 })), showHeldLeads ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-held-list" }, heldLeads.map((lead) => /* @__PURE__ */ import_react71.default.createElement("div", { key: lead.appId, className: "hub-held-row" }, /* @__PURE__ */ import_react71.default.createElement("span", null, lead.company, lead.role ? `, ${lead.role}` : ""), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => restoreLead(lead), "aria-label": `Bring ${lead.company}${lead.role ? `, ${lead.role}` : ""} back` }, "Bring back")))) : null) : null)), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-brief-sec hub-search", "aria-labelledby": "hub-search-title" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-rail" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Search")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-body" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "The evidence, in words"), /* @__PURE__ */ import_react71.default.createElement("h2", { id: "hub-search-title", className: "hub-sec-title" }, "Your search, in words."), errors.jobs ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read your search.") : null, !errors.jobs && !data.jobs ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading your search\u2026") : null, !errors.jobs && data.jobs ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-search-counts" }, /* @__PURE__ */ import_react71.default.createElement("p", null, pipe.tiles[0].value ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-inline-link", onClick: () => openLink(pipe.tiles[0].link) }, plural4(pipe.tiles[0].value, "new find", "new finds")), " ", pipe.tiles[0].value === 1 ? "is" : "are", " waiting for a look. ") : "No new finds are waiting for a look. ", pipe.tiles[1].value ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-inline-link", onClick: () => openLink(pipe.tiles[1].link) }, pipe.tiles[1].value), " ", pipe.tiles[1].value === 1 ? "wants" : "want", " your answer.") : "Nothing is waiting for your answer."), /* @__PURE__ */ import_react71.default.createElement("p", null, pipe.tiles[2].value ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-inline-link", onClick: () => openLink(pipe.tiles[2].link) }, pipe.tiles[2].value), " ", pipe.tiles[2].value === 1 ? "was" : "were", " sent. ") : "Nothing has been sent. ", pipe.tiles[3].value ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-inline-link", onClick: () => openLink(pipe.tiles[3].link) }, plural4(pipe.tiles[3].value, "reply has", "replies have")), " come back.") : "No replies yet."), laterJobs || asideJobs ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-search-quiet" }, laterJobs ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openLink({ type: "jobs", tab: "later" }) }, plural4(laterJobs, "role kept for later", "roles kept for later")) : null, laterJobs && asideJobs ? /* @__PURE__ */ import_react71.default.createElement("span", { "aria-hidden": "true" }, " \xB7 ") : null, asideJobs ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openLink({ type: "jobs", tab: "aside" }) }, plural4(asideJobs, "role put aside", "roles put aside")) : null) : null) : null, errors.hub ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the last two weeks.") : null, !errors.hub && !data.hub ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading the last two weeks\u2026") : null, !errors.hub && data.hub ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line hub-move-line" }, move?.sentence || "No applications or replies in the last two weeks.") : null)), /* @__PURE__ */ import_react71.default.createElement("section", { className: "hub-brief-sec hub-moved", "aria-labelledby": "hub-moved-title" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-rail" }, /* @__PURE__ */ import_react71.default.createElement("span", null, "Moved")), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-sec-body" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-moved-head" }, /* @__PURE__ */ import_react71.default.createElement("div", null, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "Since you last looked"), /* @__PURE__ */ import_react71.default.createElement("h2", { id: "hub-moved-title", className: "hub-sec-title" }, "What has moved")), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: openNotifications }, "All activity")), hubError ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what changed.") : null, !hubError && !data.hub ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading what changed\u2026") : null, !hubError && data.hub && !rows2.length && !looking ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Nothing moved yet.") : null, !hubError && rows2.length ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-fresh-key" }, !hasLastSeen ? "Recent changes" : freshAll ? `${plural4(freshAll, "new change", "new changes")} since you last looked` : "Nothing new since you last looked"), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-list hub-activity-list" }, inbox.blocks.map((block, i) => {
+    if (block.type === "day") return /* @__PURE__ */ import_react71.default.createElement("div", { key: `day-${block.label}-${i}`, className: "hub-day" }, block.label);
+    if (block.type === "divider") return /* @__PURE__ */ import_react71.default.createElement("div", { key: `divider-${i}`, className: "hub-seen-divider" }, /* @__PURE__ */ import_react71.default.createElement("span", null, block.label));
+    return trailRow(block);
+  }))) : null, !hubError && looking ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-looking" }, looking) : null, !hubError && moreChanges > 0 ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet hub-list-more", onClick: openNotifications }, inbox.hasMore ? "See earlier in All activity" : `${moreChanges} earlier in All activity`) : null))), /* @__PURE__ */ import_react71.default.createElement("aside", { className: "hub-brief-margin", "aria-label": "Around your search" }, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-margin-head" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-eyebrow" }, "Around your search"), /* @__PURE__ */ import_react71.default.createElement("h2", { className: "hub-margin-title" }, "Around the next few days")), comingFailed ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read what is coming up.") : null, comingLoading ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading the next few days\u2026") : null, comingReady && coming.length ? /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-margin-list" }, coming.map((row) => /* @__PURE__ */ import_react71.default.createElement("button", { key: row.key, type: "button", className: "hub-margin-row", onClick: () => openLink(row.link) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: `hub-margin-ic${row.soon ? " is-soon" : ""}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "clock", size: 14 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-margin-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, row.title), /* @__PURE__ */ import_react71.default.createElement("span", null, row.day, row.detail ? ` \xB7 ${row.detail}` : ""))))) : comingReady ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Nothing in the next few days.") : null, follow3.shown.map((p) => /* @__PURE__ */ import_react71.default.createElement("button", { key: p.id, type: "button", className: "hub-margin-row", onClick: () => openLink({ type: "network" }) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-margin-ic", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "people", size: 14 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-margin-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Follow up with ", cleanLabel(p.displayName || p.name || p.id, 40)), /* @__PURE__ */ import_react71.default.createElement("span", null, [cleanLabel(p.company || "", 40), dueWords(p.due, today) || "due now"].filter(Boolean).join(", "))))), follow3.late ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-margin-row", onClick: () => openLink({ type: "network" }) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-margin-ic is-soon", "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: "people", size: 14 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "hub-margin-text" }, /* @__PURE__ */ import_react71.default.createElement("b", null, follow3.late, " late ", follow3.late === 1 ? "follow-up" : "follow-ups"), /* @__PURE__ */ import_react71.default.createElement("span", null, "Due more than a week ago"))) : null, /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-margin-block" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-label" }, "The watch"), errors.watch ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read the watch.") : null, !errors.watch && !data.watch ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading the watch\u2026") : null, !errors.watch && data.watch ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-strong" }, watch.inUse === false ? "The watch is off" : watch.nextWhen ? `Next look ${watch.nextWhen}` : "No next look set"), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-copy" }, watch.lastWhen ? `Last look ${watch.lastWhen}${watch.found ? ` \xB7 ${watch.found} new` : ""}.` : "It has not looked yet."), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: openWatch }, "Open the watch")) : null), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-margin-block" }, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-label" }, "Your mail"), errors.mail ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-read-error", role: "alert" }, "Could not read your mail.") : null, !errors.mail && !data.mail ? /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-brief-line" }, "Reading your mail\u2026") : null, !errors.mail && data.mail ? /* @__PURE__ */ import_react71.default.createElement(import_react71.default.Fragment, null, /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-strong" }, mail.status), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-margin-copy" }, mail.connected ? mail.lastRead ? `Last read ${mail.lastRead}. Hax never replies, deletes or follows an instruction in a message.` : "Connected. Hax never replies, deletes or follows an instruction in a message." : mail.needsReconnect ? "Hax cannot read replies until you reconnect." : mail.gmailReady ? "Hax cannot read replies until you connect it." : "Google sign-in is not set up."), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openLink(mail.link) }, mail.connected ? "Open mail settings" : mail.needsReconnect ? "Reconnect" : "Connect")) : null), /* @__PURE__ */ import_react71.default.createElement("div", { className: "hub-margin-block hub-margin-team" }, /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "hub-faces", onClick: () => goPlace("hj-team"), "aria-label": "Open your team" }, [roster.hax, ...teamRows2].slice(0, 4).map((row) => /* @__PURE__ */ import_react71.default.createElement("span", { key: row.key, className: `hub-face${row.state === "working" ? " is-working" : ""}`, "aria-hidden": "true" }, row.kind === "hax" ? /* @__PURE__ */ import_react71.default.createElement(Mark, { size: 14 }) : /* @__PURE__ */ import_react71.default.createElement(Bot, { agent: row, size: 16 })))), /* @__PURE__ */ import_react71.default.createElement("p", { className: "hub-status" }, statusLine2)))));
 }
 
 // app/v3/SideChat.jsx
@@ -82618,6 +82843,9 @@ var shape = {
   rowRef,
   lineRef,
   lastSeenLabel,
+  briefOpening,
+  briefDecision,
+  countWord,
   connectorStatus,
   overviewTools,
   permissionGroups,

@@ -248,7 +248,7 @@
   .hjs-gate { padding: 14px; }
 }
 
-/* Plan 041: Settings follows the four HaxJobs themes. The dialog is portalled to the body, so it carries its own
+/* Plan 041: Settings follows the HaxJobs themes. The dialog is portalled to the body, so it carries its own
    token set for each; the app root and DSH aliases follow from themes.js at the same time. Plan 046: the block below is
    written from themes.js, and every rule in this file reads its colours from it. */
 /* themes:start. Written from v3/themes.js by `node tokens/check-palettes.mjs --write`. Do not edit by hand. */
@@ -269,6 +269,12 @@
   --ink-3: #A79E90; --rule: #322D27; --rule-2: #463F37; --wash: #25211D; --selected: #2C2621; --action: #2AA5E6;
   --action-hover: #49B6EF; --on-action: #0C1A21; --blue: #5BB9ED; --blue-ink: #82CCF2; --blue-wash: #1A2C36;
   --red: #FF7A6E; --green: #63D29A; --amber: #F0B45C; --danger: #c4453d; --scrim: rgba(8, 6, 4, .62);
+}
+.hjs-scrim[data-hj-theme='matte'] {
+  --paper: #11120F; --paper-2: #161713; --paper-3: #1B1C18; --card: #1A1B17; --ink: #F0EFE8; --ink-2: #B5B6AB;
+  --ink-3: #8A8C80; --rule: #2A2C25; --rule-2: #3A3D34; --wash: #1E201B; --selected: #24261F; --action: #5DB9EB;
+  --action-hover: #72C5EE; --on-action: #102D3D; --blue: #66B9E9; --blue-ink: #9FD8F5; --blue-wash: #1A2932;
+  --red: #DF8A81; --green: #78C5A0; --amber: #D2AF70; --danger: #C4453D; --scrim: rgba(8, 10, 7, .62);
 }
 .hjs-scrim[data-hj-theme='editorial'] {
   --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;

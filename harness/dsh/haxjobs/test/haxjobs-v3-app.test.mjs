@@ -85,7 +85,7 @@ test('Plan 057: a new person sees sign-in and sign-up as different account actio
 test('033 S1: the v3 design system is scoped under .hj3, dark by default, with no global element rules', () => {
   const css = src('v3/v3.css')
   assert.ok(css.includes(".hj3[data-theme='dark']"), 'the dark tokens are on the .hj3 root')
-  for (const id of ['hax', 'editorial', 'paper', 'slate']) assert.ok(css.includes(`.hj3[data-hj-theme='${id}']`), id)
+  for (const id of ['hax', 'matte', 'editorial', 'paper', 'slate', 'contrast']) assert.ok(css.includes(`.hj3[data-hj-theme='${id}']`), id)
   assert.ok(css.includes('.hj3 .page'), 'components are scoped under .hj3')
   assert.ok(!/^\s*body\s*\{/m.test(css), 'no unscoped body rule')
   assert.ok(!/^\s*:root\s*\{/m.test(css), 'no unscoped :root rule')
@@ -95,6 +95,21 @@ test('033 S1: the v3 design system is scoped under .hj3, dark by default, with n
   assert.match(store, /themeId: 'hax'/, 'Hax is the default theme')
   assert.match(store, /normaliseTheme\(globalThis\.localStorage\?\.getItem\(storageKey\(id\)\)\)/)
   assert.match(store, /haxjobs\.theme\./, 'the theme choice is stored per person')
+})
+
+test('059: Matte is a selectable dark theme in both theme homes, and Hax stays the default', () => {
+  const themes = src('v3/themes.js')
+  const userSettings = readFileSync(join(DIR, '..', '..', '..', '..', '..', 'hj', 'lib', 'user-settings.mjs'), 'utf8')
+  assert.match(themes, /id: 'matte', name: 'Matte', note: 'Calm matte dark', scheme: 'dark'/)
+  assert.match(themes, /DEFAULT_THEME = 'hax'/, 'Hax stays the default theme')
+  assert.match(userSettings, /matte: 'Matte, calm matte dark'/, 'the saved settings accept the Matte id')
+})
+
+test('059: every theme in the picker is accepted by the saved settings', async () => {
+  const themes = await import('../hj-shell/app/v3/themes.js')
+  const { LOOK_THEMES } = await import('../../../../hj/lib/user-settings.mjs')
+  assert.deepEqual(Object.keys(LOOK_THEMES).sort(), [...themes.THEME_IDS].sort())
+  assert.equal(themes.DEFAULT_THEME, 'hax')
 })
 
 test('UI-1: the frame carries the top bar, the theme switch and the Notifications bell; Needs you is a temporary docked sidebar', () => {
@@ -265,7 +280,7 @@ test('033 S1/B: the rail names For you, Hax, Track team, Jobs, Network and You a
   assert.match(rail, /selectPanel\?\.\(place\.key\)/)
   assert.match(rail, /For you, Hax, Workshop, Team, Jobs and Network/)
   assert.ok(!/selectPanel\?\('haxjobs-search'\)/.test(rail), 'the rail no longer redirects to the old custom page')
-  assert.match(rail, /openSettings\('appearance'\)/, 'the theme control opens the four-theme picker')
+  assert.match(rail, /openSettings\('appearance'\)/, 'the theme control opens the theme picker')
   assert.match(rail, /data-theme=\{state\.theme\}/, 'the rail follows the light or dark scheme')
   assert.match(rail, /data-hj-theme=\{state\.themeId\}/, 'the rail follows the exact HaxJobs theme')
   const places = src('places.js')

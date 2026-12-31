@@ -1883,7 +1883,7 @@
   .hj3 .case-card { padding: 12px 12px 13px; }
 }
 
-/* Plan 041: four HaxJobs themes on the .hj3 root. The theme id rides data-hj-theme while data-theme keeps the
+/* Plan 041: the HaxJobs themes on the .hj3 root. The theme id rides data-hj-theme while data-theme keeps the
    light/dark scheme for older rules; all four move the rail, pages, conversation, Needs you and Settings together.
    Every colour is chosen in themes.js (Plan 046); the block below is written from it. */
 /* themes:start. Written from v3/themes.js by `node tokens/check-palettes.mjs --write`. Do not edit by hand. */
@@ -1921,6 +1921,16 @@
   --amber-wash: #2C2214; --raw-bg: #0B0907; --raw-ink: #E5DDD0; --raw-rule: #2E2924;
   --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55); --on-ink: #171512;
   --scrim: rgba(8, 6, 4, .62); --danger: #c4453d; --selected: #2C2621; --page: #171512; color-scheme: dark;
+}
+.hj3[data-hj-theme='matte'] {
+  --paper: #11120F; --paper-2: #161713; --paper-3: #1B1C18; --card: #1A1B17; --ink: #F0EFE8; --ink-2: #B5B6AB;
+  --ink-3: #8A8C80; --rule: #2A2C25; --rule-2: #3A3D34; --wash: #1E201B; --line: #2A2C25; --rail: #0D0E0C;
+  --rail-2: #131410; --rail-ink: #F0EFE8; --rail-muted: #9A9C90; --rail-rule: #2A2C25; --blue: #66B9E9;
+  --action: #5DB9EB; --action-hover: #72C5EE; --on-action: #102D3D; --blue-ink: #9FD8F5; --blue-wash: #1A2932;
+  --red: #DF8A81; --red-wash: #33221F; --green: #78C5A0; --green-wash: #182A22; --amber: #D2AF70;
+  --amber-wash: #2D2618; --raw-bg: #0B0C0A; --raw-ink: #E8E7DF; --raw-rule: #2A2C25;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55); --on-ink: #11120F;
+  --scrim: rgba(8, 10, 7, .62); --danger: #C4453D; --selected: #24261F; --page: #11120F; color-scheme: dark;
 }
 .hj3[data-hj-theme='editorial'] {
   --paper: #F1ECE2; --paper-2: #E9E3D6; --paper-3: #DFD7C7; --card: #FBF8F1; --ink: #1F1B16; --ink-2: #4B4339;

@@ -1,6 +1,7 @@
-// Plan 041: HaxJobs' themes. One calm warm dark (Hax), two editorial lights (Editorial cream and Paper ivory with
-// terracotta), one cool dark (Slate) and, from Plan 046, High contrast (black on white, for easy reading). Pure data and a small document applier so the app, DSH chrome, Hax's
-// conversation and the Settings dialog all move together. No React, no network.
+// Plan 041: HaxJobs' themes. One calm warm dark (Hax), one calm matte dark (Matte, Plan 059), two editorial lights
+// (Editorial cream and Paper ivory with terracotta), one cool dark (Slate) and, from Plan 046, High contrast (black on
+// white, for easy reading). Pure data and a small document applier so the app, DSH chrome, Hax's conversation and the
+// Settings dialog all move together. No React, no network.
 //
 // Plan 046: this is the one place a colour is chosen. The theme blocks in v3.css, settings.css and chat.css are written
 // from here by `node tokens/check-palettes.mjs --write`; change a value here, run that, then build.
@@ -19,6 +20,20 @@ const PALETTES = {
     shadow: '0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55)',
     railOn: 'rgba(255,255,255,.10)', railHover: 'rgba(255,255,255,.06)', sidebar: '#171512',
     swatch: { bg: '#171512', surface: '#2A2520', ink: '#F3EEE4', accent: '#5BB9ED' },
+  },
+  matte: {
+    id: 'matte', name: 'Matte', note: 'Calm matte dark', scheme: 'dark',
+    paper: '#11120F', paper2: '#161713', paper3: '#1B1C18', card: '#1A1B17',
+    ink: '#F0EFE8', ink2: '#B5B6AB', ink3: '#8A8C80',
+    rule: '#2A2C25', rule2: '#3A3D34', wash: '#1E201B',
+    blue: '#66B9E9', action: '#5DB9EB', actionHover: '#72C5EE', onAction: '#102D3D', blueInk: '#9FD8F5', blueWash: '#1A2932',
+    red: '#DF8A81', redWash: '#33221F', green: '#78C5A0', greenWash: '#182A22', amber: '#D2AF70', amberWash: '#2D2618',
+    rawBg: '#0B0C0A', rawInk: '#E8E7DF', rawRule: '#2A2C25',
+    line: '#2A2C25', rail: '#0D0E0C', rail2: '#131410', railInk: '#F0EFE8', railMuted: '#9A9C90', railRule: '#2A2C25',
+    selected: '#24261F', danger: '#C4453D', scrim: 'rgba(8, 10, 7, .62)',
+    shadow: '0 1px 2px rgba(0, 0, 0, .45), 0 18px 48px rgba(0, 0, 0, .55)',
+    railOn: 'rgba(255, 255, 255, .10)', railHover: 'rgba(255, 255, 255, .06)', sidebar: '#11120F',
+    swatch: { bg: '#11120F', surface: '#1A1B17', ink: '#F0EFE8', accent: '#66B9E9' },
   },
   editorial: {
     id: 'editorial', name: 'Editorial', note: 'Cream light', scheme: 'light',
@@ -88,7 +103,7 @@ export const FIXED = Object.freeze({
   '--doc-code-bg': '#F4F2EC', '--doc-red': '#B0212C',
 })
 
-export const THEMES = Object.freeze([PALETTES.hax, PALETTES.editorial, PALETTES.paper, PALETTES.slate, PALETTES.contrast].map((t) => Object.freeze({ ...t, swatch: Object.freeze({ ...t.swatch }) })))
+export const THEMES = Object.freeze([PALETTES.hax, PALETTES.matte, PALETTES.editorial, PALETTES.paper, PALETTES.slate, PALETTES.contrast].map((t) => Object.freeze({ ...t, swatch: Object.freeze({ ...t.swatch }) })))
 export const THEME_IDS = Object.freeze(THEMES.map((t) => t.id))
 export const DEFAULT_THEME = 'hax'
 

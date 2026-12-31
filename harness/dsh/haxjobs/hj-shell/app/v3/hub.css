@@ -1,6 +1,6 @@
-/* For you: the hero with the jobs and team in orbit, one row of stages, what has moved beside what is around the
-   search. Centred at 1120px, container queries for the narrower window when Needs you is docked, v3 tokens only,
-   light and dark. */
+/* For you: the live Hax card opens a calm, written brief. The page is built from the real reads: the next decision,
+   Hax's live work, the recruiter leads, the search in words, the real activity and the near dates in the margin.
+   The colours are the HaxJobs theme tokens only; the layout is a reading column with a narrow margin. */
 .hj3 .hub-page { max-width: 1120px; margin: 0 auto; padding-bottom: 44px; container-type: inline-size; }
 .hj3 .hub-page .tone-blue { --tone-color: var(--blue); --tone-wash: var(--blue-wash); --tone-ink: var(--blue-ink); }
 .hj3 .hub-page .tone-green { --tone-color: var(--green); --tone-wash: var(--green-wash); --tone-ink: var(--green); }
@@ -10,7 +10,7 @@
 .hj3 .hub-read-error { font-size: 12px; color: var(--red); padding: 8px 0 0; }
 .hj3 .hub-empty { font-size: 12px; color: var(--ink-3); padding: 8px 2px; }
 
-/* Hero */
+/* Hero: kept from the live For you. Hax's headline, the live actions and the orbit are not rebuilt here. */
 .hub-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, .92fr); align-items: center; gap: 18px; padding: 28px 28px 22px; border: 1px solid var(--rule); border-radius: 24px; background: var(--card); overflow: hidden; box-shadow: 0 1px 2px rgba(8, 16, 20, .05), 0 18px 44px rgba(8, 16, 20, .1); }
 .hub-hero-wash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 130% at 88% 8%, color-mix(in srgb, var(--blue) 24%, transparent) 0%, transparent 54%), radial-gradient(90% 90% at 0% 100%, color-mix(in srgb, var(--amber) 9%, transparent) 0%, transparent 58%), linear-gradient(135deg, color-mix(in srgb, var(--card) 90%, var(--blue) 10%), var(--card) 58%); }
 .hub-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5; background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1px, transparent 1.3px); background-size: 20px 20px; mask-image: linear-gradient(90deg, transparent, black 45%, black); -webkit-mask-image: linear-gradient(90deg, transparent, black 45%, black); }
@@ -24,13 +24,13 @@
 .hub-hero-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .hub-cta { height: 38px; padding: 0 15px; border-radius: 10px; font-size: 12.5px; gap: 7px; }
 .hub-cta .mark { width: 16px; height: 16px; }
+.hub-hero-acts .hub-cta { height: 40px; padding: 0 16px; font-size: 13.5px; }
 
 /* Hax and the jobs employers have now, going round it (orbit.js, Orbit.jsx). Places and movement are set on the elements by
    one clock, so nothing here animates or eases them. */
 .orbit { position: relative; z-index: 1; width: 100%; max-width: 460px; aspect-ratio: 460 / 372; margin: 0 auto; }
 .orbit-sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .orbit-hax { position: absolute; left: 50%; top: 43%; width: 28%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 1; }
-/* The cube's own glow reaches the edge of its canvas; it fades out there rather than stopping at a line. */
 .orbit-hax canvas { mask-image: linear-gradient(90deg, transparent, black 14%, black 86%, transparent), linear-gradient(transparent, black 14%, black 86%, transparent); mask-composite: intersect; }
 .orbit-job { --job: var(--blue); --job-ink: var(--blue-ink); position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; will-change: transform, opacity; }
 .orbit-job.is-offer { --job: var(--green); --job-ink: var(--green); }
@@ -57,93 +57,132 @@
 .orbit-key-item.is-offer i { background: var(--green); }
 .orbit-key-item.is-sent i { width: 5px; height: 5px; background: var(--ink-3); }
 
-/* Section frames */
-.hub-sec { margin-top: 30px; }
-.hub-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 11px; }
+/* The opening line under the live card. */
+.hub-brief-open { margin-top: 38px; padding-bottom: 28px; border-bottom: 1px solid var(--rule); }
+.hub-brief-kicker { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+.hub-brief-headline { margin: 0; max-width: 940px; font-family: var(--font-display); font-size: clamp(34px, 4.35vw, 56px); font-weight: 500; line-height: 1.08; letter-spacing: -.045em; color: var(--ink); text-wrap: balance; }
+.hub-brief-tail { color: var(--ink-3); }
+.hub-brief-open-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-top: 24px; }
+.hub-brief-open-foot p { margin: 0; max-width: 66ch; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.hub-quiet-link { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 12.5px; cursor: pointer; text-align: left; }
+.hub-quiet-link:hover { color: var(--ink); }
+.hub-quiet-link svg { transition: transform .16s ease; }
+.hub-quiet-link:hover svg { transform: translateX(3px); }
+.hub-brief-failed { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--red) 40%, var(--rule)); border-radius: 12px; background: var(--red-wash); }
+.hub-brief-failed p { margin: 0; color: var(--ink); font-size: 13.5px; }
 
+/* The reading column and the narrow margin. */
+.hub-brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 52px; align-items: start; margin-top: 6px; }
+.hub-brief-main { min-width: 0; }
+.hub-brief-sec { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 18px; padding: 26px 0 28px; border-top: 1px solid var(--rule); }
+.hub-brief-sec:first-child { border-top: 0; }
+.hub-sec-rail { padding-top: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; line-height: 1.4; }
+.hub-sec-body { min-width: 0; }
+.hub-eyebrow { margin: 0 0 8px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4; }
+.hub-sec-title { margin: 0 0 12px; font-family: var(--font-display); font-size: clamp(24px, 2.4vw, 31px); font-weight: 600; line-height: 1.15; letter-spacing: -.032em; color: var(--ink); text-wrap: balance; }
+.hub-now-title { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(28px, 3.2vw, 38px); font-weight: 600; line-height: 1.12; letter-spacing: -.035em; color: var(--ink); text-wrap: balance; }
+.hub-now-lead { margin: 0 0 18px; color: var(--ink-2); font-size: 16px; line-height: 1.55; }
+.hub-brief-line { margin: 0 0 12px; max-width: 68ch; color: var(--ink-2); font-size: 14px; line-height: 1.65; text-wrap: pretty; }
+.hub-moved-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 
-/* When the window is narrow, the hero stacks and the orbit scales. */
-@container (max-width: 720px) {
-  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px 18px; }
-  .orbit { max-width: 420px; }
-}
-@media (max-width: 760px) {
-  .hub-hero { border-radius: 20px; }
-  .hub-hello { font-size: 31px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }
-}
+/* Now: one real decision, with the facts the read carries. */
+.hub-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 18px 0 22px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.hub-facts > div { min-width: 0; padding: 14px 18px 14px 0; }
+.hub-facts > div + div { padding-left: 18px; border-left: 1px solid var(--rule); }
+.hub-facts dt { margin: 0 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+.hub-facts dd { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 16px; font-weight: 500; line-height: 1.35; letter-spacing: -.015em; }
+.hub-now-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; }
+.hub-now-primary { height: 42px; padding: 0 17px; font-size: 13.5px; gap: 8px; }
+.hub-safe-line { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.5; }
+.hub-safe-line svg { margin-top: 2px; flex: none; }
+.hub-more-needs { margin: 10px 0 0; font-size: 12.5px; }
 
-/* Plan 039: a recruiter lead row on For you. */
-.hub-lead .hub-read-error { padding-top: 0; }
+/* Next: the live runs, from real sessions. */
+.hub-runs { margin-top: 4px; }
+.hub-run { padding: 14px 0; border-top: 1px solid var(--rule); }
+.hub-run:first-child { border-top: 0; padding-top: 6px; }
+.hub-run-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 12px; }
+.hub-run-name { color: var(--ink); font-size: 14px; font-weight: 650; }
+.hub-run-state { color: var(--blue-ink); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.hub-run-doing { margin: 5px 0 9px; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.hub-run-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }
+.hub-stop-button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer; }
+.hub-stop-button:hover:not(:disabled) { background: var(--wash); color: var(--ink); }
+.hub-stop-button:disabled { opacity: .55; cursor: default; }
+.hub-next-foot { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
 
-/* Plan 047 S1: the redesigned For you. The hero says one thing; the search is one row of stages; the page ends in what
-   changed beside what is around the search. */
-.hub-hero-acts .hub-cta { height: 40px; padding: 0 16px; font-size: 13.5px; }
-.hub-sec-head h2 { font-family: var(--font-display); font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 0; display: flex; align-items: baseline; gap: 10px; }
-.hub-path { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
-.hub-stage { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 22px 4px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
-.hub-stage::after { content: ''; position: absolute; right: 8px; top: -3px; width: 7px; height: 7px; border-top: 2px solid var(--rule-2); border-right: 2px solid var(--rule-2); transform: rotate(45deg); }
-.hub-stage:last-child::after { display: none; }
-.hub-stage-bar { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--rule); overflow: hidden; margin-bottom: 12px; }
-.hub-stage-bar i { position: absolute; inset: 0; border-radius: 2px; background: var(--tone-color); transform-origin: left; transform: scaleX(var(--fill)); }
-.hub-stage-num { font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
-.hub-stage-label { font-size: 13.5px; font-weight: 600; margin-top: 6px; }
-.hub-stage-sub { font-size: 12px; color: var(--ink-3); }
-.hub-stage:hover .hub-stage-label { color: var(--blue-ink); }
-.hub-stage:focus-visible { outline: 2px solid var(--action); outline-offset: 4px; border-radius: 6px; }
-.hub-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 40px; align-items: start; }
-.hub-cols .hub-sec-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+/* People: real recorder leads, with the real operations. */
+.hub-leads { margin-top: 6px; }
+.hub-lead { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 20px; padding: 16px 0; border-top: 1px solid var(--rule); }
+.hub-lead:first-child { border-top: 0; padding-top: 4px; }
+.hub-lead-copy { min-width: 0; }
+.hub-lead-from { display: block; margin-bottom: 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .055em; text-transform: uppercase; }
+.hub-lead-title { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.hub-lead-state { margin: 5px 0 0; color: var(--green); font-size: 12.5px; font-weight: 600; }
+.hub-lead-state.is-failed { color: var(--red); }
+.hub-lead-note { margin: 6px 0 0; color: var(--ink-2); font-size: 12.5px; line-height: 1.5; }
+.hub-lead-acts { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; }
+.hub-lead-primary { display: inline-flex; }
+.hub-lead-acts .btn.small { min-height: 32px; }
+.hub-held-leads { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.hub-held-leads > button { display: inline-flex; align-items: center; gap: 6px; }
+.hub-held-list { margin-top: 8px; }
+.hub-held-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); font-size: 13px; }
+.hub-held-row:last-child { border-bottom: 0; }
+
+/* Search: the real stages and the real movement, in words. */
+.hub-search-counts p { margin: 0 0 10px; max-width: 68ch; color: var(--ink-2); font-size: 14.5px; line-height: 1.7; }
+.hub-search-quiet { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; }
+.hub-inline-link { display: inline; padding: 0; border: 0; border-bottom: 1px solid var(--rule-2); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.hub-inline-link:hover { border-bottom-color: var(--ink); }
+.hub-move-line { margin-top: 14px; }
+.hj3 .hub-looking { margin: 12px 0 0; max-width: 62ch; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; }
+
+/* Moved: real activity from the hub read, with the fresh and seen split. */
+.hub-fresh-key { margin: 2px 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.hub-activity-list { margin-top: 2px; }
+.hub-day { margin: 18px 0 2px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.hub-activity-list > .hub-day:first-child { margin-top: 6px; }
+.hub-seen-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--ink-3); font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; }
+.hub-seen-divider::before, .hub-seen-divider::after { content: ''; height: 1px; flex: 1; background: var(--rule); }
 .hub-list { display: flex; flex-direction: column; }
-.hub-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 8px 6px; margin: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
+.hub-row { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 52px; padding: 9px 4px; margin: 0; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; }
 button.hub-row { cursor: pointer; }
 button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash); }
 .hub-row:focus-visible, .hub-row-text:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; border-radius: 8px; }
 .hub-row-ic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--tone-wash); color: var(--tone-ink); }
-.hub-row-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-div.hub-row .hub-row-text:not(button) { cursor: default; }
-.hub-row-text b { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-row-text span { font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-row-time { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hub-row-go { color: var(--ink-3); display: grid; place-items: center; }
-button.hub-row:hover .hub-row-go { color: var(--ink); }
-.hub-row-act { display: flex; align-items: center; gap: 4px; }
-.hub-row-x { width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; }
-.hub-row-x:hover { background: var(--wash); color: var(--ink); }
-.hub-row-note { grid-column: 2 / -1; margin: -2px 0 2px; font-size: 12.5px; color: var(--ink-2); }
-.hub-row.is-fresh::before { content: ''; position: absolute; left: -10px; top: 50%; width: 2px; height: 12px; margin-top: -6px; border-radius: 1px; background: var(--ink-2); }
-.hub-list-more { margin-top: 10px; font-size: 12.5px; }
-.hub-status { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.45; }
+.hub-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hub-row-text b { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.hub-row-text span { color: var(--ink-3); font-size: 12px; line-height: 1.45; }
+.hub-row-time { color: var(--ink-3); font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-row-text .hub-new { display: inline-flex; align-items: center; padding: 1px 5px; border-radius: 5px; background: var(--blue-wash); color: var(--blue-ink); font-family: var(--font-mono); font-size: 9px; line-height: 1.4; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+.hub-row.is-fresh::before { content: ''; position: absolute; left: -9px; top: 50%; width: 2px; height: 14px; margin-top: -7px; border-radius: 1px; background: var(--blue); }
+.hub-list-more { margin-top: 12px; font-size: 12.5px; }
+
+/* The margin: near dates, follow-ups, watch, mail and the team. */
+.hub-brief-margin { position: sticky; top: 18px; align-self: start; padding-left: 28px; border-left: 1px solid var(--rule); }
+.hub-margin-head { margin-bottom: 10px; }
+.hub-margin-title { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; color: var(--ink); }
+.hub-margin-list { display: flex; flex-direction: column; }
+.hub-margin-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--rule); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hub-margin-row:hover .hub-margin-text b { color: var(--blue-ink); }
+.hub-margin-row:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 8px; }
+.hub-margin-ic { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; background: var(--paper-2); color: var(--ink-3); }
+.hub-margin-ic.is-soon { background: var(--amber-wash); color: var(--amber); }
+.hub-margin-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hub-margin-text b { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.hub-margin-text span { color: var(--ink-3); font-size: 11.5px; line-height: 1.45; }
+.hub-margin-block { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--rule); }
+.hub-margin-label { margin: 0 0 6px; color: var(--ink-3); font-family: var(--font-mono); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+.hub-margin-strong { margin: 0 0 3px; color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.4; }
+.hub-margin-copy { margin: 0 0 8px; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+.hub-margin-team { display: flex; align-items: center; gap: 10px; }
+.hub-margin-team .hub-status { margin: 0; }
 .hub-faces { display: flex; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
 .hub-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); border: 2px solid var(--paper); margin-left: -7px; }
 .hub-face:first-child { margin-left: 0; }
 .hub-face.is-working { box-shadow: 0 0 0 2px var(--rule-2); }
-@container (max-width: 760px) { .hub-cols { grid-template-columns: minmax(0, 1fr); } .hub-path { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }
-@media (prefers-reduced-motion: no-preference) {
-  .hub-hello, .hub-headline, .hub-hero-line { animation: hub-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }
-  .hub-headline { animation-delay: .12s; } .hub-hero-line { animation-delay: .3s; }
-  .hub-stage-bar i { animation: hub-fill .9s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(.8s + var(--i) * 120ms); }
-}
-@keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes hub-fill { from { transform: scaleX(0); } }
-/* Plan 047 S1: how the search is moving. One sentence and fourteen day bars, this week brighter than last. */
-.hub-path-head { align-items: flex-end; margin-bottom: 14px; }
-.hub-pace-line { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
-.hub-pace { position: relative; display: grid; grid-template-columns: repeat(14, 10px); gap: 4px; align-items: end; height: 54px; padding-bottom: 18px; box-sizing: border-box; }
-.hub-pace-day { display: block; width: 10px; height: calc(var(--h) * 36px); min-height: 3px; border-radius: 2px; background: var(--rule-2); transform-origin: bottom; }
-.hub-pace-day.is-week { background: color-mix(in srgb, var(--blue) 70%, transparent); }
-.hub-pace-day.is-today { background: var(--blue); }
-.hub-pace-cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; font-size: 10.5px; line-height: 14px; color: var(--ink-3); white-space: nowrap; }
-.hub-pace-cap span:last-child { text-align: right; color: var(--ink-2); }
-.hub-stage-gain { font-style: normal; font-weight: 600; color: var(--green); }
-@media (prefers-reduced-motion: no-preference) {
-  .hub-pace-day { animation: hub-grow .7s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(.9s + var(--i) * 35ms); }
-}
-@keyframes hub-grow { from { transform: scaleY(0); } }
-
-/* Hax's own looking, in one quiet sentence under the news. */
-.hj3 .hub-looking { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); max-width: 60ch; }
+.hub-status { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-3); font-size: 12px; line-height: 1.5; }
 
 /* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */
 .hub-elicitation { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin: 0 0 22px; padding: 18px 22px; border: 1px solid var(--rule); border-radius: 14px; background: var(--paper-2); }
@@ -153,5 +192,40 @@ button.hub-row:hover .hub-row-go { color: var(--ink); }
 .hub-elicitation .hub-elicitation-note { margin: 0; color: var(--ink-3); font-size: 12px; }
 .hub-elicitation-act { flex: 0 0 auto; }
 .hub-elicitation-acts { display: flex; flex-wrap: wrap; gap: 7px; }
-@media (max-width: 620px) { .hub-elicitation { padding: 15px 16px; } .hub-elicitation-act { width: 100%; justify-content: center; } }
-/* A quiet search is still a real state, not four zero tiles. */
+
+@container (max-width: 920px) {
+  .hub-brief-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .hub-brief-margin { position: static; padding-left: 0; padding-top: 22px; border-left: 0; border-top: 1px solid var(--rule); }
+}
+@container (max-width: 720px) {
+  .hub-hero { grid-template-columns: 1fr; padding: 22px 18px 18px; }
+  .orbit { max-width: 420px; }
+}
+@media (max-width: 760px) {
+  .hub-hero { border-radius: 20px; }
+  .hub-brief-open { margin-top: 28px; padding-bottom: 22px; }
+  .hub-brief-headline { font-size: 34px; }
+  .hub-brief-sec { grid-template-columns: 1fr; gap: 6px; padding: 22px 0 24px; }
+  .hub-sec-rail { padding-top: 0; }
+  .hub-facts { grid-template-columns: 1fr; }
+  .hub-facts > div { padding: 12px 0; }
+  .hub-facts > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .hub-lead { grid-template-columns: 1fr; align-items: start; }
+  .hub-lead-acts { justify-content: flex-start; }
+  .hub-margin-title { font-size: 20px; }
+  .hub-elicitation { padding: 15px 16px; }
+  .hub-elicitation-act { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hub-hello, .hub-headline, .hub-hero-line { animation: hub-rise .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .hub-headline { animation-delay: .12s; }
+  .hub-hero-line { animation-delay: .3s; }
+  .hub-brief-open { animation: hub-brief-in .55s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .hub-row.is-fresh, .hub-run { animation: hub-row-in .4s cubic-bezier(.2, .7, .2, 1) backwards; }
+}
+@keyframes hub-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes hub-brief-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hub-row-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hj3 .hub-page *, .hj3 .hub-page *::before, .hj3 .hub-page *::after { animation: none !important; transition: none !important; }
+}

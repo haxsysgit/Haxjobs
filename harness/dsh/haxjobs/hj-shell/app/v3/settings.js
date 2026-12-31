@@ -62,7 +62,7 @@ export const SETTINGS_INDEX = Object.freeze([
   { section: 'chat', anchor: 'chat-keep', title: 'What stays after it folds', keywords: ['final answer', 'replies', 'collapse', 'fold'] },
   { section: 'chat', anchor: 'chat-usage', title: 'Tokens used', keywords: ['usage', 'tokens', 'performance', 'time', 'cost'] },
   { section: 'chat', anchor: 'chat-busy', title: 'Sending while Hax is busy', keywords: ['queue', 'steer', 'enter', 'send', 'busy', 'interrupt'] },
-  { section: 'appearance', anchor: 'appearance-theme', title: 'Theme', keywords: ['theme', 'dark', 'light', 'contrast', 'appearance', 'colour', 'color', 'editorial', 'paper', 'slate'] },
+  { section: 'appearance', anchor: 'appearance-theme', title: 'Theme', keywords: ['theme', 'dark', 'light', 'contrast', 'appearance', 'colour', 'color', 'matte', 'editorial', 'paper', 'slate'] },
   { section: 'appearance', anchor: 'appearance-raw', title: 'Raw event trail', keywords: ['raw', 'trail', 'under the desk', 'events', 'details', 'advanced'] },
   { section: 'team', anchor: 'team-tech', title: 'Technical details on the Team page', keywords: ['team', 'agents', 'model', 'tokens', 'technical', 'advanced'] },
   { section: 'privacy', anchor: 'privacy-local', title: 'Local-only data', keywords: ['local', 'privacy', 'cloud', 'account', 'computer'] },
