@@ -63,6 +63,10 @@ Never plan a step to learn something, or leave jobs out, over a gap they were no
        `hours_per_week`, `tokens_per_week` or `runs_for_days`; `local` with `person-folder`, `model` or `app`. An
        approval is a gate at the action, never something obtained in advance. Do not invent a requirement the app cannot
        check: an unchecked one is shown missing.
+     - When the app wakes you for a due step it creates that step's run and attaches it to your tools. Do not pass a run
+       id and do not use the step's tools for other work. If a tool says there is no active run, stop and wait for the
+       next due step. When the work is done, record the proof the step names with `strategy_prove`; the app finishes
+       the run. Mail reading and contact tools need that active run.
    - `watch-boards` (the Watchtower) is for work that is **mainly** filled from public job adverts. Where the work comes
      mainly through auditions, agents, casting, referrals, events or commissions, add no `watch-boards` step, even if
      some listings exist: the person checks those listings, or a `research` step does.

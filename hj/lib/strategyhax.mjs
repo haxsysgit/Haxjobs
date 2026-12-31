@@ -14,6 +14,7 @@ import { loadProfiles } from './profile.mjs'
 import { fetchPage } from './watchfetch.mjs'
 import { abilities, LADDER, LADDER_LABELS } from './ladder.mjs'
 import { resolveStrategyRequirements } from './requirements.mjs'
+import { attachProofToActiveRun } from './strategyrun.mjs'
 import { addStrategy, agreeStrategy, gapsOf, isFor, readChanges, readProposed, readStrategy, readStrategyRecords, readStrategyVersion, updateStrategy, stepsOf, stoppedByThem } from './strategy.mjs'
 import { readStrategies as readOldStrategies } from './strategies.mjs'
 import { readTracks } from './tracks.mjs'
@@ -241,6 +242,7 @@ export async function proveFromHax(root, { id, name, ref = null, about = null } 
   if (!already) await pageOpens(ref, fetchText)
   const recorded = already ?? recordProof(root, { strategy: id, name, about, ref }, { now, by: 'hax', model, dryRun, inApp: true })
   if (dryRun) return { recorded, then: 'A rehearsal: nothing was recorded.' }
+  if (recorded) attachProofToActiveRun(root, { proof: recorded, now })
   const kept = new Set(readProofs(root).filter((p) => (p.about ?? null) === about && p.labels.some((l) => l.strategy === id)).map((p) => p.name))
   const starting = waitingSteps(root, { now }).filter((d) => d.strategy === id && (d.about ?? null) === about).map((d) => d.label)
   const finished = stepsOf(strategy).filter((s) => s.done && (s.done.proof.as ?? s.id) === name)

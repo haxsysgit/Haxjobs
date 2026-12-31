@@ -2,6 +2,7 @@
 // it approves nothing. A line is never refused for want of one, and lines already written are never touched.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
+import { activeRun } from './runcontext.mjs'
 
 const readJson = (file) => { try { return JSON.parse(readFileSync(file, 'utf8')) } catch { return null } }
 const matches = (line, test) => Object.entries(test).every(([k, v]) => [v].flat().includes(line[k]))
@@ -24,6 +25,12 @@ export function labelsForLine(timelinePath, line) {
   const dir = join(campaign, 'strategies')
   if (!existsSync(dir) || !readdirSync(dir).some((f) => f.endsWith('.json'))) return null
   if (line.event === 'timeline/corrected') return outside('repair')
+  // Plan 058: while a host-issued run is active, its step and run id are the line's labels. The host sets it; a caller
+  // of append() cannot pass it.
+  try {
+    const run = activeRun(dirname(campaign))
+    if (run) return [{ strategy: run.strategy, version: run.version, step: run.step, ability: run.ability, run: run.run_id }]
+  } catch { /* no active context, or not a person folder: use the job labels below */ }
   const job = line.app_id && /^[a-z0-9-]+$/.test(line.app_id) ? readJson(join(campaign, 'jobs', `${line.app_id}.json`)) : null
   const under = (job?.strategies ?? []).map(({ id, version }) => {
     const strategy = versionOf(dir, id, version)

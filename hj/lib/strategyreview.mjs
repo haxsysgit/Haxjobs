@@ -12,6 +12,7 @@ import { readContext } from './jobsubjects.mjs'
 import { readRecords } from './learning.mjs'
 import { modelAdd } from './modelset.mjs'
 import { LADDER } from './ladder.mjs'
+import { readRuns, summariseRuns } from './strategyrun.mjs'
 
 export const LOOKBACK_FILE = 'campaign/strategies/lookbacks.jsonl'
 export const CHOICES = Object.freeze(['keep', 'change', 'pause', 'end'])
@@ -143,7 +144,11 @@ export function lookBack(root, id, { now = new Date(), ctx = null, changes = nul
   const jobs = ctx.subjects.filter((s) => s.strategies.some((x) => x.id === id))
   const titleOf = (other) => readStrategy(root, other)?.title ?? other
   const shared = jobs.filter((s) => s.strategies.length > 1).map((s) => ({ name: s.name, with: s.strategies.filter((x) => x.id !== id).map((x) => titleOf(x.id)) }))
-  const cost = costOf(root, strategy, new Set(jobs.map((j) => j.id)), days, past)
+  const runs = summariseRuns(readRuns(root, { strategy: id }))
+  const cost = {
+    ...costOf(root, strategy, new Set(jobs.map((j) => j.id)), days, past),
+    ...(runs.total ? { run_actions: runs.actions, run_time_ms: runs.time_ms, run_model_tokens: runs.model_tokens } : {}),
+  }
   const rule = (stop ?? change)?.says ?? null
   const asked = (test) => past.some(test)
   const cause = due ? `date:${strategy.review.on}`
@@ -154,7 +159,7 @@ export function lookBack(root, id, { now = new Date(), ctx = null, changes = nul
   return {
     id, version: strategy.version, title: strategy.title, status: strategy.status,
     days, due, review_on: strategy.review.on, started_at: started,
-    signs, steps, jobs: jobs.length, shared, cost,
+    signs, steps, jobs: jobs.length, shared, cost, runs,
     verdict, verdict_words: VERDICT_WORDS[verdict], proposal, proposal_words: CHOICE_WORDS[proposal], rule,
     because: [why, ...(signs.length ? [`So far: ${countWords(signs)}.`] : [])],
     learnt: `"${strategy.title}", after ${days} ${days === 1 ? 'day' : 'days'}: ${countWords(signs)}.`,

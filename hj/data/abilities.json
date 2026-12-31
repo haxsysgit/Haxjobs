@@ -132,7 +132,18 @@
       "label": "Read mail",
       "does": "Reads replies in the person's mail.",
       "sends": false,
-      "tools": [],
+      "tools": [
+        "mail_live",
+        "mail_review",
+        "mail_decide",
+        "mail_propose",
+        "mail_apply",
+        "mail_search",
+        "mail_thread",
+        "mail_message",
+        "mail_attachment",
+        "mail_labels"
+      ],
       "needs": [
         "mail"
       ],

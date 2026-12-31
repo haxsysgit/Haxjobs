@@ -7,6 +7,7 @@ import { withLock } from './lock.mjs'
 import { urlKey } from './watchinbox.mjs'
 import { readStrategy, stepsOf } from './strategy.mjs'
 import { listRecords } from './mail/store.mjs'
+import { activeRun } from './runcontext.mjs'
 
 export const PROOF_SCHEMA = 'hax.proof/1'
 export const PROOF_FILE = 'campaign/strategies/proofs.jsonl'
@@ -92,9 +93,10 @@ export function recordProof(root, { strategy: id, name, about = null, words = nu
   } else if (item.proof.by === 'file') fail(`"${name}" needs a saved file in the person's folder, or a web page`)
   if (item.proof.by === 'mail' && !ref?.trim()) fail(`"${name}" needs the mail message it came in`)
   if (item.proof.by === 'mail' && !inMail(root, ref.trim())) fail(`"${ref}" is not in their mail. Name the message the app read (its id or Message-ID), after reading new mail`)
+  const active = activeFor(root, strategy, item)
   const entry = {
     schema: PROOF_SCHEMA, at: stamp(now), name, by_proof: item.proof.by, about, words: words?.trim() || null, ref: ref || null, ...(choice ? { choice } : {}), by, model,
-    labels: [{ strategy: strategy.id, version: strategy.version, step: item.step, ability: item.ability }],
+    labels: [{ strategy: strategy.id, version: strategy.version, step: item.step, ability: item.ability, ...(active ? { run: active.run_id } : {}) }],
   }
   if (dryRun) return entry
   const file = fileOf(root)
@@ -104,6 +106,16 @@ export function recordProof(root, { strategy: id, name, about = null, words = nu
     appendFileSync(file, JSON.stringify(saved) + '\n')
     return saved
   })
+}
+
+/** The host's active run when this proof is the step proof of that run. A sign or another step is not absorbed into it. */
+function activeFor(root, strategy, item) {
+  if (!item || item.kind !== 'step' || !item.step) return null
+  try {
+    const active = activeRun(root)
+    if (!active || active.strategy !== strategy.id || active.version !== strategy.version || active.step !== item.step) return null
+    return active
+  } catch { return null }
 }
 
 /** Take a proof back, for a slip of the finger. The line stays; it just stops counting. */

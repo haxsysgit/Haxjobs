@@ -14,6 +14,7 @@ import { abilityOf } from './ladder.mjs'
 import { atSpendingCeiling, dueSteps, oddLooks } from './strategyclock.mjs'
 import { lookBacksDue } from './strategyreview.mjs'
 import { zoneFor } from './place.mjs'
+import { prepareDueStepRun } from './strategyrun.mjs'
 
 export const WORKER_STATE_FILE = 'campaign/team/wake-worker.json'
 export const WORKER_STATE_SCHEMA = 'hax.wakeworker/1'
@@ -105,7 +106,15 @@ function enqueueStrategySteps(root, at, add) {
   const wait = atSpendingCeiling(root, at)
   for (const d of steps) {
     if (seen.has(d.key) || (wait && d.kind === 'strategy_step')) continue
-    add(d.kind, d.key, { ...d.labels[0], slot: d.due_at, summary: `${d.about_name ? `${d.about_name}: ` : ''}${d.label} (${d.title})`.slice(0, 280), ...(d.about ? { about: d.about } : {}), ...(d.app_id ? { app_id: d.app_id } : {}) })
+    let run = null
+    if (d.kind === 'strategy_step') {
+      // Plan 058: the run is created and its requirements checked before anything wakes. A blocked step is recorded
+      // and wakes nobody; a ready one wakes the agent with its run id.
+      const prepared = prepareDueStepRun(root, d, { now: at })
+      if (!prepared || prepared.skip || prepared.blocked) continue
+      run = prepared.run
+    }
+    add(d.kind, d.key, { ...d.labels[0], slot: d.due_at, summary: `${d.about_name ? `${d.about_name}: ` : ''}${d.label} (${d.title})`.slice(0, 280), ...(d.about ? { about: d.about } : {}), ...(d.app_id ? { app_id: d.app_id } : {}), ...(run ? { run: run.id } : {}) })
   }
   if (!wait) for (const o of odd) if (!seen.has(o.key)) add('strategy_step', o.key, { strategy: o.strategy, version: o.labels[0].version, about_look: true, summary: o.text.slice(0, 280) })
   if (!wait) for (const look of looks) {
@@ -125,7 +134,7 @@ function choreNote(wake, zone) {
 }
 
 /** Marks a due step, so the app can tell it from Hax's other notes and wake Hax for it. */
-const dueData = ({ kind, payload }) => (kind !== 'strategy_step' ? {} : { data: { due: payload?.step ? 'step' : payload?.look_back ? 'look_back' : 'look', strategy: payload.strategy, ...(payload.step ? { step: payload.step, ...(abilityOf(payload.ability)?.skill ? { skill: abilityOf(payload.ability).skill } : {}) } : {}) } })
+const dueData = ({ kind, payload }) => (kind !== 'strategy_step' ? {} : { data: { due: payload?.step ? 'step' : payload?.look_back ? 'look_back' : 'look', strategy: payload.strategy, ...(payload.run ? { run: payload.run } : {}), ...(payload.step ? { step: payload.step, ...(abilityOf(payload.ability)?.skill ? { skill: abilityOf(payload.ability).skill } : {}) } : {}) } })
 
 /** Queue and do the due chores. Each one is a note that wakes Hax; nothing is sent. Returns how many were done. */
 export function runDueChores(root, { now = new Date(), owner = 'worker' } = {}) {

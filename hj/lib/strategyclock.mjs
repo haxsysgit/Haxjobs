@@ -12,6 +12,7 @@ import { urlKey } from './watchinbox.mjs'
 import { zoneParts, zoneToUtc } from './watchstate.mjs'
 import { zoneFor } from './place.mjs'
 import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE } from './watchloop.mjs'
+import { readRuns } from './strategyrun.mjs'
 
 const DAY_MS = 86_400_000
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']
@@ -161,7 +162,9 @@ export function dueSteps(root, { now = new Date() } = {}) {
 /** The due steps that have not been started yet: held back by the spending ceiling, or waiting for the next tick. */
 export function waitingSteps(root, { now = new Date() } = {}) {
   const started = new Set(readQueue(root).map((entry) => entry.idempotency_key))
-  return dueSteps(root, { now }).filter((d) => !started.has(d.key))
+  // A due step whose run is blocked is not waiting to be woken: it needs something first, and the plan view says what.
+  const blocked = new Set(readRuns(root, { status: 'blocked' }).map((run) => run.due_key).filter(Boolean))
+  return dueSteps(root, { now }).filter((d) => !started.has(d.key) && !blocked.has(d.key))
 }
 
 /** Whether today's or this month's model spending is used up, so a new step for Hax should wait. */
