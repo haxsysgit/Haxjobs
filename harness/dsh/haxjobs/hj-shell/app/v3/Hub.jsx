@@ -9,7 +9,7 @@ import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDe
 import { homeSession } from '../store.js'
 import { loadJobs } from '../live.js'
 import { decisions } from './jobs-view.js'
-import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
+import { sessionRows, leadSessionId } from './team.js'
 import { tracksFrom } from './tracks.js'
 import { cleanLabel, refAttrs } from './ask.js'
 import {
@@ -22,9 +22,9 @@ import { momentOf, pipeline, trailVisual, comingUp, followUps, weekMovement } fr
 import { networkSummary, dueWords } from './networkView.js'
 import CSS_HUB from './hub.css'
 import { openPlan } from '../plan.js'
-import { calledName, whoHas } from '../agent-chats.js'
-import { Bot, Who, whoRow } from '../Bot.jsx'
-import { briefOpening, briefDecisions, briefSections, searchLine } from './brief.js'
+import { whoHas } from '../agent-chats.js'
+import { Who, whoRow } from '../Bot.jsx'
+import { briefOpening, briefDecisions, briefSections, searchLine, marginDates } from './brief.js'
 
 const TRAIL_PAGE = Math.max(HUB_PER_PAGE, 12)
 const openNeeds = (id) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs', { detail: id ? { id } : {} })) } catch { /* ignore */ } }
@@ -134,7 +134,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   useEffect(() => {
     const refresh = () => {
       if (typeof document !== 'undefined' && document.hidden) return
-      reloadV3(['hub', 'foryou', 'approvals', 'leads', 'jobs', 'wayin', 'events', 'tracks', 'holds', 'teamDay', 'team']).catch(() => {})
+      reloadV3(['hub', 'foryou', 'approvals', 'leads', 'jobs', 'wayin', 'events', 'tracks', 'holds', 'teamDay']).catch(() => {})
     }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 30000)
@@ -164,14 +164,11 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
   const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
-  const sessionsReady = !list || !list.phase || list.phase === 'ready'
   const stoppedIds = useMemo(() => new Set(state.stoppedRuns ?? []), [state.stoppedRuns])
   const tr = useMemo(() => tracksFrom(data.tracks), [data.tracks])
   const sessionList = useMemo(() => sessionRows({ list, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
     [list, workspaces, statuses, workspace, stoppedIds, tr.tracks])
   const leadId = useMemo(() => leadSessionId(sessionList.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [sessionList])
-  const ways = useMemo(() => waysFrom(data.wayin), [data.wayin])
-  const roster = useMemo(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways])
 
   const now = Date.now()
   const lastSeenAt = seen.ready ? seen.at : (state.loaded ? readSeen(personId) : 0)
@@ -211,10 +208,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const orbit = useMemo(() => orbitOf(data.teamDay, { seen: lastSeenAt, now: Date.now() }), [data.teamDay, lastSeenAt])
 
   const hubError = Boolean(errors.hub)
-  const savedAgents = useMemo(() => (Array.isArray(data.team?.agents) ? data.team.agents : [])
-    .filter((agent) => agent && agent.state === 'active')
-    .map((agent) => ({ key: `agent:${agent.id}`, kind: 'agent', id: agent.id, name: cleanLabel(calledName(agent), 90), tag: cleanLabel(agent.name || '', 60), doing: cleanLabel(agent.purpose || '', 120), state: 'listening', stateText: 'Active', look: agent.look, tone: agent.tone, work: [] })), [data.team])
-  const teamRows = savedAgents
 
   const strategy = data.elicitation?.strategy || null
   const strategyAt = Date.parse(strategy?.at || '')
@@ -241,15 +234,8 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
         }
   const follow = followUps(network.rows)
   const coming = comingUp({ events: data.events, needs: truthNeeds, jobs: toAnswer ? [...toAnswer.ready, ...toAnswer.worth] : [], plan: data.hub?.plan, now })
+  const dateRows = marginDates({ coming, current })
   const comingFailed = Boolean(errors.events || errors.jobs || errors.foryou || errors.hub || toAnswerError)
-  const comingLoading = !comingFailed && (
-    (!data.events && !errors.events)
-    || (!data.jobs && !errors.jobs)
-    || (!data.foryou && !errors.foryou)
-    || (!data.hub && !errors.hub)
-    || (Boolean(data.jobs) && !toAnswer)
-  )
-  const comingReady = !comingFailed && !comingLoading
   const stageTab = { new: 'decide', worth: 'decide', ready: 'ready', sent: 'sent', back: 'back', later: 'later', aside: 'aside' }
   const runAction = (a) => {
     if (!a) return
@@ -289,16 +275,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     [sessionList, leadId],
   )
 
-  const liveKnown = sessionsReady && state.loaded
-  const workingLine = liveSessions.length
-    ? liveSessions.length === 1 ? `${liveSessions[0].agentName} is working now.` : `${liveSessions.length} runs are working now.`
-    : ''
-  const statusLine = liveSessions.length
-    ? workingLine
-    : !liveKnown
-      ? 'Checking what Hax is doing.'
-      : data.hub?.plan?.agreed?.length ? 'Hax is following your plan.' : 'No work is running now.'
-
   const move = useMemo(() => (data.hub ? weekMovement(data.hub.items ?? [], now) : null), [data.hub, today])
   const laterJobs = data.jobs ? pipe.later : null
   const asideJobs = data.jobs ? pipe.aside : null
@@ -326,16 +302,12 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const hasSearch = Boolean(errors.jobs) || Boolean(search)
   const hasActivity = Boolean(errors.hub) || Boolean(data.hub && (rows.length > 0 || looking))
   const sectionIds = briefSections({ liveRuns: liveSessions.length, hasActivity, hasSearch })
-  // Draw the page once the parts that decide its shape are in, so sections do not pop in or move one by one.
-  const sectionsReady = Boolean(
-    (data.foryou || errors.foryou)
-    && (data.approvals || errors.approvals)
-    && (data.hub || errors.hub)
-    && (data.jobs || errors.jobs)
-  )
-  const pageReading = !sectionsReady && !briefFailed
-  const showComing = comingFailed || comingLoading || coming.length > 0
-  const marginHeading = showComing ? 'Around the next few days' : 'Around your search'
+  // Draw the page once the reads that decide its shape are in, so the margin and sections do not pop in or move.
+  const layoutReady = Boolean(state.loaded && (!data.jobs || toAnswer || toAnswerError))
+  const pageReading = !layoutReady
+  const marginFailed = comingFailed
+  const hasMargin = marginFailed || dateRows.length > 0 || follow.shown.length > 0 || follow.late > 0
+  const marginHeading = marginFailed || dateRows.length || follow.shown.length ? 'Around the next few days' : 'Still due'
 
   const nextSection = liveSessions.length ? (
     <section className="hub-brief-sec hub-next" aria-labelledby="hub-next-title">
@@ -440,7 +412,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
       </section>
       <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
 
-      <div className={`hub-brief-layout${!pageReading && sectionIds.length ? '' : ' is-quiet'}`}>
+      <div className={`hub-brief-layout${hasMargin ? '' : ' is-single'}`}>
         <main className="hub-brief-main">
           {!pageReading && sectionIds.length ? sectionIds.map((id) => <React.Fragment key={id}>{sectionView[id]}</React.Fragment>) : null}
           {!pageReading && !sectionIds.length && state.loaded && !readingBrief && !briefFailed ? (
@@ -450,49 +422,39 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
           ) : null}
         </main>
 
-        <aside className="hub-brief-margin" aria-label="Around your search">
-          <div className="hub-margin-head">
-            <h2 className="hub-margin-title">{marginHeading}</h2>
-          </div>
-          {showComing && comingFailed ? <p className="hub-read-error" role="alert">Could not read what is coming up.</p> : null}
-          {showComing && comingLoading ? <p className="hub-brief-line">Reading the next few days…</p> : null}
-          {(comingReady && coming.length) || follow.shown.length || follow.late ? (
-            <div className="hub-margin-list">
-              {comingReady && coming.length ? coming.map((row) => (
-                <button key={row.key} type="button" className="hub-margin-row" onClick={() => openLink(row.link)}>
-                  <span className={`hub-margin-date${row.soon ? ' is-soon' : ''}`}><b>{row.day}</b></span>
-                  <span className="hub-margin-text"><b>{row.title}</b>{row.detail ? <span>{row.detail}</span> : null}</span>
-                  <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
-                </button>
-              )) : null}
-              {follow.shown.map((p) => (
-                <button key={p.id} type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
-                  <span className="hub-margin-date"><b>{dueWords(p.due, today) || 'Due now'}</b></span>
-                  <span className="hub-margin-text"><b>Follow up with {cleanLabel(p.displayName || p.name || p.id, 40)}</b>{cleanLabel(p.company || '', 40) ? <span>{cleanLabel(p.company || '', 40)}</span> : null}</span>
-                  <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
-                </button>
-              ))}
-              {follow.late ? (
-                <button type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
-                  <span className="hub-margin-date is-soon"><b>Late</b></span>
-                  <span className="hub-margin-text"><b>{follow.late} late {follow.late === 1 ? 'follow-up' : 'follow-ups'}</b></span>
-                  <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
-                </button>
-              ) : null}
+        {hasMargin ? (
+          <aside className="hub-brief-margin" aria-label={marginHeading}>
+            <div className="hub-margin-head">
+              <h2 className="hub-margin-title">{marginHeading}</h2>
             </div>
-          ) : null}
-
-          <div className="hub-margin-block hub-margin-team">
-            <button type="button" className="hub-faces" onClick={() => goPlace('hj-team')} aria-label="Open your team">
-              {[roster.hax, ...teamRows].slice(0, 4).map((row) => (
-                <span key={row.key} className={`hub-face${row.state === 'working' ? ' is-working' : ''}`} aria-hidden="true">
-                  {row.kind === 'hax' ? <Mark size={14} /> : <Bot agent={row} size={16} />}
-                </span>
-              ))}
-            </button>
-            <p className="hub-status">{statusLine}</p>
-          </div>
-        </aside>
+            {marginFailed ? <p className="hub-read-error" role="alert">Could not read what is coming up.</p> : null}
+            {(!marginFailed && dateRows.length) || follow.shown.length || follow.late ? (
+              <div className="hub-margin-list">
+                {!marginFailed && dateRows.length ? dateRows.map((row) => (
+                  <button key={row.key} type="button" className="hub-margin-row" onClick={() => openLink(row.link)}>
+                    <span className={`hub-margin-date${row.soon ? ' is-soon' : ''}`}><b>{row.day}</b></span>
+                    <span className="hub-margin-text"><b>{row.title}</b>{row.detail ? <span>{row.detail}</span> : null}</span>
+                    <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
+                  </button>
+                )) : null}
+                {follow.shown.map((p) => (
+                  <button key={p.id} type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
+                    <span className="hub-margin-date"><b>{dueWords(p.due, today) || 'Due now'}</b></span>
+                    <span className="hub-margin-text"><b>Follow up with {cleanLabel(p.displayName || p.name || p.id, 40)}</b>{cleanLabel(p.company || '', 40) ? <span>{cleanLabel(p.company || '', 40)}</span> : null}</span>
+                    <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
+                  </button>
+                ))}
+                {follow.late ? (
+                  <button type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
+                    <span className="hub-margin-date is-soon"><b>Late</b></span>
+                    <span className="hub-margin-text"><b>{follow.late} late {follow.late === 1 ? 'follow-up' : 'follow-ups'}</b></span>
+                    <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </aside>
+        ) : null}
       </div>
 
     </V3Frame>

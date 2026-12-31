@@ -211,9 +211,9 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
   for (const needle of ['V3Frame title="For you"', 'place="hub"', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications',
-    'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
+    'sessionRows(', 'leadSessionId(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
-    'searchLine(', 'What changed', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(']) {
+    'searchLine(', 'marginDates(', 'What changed', 'searchNews(', 'decisions(', 'Around the next few days', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(']) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   for (const gone of ['At a glance', 'The team at work', 'signalTiles(', 'hub-duo']) {
@@ -395,13 +395,18 @@ test('047: Coming up has closing dates, says what is late, and late follow-ups a
   const rows = plain(comingUp({ jobs, needs: [{ id: 'n', title: 'Send the form back', due: '2026-12-20' }, { id: 'old', title: 'Long gone', due: '2026-12-01' }], now }))
   assert.deepEqual(rows.map((r) => [r.title, r.day, r.detail]), [['Send the form back', 'Due yesterday', ''], ['Brightline, Porter', 'Closes tomorrow', '']])
   assert.deepEqual(rows[1].link, { type: 'job', appId: 'a' })
+  const planned = plain(comingUp({ plan: { next: [
+    { at: '2026-12-22T09:00:00Z', label: 'Send the form', who: 'you', strategy: 's1' },
+    { at: '2026-12-22T10:00:00Z', label: 'Search for roles', who: 'hax', strategy: 's1' },
+  ] }, now }))
+  assert.deepEqual(planned.map((r) => [r.title, r.detail]), [['Send the form', '09:00, yours to do']], 'Hax internal steps stay out of the margin')
   const people = [{ id: '1', group: 'due', due: '2026-12-21' }, { id: '2', group: 'stale', due: '2026-12-01' }, { id: '3', group: 'stale', due: '2026-12-02' }, { id: '4', group: 'waiting', due: '2026-12-25' }]
   assert.deepEqual(plain(followUps(people)), { shown: [{ id: '1', group: 'due', due: '2026-12-21' }], late: 2 })
   assert.deepEqual(plain(followUps(people.slice(1))), { shown: [], late: 2 }, 'nothing due this week still says there are late ones')
 })
 
 test('059 brief: the opening is deterministic, the top decision uses only real fields, and the sections hold one fixed order', () => {
-  const { briefOpening, briefDecision, briefDecisions, briefSections, searchLine } = loadClient().shape
+  const { briefOpening, briefDecision, briefDecisions, briefSections, searchLine, marginDates } = loadClient().shape
   assert.deepEqual(plain(briefOpening({})), { state: 'clear', headline: 'Nothing needs you right now.' })
   assert.deepEqual(plain(briefOpening({ planReady: true })), { state: 'clear', headline: 'Your first plan is ready.' })
   assert.equal(plain(briefOpening({ reading: true })).state, 'reading')
@@ -480,6 +485,11 @@ test('059 brief: the opening is deterministic, the top decision uses only real f
   assert.equal(plain(searchLine({ tiles: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }], later: 3 })).text, '3 roles are kept for later.')
   assert.equal(plain(searchLine({ tiles: [], move: { sentence: 'No applications or replies in the last two weeks.' } })).text, 'No applications or replies in the last two weeks.')
   assert.equal(plain(searchLine({})), null)
+  assert.deepEqual(plain(marginDates({
+    coming: [{ key: 'closes:a', link: { type: 'job', appId: 'a' } }, { key: 'need:n1', link: { type: 'needs' } }, { key: 'event:e', link: { type: 'network' } }],
+    current: { kind: 'need', id: 'n1', appId: 'a' },
+  })).map((r) => r.key), ['event:e'], 'the current decision is not repeated in the margin')
+  assert.deepEqual(plain(marginDates({ coming: [{ key: 'need:n2' }], current: { kind: 'need', id: 'n1' } })).map((r) => r.key), ['need:n2'])
 })
 
 test('059 For you: the brief uses real reads and real stops, not a local feed or a gate breakdown', () => {
@@ -487,14 +497,15 @@ test('059 For you: the brief uses real reads and real stops, not a local feed or
   const css = source('v3/hub.css')
   for (const needle of [
     'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'searchLine(', 'What changed',
-    'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
+    'marginDates(', 'Around the next few days', 'Still due', 'liveSessions', 'inboxBlocks(', 'block.label',
     'openNeeds(', 'runStop(', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
-    'freshAll', 'comingFailed', 'sessionsReady', 'TypedDate',
+    'freshAll', 'comingFailed', 'TypedDate',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(', 'bb-pager', 'Ask Hax about this', 'What Hax has so far', 'more decision',
     'Your next useful step', 'What Hax is doing', 'The evidence, in words', 'Since you last looked', 'What changed, and why it matters', 'Your search, in words.', 'Nothing is sent, submitted or approved', 'one clear next step', 'Getting a lead ready means', 'Recruiter lead from',
-    'hub-now', 'hub-people', 'hub-lead', 'loadLeads', 'leadRows', 'setActive', 'paused', 'queueKey', 'bb-cursor', 'mailCard', 'watchCard', 'showWatch', 'showMail', '7000']) {
+    'hub-now', 'hub-people', 'hub-lead', 'loadLeads', 'leadRows', 'setActive', 'paused', 'queueKey', 'bb-cursor', 'mailCard', 'watchCard', 'showWatch', 'showMail', '7000',
+    'hub-margin-team', 'hub-faces', 'hub-status', 'teamRoster', 'waysFrom', 'data.team?.agents', 'Hax is following your plan']) {
     assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
   }
   assert.ok(!hub.includes('Hax&apos;s brief') && !hub.includes("Hax's brief"), 'the separate Hax brief section is removed')

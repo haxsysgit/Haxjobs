@@ -124,6 +124,21 @@ export function searchLine({ tiles = [], move = null, later = 0, aside = 0 } = {
 }
 
 /**
+ * The near dates worth showing beside For you. The card already carries the current decision, so a closing date or
+ * need for that same item is left out. Everything else stays as the reads gave it.
+ */
+export function marginDates({ coming = [], current = null } = {}) {
+  const appId = current && current.appId ? current.appId : ''
+  const needId = current && current.kind === 'need' ? current.id : ''
+  return (Array.isArray(coming) ? coming : []).filter((row) => {
+    if (!row || typeof row !== 'object') return false
+    if (appId && row.link && row.link.type === 'job' && row.link.appId === appId) return false
+    if (needId && row.key === `need:${needId}`) return false
+    return true
+  })
+}
+
+/**
  * The sections For you shows, in one fixed order. A section with nothing behind it does not render, and a section
  * never moves another one. No rank depends on freshness or on which read arrived first.
  */

@@ -66,6 +66,7 @@
 
 /* The reading column and the narrow margin. */
 .hub-brief-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 64px; align-items: start; margin-top: 0; }
+.hub-brief-layout.is-single { grid-template-columns: minmax(0, 1fr); }
 .hub-brief-main { min-width: 0; }
 .hub-brief-sec { display: grid; grid-template-columns: 68px minmax(0, 1fr); padding: 54px 0 56px; border-top: 1px solid var(--rule); }
 .hub-brief-sec:first-child { border-top: 0; }
@@ -136,14 +137,6 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
 .hub-margin-text b { color: var(--ink-2); font-size: 12px; font-weight: 550; line-height: 1.4; transition: color .15s ease; }
 .hub-margin-text span { color: var(--ink-3); font-size: 10.5px; line-height: 1.45; }
 .hub-margin-go { align-self: center; color: var(--ink-3); display: grid; place-items: center; }
-.hub-margin-block { padding: 20px 0; border-top: 1px solid var(--rule); }
-.hub-margin-team { display: flex; align-items: center; gap: 10px; }
-.hub-margin-team .hub-status { margin: 0; }
-.hub-faces { display: flex; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
-.hub-face { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); color: var(--ink-2); border: 2px solid var(--paper); margin-left: -6px; }
-.hub-face:first-child { margin-left: 0; }
-.hub-face.is-working { box-shadow: 0 0 0 2px var(--rule-2); }
-.hub-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink-3); font-size: 11px; line-height: 1.5; }
 .hub-read-error { text-wrap: pretty; }
 
 /* Plan 043: the first conversation is a real state on the front page, not an empty dashboard. */
@@ -163,7 +156,6 @@ button.hub-row:hover, .hub-row:has(.hub-row-text:hover) { background: var(--wash
   .hub-brief-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .hub-brief-margin { position: static; padding: 38px 0 30px 0; border-left: 0; border-top: 1px solid var(--rule); }
   .hub-margin-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 35px; }
-  .hub-margin-block { padding: 20px 0; }
 }
 @container (max-width: 720px) {
   .hub-hero { grid-template-columns: 1fr; min-height: 0; padding: 24px 22px 18px; gap: 8px; }
