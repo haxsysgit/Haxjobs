@@ -3,6 +3,7 @@
 //
 //   node scripts/publish-packages.mjs [--dry-run]             # default: checks, packs and runs npm publish --dry-run
 //   node scripts/publish-packages.mjs --publish --yes [--otp 123456]
+//   node scripts/publish-packages.mjs --publish --yes --trusted --version 0.1.1   # GitHub Actions OIDC
 //
 // Nothing is published without --publish and --yes. A brand-new package's first publish has to be staged first
 // (`npm stage publish` in the package folder, then approve it under Staged Packages on npmjs.com). After that,
@@ -15,8 +16,11 @@ import { PACKAGES, REPO, packAll } from './pack-packages.mjs'
 const args = process.argv.slice(2)
 const publish = args.includes('--publish')
 const yes = args.includes('--yes')
+const trusted = args.includes('--trusted')
 const otpAt = args.indexOf('--otp')
 const otp = otpAt >= 0 ? args[otpAt + 1] ?? null : null
+const versionAt = args.indexOf('--version')
+const expectedVersion = versionAt >= 0 ? args[versionAt + 1] ?? null : null
 const npm = process.env.NPM || 'npm'
 const SCOPE = '@haxsys/'
 const OWNER = 'haxsys'
@@ -39,6 +43,7 @@ function runNpm(npmArgs, options = {}) {
 const manifestOf = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
 
 // Check every package before touching npm.
+if (versionAt >= 0 && !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(expectedVersion ?? '')) fail('--version needs a version such as 0.1.1')
 for (const pkg of PACKAGES) {
   const json = manifestOf(pkg)
   if (json.name !== pkg.name) fail(`${pkg.folder}/package.json names ${json.name}, expected ${pkg.name}`)
@@ -46,12 +51,18 @@ for (const pkg of PACKAGES) {
   if (json.private === true) fail(`${json.name} is still private`)
   if (json.publishConfig?.access !== 'public') fail(`${json.name} does not say publishConfig.access = public`)
   if (!json.version) fail(`${json.name} has no version`)
+  if (expectedVersion && json.version !== expectedVersion) fail(`${json.name} is ${json.version}, expected ${expectedVersion}`)
+  for (const [dep, range] of Object.entries(json.dependencies ?? {})) {
+    if (dep.startsWith(SCOPE) && range !== json.version) fail(`${json.name} depends on ${dep} at ${range}, expected ${json.version}`)
+  }
 }
 
 if (publish && !yes) fail('--publish needs --yes as well. Nothing was published.')
 if (otpAt >= 0 && !/^\d{6}$/.test(otp ?? '')) fail('--otp needs the six-digit code from your authenticator')
+if (trusted && otp) fail('--trusted uses GitHub OIDC and cannot be combined with --otp')
+if (trusted && process.env.GITHUB_ACTIONS !== 'true') fail('--trusted only runs inside GitHub Actions with id-token: write')
 
-if (publish) {
+if (publish && !trusted) {
   const who = runNpm(['whoami'])
   const user = (who.stdout ?? '').trim()
   if (who.status !== 0 || user !== OWNER) {

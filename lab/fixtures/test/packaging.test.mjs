@@ -69,6 +69,9 @@ const requiredFiles = {
 }
 
 test('044: every published package carries its runtime files and publication metadata', () => {
+  const versions = new Set(PACKAGES.map((pkg) => manifest(pkg).version))
+  assert.equal(versions.size, 1, 'all packages share one version')
+  const v = [...versions][0]
   for (const pkg of PACKAGES) {
     const json = manifest(pkg)
     assert.equal(json.name, pkg.name)
@@ -94,26 +97,26 @@ test('044: every published package carries its runtime files and publication met
     }
   }
   assert.deepEqual(manifest(byName('@haxsys/dsh-haxjobs')).dependencies, {
-    '@haxsys/dsh-hax': '0.1.0',
-    '@haxsys/dsh-hj-policy': '0.1.0',
-    '@haxsys/dsh-runtime': '0.1.0',
-    '@haxsys/hax-browser': '0.1.0',
-    '@haxsys/hj': '0.1.0',
-    '@haxsys/skills': '0.1.0',
+    '@haxsys/dsh-hax': v,
+    '@haxsys/dsh-hj-policy': v,
+    '@haxsys/dsh-runtime': v,
+    '@haxsys/hax-browser': v,
+    '@haxsys/hj': v,
+    '@haxsys/skills': v,
   })
   assert.deepEqual(manifest(byName('@haxsys/dsh-haxjobs-web')).dependencies, {
-    '@haxsys/dsh-hj-conversation': '0.1.0',
-    '@haxsys/dsh-hj-sidebar': '0.1.0',
+    '@haxsys/dsh-hj-conversation': v,
+    '@haxsys/dsh-hj-sidebar': v,
   })
   assert.deepEqual(manifest(byName('@haxsys/dsh-hj-policy')).dependencies, {
-    '@haxsys/dsh-runtime': '0.1.0',
-    '@haxsys/hj': '0.1.0',
+    '@haxsys/dsh-runtime': v,
+    '@haxsys/hj': v,
   })
-  assert.deepEqual(manifest(byName('@haxsys/hax-browser')).dependencies, { '@haxsys/hj': '0.1.0' })
+  assert.deepEqual(manifest(byName('@haxsys/hax-browser')).dependencies, { '@haxsys/hj': v })
   assert.deepEqual(manifest(byName('@haxsys/dsh-hax')).dependencies, {
-    '@haxsys/hax-browser': '0.1.0',
-    '@haxsys/hj': '0.1.0',
-    '@haxsys/skills': '0.1.0',
+    '@haxsys/hax-browser': v,
+    '@haxsys/hj': v,
+    '@haxsys/skills': v,
   })
 })
 

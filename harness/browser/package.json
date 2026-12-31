@@ -1,6 +1,6 @@
 {
   "name": "@haxsys/hax-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "The HaxJobs browser tool server (Plan 009): chrome-devtools-mcp's 24 tools, served through the HaxJobs browser extension in the owner's own Chrome.",
   "license": "MIT",
@@ -20,7 +20,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "bin": { "hax-browser-mcp": "bin/hax-browser-mcp.mjs" },
+  "bin": {
+    "hax-browser-mcp": "bin/hax-browser-mcp.mjs"
+  },
   "files": [
     "LICENSE",
     "README.md",
@@ -31,7 +33,9 @@
     "extension"
   ],
   "dependencies": {
-    "@haxsys/hj": "0.1.0"
+    "@haxsys/hj": "0.1.1"
   },
-  "scripts": { "test": "node --test --test-timeout=60000 test/*.test.mjs" }
+  "scripts": {
+    "test": "node --test --test-timeout=60000 test/*.test.mjs"
+  }
 }
