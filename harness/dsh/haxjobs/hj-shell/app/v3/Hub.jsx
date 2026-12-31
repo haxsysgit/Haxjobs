@@ -15,14 +15,14 @@ import { leadRows } from './caseView.js'
 import { needsWaitingCount } from '../places.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
-import { cleanLabel, refAttrs, jobRef } from './ask.js'
+import { cleanLabel, refAttrs } from './ask.js'
 import {
   HUB_PER_PAGE, foldItems, inboxBlocks, searchNews, rowView, rowDestination, rowRef, lineRef,
   readSeen, writeSeen,
 } from './hub.js'
 import { Orbit } from './Orbit.jsx'
 import { orbitOf } from './orbit.js'
-import { momentOf, pipeline, mailCard, watchCard, trailVisual, heroGreeting, comingUp, followUps, weekMovement } from './dashboard.js'
+import { momentOf, pipeline, mailCard, watchCard, trailVisual, comingUp, followUps, weekMovement } from './dashboard.js'
 import { networkSummary, dueWords } from './networkView.js'
 import CSS_HUB from './hub.css'
 import { openPlan } from '../plan.js'
@@ -33,7 +33,6 @@ import { briefOpening, briefDecisions, briefSections } from './brief.js'
 const TRAIL_PAGE = Math.max(HUB_PER_PAGE, 12)
 const openNeeds = (id) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs', { detail: id ? { id } : {} })) } catch { /* ignore */ } }
 const openNotifications = () => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-notifications')) } catch { /* ignore */ } }
-const sendAsk = (detail) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:ask-hax', { detail })) } catch { /* ignore */ } }
 
 function openLink(link) {
   if (!link || typeof link !== 'object') return
@@ -413,8 +412,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     .map((agent) => ({ key: `agent:${agent.id}`, kind: 'agent', id: agent.id, name: cleanLabel(calledName(agent), 90), tag: cleanLabel(agent.name || '', 60), doing: cleanLabel(agent.purpose || '', 120), state: 'listening', stateText: 'Active', look: agent.look, tone: agent.tone, work: [] })), [data.team])
   const teamRows = savedAgents
 
-  const firstName = state.loaded && state.person?.first && state.person.first !== 'You' ? state.person.first : ''
-  const hello = heroGreeting(now, firstName, lastSeenAt)
   const reading = !data.foryou && !errors.foryou
   const strategy = data.elicitation?.strategy || null
   const strategyAt = Date.parse(strategy?.at || '')
@@ -422,7 +419,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const strategyNew = Boolean(strategy?.id) && Number.isFinite(strategyAt) && (!Number.isFinite(headlineAt) || strategyAt > headlineAt)
   const dateStamp = dateStampOf(now)
   const planAction = strategyNew ? { kind: 'plan', label: 'Review the plan', target: strategy.id } : null
-  const summary = opening.state === 'one' || opening.state === 'many' ? `${opening.lead}${opening.tail ? ` ${opening.tail}` : ''}` : ''
+  const summary = opening.state === 'one' || opening.state === 'many' ? opening.lead : ''
   const billboard = readingBrief
     ? { state: 'reading', summary: '', headline: 'Reading your search…', line: '', actions: [] }
     : briefFailed
@@ -473,12 +470,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300)
   }
   const talkToHax = () => { setDeskTarget(null); goPlace('hj-hax') }
-  const askAboutNow = () => {
-    if (!current) return
-    const label = `For you · ${current.title}`
-    const quote = [current.title, current.lead].filter(Boolean).join('. ')
-    sendAsk({ refs: [{ ref: current.appId ? jobRef(current.appId) : lineRef('now-decision'), label }], label, quote, stay: true })
-  }
   const stopTask = async (id) => {
     if (!id || typeof runStop !== 'function') return
     setRunStopping(id); setRunError(null)
@@ -538,8 +529,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     )
   }
 
-  const activeIndex = Math.min(active, Math.max(0, needsQueue.length - 1))
-  const moreNeeds = current && waiting.count > 1 ? waiting.count - 1 : 0
   const hasLeads = Boolean(leadsError || (leadsReady && (visibleLeads.length > 0 || heldLeads.length > 0)))
   const searchEvidence = Boolean(data.jobs) && (
     pipe.tiles.some((t) => Number(t.value || 0) > 0)
@@ -578,11 +567,9 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
           ) : null}
           <div className="hub-now-acts">
             <button type="button" className="btn primary hub-now-primary" onClick={() => openNeeds(current.id || undefined)}>Open Needs you <Icon name="arrow" size={15} /></button>
-            {current.appId ? <button type="button" className="btn ghost" onClick={() => openLink({ type: 'job', appId: current.appId })}>Open the job</button> : null}
-            <button type="button" className="link quiet" onClick={askAboutNow}>Ask Hax about this</button>
+            {current.appId ? <button type="button" className="link quiet" onClick={() => openLink({ type: 'job', appId: current.appId })}>Open the job</button> : null}
           </div>
-          <p className="hub-safe-line"><Icon name="shield" size={15} />Nothing is sent, submitted or approved from For you. The decision is yours.</p>
-          {moreNeeds ? <p className="hub-more-needs"><button type="button" className="link quiet" onClick={() => openNeeds()}>{plural(moreNeeds, 'more decision is', 'more decisions are')} waiting in Needs you</button></p> : null}
+          <p className="hub-safe-line"><Icon name="shield" size={15} />Nothing is sent, submitted or approved without you.</p>
         </div>
       </div>
     </section>
@@ -737,35 +724,19 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
         <TypedDate text={dateStamp} animate={!calm} />
         <div className="hub-hero-copy" aria-live={paused ? 'polite' : 'off'} aria-atomic="true">
           <div key={headlineKey} className="bb-swap">
-            <p className="hub-hello">{hello.greeting}</p>
             {billboard.summary ? <p className="bb-brief">{billboard.summary}</p> : null}
             <h1 className="hub-headline" {...refAttrs(lineRef('opening'), "For you · Hax's headline")}>{billboard.headline}</h1>
             {billboard.line ? <p className="hub-hero-line">{billboard.line}</p> : null}
             <div className="hub-hero-acts">
               {billboard.actions.map((a, i) => (
-                <button key={`${a.kind}-${i}`} type="button" className={`btn ${i === 0 ? 'primary' : 'ghost'} hub-cta`} onClick={() => runAction(a)}>
+                <button key={`${a.kind}-${i}`} type="button" className={i === 0 ? 'btn primary hub-cta' : 'link quiet hub-cta-link'} onClick={() => runAction(a)}>
                   {a.kind === 'hax' ? <Mark size={16} /> : null}{a.label}
                 </button>
               ))}
-              {data.elicitation?.strategy ? <button type="button" className="link quiet hub-hero-learning" onClick={openLearning}>What Hax has so far</button> : null}
             </div>
-            {errors.approvals ? <p className="hub-read-error" role="alert">Could not read approvals.</p> : null}
           </div>
         </div>
         <Orbit orbit={orbit} busy={leadBusy} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} onHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
-        {needsQueue.length > 1 && !readingBrief && !briefFailed ? (
-          <div className="bb-pager" aria-label="What needs you">
-            <span className="bb-count">{activeIndex + 1} / {needsQueue.length}</span>
-            <span className="bb-dots">
-              {needsQueue.map((s, i) => (
-                <button key={`${s.kind}:${s.id || i}`} type="button" className={`bb-dot${i === activeIndex ? ' on' : ''}`} aria-label={`Show ${s.title}`} aria-pressed={i === activeIndex} onClick={() => setActive(i)} />
-              ))}
-            </span>
-            {!calm ? <button type="button" className="bb-pause" onClick={() => setPaused((p) => !p)}>{paused ? 'Play' : 'Pause'}</button> : null}
-          </div>
-        ) : needsQueue.length === 1 && !readingBrief && !briefFailed ? (
-          <div className="bb-pager"><span className="bb-count">1 thing needs you</span></div>
-        ) : null}
       </section>
       <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
 

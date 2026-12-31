@@ -210,7 +210,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   const entry = source('entry.jsx')
   const rail = source('v3/Rail.jsx')
   const icons = source('v3/icons.jsx')
-  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'heroGreeting(', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications', 'haxjobs:ask-hax',
+  for (const needle of ['V3Frame title="For you"', 'place="hub"', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
     'Your search', 'What changed, and why it matters', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
@@ -431,7 +431,8 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   assert.equal(bare.appId, null)
 
   const closes = plain(briefDecision({ needs: [{ id: 'closing', title: 'A role closing soon', say: 'Closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing' }] }))
-  assert.equal(closes.lead, 'Closes Sun 3 Jan.')
+  assert.equal(closes.title, 'One role closes 3 Jan')
+  assert.equal(closes.lead, 'A role closing soon.')
   assert.deepEqual(closes.facts, [], 'the closing line is not repeated as a Due fact')
   const roleCloses = plain(briefDecision({ needs: [{ id: 'closing2', title: 'A role closing soon', say: 'The role closes Sun 3 Jan.', due: '2027-01-03', app_id: '2026-12-20-closing2' }] }))
   assert.deepEqual(roleCloses.facts, [], 'a close written mid-sentence still settles the Due fact')
@@ -450,7 +451,7 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   assert.equal(approval.kind, 'approval')
   assert.equal(approval.id, 'req-1')
   assert.equal(approval.title, 'One approval to read and decide')
-  assert.equal(approval.lead, 'Open Needs you to read it and decide.')
+  assert.equal(approval.lead, 'Your yes is needed in Needs you.')
   assert.equal('req-1', approval.id)
   const send = plain(briefDecision({ needs: [], approvals: [], sends: [{ request_id: 'send-1', state: 'sending', payload: { employer: 'Example Co' } }] }))
   assert.equal(send.kind, 'send')
@@ -485,9 +486,9 @@ test('059 For you: the brief uses real reads and real stops, not a local feed or
     'openNeeds(current.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
     'leadRunOf(', 'leadTaskSessions', 'freshAll', 'comingFailed', 'sessionsReady',
-    'TypedDate', 'bb-pager', 'hasDecision:', 'liveRuns:', 'freshActivity',
+    'TypedDate', 'hasDecision:', 'liveRuns:', 'freshActivity',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
-  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(']) {
+  for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(', 'bb-pager', 'Ask Hax about this', 'What Hax has so far', 'more decision']) {
     assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
   }
   assert.ok(!hub.includes('Hax&apos;s brief') && !hub.includes("Hax's brief"), 'the separate Hax brief section is removed')
