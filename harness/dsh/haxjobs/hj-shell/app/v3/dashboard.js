@@ -223,12 +223,14 @@ export function comingUp({ events = null, needs = [], jobs = [], plan = null, no
     rows.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? 'today' : date === shift(1) ? 'tomorrow' : dayOf(date)}`, title: [clean(j.company), clean(j.role)].filter(Boolean).join(', '), detail: '', link: { type: 'job', appId: j.app_id }, soon: date <= shift(2) })
   }
   for (const step of asList(plan?.next)) {
+    // The margin is for dates the person has to act on. Hax's own scheduled checks stay in Hax and the plan.
+    if (step?.who !== 'you') continue
     const at = new Date(step?.at ?? '')
     if (Number.isNaN(at.getTime())) continue
     const { dateKey: date } = momentOf(at.getTime())
     if (date < today || date > end) continue
     const time = dateFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at)
-    rows.push({ key: `plan:${clean(step.strategy)}:${clean(step.label)}`, date, time, day: date === today ? 'Today' : dayOf(date), title: clean(step.label), detail: `${time}, ${step.who === 'you' ? 'yours to do' : 'Hax does this'}`, link: { type: 'plan', id: clean(step.strategy) }, soon: false })
+    rows.push({ key: `plan:${clean(step.strategy)}:${clean(step.label)}`, date, time, day: date === today ? 'Today' : dayOf(date), title: clean(step.label), detail: `${time}, yours to do`, link: { type: 'plan', id: clean(step.strategy) }, soon: false })
   }
   rows.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.title.localeCompare(b.title))
   return rows.slice(0, limit)
