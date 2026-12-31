@@ -33,7 +33,11 @@ export function apply(ctx, config = {}) {
   for (const site of loadRegistry().sites ?? []) {
     for (const skill of [...(site.skills ?? []), ...Object.values(site.actions ?? {}).flatMap((a) => a.skills ?? [])]) {
       if (guidance.has(skill)) continue
-      const file = join(code, '.agents', 'skills', skill, 'SKILL.md')
+      const localFile = join(code, '.agents', 'skills', skill, 'SKILL.md')
+      let file = localFile
+      if (!existsSync(file)) {
+        try { file = require.resolve(`@haxjobs/skills/skills/${skill}/SKILL.md`) } catch { file = localFile }
+      }
       if (!existsSync(file)) { trace({ missingSkill: skill }); continue }
       const text = readFileSync(file, 'utf8')
       guidance.set(skill, text)

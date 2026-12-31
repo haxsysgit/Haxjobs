@@ -668,7 +668,7 @@
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
                 # The campaign's own skills, so Hax sees assess, draft, pack and the site skills as
                 # skills and not just as files. They come from the folder the app was started from.
-                - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/.agents/skills'"
+                - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','skills','skills'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'.agents','skills'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'.agents','skills'),path.join(process.cwd(),'.agents','skills')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
                 # Then the open person's folder, for skills of their own. The app's copy of a shared skill wins: a folder's
                 # older copy of the LinkedIn skills sent without asking the `Send connection notes` permission row.
                 - !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/.agents/skills'"

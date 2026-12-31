@@ -1,0 +1,27 @@
+{
+  "name": "@haxjobs/skills",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "HaxJobs' app and site skills: the guidance Hax loads for assess, draft, pack, strategy and the sites it uses.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": ".agents"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "LICENSE",
+    "skills"
+  ]
+}
