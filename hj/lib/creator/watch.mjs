@@ -14,7 +14,6 @@ import { openPerson } from '../home.mjs'
 import { leaseShow as modelLeaseShow, leaseExpired as modelLeaseExpired } from '../modellease.mjs'
 import { leaseShow as dataLeaseShow, leaseExpired as dataLeaseExpired } from '../data/lease.mjs'
 import { readQueue } from '../wakequeue.mjs'
-import { currentNumber as releaseCurrentNumber, useVersion as releaseUseVersion } from '../../../harness/dsh/bin/release.mjs'
 import {
   cleanAmount, cleanError, cleanInt, cleanSlug, cleanText, isoOf, nowIso, readEvents, resolveStore, transactEvents,
 } from './store.mjs'
@@ -23,6 +22,7 @@ import { checkRule, cleanTarget, registerRule, ruleHash } from './rules.mjs'
 export const WATCH_SCHEMA = 'haxjobs.creator.watch/1'
 export const WATCH_RUNS = 20
 const bad = (message) => { throw new Error(`creator: ${message}`) }
+const releaseUnavailable = (name) => () => { throw new Error(`creator: ${name} is not available in this build; the app supplies the release step`) }
 const isPlain = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
 const short = (value, max = 160) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max)
 const dayOf = (iso) => String(iso).slice(0, 10)
@@ -463,7 +463,7 @@ export function checkWatch({
     }, { now })
   }
 
-  const current = Number((deps.currentNumber ?? releaseCurrentNumber)(releaseOpts)) || null
+  const current = Number((deps.currentNumber ?? releaseUnavailable('currentNumber'))(releaseOpts)) || null
   if (current !== watch.to) {
     return transactEvents(opened, ({ events, append }) => {
       const added = append({ type: 'watch_skipped', at, watch_id: watch.id, reason: 'version_moved', current, watched: watch.to })
@@ -484,7 +484,7 @@ export function checkWatch({
   }
 
   const person = { notify: notify ?? deps.notify ?? null }
-  const useVersion = deps.useVersion ?? releaseUseVersion
+  const useVersion = deps.useVersion ?? releaseUnavailable('useVersion')
   let release
   try {
     // Never pass `knowing`: a newer record shape is the host's refusal to go back, and the watch does not overrule it.

@@ -1,16 +1,49 @@
 // Plan 044: the public packages are complete, and their tarballs install into a temporary DSH home without source links.
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { PACKAGES, REPO, packAll } from '../../../scripts/pack-packages.mjs'
+import { dshApp } from '../../../harness/dsh/bin/dsh-app.mjs'
+import { resetDev } from '../../../hj/lib/dev-env.mjs'
 
 const byName = (name) => PACKAGES.find((pkg) => pkg.name === name)
 const manifest = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
 
 const requiredFiles = {
+  '@haxjobs/hj': [
+    'LICENSE',
+    'bin/hj.mjs',
+    'bin/hj-mcp.mjs',
+    'lib/requirements.mjs',
+    'lib/connections.mjs',
+    'lib/browser-pipe.mjs',
+    'data/abilities.json',
+    'data/sites/registry.json',
+    'model/lib/objects.mjs',
+  ],
+  '@haxjobs/hax-browser': [
+    'LICENSE',
+    'bin/hax-browser-mcp.mjs',
+    'lib/pipe-backend.mjs',
+    'lib/control.mjs',
+    'host/register.mjs',
+    'extension/manifest.json',
+  ],
+  '@haxjobs/dsh-runtime': [
+    'LICENSE',
+    'surfaces.json',
+    'creator-authority.json',
+    'bin/chat-store.mjs',
+    'bin/release.mjs',
+    'bin/dsh-app.mjs',
+    'bin/dsh-home.mjs',
+    'bin/serve.mjs',
+    'bin/profile-links.mjs',
+  ],
   '@haxjobs/dsh-haxjobs': [
     'LICENSE',
     'cordis.patch.yml',
@@ -47,7 +80,9 @@ test('044: every published package carries its runtime files and publication met
     assert.equal(json.publishConfig?.access, 'public')
     assert.ok(Array.isArray(json.files) && json.files.length, `${pkg.name} lists its files`)
     if (pkg.name === '@haxjobs/dsh-hj-policy') assert.equal(json.main, 'index.js')
-    else assert.ok(json.dsh?.bundle || json.dsh?.client, `${pkg.name} declares its DSH role`)
+    else if (!['@haxjobs/hj', '@haxjobs/hax-browser', '@haxjobs/dsh-runtime'].includes(pkg.name)) {
+      assert.ok(json.dsh?.bundle || json.dsh?.client, `${pkg.name} declares its DSH role`)
+    }
   }
   for (const [name, files] of Object.entries(requiredFiles)) {
     const json = manifest(byName(name))
@@ -57,11 +92,22 @@ test('044: every published package carries its runtime files and publication met
       if (file !== 'LICENSE') assert.ok(listed.includes(file.split('/')[0]), `${name} ships ${file}`)
     }
   }
-  assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs')).dependencies, { '@haxjobs/dsh-hj-policy': '0.1.0' })
+  assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs')).dependencies, {
+    '@haxjobs/dsh-hax': '0.1.0',
+    '@haxjobs/dsh-hj-policy': '0.1.0',
+    '@haxjobs/dsh-runtime': '0.1.0',
+    '@haxjobs/hax-browser': '0.1.0',
+    '@haxjobs/hj': '0.1.0',
+  })
   assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs-web')).dependencies, {
     '@haxjobs/dsh-hj-conversation': '0.1.0',
     '@haxjobs/dsh-hj-sidebar': '0.1.0',
   })
+  assert.deepEqual(manifest(byName('@haxjobs/dsh-hj-policy')).dependencies, {
+    '@haxjobs/dsh-runtime': '0.1.0',
+    '@haxjobs/hj': '0.1.0',
+  })
+  assert.deepEqual(manifest(byName('@haxjobs/hax-browser')).dependencies, { '@haxjobs/hj': '0.1.0' })
 })
 
 test('044: packed tarballs install into a temporary DSH home without source links', () => {
@@ -117,12 +163,105 @@ test('044: packed tarballs install into a temporary DSH home without source link
         if (entry.isDirectory()) { walk(full); continue }
         if (!entry.isFile() || statSync(full).size > 1024 * 1024) continue
         if (/\.(png|jpg|woff2|glb|tgz)$/.test(entry.name)) continue
-        if (readFileSync(full, 'utf8').includes('/home/haxsys')) hardcoded.push(full)
+        if (readFileSync(full, 'utf8').includes(['/home', 'haxsys'].join('/'))) hardcoded.push(full)
       }
     }
     walk(join(profile, 'node_modules', '@haxjobs'))
     assert.deepEqual(hardcoded, [], 'the packed packages carry no hard-coded home path')
   } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+const freePort = () => new Promise((done, fail) => {
+  const server = createServer()
+  server.once('error', fail)
+  server.listen(0, '127.0.0.1', () => {
+    const { port } = server.address()
+    server.close(() => done(port))
+  })
+})
+
+let bootApp = null
+try { bootApp = dshApp().folder } catch { bootApp = null }
+
+test('044: a packed tarball install boots HaxJobs with every part working', { skip: bootApp === null ? 'no DeepSeek Harness app on this machine' : false }, async () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'hj-pack-boot-'))
+  let child = null
+  try {
+    const packed = packAll({ out: join(tmp, 'tarballs') })
+    const home = join(tmp, 'dsh-home')
+    const profile = join(home, 'profiles', 'HaxjobsPackTest')
+    mkdirSync(profile, { recursive: true })
+    const dependencies = Object.fromEntries(packed.packages.map((item) => [item.name, `file:${item.tarball}`]))
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-HaxjobsPackTest',
+      private: true,
+      dependencies,
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@haxjobs/dsh-haxjobs-web', '@haxjobs/dsh-hax', '@haxjobs/dsh-haxjobs'] } },
+    }, null, 2) + '\n')
+    copyFileSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'profile', 'cordis.patch.yml'), join(profile, 'cordis.patch.yml'))
+    const install = spawnSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--no-package-lock'], {
+      cwd: profile,
+      env: { ...process.env, npm_config_update_notifier: 'false' },
+      encoding: 'utf8',
+    })
+    assert.equal(install.status, 0, (install.stderr || install.stdout || '').trim().slice(0, 600))
+
+    const appHome = join(tmp, 'app-home')
+    resetDev({ home: appHome, test: true })
+    const electron = join(bootApp, 'dsh-desktop-next')
+    const bin = join(bootApp, 'resources/app.asar/node_modules/@deepseek-ai/dsh/lib/bin.js')
+    const port = await freePort()
+    const env = {
+      ...process.env,
+      ELECTRON_RUN_AS_NODE: '1',
+      DSH_HOME: home,
+      HAXJOBS_HOME: appHome,
+      HAXJOBS_WORKSPACE: join(appHome, 'people', 'dev-example'),
+      HJ_WORKSPACE: join(appHome, 'people', 'dev-example'),
+      HJ_CODE: join(profile, 'node_modules', '@haxjobs'),
+      HAXJOBS_SESSIONS: join(tmp, 'chats'),
+      HAXJOBS_PROFILE: 'HaxjobsPackTest',
+      HAXJOBS_PROFILE_DIR: profile,
+    }
+    child = spawn(electron, [bin, '--profile', 'HaxjobsPackTest', '--host', '127.0.0.1', '--port', String(port), '--no-open'], { env, stdio: ['ignore', 'pipe', 'pipe'] })
+    let output = ''
+    child.stdout.on('data', (chunk) => { output += chunk })
+    child.stderr.on('data', (chunk) => { output += chunk })
+    const result = await new Promise((done) => {
+      let settled = false
+      const finish = (value) => { if (!settled) { settled = true; done(value) } }
+      const timer = setTimeout(() => finish({ timeout: true }), 30000)
+      const check = () => {
+        if (output.includes('hj-guard: every part is working') && /dsh web: (http:\/\/\S+)/.test(output)) {
+          clearTimeout(timer)
+          finish({ url: /dsh web: (http:\/\/\S+)/.exec(output)[1] })
+        }
+      }
+      child.stdout.on('data', check)
+      child.stderr.on('data', check)
+      child.once('exit', () => { clearTimeout(timer); finish({ exit: true }) })
+      check()
+    })
+    assert.equal(result.timeout, undefined, `boot timed out:\n${output.slice(-2000)}`)
+    assert.equal(result.exit, undefined, `boot exited early:\n${output.slice(-2000)}`)
+    assert.match(output, /hj-guard: ready/)
+    assert.doesNotMatch(output, /did not activate|failed to import/)
+    const first = await fetch(result.url, { redirect: 'manual' }).catch((error) => ({ error }))
+    assert.equal(first.error, undefined, `the booted app did not answer: ${first.error?.message}`)
+    assert.equal(first.status, 303, 'the sign-in link redirects to the app')
+    const cookie = first.headers.get('set-cookie')?.split(';')[0]
+    assert.match(cookie ?? '', /^dsh-auth-/)
+    const page = await fetch(new URL('./', result.url).href, { headers: { cookie } }).catch((error) => ({ error }))
+    assert.equal(page.error, undefined, `the booted app did not answer: ${page.error?.message}`)
+    assert.equal(page.status, 200)
+    assert.match(await page.text(), /HaxJobs/i)
+  } finally {
+    if (child && child.exitCode === null) {
+      child.kill('SIGTERM')
+      await new Promise((done) => { const timer = setTimeout(() => { try { child.kill('SIGKILL') } catch {} done() }, 4000); child.once('exit', () => { clearTimeout(timer); done() }) })
+    }
     rmSync(tmp, { recursive: true, force: true })
   }
 })

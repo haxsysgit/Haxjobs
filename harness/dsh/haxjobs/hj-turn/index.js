@@ -30,7 +30,7 @@ import {
   schema,
   view,
 } from './plan.mjs'
-import { readUserSettings } from '../../../../hj/lib/user-settings.mjs'
+import { readUserSettings } from '@haxjobs/hj/lib/user-settings.mjs'
 import { SCREEN_KEY, foldScreen, initScreen, screenSchema, screenView } from './screen.mjs'
 
 export const name = 'hj-turn'

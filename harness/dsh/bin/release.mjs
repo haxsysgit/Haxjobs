@@ -17,9 +17,10 @@ import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSyn
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { openPerson } from '../../../hj/lib/home.mjs'
-import { snapshotCampaign } from '../../../hj/lib/data/snapshot.mjs'
+import { openPerson } from '@haxjobs/hj/lib/home.mjs'
+import { snapshotCampaign } from '@haxjobs/hj/lib/data/snapshot.mjs'
 import { checkCopy, copyPath, digest, runtimeHome, setLock, walk } from './dsh-app.mjs'
+import { linkWorkspacePackages } from './package-links.mjs'
 
 export const REPO = resolve(import.meta.dirname, '..', '..', '..')
 export const MANIFEST = 'haxjobs-version.json'
@@ -108,6 +109,7 @@ export function writeCommit({ repo, commit, to, parts = [] }) {
   run('git', ['-C', repo, 'archive', '--format=tar', `--output=${tar}`, commit, ...(parts.length ? ['--', ...parts] : [])])
   run('tar', ['-xf', tar, '-C', to])
   rmSync(tar)
+  linkWorkspacePackages({ root: to })
 }
 
 /** A DSH home of its own for `code`, with profiles that load that code. Some tests start the app, and must start this one. */
@@ -183,6 +185,7 @@ export async function cut({ repo = REPO, commit = 'HEAD', says = [], test = test
       if (!existsSync(join(repo, at))) throw new Error(`release: ${at} is not installed in ${repo}, and mail needs it`)
       cpSync(join(repo, at), join(part, at), { recursive: true, verbatimSymlinks: true })
     }
+    linkWorkspacePackages({ root: part })
     const files = {}
     for (const path of walk(part, '', MANIFEST)) {
       const at = join(part, path)

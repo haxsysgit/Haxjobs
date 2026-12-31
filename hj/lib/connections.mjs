@@ -1,7 +1,7 @@
 // Plan 057: a strategy names abilities, an ability names the connection it needs, and the person's real connection
 // decides whether that ability is ready. A clean new person has no browser extension and no mail; neither is assumed.
 import { existsSync, statSync } from 'node:fs'
-import { BROWSERS, defaultPipe, readPipeToken } from '../../harness/browser/lib/pipe-backend.mjs'
+import { BROWSERS, defaultPipe, readPipeToken } from './browser-pipe.mjs'
 import { mailAccounts } from './mail/index.mjs'
 
 export const CONNECTIONS = Object.freeze(['browser', 'mail'])

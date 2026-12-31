@@ -10,7 +10,7 @@ import { paths } from '../root.mjs'
 import { withLock } from '../lock.mjs'
 import { writeRecord, readExtra } from '../assess/records.mjs'
 import { loadBank, answer } from '../answer.mjs'
-import { overlapCount, evidenceWords } from '../campaign-text.ts'
+import { overlapCount, evidenceWords } from '../campaign-text.mjs'
 import { voiceProblems } from '../campaign-voice.mjs'
 import { normalise } from '../assess/facts.mjs'
 

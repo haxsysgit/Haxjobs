@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { redactText } from '../lib/redact.mjs'
 import { defaultPipe, browserOf, METHODS, tokenPathFor } from '../lib/pipe-backend.mjs'
-import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, credentialAgentList, maskLogin, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '../../../hj/lib/cred.mjs'
+import { bankPathForHelper, readBank, updateBank, setCredential, credentialList, credentialAgentList, maskLogin, resolveMask, scrubDeep, parseMask, looksLikeMask, markCredentialUsed, isValidName, normalizeHost, isDeniedHost, maskOf } from '@haxjobs/hj/lib/cred.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 // Unix: create this helper's socket, token, folders and logs owner-only from the start (chmod on listening closes the

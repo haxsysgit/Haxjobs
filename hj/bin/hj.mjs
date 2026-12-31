@@ -279,6 +279,19 @@ import { saveTailor, asTailorText } from '../lib/pack/tailor.mjs'
 import { commitPack, verifyPack, packShow } from '../lib/pack/commit.mjs'
 import { replayDraft } from '../lib/draft/replay.mjs'
 
+/** The bounded-Hax runner lives in the HaxJobs bundle; the engine alone has no installer. */
+async function loadHaxRunner() {
+  try {
+    return await import('@haxjobs/dsh-haxjobs/contract/run.mjs')
+  } catch (first) {
+    try {
+      return await import('../../harness/dsh/haxjobs/contract/run.mjs')
+    } catch (second) {
+      throw new Error(`This build has no Hax workflow runner: ${first?.message ?? first}`)
+    }
+  }
+}
+
 const USAGE = `usage:
   hj timeline add <event> --app <app_id> --by agent|owner --model <id> [--field key=value ...] [--fields '<json>'] [--fields-file <path>] [--dry-run]
                  fields may not set ts, event, app_id, campaign_id, by, model or model_revision; caller-supplied legacy timestamps are refused
@@ -1218,7 +1231,7 @@ function runWatchForWorker(root, { report = false, hax = false } = {}) {
     }
     if (hax) {
       try {
-        const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+        const { runInProfile } = await loadHaxRunner()
         const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
         const out = await runBoundedHax(root, { now: new Date(), runner })
         summary.hax = { status: out.status, ok: out.ok, report: out.run?.path ?? null, tokens: out.usage?.tokens ?? 0 }
@@ -1314,7 +1327,7 @@ async function runCmd({ pos, opt }) {
       const live = opt.live === true || opt.live === 'true' || opt.live === 'on'
       if (!live) return say({ dry_run: true, brief, budget }, `${brief}\nDry run. Nothing was spent. Run with --live true to start a real Hax session (it spends model tokens and needs the account signed in).`)
       if (dryRun(opt)) return say({ dry_run: true, brief, budget }, 'Dry run. Nothing was spent.')
-      const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+      const { runInProfile } = await loadHaxRunner()
       const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
       const out = await runBoundedHax(root, { now: new Date(), brief: opt.agent ? brief : (opt.brief ?? DEFAULT_BRIEF), runner, model: opt.model ?? 'deepseek-flash' })
       if (json) return say(out)
@@ -1367,7 +1380,7 @@ async function teamCmd({ pos, opt }) {
       const brief = briefForAgent(root, { id, job: opt.job ?? null })
       const live = opt.live === true || opt.live === 'true' || opt.live === 'on'
       if (!live) return say({ dry_run: true, agent_id: id, brief }, `${brief}\nDry run. Nothing was spent. Run with --live true to start a bounded Hax session for this agent (it spends model tokens and needs the account signed in).`)
-      const { runInProfile } = await import('../../harness/dsh/haxjobs/contract/run.mjs')
+      const { runInProfile } = await loadHaxRunner()
       const runner = async ({ brief: b, cwd, timeoutMs }) => runInProfile({ brief: b, cwd, timeoutMs, env: { HAXJOBS_WORKSPACE: cwd } })
       const out = await runBoundedHax(root, { now: new Date(), brief, runner, model: opt.model ?? 'deepseek-flash' })
       return say(out, `Agent run ${out.ok ? 'finished' : `stopped (${out.status})`}: ${out.run?.path ?? 'no report'}; tokens ${out.usage?.tokens ?? 0}, time ${Math.round((out.usage?.ms ?? 0) / 1000)}s.`)

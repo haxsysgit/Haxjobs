@@ -8,8 +8,9 @@
 // It looks at Cordis' own state of each part on every call, so a part that breaks later counts at once, and so does one that is
 // mended. It uses nothing of ours, on purpose: a fault in the engine that takes the safety rules down must not take this down too.
 // serve.mjs opens HaxJobs only when this has said it is ready. Hax never changes this file.
-import { readFileSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
+import { createRequire } from 'node:module'
 import { selfParts } from './self.mjs'
 
 export const name = 'hj-guard'
@@ -18,7 +19,10 @@ export const ROUTE = '/haxjobs/parts'
 /** The calls let through while Hax is limited, for hj-policy, which would otherwise refuse everything when it cannot read its rules. */
 export const PASSED = Symbol.for('haxjobs.guard.passed')
 
-const CODE = realpathSync(join(import.meta.dirname, '..', '..', '..', '..'))
+const require = createRequire(import.meta.url)
+const SOURCE_ROOT = resolve(import.meta.dirname, '..', '..', '..', '..')
+const CODE = existsSync(join(SOURCE_ROOT, 'harness', 'dsh', 'surfaces.json')) ? realpathSync(SOURCE_ROOT) : realpathSync(resolve(import.meta.dirname, '..'))
+const runtimeFile = (name) => { try { return require.resolve(`@haxjobs/dsh-runtime/${name}`) } catch { return join(SOURCE_ROOT, 'harness', 'dsh', name) } }
 const STATES = ['waiting', 'starting', 'working', 'failed', 'stopped', 'stopping']
 
 /** What Hax may still use. The hj tools here read the person's own record, and none of them brings in words from outside, such as mail or a web page. */
@@ -92,8 +96,8 @@ export const limitedWords = (down) => (down.length ? `HaxJobs is limited right n
 - haxjobs_parts says which part is down and why. haxjobs_part_restart tries it again. If that does not mend it, say what you found, in words they can use, and that Settings, Parts of HaxJobs, can try again or go back to the version before.` : '')
 
 export function apply(ctx, config = {}) {
-  const register = JSON.parse(readFileSync(config.register ?? join(CODE, 'harness', 'dsh', 'surfaces.json'), 'utf8'))
-  const authority = JSON.parse(readFileSync(config.authority ?? join(CODE, 'harness', 'dsh', 'creator-authority.json'), 'utf8'))
+  const register = JSON.parse(readFileSync(config.register ?? runtimeFile('surfaces.json'), 'utf8'))
+  const authority = JSON.parse(readFileSync(config.authority ?? runtimeFile('creator-authority.json'), 'utf8'))
   const safety = register.rows.filter((r) => r.kind === 'safety' && r.id !== name)
   if (!safety.length) throw new Error('the list of parts names no safety part')
   const entries = () => new Map([...ctx.loader.entries()].map((e) => [e.options.id, e]))

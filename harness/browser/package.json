@@ -1,9 +1,37 @@
 {
-  "name": "@local/hax-browser",
+  "name": "@haxjobs/hax-browser",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
-  "description": "The HaxJobs browser tool server (Plan 009): chrome-devtools-mcp's 24 tools, served through the HaxJobs browser extension in the owner's own Chrome. No dependencies.",
+  "description": "The HaxJobs browser tool server (Plan 009): chrome-devtools-mcp's 24 tools, served through the HaxJobs browser extension in the owner's own Chrome.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/browser"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": { "hax-browser-mcp": "bin/hax-browser-mcp.mjs" },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "site-skills.md",
+    "bin",
+    "host",
+    "lib",
+    "extension"
+  ],
+  "dependencies": {
+    "@haxjobs/hj": "0.1.0"
+  },
   "scripts": { "test": "node --test --test-timeout=60000 test/*.test.mjs" }
 }

@@ -23,83 +23,87 @@
 //
 // The repo root is configuration (`config.root`, pinned in cordis.patch.yml), never the working folder: the dsh
 // process runs from wherever it was started.
-import { claimJob, releaseJobClaim } from '../../../../hj/lib/jobclaim.mjs'
+import { claimJob, releaseJobClaim } from '@haxjobs/hj/lib/jobclaim.mjs'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { access as fsAccess, readFile as fsReadFile, readdir as fsReaddir } from 'node:fs/promises'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+const require = createRequire(import.meta.url)
+const HJ_CLI = (() => { try { return require.resolve('@haxjobs/hj/bin/hj.mjs') } catch { return null } })()
+const hjBin = (code) => HJ_CLI ?? join(code, 'hj', 'bin', 'hj.mjs')
 import { readModel, readBank, readRules } from './v3read.mjs'
-import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '../../../../hj/lib/tracks.mjs'
-import { readApprovals, decideApproval, revokeGrant, consumeGrant } from '../../../../hj/lib/approvals.mjs'
-import { sheetFile, withSheets } from '../../../../hj/lib/send-sheet.mjs'
-import { noteSend, readSendState, sendCards } from '../../../../hj/lib/send-state.mjs'
-import { askChange, attach, choices, clearCopies, detach, original, readFile as readCardFile, sendCard } from '../../../../hj/lib/outbox.mjs'
-import { mailboxFor } from '../../../../hj/lib/mail/compose.mjs'
-import { FILES_MAX } from '../../../../hj/lib/mail/files.mjs'
-import { readStrategies, readPaths, readResearch, readPath } from '../../../../hj/lib/strategies.mjs'
-import { readJobs as readJobLedger, readJob as readJobRecord, updateJob as updateJobRecord, jobDependencies, agentTrack, teamTracks } from '../../../../hj/lib/jobteam.mjs'
-import { readJobStates } from '../../../../hj/lib/jobstate.mjs'
-import { putPendingSignup } from '../../../../hj/lib/signup-pending.mjs'
-import { readRecord as readTeamRecord, readTeamInbox, inboxCounts as teamInboxCounts } from '../../../../hj/lib/teamrecord.mjs'
-import { truthOfNeeds } from '../../../../hj/lib/needs-truth.mjs'
-import { acceptedOfferIds } from '../../../../hj/lib/offers.mjs'
-import { readRoster, readProposals, readChangeLog, listAgents, addNote } from '../../../../hj/lib/agents.mjs'
-import { loadProfiles } from '../../../../hj/lib/profile.mjs'
-import * as teamLife from '../../../../hj/lib/team-life.mjs'
-import { keepInstructions } from '../../../../hj/lib/instructions.mjs'
-import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '../../../../hj/lib/roles.mjs'
-import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '../../../../hj/lib/creator-mode.mjs'
-import { homeFor, paths as rootPaths } from '../../../../hj/lib/root.mjs'
-import { initPerson } from '../../../../hj/lib/init.mjs'
+import { TRACK_OPS, TRACK_ID, TRACK_AIMS, readTracks } from '@haxjobs/hj/lib/tracks.mjs'
+import { readApprovals, decideApproval, revokeGrant, consumeGrant } from '@haxjobs/hj/lib/approvals.mjs'
+import { sheetFile, withSheets } from '@haxjobs/hj/lib/send-sheet.mjs'
+import { noteSend, readSendState, sendCards } from '@haxjobs/hj/lib/send-state.mjs'
+import { askChange, attach, choices, clearCopies, detach, original, readFile as readCardFile, sendCard } from '@haxjobs/hj/lib/outbox.mjs'
+import { mailboxFor } from '@haxjobs/hj/lib/mail/compose.mjs'
+import { FILES_MAX } from '@haxjobs/hj/lib/mail/files.mjs'
+import { readStrategies, readPaths, readResearch, readPath } from '@haxjobs/hj/lib/strategies.mjs'
+import { readJobs as readJobLedger, readJob as readJobRecord, updateJob as updateJobRecord, jobDependencies, agentTrack, teamTracks } from '@haxjobs/hj/lib/jobteam.mjs'
+import { readJobStates } from '@haxjobs/hj/lib/jobstate.mjs'
+import { putPendingSignup } from '@haxjobs/hj/lib/signup-pending.mjs'
+import { readRecord as readTeamRecord, readTeamInbox, inboxCounts as teamInboxCounts } from '@haxjobs/hj/lib/teamrecord.mjs'
+import { truthOfNeeds } from '@haxjobs/hj/lib/needs-truth.mjs'
+import { acceptedOfferIds } from '@haxjobs/hj/lib/offers.mjs'
+import { readRoster, readProposals, readChangeLog, listAgents, addNote } from '@haxjobs/hj/lib/agents.mjs'
+import { loadProfiles } from '@haxjobs/hj/lib/profile.mjs'
+import * as teamLife from '@haxjobs/hj/lib/team-life.mjs'
+import { keepInstructions } from '@haxjobs/hj/lib/instructions.mjs'
+import { agentName, giveJob, ownerOf, restingReason, takeBackJob } from '@haxjobs/hj/lib/roles.mjs'
+import { CREATOR_PRESET, creatorActivateRule, creatorDeclineRule, ensureCreatorPreset } from '@haxjobs/hj/lib/creator-mode.mjs'
+import { homeFor, paths as rootPaths } from '@haxjobs/hj/lib/root.mjs'
+import { initPerson } from '@haxjobs/hj/lib/init.mjs'
 import { createCreatorRunner } from './creator-runner.mjs'
-import { workshopTry, workshopOff, workshopAskPrompt, workshopRecordAsk } from '../../../../hj/lib/workshop.mjs'
+import { workshopTry, workshopOff, workshopAskPrompt, workshopRecordAsk } from '@haxjobs/hj/lib/workshop.mjs'
 import { agentChatId, createTeamMail } from './team-mail.mjs'
-import { zoneFor } from '../../../../hj/lib/place.mjs'
+import { zoneFor } from '@haxjobs/hj/lib/place.mjs'
 import { createSideChats, isSideChat, sideChatFile, sideChatId } from './side-chat.mjs'
 import { chatUsage, readTeamDay } from './team-day.mjs'
 import { createReadCache } from './read-cache.mjs'
-import { withLooks } from '../../../../hj/lib/agent-looks.mjs'
-import { readCase as readHiringCase, readAudit as readCaseAudit, readCritic as readCaseCritic, caseReady as caseReadiness } from '../../../../hj/lib/case.mjs'
-import { PERMISSION_ROWS, readPermissions } from '../../../../hj/lib/permissions.mjs'
-import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '../../../../hj/lib/mail/tool-permissions.mjs'
-import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, zoneParts, digestHour } from '../../../../hj/lib/watchstate.mjs'
-import { readUserSettings, setUserSettings } from '../../../../hj/lib/user-settings.mjs'
-import { lookDone, saveSetting, settingFromCard, takeLook } from '../../../../hj/lib/app-control.mjs'
-import { allowSigninSite, revokeSigninSite, listSigninSites } from '../../../../hj/lib/signin-rules.mjs'
-import { readAppInfo, createBackup, switchPerson } from '../../../../hj/lib/app-info.mjs'
-import { dshInfo, useVersion, versionInfo } from '../../bin/release.mjs'
-import { readWatchInbox } from '../../../../hj/lib/watchinbox.mjs'
-import { readRecipes } from '../../../../hj/lib/watchrecipes.mjs'
-import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE, OLD_LISTS_MESSAGE } from '../../../../hj/lib/watchloop.mjs'
-import { makeFetchText } from '../../../../hj/lib/watchfetch.mjs'
-import { runStrategyLook } from '../../../../hj/lib/strategyclock.mjs'
-import { boardUse, generalLook, generalRecipes, runStrategyLooks } from '../../../../hj/lib/boarduse.mjs'
-import { agreedFor, agreedStrategies, stepsOf } from '../../../../hj/lib/strategy.mjs'
-import { jobPlan } from '../../../../hj/lib/strategyrecord.mjs'
-import { planView, planAct } from '../../../../hj/lib/planview.mjs'
-import { youView, youAct } from '../../../../hj/lib/youview.mjs'
+import { withLooks } from '@haxjobs/hj/lib/agent-looks.mjs'
+import { readCase as readHiringCase, readAudit as readCaseAudit, readCritic as readCaseCritic, caseReady as caseReadiness } from '@haxjobs/hj/lib/case.mjs'
+import { PERMISSION_ROWS, readPermissions } from '@haxjobs/hj/lib/permissions.mjs'
+import { MAIL_TOOL_IDS, MAIL_TOOL_GROUP_IDS, TOOL_PERMISSION_VALUES } from '@haxjobs/hj/lib/mail/tool-permissions.mjs'
+import { readWatchState, watchSlotDue, readScheduleState, writeScheduleState, zoneParts, digestHour } from '@haxjobs/hj/lib/watchstate.mjs'
+import { readUserSettings, setUserSettings } from '@haxjobs/hj/lib/user-settings.mjs'
+import { lookDone, saveSetting, settingFromCard, takeLook } from '@haxjobs/hj/lib/app-control.mjs'
+import { allowSigninSite, revokeSigninSite, listSigninSites } from '@haxjobs/hj/lib/signin-rules.mjs'
+import { readAppInfo, createBackup, switchPerson } from '@haxjobs/hj/lib/app-info.mjs'
+import { dshInfo, useVersion, versionInfo } from '@haxjobs/dsh-runtime/bin/release.mjs'
+import { readWatchInbox } from '@haxjobs/hj/lib/watchinbox.mjs'
+import { readRecipes } from '@haxjobs/hj/lib/watchrecipes.mjs'
+import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE, OLD_LISTS_MESSAGE } from '@haxjobs/hj/lib/watchloop.mjs'
+import { makeFetchText } from '@haxjobs/hj/lib/watchfetch.mjs'
+import { runStrategyLook } from '@haxjobs/hj/lib/strategyclock.mjs'
+import { boardUse, generalLook, generalRecipes, runStrategyLooks } from '@haxjobs/hj/lib/boarduse.mjs'
+import { agreedFor, agreedStrategies, stepsOf } from '@haxjobs/hj/lib/strategy.mjs'
+import { jobPlan } from '@haxjobs/hj/lib/strategyrecord.mjs'
+import { planView, planAct } from '@haxjobs/hj/lib/planview.mjs'
+import { youView, youAct } from '@haxjobs/hj/lib/youview.mjs'
 import { attachTaskUsage } from './task-usage.mjs'
-import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '../../../../hj/lib/wakeworker.mjs'
-import { cancelOwnerRun, claimOwnerRun, finishActiveRun, OWNER_TASK_ABILITIES, readRuns, startOwnerRun } from '../../../../hj/lib/strategyrun.mjs'
-import { activeRun } from '../../../../hj/lib/runcontext.mjs'
-import { claimNextWake, completeWake, failWake } from '../../../../hj/lib/wakequeue.mjs'
-import { buildMorning } from '../../../../hj/lib/morning.mjs'
-import { mailLive } from '../../../../hj/lib/mail/index.mjs'
-import { wayInBrief } from '../../../../hj/lib/wayin.mjs'
-import { inboxKeys, planChecksForLook, readChecksSummary } from '../../../../hj/lib/checks.mjs'
-import { planOp, canonicalOp } from '../../../../hj/lib/ops.mjs'
-import { lintCv } from '../../../../hj/lib/cv.mjs'
-import { list as listKeptDocuments } from '../../../../hj/lib/document.mjs'
-import { defaultBankPath, maskLogin, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE, maskOf, isDeniedHost } from '../../../../hj/lib/cred.mjs'
-import { recordCredentialResult } from '../../../../hj/lib/credential-results.mjs'
-import { importChromeLogins } from '../../../../hj/lib/chrome-import.mjs'
+import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '@haxjobs/hj/lib/wakeworker.mjs'
+import { cancelOwnerRun, claimOwnerRun, finishActiveRun, OWNER_TASK_ABILITIES, readRuns, startOwnerRun } from '@haxjobs/hj/lib/strategyrun.mjs'
+import { activeRun } from '@haxjobs/hj/lib/runcontext.mjs'
+import { claimNextWake, completeWake, failWake } from '@haxjobs/hj/lib/wakequeue.mjs'
+import { buildMorning } from '@haxjobs/hj/lib/morning.mjs'
+import { mailLive } from '@haxjobs/hj/lib/mail/index.mjs'
+import { wayInBrief } from '@haxjobs/hj/lib/wayin.mjs'
+import { inboxKeys, planChecksForLook, readChecksSummary } from '@haxjobs/hj/lib/checks.mjs'
+import { planOp, canonicalOp } from '@haxjobs/hj/lib/ops.mjs'
+import { lintCv } from '@haxjobs/hj/lib/cv.mjs'
+import { list as listKeptDocuments } from '@haxjobs/hj/lib/document.mjs'
+import { defaultBankPath, maskLogin, readBank as readCredBank, updateBank, setCredential, removeCredential, credentialOwnerList, isValidName, normalizeHost, MADE, maskOf, isDeniedHost } from '@haxjobs/hj/lib/cred.mjs'
+import { recordCredentialResult } from '@haxjobs/hj/lib/credential-results.mjs'
+import { importChromeLogins } from '@haxjobs/hj/lib/chrome-import.mjs'
 import { createCheckRunner, checkOutcomeOf } from './check-runner.mjs'
-import { readControlActions } from '../../../../harness/browser/lib/control.mjs'
-import { sessionWorkspaceRefusal as serveSessionWorkspaceRefusal } from '../../bin/serve.mjs'
-import { effective } from '../../../../hj/lib/timeline.mjs'
+import { readControlActions } from '@haxjobs/hax-browser/lib/control.mjs'
+import { sessionWorkspaceRefusal as serveSessionWorkspaceRefusal } from '@haxjobs/dsh-runtime/bin/serve.mjs'
+import { effective } from '@haxjobs/hj/lib/timeline.mjs'
 import {
   haxInstructionsStamp, dayOf, rolloverSourceOf, eventsTurnIsOpen, rolloverDecision,
   createRolloverNotes, rolloverNotesFile, listLeadSessions, carryFromEvents, personHasSpoken,
@@ -340,7 +344,7 @@ const PAPER_MAX = 200 * 1024
 let jobDetailPromise = null
 async function loadJobDetail() {
   if (!jobDetailPromise) {
-    jobDetailPromise = import('../../../../hj/lib/jobs.mjs')
+    jobDetailPromise = import('@haxjobs/hj/lib/jobs.mjs')
       .then((mod) => (typeof mod.jobDetail === 'function' ? mod.jobDetail : null))
       .catch(() => { jobDetailPromise = null; return null })
   }
@@ -530,7 +534,7 @@ export async function runRead(q, { root, code = root, exec = promisify(execFile)
   }
   if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   try {
-    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+    const { stdout } = await exec(process.execPath, [hjBin(code), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
     return JSON.parse(stdout)
   } catch (error) {
     // hj prints `{ "error": "<words>" }` to stdout before exiting non-zero; keep its clear words.
@@ -1787,7 +1791,7 @@ export async function ensureTrackPreset(agentPresets, track = {}) {
 /** Register presets for every track in the model (active and removed), so a reopened or resumed track agent resolves. */
 export async function registerTrackPresets(agentPresets, root, { now = new Date() } = {}) {
   let read = []
-  try { read = (await import('../../../../hj/lib/tracks.mjs')).readTracks(root, { now }).tracks } catch { read = [] }
+  try { read = (await import('@haxjobs/hj/lib/tracks.mjs')).readTracks(root, { now }).tracks } catch { read = [] }
   // Plan 047: an agent added on the Team page has no track; its saved record stands in, so it can work and be reopened.
   try { for (const a of readRoster(root).agents) { const own = read.some((t) => t.id === a.id) ? null : agentTrack(root, [], a.id); if (own) read.push(own) } } catch { /* tracks alone */ }
   const out = []
@@ -2045,7 +2049,7 @@ export function opArgs(kind, opBody) {
 export async function runHj(args, { root, code = root, exec = promisify(execFile), timeout = TIMEOUT_MS } = {}) {
   if (!root) throw new Error('hj-data: config.root (the person folder) is not set')
   try {
-    const { stdout } = await exec(process.execPath, [join(code, 'hj', 'bin', 'hj.mjs'), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
+    const { stdout } = await exec(process.execPath, [hjBin(code), ...args], { cwd: root, timeout, maxBuffer: MAX_BUFFER })
     return JSON.parse(stdout)
   } catch (error) {
     const said = String(error?.stderr ?? '').trim().split('\n').filter(Boolean).at(-1)
@@ -3215,7 +3219,7 @@ const dayInZone = (root, now = new Date()) => dayOf(now, zoneFor(root))
 
 /** Run the watch's board check for this person folder. Returns counts and whether it finished. */
 async function binOverdueRoles(root, now) {
-  const { binOverdue } = await import('../../../../hj/lib/hold.mjs')
+  const { binOverdue } = await import('@haxjobs/hj/lib/hold.mjs')
   return binOverdue(root, { by: 'agent', model: 'haxjobs-app', now })
 }
 

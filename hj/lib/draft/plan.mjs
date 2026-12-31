@@ -12,7 +12,7 @@ import { writeRecord, readChain, requireStep } from '../assess/records.mjs'
 import { loadBank, answer } from '../answer.mjs'
 import { loadModel } from '../model.mjs'
 import { resolve } from '../../model/lib/objects.mjs'
-import { overlapCount, evidenceWords } from '../campaign-text.ts'
+import { overlapCount, evidenceWords } from '../campaign-text.mjs'
 import { normalise } from '../assess/facts.mjs'
 
 const LEVELS = JSON.parse(readFileSync(join(CODE_ROOT, 'hj', 'data', 'draft', 'levels.json'), 'utf8'))

@@ -29,6 +29,7 @@ import { dshFolderName } from './chat-store.mjs'
 import { runtimeHome } from './dsh-app.mjs'
 import { moveChat } from './live-copy.mjs'
 import { linkProfile } from './profile-links.mjs'
+import { linkWorkspacePackages } from './package-links.mjs'
 import { currentNumber } from './release.mjs'
 import {
   COPY_MARKER, COPY_SCHEMA, NEVER_CLASS_IDS, SCOPE_SCHEMA, CreatorRefusal, classifyCopyRelative,
@@ -97,6 +98,7 @@ export function copyCode({ from, to }) {
     try { real = realpathSync(at) } catch { /* copy what is there */ }
     copyTreeWritable(real, join(dest, pkg))
   }
+  linkWorkspacePackages({ root: dest })
   unlockTree(dest)
   return dest
 }

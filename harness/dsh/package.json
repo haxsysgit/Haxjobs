@@ -1,0 +1,40 @@
+{
+  "name": "@haxjobs/dsh-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared HaxJobs helpers for DeepSeek Harness: profile links, app copies, releases, chat stores, the web server entry and surface registration.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "harness/dsh"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "LICENSE",
+    "surfaces.json",
+    "creator-authority.json",
+    "proven-dsh.json",
+    "dsh-releases.json",
+    "bin/chat-store.mjs",
+    "bin/release.mjs",
+    "bin/dsh-app.mjs",
+    "bin/dsh-home.mjs",
+    "bin/serve.mjs",
+    "bin/profile-links.mjs",
+    "bin/package-links.mjs"
+  ],
+  "dependencies": {
+    "@haxjobs/hj": "0.1.0"
+  }
+}

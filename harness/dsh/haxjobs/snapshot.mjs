@@ -15,8 +15,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { scan, FILES } from '../hax/snapshot.mjs'
-import { haxjobsDshHome } from '../bin/dsh-home.mjs'
+import { scan, FILES } from '@haxjobs/dsh-hax/snapshot.mjs'
+import { haxjobsDshHome } from '@haxjobs/dsh-runtime/bin/dsh-home.mjs'
 
 export { scan, FILES }
 export const PROFILE = 'Haxjobs'
