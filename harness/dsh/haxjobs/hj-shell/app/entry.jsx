@@ -1,6 +1,5 @@
 import React from 'react'
-import { AppRoot } from './AppRoot.jsx'
-import { PlacePanel, ConversationForYou } from './Place.jsx'
+import { ConversationForYou } from './Place.jsx'
 import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { WorkingStep } from './TurnPlan.jsx'
@@ -39,17 +38,13 @@ import { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, 
 import { generatePassword, suggestCredentialName, siteMark, primaryHost, credDay } from './v3/cred.js'
 import { COLUMN, MOBILE_PLACES, PLACES, placeById, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav } from './places.js'
 import { atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS } from './atwork.js'
-import { go } from './store.js'
 import { createHomeKeeper } from './home.js'
 import { setSentOwner } from './carry.js'
 import { showUndo } from './v3/undo.js'
 import { AgentPlaceholder } from './TalkPicker.jsx'
 import { AGENT_PLACE, agentOfPlace, agentOfSession, agentPlace } from './agent-chats.js'
-import { shapeReport } from './report.js'
 import { planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf } from './turn-plan.js'
-import { threadItems, sendWords } from './thread.js'
 import { chatRows, appWorkspace, mainViewSession } from './sessions.js'
-import { fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget } from './data.js'
 import { shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce } from './foryou.js'
 import { morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT } from './morning.js'
 import { consumesNewSession } from './shortcut.js'
@@ -220,14 +215,9 @@ export function apply(ctx, config = {}) {
       })
     })
   }
-  const openMain = (id) => { openSession(id) }
   const retain = (id) => {
     if (!sessionsService) throw new Error('haxjobs: the session service is not ready')
     return sessionsService.retain(id, { source: 'haxjobsApp', facets: { conversation: true } })
-  }
-  const create = (workspaceId) => {
-    if (!sessionsService) throw new Error('haxjobs: the session service is not ready')
-    return sessionsService.create({ workspaceId, agentPreset: 'hax' })
   }
 
   const setScheme = (scheme) => { try { ctx.theme?.setTheme?.(scheme) } catch (e) { console.warn('haxjobs: could not change the theme', e) } }
@@ -266,7 +256,7 @@ export function apply(ctx, config = {}) {
   })
   // Plan 032 H2: a run you can read. A job link opens the job's place; Stop cancels the session turn through the
   // session service, never through an app-owned queue.
-  const openJob = (appId) => go(`/t/${encodeURIComponent(appId)}`, select)
+  const openJob = (appId) => openV3Job(appId)
   const stopRun = async (sessionId) => {
     if (!sessionsService || typeof sessionsService.using !== 'function') throw new Error('the session service is not ready')
     await sessionsService.using(sessionId, { source: 'haxjobsApp' }, (ref) => ref.binding.session.cancel())
@@ -295,14 +285,8 @@ export function apply(ctx, config = {}) {
     })
   }
 
-  // Plan 033: `hj-hax` is the retired custom Hax page, kept only as an unused fallback (first-run setup and the old
-  // thread); the Hax rail row opens DSH's conversation panel through `select(HAX_KEY)` above, so no rail route needs
-  // this panel. Every other place is a panel of its own over the shared reads.
-  ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
-    name: 'main', key: SEARCH.key, locale: NS,
-    inject: () => ({ retain, create, openMain, workspace, selectPanel: select }),
-  }, AppRoot)))
-
+  // The Hax rail row opens DSH's conversation panel through `select(HAX_KEY)` above; no main panel is registered for
+  // it. Every other place is a page of its own over the shared reads.
 
   // Plan 043: Setup is a separate first-run gate. It uses DSH's existing DeepSeek account sign-in and
   // write-only credential store; copy apps are rehearsals and skip it.
@@ -325,9 +309,8 @@ export function apply(ctx, config = {}) {
 
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
-    // Plan 033: You, Track team, Under the desk, Jobs, A job and Network are the v3 pages; the legacy PlacePanel stays
-    // only as a fallback for a place with no v3 page yet.
-    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'workshop' ? WorkshopPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : (props) => <PlacePanel {...props} place={place} />
+    const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'workshop' ? WorkshopPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : null
+    if (!Panel) continue
     ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: place.key, locale: NS,
       inject: () => ({ select, setScheme, workspace, openSession, startSession, runStop, runResume, readRunEvents }),
@@ -464,7 +447,7 @@ export function apply(ctx, config = {}) {
 
 export const shape = {
   triggerView,
-  threadItems, sendWords, chatRows, appWorkspace, mainViewSession, fill, mailStatus, mailConnected, mailNeedsReconnect, setupScreens, setupTarget,
+  chatRows, appWorkspace, mainViewSession,
   consumesNewSession,
   PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav, approvalView, runtimeApprovalView,
   openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
@@ -474,7 +457,7 @@ export const shape = {
   generatePassword, suggestCredentialName, siteMark, primaryHost, credDay,
   atWorkGroups, atWorkRows, shownWorkRows, workStatus, workLabel, workTaskOf, createLeadTalk, AT_WORK_LIMIT, AT_WORK_GROUPS,
   shapeForyou, shapeNotifications, compareNeeds, compareUpdates, parseQuestionId, unseenIds, isPrefixReply, goPath, loadFolds, saveFolds, loadPopped, savePopped, markPopped, urgentPopup, popupOnce,
-  shapeReport, planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,
+  planSteps, planTurnOf, planForTurn, planDone, currentPlanStep, closeKeyOf,
   morningDefinition, shapeMorning, MORNING_KIND, MORNING_EVENT,
   toolSay, toolTools, toolState, toolArgs, toolArgsRaw, toolResultText, receiptLines, receiptTurnWrites, waitingQuestions, runHeaderModel, hjSay, hjTools, browserSay, browserTools,
   JOB_TAB_IDS, JOB_TAB_LABELS, JOB_TAB_ABOUT, JOB_TAB_EMPTY, JOB_TRACK, OUT_PAPERS, TASK_NOTE,
