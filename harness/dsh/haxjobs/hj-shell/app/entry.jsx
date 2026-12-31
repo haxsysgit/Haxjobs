@@ -32,7 +32,7 @@ import { SideChat, SideChatView } from './v3/SideChat.jsx'
 import { followForms } from './chat-view.js'
 import { chatSettings, subscribeV3, bindScheme, bindNav, setYouTab, rememberedPlace, rememberPlace, openJob as openV3Job } from './v3/store.js'
 import { openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel } from './v3/hub.js'
-import { briefOpening, briefDecision, briefDecisions, briefSections } from './v3/brief.js'
+import { briefOpening, briefDecision, briefDecisions, briefSections, searchLine } from './v3/brief.js'
 import { connectorStatus, overviewTools, permissionGroups, lastReadLabel } from './v3/connectors.js'
 import { mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView } from './v3/mailPlaces.js'
 import { greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, momentOf, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement } from './v3/dashboard.js'
@@ -452,7 +452,7 @@ export const shape = {
   consumesNewSession,
   PLACES, COLUMN, MOBILE_PLACES, ownerOf, forYouCount, runningCount, columnSectionOf, placeSubnav, approvalView, runtimeApprovalView,
   openingLine, foldItems, rowView, inboxBlocks, splitByLastSeen, rowDestination, teamDestination, shapeStanding, readSeen, writeSeen, seenKey, askDetail, rowRef, lineRef, lastSeenLabel,
-  briefOpening, briefDecision, briefDecisions, briefSections,
+  briefOpening, briefDecision, briefDecisions, briefSections, searchLine,
   connectorStatus, overviewTools, permissionGroups, lastReadLabel,
   mailKindLabel, kindsWords, mailJobRows, mailPeopleRows, mailActivityView,
   greetingLine, pipeline, mailCard, watchCard, signalTiles, trailVisual, momentOf, shortDay, heroGreeting, heroContent, comingUp, followUps, weekMovement,

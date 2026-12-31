@@ -100,22 +100,37 @@ export function briefDecisions({ needs = [], approvals = [], sends = [], jobs = 
   return out
 }
 
-/** The top decision for Now: the first item in the queues, or null when nothing needs the owner. */
+/** The top decision for the For you card: the first item in the queues, or null when nothing needs the owner. */
 export function briefDecision(input = {}) {
   return briefDecisions(input)[0] || null
 }
 
 /**
- * The sections For you shows, and their order, from what is actually available now. A section with nothing behind it
- * does not render. Each has a rank: Now first; live work rises when Hax is working; leads next; fresh changes rise
- * above Search while old changes sit below it; Search last. The result is a plain list of section ids.
+ * One quiet line for the Search section, or null when there is nothing to say. The line uses the most useful real
+ * count in order: new finds, roles waiting for an answer, sent and replies, then kept or set aside, then movement.
  */
-export function briefSections({ hasDecision = false, liveRuns = 0, hasLeads = false, hasSearch = false, hasActivity = false, freshActivity = false } = {}) {
+export function searchLine({ tiles = [], move = null, later = 0, aside = 0 } = {}) {
+  const count = (i) => Math.max(0, Math.trunc(Number(tiles[i]?.value) || 0))
+  const found = count(0), answer = count(1), sent = count(2), replies = count(3)
+  if (found) return { text: `${found} new ${found === 1 ? 'find is' : 'finds are'} waiting for a look.`, link: { type: 'jobs', tab: 'new' } }
+  if (answer) return { text: `${answer} ${answer === 1 ? 'role wants' : 'roles want'} your answer.`, link: { type: 'jobs', tab: 'decide' } }
+  if (sent || replies) return { text: `${sent} sent, ${replies} ${replies === 1 ? 'reply' : 'replies'}.`, link: { type: 'jobs', tab: sent ? 'sent' : 'back' } }
+  const kept = Math.max(0, Math.trunc(Number(later) || 0))
+  if (kept) return { text: `${kept} ${kept === 1 ? 'role is' : 'roles are'} kept for later.`, link: { type: 'jobs', tab: 'later' } }
+  const setAside = Math.max(0, Math.trunc(Number(aside) || 0))
+  if (setAside) return { text: `${setAside} ${setAside === 1 ? 'role is' : 'roles are'} put aside.`, link: { type: 'jobs', tab: 'aside' } }
+  if (move?.sentence) return { text: move.sentence, link: { type: 'jobs', tab: 'decide' } }
+  return null
+}
+
+/**
+ * The sections For you shows, in one fixed order. A section with nothing behind it does not render, and a section
+ * never moves another one. No rank depends on freshness or on which read arrived first.
+ */
+export function briefSections({ liveRuns = 0, hasActivity = false, hasSearch = false } = {}) {
   const sections = []
-  if (hasDecision) sections.push({ id: 'now', rank: 100 })
-  if (Number(liveRuns) > 0) sections.push({ id: 'next', rank: 90 })
-  if (hasLeads) sections.push({ id: 'people', rank: 80 })
-  if (hasActivity) sections.push({ id: 'moved', rank: freshActivity ? 70 : 45 })
-  if (hasSearch) sections.push({ id: 'search', rank: 50 })
-  return sections.sort((a, b) => b.rank - a.rank || a.id.localeCompare(b.id)).map((s) => s.id)
+  if (Number(liveRuns) > 0) sections.push('next')
+  if (hasActivity) sections.push('moved')
+  if (hasSearch) sections.push('search')
+  return sections
 }

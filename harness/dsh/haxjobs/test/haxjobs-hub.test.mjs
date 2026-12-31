@@ -213,7 +213,7 @@ test('033 hub: the page is the hub, Ask Hax stays on it, and every row opens its
   for (const needle of ['V3Frame title="For you"', 'place="hub"', 'orbitOf(data.teamDay', 'comingUp(', 'haxjobs:open-needs', 'haxjobs:open-notifications',
     'sessionRows(', 'leadSessionId(', 'teamRoster(', 'waysFrom(', 'tracksFrom(', 'openJob(', 'setJobTab(', 'openWatch(',
     'openDeskRun(', 'readSeen(', 'writeSeen(', 'visibilitychange', 'block.label',
-    'Your search', 'What changed', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(', 'mailCard(']) {
+    'searchLine(', 'What changed', 'searchNews(', 'decisions(', 'Around your search', 'refAttrs(', 'data.hub', '<Orbit ', 'pipeline(']) {
     assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   }
   for (const gone of ['At a glance', 'The team at work', 'signalTiles(', 'hub-duo']) {
@@ -400,8 +400,8 @@ test('047: Coming up has closing dates, says what is late, and late follow-ups a
   assert.deepEqual(plain(followUps(people.slice(1))), { shown: [], late: 2 }, 'nothing due this week still says there are late ones')
 })
 
-test('059 brief: the opening is deterministic, never guesses on a read, and the Now decision uses only real fields', () => {
-  const { briefOpening, briefDecision, briefDecisions, briefSections } = loadClient().shape
+test('059 brief: the opening is deterministic, the top decision uses only real fields, and the sections hold one fixed order', () => {
+  const { briefOpening, briefDecision, briefDecisions, briefSections, searchLine } = loadClient().shape
   assert.deepEqual(plain(briefOpening({})), { state: 'clear', headline: 'Nothing needs you right now.' })
   assert.deepEqual(plain(briefOpening({ planReady: true })), { state: 'clear', headline: 'Your first plan is ready.' })
   assert.equal(plain(briefOpening({ reading: true })).state, 'reading')
@@ -467,27 +467,34 @@ test('059 brief: the opening is deterministic, never guesses on a read, and the 
   assert.deepEqual(plain(briefDecision({ needs: [{ id: 'n1', title: 'First need' }, { id: 'n2', title: 'Second need' }] })).id, 'n1', 'the top decision is still the first item')
 
   assert.deepEqual(plain(briefSections({})), [])
-  assert.deepEqual(plain(briefSections({ hasDecision: true, hasLeads: true })), ['now', 'people'], 'only what exists renders')
-  assert.deepEqual(plain(briefSections({ hasLeads: true, hasSearch: true })), ['people', 'search'])
-  assert.deepEqual(plain(briefSections({ hasSearch: true, hasActivity: true })), ['search', 'moved'], 'old activity sits below the search narrative')
-  assert.deepEqual(plain(briefSections({ hasSearch: true, hasActivity: true, freshActivity: true })), ['moved', 'search'], 'a fresh change moves above the search narrative')
-  assert.deepEqual(plain(briefSections({ liveRuns: 1, hasLeads: true })), ['next', 'people'], 'live work rises above leads')
-  assert.deepEqual(plain(briefSections({ hasDecision: true, liveRuns: 1, hasLeads: true, hasSearch: true, hasActivity: true, freshActivity: true })), ['now', 'next', 'people', 'moved', 'search'])
+  assert.deepEqual(plain(briefSections({ liveRuns: 1 })), ['next'], 'live work renders when a run is live')
+  assert.deepEqual(plain(briefSections({ hasActivity: true })), ['moved'], 'activity renders when there is something real')
+  assert.deepEqual(plain(briefSections({ hasSearch: true })), ['search'], 'search renders when there is a real line')
+  assert.deepEqual(plain(briefSections({ liveRuns: 1, hasActivity: true, hasSearch: true })), ['next', 'moved', 'search'], 'the order is fixed')
+  assert.deepEqual(plain(briefSections({ hasSearch: true, hasActivity: true })), ['moved', 'search'], 'freshness never moves a section')
+
+  assert.deepEqual(plain(searchLine({ tiles: [{ value: 2 }, { value: 3 }, { value: 0 }, { value: 0 }] })),
+    { text: '2 new finds are waiting for a look.', link: { type: 'jobs', tab: 'new' } })
+  assert.equal(plain(searchLine({ tiles: [{ value: 0 }, { value: 1 }] })).text, '1 role wants your answer.')
+  assert.equal(plain(searchLine({ tiles: [{ value: 0 }, { value: 0 }, { value: 2 }, { value: 1 }] })).text, '2 sent, 1 reply.')
+  assert.equal(plain(searchLine({ tiles: [{ value: 0 }, { value: 0 }, { value: 0 }, { value: 0 }], later: 3 })).text, '3 roles are kept for later.')
+  assert.equal(plain(searchLine({ tiles: [], move: { sentence: 'No applications or replies in the last two weeks.' } })).text, 'No applications or replies in the last two weeks.')
+  assert.equal(plain(searchLine({})), null)
 })
 
 test('059 For you: the brief uses real reads and real stops, not a local feed or a gate breakdown', () => {
   const hub = source('v3/Hub.jsx')
   const css = source('v3/hub.css')
   for (const needle of [
-    'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'Your search', 'What changed',
+    'briefOpening(', 'briefDecisions(', 'briefSections(', 'Open Needs you', 'searchLine(', 'What changed',
     'Around the next few days', 'Around your search', 'liveSessions', 'inboxBlocks(', 'block.label',
-    'openNeeds(current.id', 'stopLead', 'runStop(', 'restoreLead', 'readSeen(', 'writeSeen(',
+    'openNeeds(', 'runStop(', 'readSeen(', 'writeSeen(',
     'weekMovement(', 'searchNews(', 'foldItems(', 'trailVisual(', 'rowDestination(', 'rowView(',
-    'leadRunOf(', 'leadTaskSessions', 'freshAll', 'comingFailed', 'sessionsReady',
-    'TypedDate', 'hasDecision:', 'liveRuns:', 'freshActivity',
+    'freshAll', 'comingFailed', 'sessionsReady', 'TypedDate',
   ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
   for (const gone of ['addChange', 'gateReasons', 'did not get through', 'hub-stage', 'hub-pace', 'hub-brief-open', 'Hax is still here', 'Your first plan is ready', 'heroContent(', 'bb-pager', 'Ask Hax about this', 'What Hax has so far', 'more decision',
-    'Your next useful step', 'What Hax is doing', 'The evidence, in words', 'Since you last looked', 'What changed, and why it matters', 'Your search, in words.', 'Nothing is sent, submitted or approved', 'one clear next step', 'Getting a lead ready means', 'Recruiter lead from']) {
+    'Your next useful step', 'What Hax is doing', 'The evidence, in words', 'Since you last looked', 'What changed, and why it matters', 'Your search, in words.', 'Nothing is sent, submitted or approved', 'one clear next step', 'Getting a lead ready means', 'Recruiter lead from',
+    'hub-now', 'hub-people', 'hub-lead', 'loadLeads', 'leadRows', 'setActive', 'paused', 'queueKey', 'bb-cursor', 'mailCard', 'watchCard', 'showWatch', 'showMail', '7000']) {
     assert.ok(!hub.includes(gone), `Hub.jsx no longer carries ${gone}`)
   }
   assert.ok(!hub.includes('Hax&apos;s brief') && !hub.includes("Hax's brief"), 'the separate Hax brief section is removed')
@@ -495,6 +502,8 @@ test('059 For you: the brief uses real reads and real stops, not a local feed or
   assert.ok(!css.includes('\u2014') && !hub.includes('\u2014'), 'no em dashes in the brief')
   assert.match(css, /font-family: var\(--font-display\)/)
   assert.match(css, /max-width: 760px/)
+  assert.match(css, /\.hub-search-line/)
+  assert.ok(!css.includes('.hub-now') && !css.includes('.hub-lead'), 'the removed Now and People CSS is gone')
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'the brief uses tokens, not literal colours')
   assert.ok(!hub.includes('Mara') && !hub.includes('Iris'), 'no prototype agents are carried into the product page')
 })

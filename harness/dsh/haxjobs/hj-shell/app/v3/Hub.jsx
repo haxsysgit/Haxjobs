@@ -1,17 +1,14 @@
-// Plan 059: For you, a living brief. The live Hax card is the billboard: it types the date, carries the brief and
-// moves through what needs the owner (stays on one, says so when none). The sections below exist only when the reads
-// behind them have something to show, and their order comes from what is current. Every number and row comes from
-// the existing reads; every action opens the real place or runs the existing safe operation.
+// Plan 059: For you, a calm brief. The live Hax card holds one next step still; it never rotates or reorders. Below it
+// are Hax's live work, what changed and one quiet search line, in that fixed order, each only when it has real
+// content. Every number and row comes from the existing reads; every action opens the real place or safe operation.
 import { plainWords } from './plain.js'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { V3Frame } from './Frame.jsx'
 import { Icon, Mark } from './icons.jsx'
-import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab, markJobTask } from './store.js'
+import { useV3, loadV3, reloadV3, goPlace, openJob, setJobTab, openWatch, openDeskRun, setDeskTarget, openNetwork, setCameFrom, openConnector, setYouTab } from './store.js'
 import { homeSession } from '../store.js'
-import { loadJobs, loadLeads, op } from '../live.js'
+import { loadJobs } from '../live.js'
 import { decisions } from './jobs-view.js'
-import { showUndo } from './undo.js'
-import { leadRows } from './caseView.js'
 import { sessionRows, leadSessionId, teamRoster, waysFrom } from './team.js'
 import { tracksFrom } from './tracks.js'
 import { cleanLabel, refAttrs } from './ask.js'
@@ -21,13 +18,13 @@ import {
 } from './hub.js'
 import { Orbit } from './Orbit.jsx'
 import { orbitOf } from './orbit.js'
-import { momentOf, pipeline, mailCard, watchCard, trailVisual, comingUp, followUps, weekMovement } from './dashboard.js'
+import { momentOf, pipeline, trailVisual, comingUp, followUps, weekMovement } from './dashboard.js'
 import { networkSummary, dueWords } from './networkView.js'
 import CSS_HUB from './hub.css'
 import { openPlan } from '../plan.js'
 import { calledName, whoHas } from '../agent-chats.js'
 import { Bot, Who, whoRow } from '../Bot.jsx'
-import { briefOpening, briefDecisions, briefSections } from './brief.js'
+import { briefOpening, briefDecisions, briefSections, searchLine } from './brief.js'
 
 const TRAIL_PAGE = Math.max(HUB_PER_PAGE, 12)
 const openNeeds = (id) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-needs', { detail: id ? { id } : {} })) } catch { /* ignore */ } }
@@ -83,16 +80,13 @@ function ElicitationBanner({ elicitation, openHax, openLearning, hasWork = false
 }
 
 function plural(n, one, many) { return `${n} ${n === 1 ? one : many}` }
-function initialsOf(text) {
-  return String(text || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || '?'
-}
 function dateStampOf(now) {
   const d = new Date(now)
   const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
   const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
   return `${days[d.getDay()]} ${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`
 }
-/** The billboard date: typed once like a quiet terminal, then left with a blinking block cursor. */
+/** The billboard date: typed once like a quiet terminal, then left still. */
 function TypedDate({ text, animate = true }) {
   const full = String(text || '')
   const [shown, setShown] = useState(animate ? 0 : full.length)
@@ -110,7 +104,6 @@ function TypedDate({ text, animate = true }) {
   return (
     <span className="bb-date" aria-label={full}>
       <span aria-hidden="true">{full.slice(0, Math.min(shown, full.length))}</span>
-      <i className={`bb-cursor${shown >= full.length ? ' is-done' : ''}`} aria-hidden="true" />
     </span>
   )
 }
@@ -121,18 +114,9 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const errors = state.errors || {}
   const [seen, setSeen] = useState({ ready: false, at: 0 })
   const limit = TRAIL_PAGE
-  const [leads, setLeads] = useState(null)
-  const [leadsError, setLeadsError] = useState(null)
-  const [leadBusyId, setLeadBusyId] = useState(null)
-  const [leadNote, setLeadNote] = useState(null)
-  const [leadError, setLeadError] = useState(null)
-  const [leadTasks, setLeadTasks] = useState({})
   const [runStopping, setRunStopping] = useState(null)
   const [runError, setRunError] = useState(null)
-  const [active, setActive] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [calm, setCalm] = useState(() => { try { return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) } catch { return false } })
-  const [showHeldLeads, setShowHeldLeads] = useState(false)
   const personId = state.person?.id || 'person'
 
   useEffect(() => { loadV3().catch(() => {}) }, [])
@@ -147,28 +131,16 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     return () => q.removeEventListener?.('change', apply)
   }, [])
 
-  const refreshLeads = useCallback(async () => {
-    try {
-      const read = await loadLeads()
-      setLeads(leadRows(read))
-      setLeadsError(null)
-    } catch (e) {
-      setLeadsError(String(e?.message ?? e) || 'Could not read the recruiter leads.')
-    }
-  }, [])
-  useEffect(() => { refreshLeads() }, [refreshLeads])
-
   useEffect(() => {
     const refresh = () => {
       if (typeof document !== 'undefined' && document.hidden) return
-      refreshLeads()
-      reloadV3(['hub', 'foryou', 'watch', 'jobs', 'wayin', 'events', 'mail', 'mailActivity', 'tracks', 'holds', 'teamDay']).catch(() => {})
+      reloadV3(['hub', 'foryou', 'approvals', 'leads', 'jobs', 'wayin', 'events', 'tracks', 'holds', 'teamDay', 'team']).catch(() => {})
     }
     globalThis.addEventListener?.('focus', refresh)
     const timer = setInterval(refresh, 30000)
     refresh()
     return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
-  }, [refreshLeads])
+  }, [])
 
   // Read the last visit on arrival; write the new time only when leaving the page or hiding the tab, so a reload
   // keeps the new markers for what was new when the person arrived.
@@ -200,158 +172,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const leadId = useMemo(() => leadSessionId(sessionList.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [sessionList])
   const ways = useMemo(() => waysFrom(data.wayin), [data.wayin])
   const roster = useMemo(() => teamRoster({ rows: sessionList, tracks: tr.forRoster, leadId, ways }), [sessionList, tr.forRoster, leadId, ways])
-  const leadBusy = sessionList.some((r) => r.id === leadId && (r.state === 'running' || r.state === 'waiting'))
-
-  const heldLeadIds = useMemo(() => {
-    const listHeld = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : []
-    return new Set(listHeld.map((h) => h && h.id).filter(Boolean))
-  }, [data.holds])
-  const visibleLeads = useMemo(() => (leads ?? []).filter((l) => !heldLeadIds.has(l.appId)), [leads, heldLeadIds])
-  const heldLeads = useMemo(() => (leads ?? []).filter((l) => heldLeadIds.has(l.appId)), [leads, heldLeadIds])
-  const LEAD_RELOAD = ['hub', 'foryou', 'today', 'jobs', 'jobsNew', 'wayin', 'holds', 'tracks']
-
-  const leadRunOf = (appId) => {
-    const task = leadTasks[appId]
-    if (!task) return null
-    const row = task.sessionId ? sessionList.find((r) => r.id === task.sessionId) : null
-    const live = !row || row.state === 'running' || row.state === 'waiting'
-    return { ...task, state: row?.state || 'running', stateText: row?.stateText || '', failed: row?.failed === true, live }
-  }
-  const leadTaskOf = (appId) => {
-    const run = leadRunOf(appId)
-    return run && run.live ? run : null
-  }
-
-  const openLead = (lead) => {
-    setCameFrom('hj-hub', 'For you', lead.appId)
-    openJob(lead.appId)
-  }
-
-  const getLeadReady = async (lead) => {
-    if (leadBusyId) return
-    setLeadBusyId(`${lead.appId}:ready`); setLeadError(null)
-    try {
-      const out = await op({ op: 'lead_ready', app_id: lead.appId })
-      const sid = out?.sessionId || null
-      if (sid) {
-        markJobTask(lead.appId, { sessionId: sid, label: 'Getting the lead ready', at: Date.now() })
-        setLeadTasks((prev) => ({ ...prev, [lead.appId]: { sessionId: sid, at: Date.now() } }))
-      }
-      setLeadNote({ appId: lead.appId, sessionId: sid || null, text: `Hax is getting ${lead.company} ready.` })
-      showUndo({
-        text: 'Getting the lead ready.',
-        undo: async () => {
-          if (sid && typeof runStop === 'function') { try { await runStop(sid) } catch (e) { console.warn('haxjobs: could not stop the lead task', e) } }
-          markJobTask(lead.appId, null)
-          setLeadTasks((prev) => { const next = { ...prev }; delete next[lead.appId]; return next })
-          setLeadNote(null)
-          await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-        },
-      })
-      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-    } catch (e) {
-      setLeadError({ appId: lead.appId, text: 'That did not finish. Try again when you can.' })
-      console.warn('haxjobs: could not start the lead workflow', e)
-    } finally { setLeadBusyId(null) }
-  }
-
-  // Plan 059: Stop is the real stop on the task's own session, never a local timer or a message.
-  const stopLead = async (lead) => {
-    const task = leadTaskOf(lead.appId)
-    if (!task?.sessionId || typeof runStop !== 'function') return
-    setLeadBusyId(`${lead.appId}:stop`); setLeadError(null)
-    try {
-      await runStop(task.sessionId)
-      markJobTask(lead.appId, null)
-      setLeadTasks((prev) => { const next = { ...prev }; delete next[lead.appId]; return next })
-      setLeadNote(null)
-      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-    } catch (e) {
-      setLeadError({ appId: lead.appId, text: 'That did not stop cleanly. Try again when you can.' })
-      console.warn('haxjobs: could not stop the lead task', e)
-    } finally { setLeadBusyId(null) }
-  }
-
-  const putLeadAside = async (lead) => {
-    if (leadBusyId) return
-    setLeadBusyId(`${lead.appId}:aside`); setLeadError(null)
-    try {
-      await op({ op: 'job_aside', app_id: lead.appId, reason: 'Not this one (the owner, from For you)' })
-      setLeadNote(null)
-      showUndo({
-        text: 'Put aside.',
-        undo: async () => {
-          await op({ op: 'job_restore', app_id: lead.appId })
-          await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-        },
-      })
-      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-    } catch (e) {
-      setLeadError({ appId: lead.appId, text: 'That did not finish. Try again when you can.' })
-      console.warn('haxjobs: could not put the lead aside', e)
-    } finally { setLeadBusyId(null) }
-  }
-
-  // A held lead comes back through the real restore operation; nothing is restored by changing local state.
-  const restoreLead = async (lead) => {
-    if (leadBusyId) return
-    setLeadBusyId(`${lead.appId}:restore`); setLeadError(null)
-    try {
-      await op({ op: 'job_restore', app_id: lead.appId })
-      await Promise.all([refreshLeads(), reloadV3(LEAD_RELOAD)])
-    } catch (e) {
-      setLeadError({ appId: lead.appId, text: 'That did not finish. Try again when you can.' })
-      console.warn('haxjobs: could not bring the lead back', e)
-    } finally { setLeadBusyId(null) }
-  }
-
-  const leadRow = (lead) => {
-    const busy = Boolean(leadBusyId && String(leadBusyId).startsWith(`${lead.appId}:`))
-    const starting = leadBusyId === `${lead.appId}:ready`
-    const run = leadRunOf(lead.appId)
-    const task = run?.live ? run : null
-    const ended = run && !run.live ? run : null
-    const note = leadNote && leadNote.appId === lead.appId && task ? leadNote : null
-    const err = leadError && leadError.appId === lead.appId ? leadError.text : ''
-    const disabled = busy || Boolean(task)
-    const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company
-    const initials = initialsOf(lead.sender || lead.company || '?')
-    return (
-      <div key={lead.appId} className={`hub-lead${task ? ' is-working' : ''}`}>
-        <span className="hub-lead-avatar" aria-hidden="true">{initials}</span>
-        <div className="hub-lead-copy">
-          <h3 className="hub-lead-title">{lead.company}</h3>
-          {lead.role ? <p className="hub-lead-role">{lead.role}</p> : null}
-          {lead.ready && !task ? <p className="hub-lead-state">{lead.readinessWord || 'Ready for you to name'}</p> : null}
-          {ended?.failed && !lead.ready ? <p className="hub-lead-state is-failed">Hax did not finish getting {lead.company} ready.</p> : null}
-          {ended && ended.state === 'stopped' && !ended.failed && !lead.ready ? <p className="hub-lead-state">Hax stopped getting {lead.company} ready.</p> : null}
-          {note ? (
-            <p className="hub-lead-note" role="status">
-              {note.sessionId ? <button type="button" className="link" onClick={() => openDeskRun(note.sessionId)}>Watch Hax get it ready</button> : note.text}
-            </p>
-          ) : null}
-          {err ? <p className="hub-read-error hub-lead-note" role="alert">{err}</p> : null}
-        </div>
-        <div className="hub-lead-acts">
-          <span className="hub-lead-primary">
-            {task ? (
-              <button type="button" className="hub-stop-button" disabled={busy} onClick={() => stopLead(lead)} aria-label={`Stop getting ${title} ready`}>
-                <Icon name="stop" size={12} /> Stop
-              </button>
-            ) : (
-              <button type="button" className="btn primary small" disabled={disabled} onClick={() => getLeadReady(lead)} aria-label={`Get ${title} ready`}>
-                {starting ? 'Starting…' : 'Get it ready'}
-              </button>
-            )}
-          </span>
-          <div className="hub-lead-links">
-            <button type="button" className="link quiet" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>Open</button>
-            <button type="button" className="link quiet" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`}>Put aside</button>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   const now = Date.now()
   const lastSeenAt = seen.ready ? seen.at : (state.loaded ? readSeen(personId) : 0)
@@ -385,16 +205,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     sends: Array.isArray(data.approvals?.sends) ? data.approvals.sends : [],
     jobs: toAnswer ? [...toAnswer.new, ...toAnswer.ready, ...toAnswer.worth] : [],
   })
-  const queueKey = needsQueue.map((s) => `${s.kind}:${s.id || s.title}`).join('|')
-  useEffect(() => { setActive(0) }, [queueKey])
-  useEffect(() => {
-    if (needsQueue.length < 2 || paused || calm) return undefined
-    const timer = setInterval(() => setActive((i) => (i + 1) % needsQueue.length), 7000)
-    return () => clearInterval(timer)
-  }, [needsQueue.length, queueKey, paused, calm])
-  const current = needsQueue[Math.min(active, Math.max(0, needsQueue.length - 1))] || null
-  const mail = mailCard(data.mail, data.mailActivity)
-  const watch = watchCard(data.watch, now)
+  const current = needsQueue[0] || null
   const today = momentOf(now).dateKey
   const network = useMemo(() => networkSummary({ people: data.people, roles: data.roles, agencies: data.agencies, events: data.events, wayins: data.wayin, holds: data.holds, today }), [data.people, data.roles, data.agencies, data.events, data.wayin, data.holds, today])
   const orbit = useMemo(() => orbitOf(data.teamDay, { seen: lastSeenAt, now: Date.now() }), [data.teamDay, lastSeenAt])
@@ -459,7 +270,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     goPlace('hj-hax')
     setTimeout(() => { try { globalThis.dispatchEvent(new CustomEvent('haxjobs:open-learning')) } catch { /* ignore */ } }, 300)
   }
-  const talkToHax = () => { setDeskTarget(null); goPlace('hj-hax') }
   const stopTask = async (id) => {
     if (!id || typeof runStop !== 'function') return
     setRunStopping(id); setRunError(null)
@@ -472,12 +282,11 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     } finally { setRunStopping(null) }
   }
 
-  // A live run is a real session that is running or waiting, not the lead conversation itself or a lead-preparation
-  // task. Lead preparation stays under People, so it never carries a second Stop here.
-  const leadTaskSessions = useMemo(() => new Set(Object.values(leadTasks).map((t) => t?.sessionId).filter(Boolean)), [leadTasks])
+  // A live run is a real session that is running or waiting, not the lead conversation itself. Lead preparation is
+  // real live work now, so it shows here with its own Stop.
   const liveSessions = useMemo(
-    () => sessionList.filter((r) => (r.state === 'running' || r.state === 'waiting') && r.id !== leadId && !leadTaskSessions.has(r.id)),
-    [sessionList, leadId, leadTaskSessions],
+    () => sessionList.filter((r) => (r.state === 'running' || r.state === 'waiting') && r.id !== leadId),
+    [sessionList, leadId],
   )
 
   const liveKnown = sessionsReady && state.loaded
@@ -493,12 +302,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const move = useMemo(() => (data.hub ? weekMovement(data.hub.items ?? [], now) : null), [data.hub, today])
   const laterJobs = data.jobs ? pipe.later : null
   const asideJobs = data.jobs ? pipe.aside : null
-  const leadsReady = leads !== null && !leadsError
-  const leadHeading = !leadsReady
-    ? 'Recruiter leads'
-    : visibleLeads.length
-      ? `${visibleLeads.length} recruiter ${visibleLeads.length === 1 ? 'lead is' : 'leads are'} waiting`
-      : 'No recruiter leads are waiting'
 
   const trailRow = (block) => {
     const row = block.row
@@ -519,49 +322,20 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     )
   }
 
-  const hasLeads = Boolean(leadsError || (leadsReady && (visibleLeads.length > 0 || heldLeads.length > 0)))
-  const searchEvidence = Boolean(data.jobs) && (
-    pipe.tiles.some((t) => Number(t.value || 0) > 0)
-    || Boolean(laterJobs || asideJobs)
-    || Boolean(move && (move.byTile.found + move.byTile.answer + move.byTile.sent + move.byTile.replies > 0
-      || move.week.sent + move.week.replies + move.week.packed + move.last.sent + move.last.replies + move.last.packed > 0))
-  )
-  const hasSearch = Boolean(errors.jobs) || searchEvidence
+  const search = searchLine({ tiles: data.jobs ? pipe.tiles : [], move, later: laterJobs, aside: asideJobs })
+  const hasSearch = Boolean(errors.jobs) || Boolean(search)
   const hasActivity = Boolean(errors.hub) || Boolean(data.hub && (rows.length > 0 || looking))
-  const freshActivity = rows.length > 0 && (freshAll > 0 || !hasLastSeen)
-  const sectionIds = briefSections({
-    hasDecision: Boolean(current && !briefFailed && !readingBrief),
-    liveRuns: liveSessions.length,
-    hasLeads,
-    hasSearch,
-    hasActivity,
-    freshActivity,
-  })
+  const sectionIds = briefSections({ liveRuns: liveSessions.length, hasActivity, hasSearch })
+  // Draw the page once the parts that decide its shape are in, so sections do not pop in or move one by one.
+  const sectionsReady = Boolean(
+    (data.foryou || errors.foryou)
+    && (data.approvals || errors.approvals)
+    && (data.hub || errors.hub)
+    && (data.jobs || errors.jobs)
+  )
+  const pageReading = !sectionsReady && !briefFailed
   const showComing = comingFailed || comingLoading || coming.length > 0
-  const showWatch = Boolean(errors.watch || (data.watch && watch.inUse !== false))
-  const showMail = Boolean(errors.mail || (data.mail && (mail.connected || mail.needsReconnect)))
   const marginHeading = showComing ? 'Around the next few days' : 'Around your search'
-
-  const nowSection = current && !briefFailed && !readingBrief ? (
-    <section className="hub-brief-sec hub-now" aria-labelledby="hub-now-title">
-      <div className="hub-sec-rail"><span>Now</span></div>
-      <div className="hub-sec-body">
-        <div key={`${current.kind}:${current.id || current.title}`} className="hub-now-swap">
-          <h2 id="hub-now-title" className="hub-now-title">{current.title}</h2>
-          {current.lead ? <p className="hub-now-lead">{current.lead}</p> : null}
-          {current.facts.length ? (
-            <dl className={`hub-facts is-${current.facts.length}`}>
-              {current.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
-            </dl>
-          ) : null}
-          <div className="hub-now-acts">
-            <button type="button" className="btn primary hub-now-primary" onClick={() => openNeeds(current.id || undefined)}>Open Needs you <Icon name="arrow" size={15} /></button>
-            {current.appId ? <button type="button" className="link quiet" onClick={() => openLink({ type: 'job', appId: current.appId })}>Open the job</button> : null}
-          </div>
-        </div>
-      </div>
-    </section>
-  ) : null
 
   const nextSection = liveSessions.length ? (
     <section className="hub-brief-sec hub-next" aria-labelledby="hub-next-title">
@@ -591,68 +365,17 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     </section>
   ) : null
 
-  const peopleSection = hasLeads ? (
-    <section className="hub-brief-sec hub-people" aria-labelledby="hub-people-title">
-      <div className="hub-sec-rail"><span>People</span></div>
-      <div className="hub-sec-body">
-        <h2 id="hub-people-title" className="hub-sec-title">{leadHeading}</h2>
-        {leadsError ? <p className="hub-read-error" role="alert">Could not read the recruiter leads.</p> : null}
-        {!leadsError && visibleLeads.length ? <div className="hub-leads">{visibleLeads.map(leadRow)}</div> : null}
-        {!leadsError && heldLeads.length ? (
-          <div className="hub-held-leads">
-            <button type="button" className="link quiet" aria-expanded={showHeldLeads} onClick={() => setShowHeldLeads((v) => !v)}>
-              {plural(heldLeads.length, 'lead put aside', 'leads put aside')} <Icon name="down" size={14} />
-            </button>
-            {showHeldLeads ? (
-              <div className="hub-held-list">
-                {heldLeads.map((lead) => (
-                  <div key={lead.appId} className="hub-held-row">
-                    <span>{lead.company}{lead.role ? `, ${lead.role}` : ''}</span>
-                    <button type="button" className="link quiet" onClick={() => restoreLead(lead)} aria-label={`Bring ${lead.company}${lead.role ? `, ${lead.role}` : ''} back`}>Bring back</button>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </section>
-  ) : null
-
-  const searchSection = errors.jobs || (data.jobs && searchEvidence) ? (
-    <section className="hub-brief-sec hub-search" aria-labelledby="hub-search-title">
+  const searchSection = hasSearch ? (
+    <section className="hub-brief-sec hub-search" aria-label="Search">
       <div className="hub-sec-rail"><span>Search</span></div>
-      <div className="hub-sec-body">
-        <h2 id="hub-search-title" className="hub-sec-title">{move?.sentence || 'Your search'}</h2>
+      <div className="hub-sec-body hub-search-line">
         {errors.jobs ? <p className="hub-read-error" role="alert">Could not read your search.</p> : null}
-        {!errors.jobs && data.jobs ? (
-          <div className="hub-search-counts">
-            <p>
-              {pipe.tiles[0].value ? (
-                <><button type="button" className="hub-inline-link" onClick={() => openLink(pipe.tiles[0].link)}>{plural(pipe.tiles[0].value, 'new find', 'new finds')}</button> {pipe.tiles[0].value === 1 ? 'is' : 'are'} waiting for a look. </>
-              ) : 'No new finds are waiting for a look. '}
-              {pipe.tiles[1].value ? (
-                <><button type="button" className="hub-inline-link" onClick={() => openLink(pipe.tiles[1].link)}>{pipe.tiles[1].value}</button> {pipe.tiles[1].value === 1 ? 'wants' : 'want'} your answer.</>
-              ) : 'Nothing is waiting for your answer.'}
-            </p>
-            <p>
-              {pipe.tiles[2].value ? (
-                <><button type="button" className="hub-inline-link" onClick={() => openLink(pipe.tiles[2].link)}>{pipe.tiles[2].value}</button> {pipe.tiles[2].value === 1 ? 'was' : 'were'} sent. </>
-              ) : 'Nothing has been sent. '}
-              {pipe.tiles[3].value ? (
-                <><button type="button" className="hub-inline-link" onClick={() => openLink(pipe.tiles[3].link)}>{plural(pipe.tiles[3].value, 'reply has', 'replies have')}</button> come back.</>
-              ) : 'No replies yet.'}
-            </p>
-            {(laterJobs || asideJobs) ? (
-              <p className="hub-search-quiet">
-                {laterJobs ? <button type="button" className="link quiet" onClick={() => openLink({ type: 'jobs', tab: 'later' })}>{plural(laterJobs, 'role kept for later', 'roles kept for later')}</button> : null}
-                {laterJobs && asideJobs ? <span aria-hidden="true"> · </span> : null}
-                {asideJobs ? <button type="button" className="link quiet" onClick={() => openLink({ type: 'jobs', tab: 'aside' })}>{plural(asideJobs, 'role put aside', 'roles put aside')}</button> : null}
-              </p>
-            ) : null}
-          </div>
+        {!errors.jobs && search ? (
+          <>
+            <h2 id="hub-search-title" className="hub-search-text">{search.text}</h2>
+            <button type="button" className="link quiet" onClick={() => openLink(search.link)}>Open Jobs</button>
+          </>
         ) : null}
-        {errors.hub ? <p className="hub-read-error" role="alert">Could not read the last two weeks.</p> : null}
       </div>
     </section>
   ) : null
@@ -688,7 +411,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     </section>
   ) : null
 
-  const sectionView = { now: nowSection, next: nextSection, people: peopleSection, search: searchSection, moved: movedSection }
+  const sectionView = { next: nextSection, moved: movedSection, search: searchSection }
   const headlineKey = `${billboard.state}:${current?.kind || ''}:${current?.id || current?.title || ''}`
 
   return (
@@ -697,14 +420,10 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
       <section
         className={`hub-hero bb-${billboard.state}`}
         aria-label="For you"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocusCapture={() => setPaused(true)}
-        onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false) }}
       >
         <div className="hub-hero-wash" aria-hidden="true" />
         <TypedDate text={dateStamp} animate={!calm} />
-        <div className="hub-hero-copy" aria-live={paused ? 'polite' : 'off'} aria-atomic="true">
+        <div className="hub-hero-copy">
           <div key={headlineKey} className="bb-swap">
             <h1 className="hub-headline" {...refAttrs(lineRef('opening'), "For you · Hax's headline")}>{billboard.headline}</h1>
             {billboard.line ? <p className="hub-hero-line">{billboard.line}</p> : null}
@@ -717,14 +436,14 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
             </div>
           </div>
         </div>
-        <Orbit orbit={orbit} busy={leadBusy} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} onHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
+        <Orbit orbit={orbit} busy={liveSessions.length > 0} onJob={(appId) => openLink({ type: 'job', appId })} onTab={(tab) => openLink({ type: 'jobs', tab })} onHax={() => { setDeskTarget(null); goPlace('hj-hax') }} />
       </section>
       <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
 
-      <div className={`hub-brief-layout${sectionIds.length ? '' : ' is-quiet'}`}>
+      <div className={`hub-brief-layout${!pageReading && sectionIds.length ? '' : ' is-quiet'}`}>
         <main className="hub-brief-main">
-          {sectionIds.length ? sectionIds.map((id) => <React.Fragment key={id}>{sectionView[id]}</React.Fragment>) : null}
-          {!sectionIds.length && state.loaded && !readingBrief && !briefFailed ? (
+          {!pageReading && sectionIds.length ? sectionIds.map((id) => <React.Fragment key={id}>{sectionView[id]}</React.Fragment>) : null}
+          {!pageReading && !sectionIds.length && state.loaded && !readingBrief && !briefFailed ? (
             <section className="hub-brief-sec hub-brief-empty" aria-label="Nothing else right now">
               <div className="hub-sec-body"><p className="hub-brief-line">Nothing else needs a look right now.</p></div>
             </section>
@@ -760,32 +479,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
                   <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
                 </button>
               ) : null}
-            </div>
-          ) : null}
-
-          {errors.watch ? (
-            <div className="hub-margin-block">
-              <p className="hub-margin-strong">The watch</p>
-              <p className="hub-read-error" role="alert">Could not read the watch.</p>
-            </div>
-          ) : showWatch ? (
-            <div className="hub-margin-block">
-              <p className="hub-margin-strong">The watch</p>
-              <p className="hub-margin-copy">{watch.nextWhen ? `Next look ${watch.nextWhen}` : 'No next look set'}</p>
-              <button type="button" className="link quiet" onClick={openWatch}>Open the watch</button>
-            </div>
-          ) : null}
-
-          {errors.mail ? (
-            <div className="hub-margin-block">
-              <p className="hub-margin-strong">Your mail</p>
-              <p className="hub-read-error" role="alert">Could not read your mail.</p>
-            </div>
-          ) : showMail ? (
-            <div className="hub-margin-block">
-              <p className="hub-margin-strong">Your mail</p>
-              <p className="hub-margin-copy">{mail.status}</p>
-              <button type="button" className="link quiet" onClick={() => openLink(mail.link)}>{mail.connected ? 'Open mail settings' : 'Reconnect'}</button>
             </div>
           ) : null}
 

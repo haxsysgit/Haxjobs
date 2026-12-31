@@ -291,26 +291,27 @@ test('039 UI: A job carries The case card, its checks, cites and safe source lin
   assert.ok(!job.includes('\u2014') && !view.includes('\u2014') && !css.includes('\u2014'), 'no em dashes in the case card')
 })
 
-test('039 UI: For you shows recruiter leads and calls lead_ready, job_aside and job_restore as the owner', () => {
-  const hub = src('v3/Hub.jsx')
+test('039 UI: Needs you shows recruiter leads and calls lead_ready, job_aside and job_restore as the owner', () => {
+  const needs = src('v3/NeedsYou.jsx')
+  const cards = src('v3/LeadCards.jsx')
   const live = src('live.js')
-  const css = src('v3/hub.css')
+  const css = src('v3/leads.css')
   for (const needle of [
-    'Recruiter lead', 'hub-lead', 'loadLeads', 'Get it ready', 'Open', 'Put aside',
-    "'lead_ready'", "'job_aside'", "'job_restore'", 'refreshLeads', 'markJobTask', 'openDeskRun', 'leadRows(',
-  ]) assert.ok(hub.includes(needle), `Hub.jsx carries ${needle}`)
-  assert.match(hub, /op\(\{ op: 'lead_ready', app_id: lead\.appId \}\)/)
-  assert.match(hub, /op\(\{ op: 'job_aside', app_id: lead\.appId, reason: 'Not this one \(the owner, from For you\)' \}\)/)
-  assert.match(hub, /op\(\{ op: 'job_restore', app_id: lead\.appId \}\)/)
-  assert.match(hub, /openJob\(lead\.appId\)/)
-  // Plan 047 S1 (owner, 21 December): the lead is one row in For you; its readiness shows on the job, not as a chip here.
-  assert.doesNotMatch(hub, /hub-lead-chips/)
-  assert.match(hub, /aria-label=\{`Get \$\{title\} ready`\}/)
-  assert.match(hub, /aria-label=\{`Open \$\{title\}`\}/)
-  assert.match(hub, /aria-label=\{`Put \$\{title\} aside`\}/)
-  assert.match(hub, /disabled=\{disabled\}/)
-  assert.match(hub, /await Promise\.all\(\[refreshLeads\(\), reloadV3\(LEAD_RELOAD\)\]\)/, 'actions refresh the leads and counts')
+    'Recruiter lead', 'ny-lead', 'Get it ready', 'Open', 'Put aside',
+    "'lead_ready'", "'job_aside'", "'job_restore'", 'openDeskRun', 'leadRows(',
+  ]) assert.ok(cards.includes(needle), `LeadCards.jsx carries ${needle}`)
+  assert.match(needs, /<RecruiterLeads \/>/, 'Needs you carries the recruiter leads')
+  assert.match(cards, /op\(\{ op: 'lead_ready', app_id: lead\.appId \}\)/)
+  assert.match(cards, /op\(\{ op: 'job_aside', app_id: lead\.appId, reason: 'Not this one \(the owner, from Needs you\)' \}\)/)
+  assert.match(cards, /op\(\{ op: 'job_restore', app_id: lead\.appId \}\)/)
+  assert.match(cards, /openJob\(lead\.appId\)/)
+  assert.doesNotMatch(cards, /hub-lead-chips/)
+  assert.match(cards, /aria-label=\{`Get \$\{title\} ready`\}/)
+  assert.match(cards, /aria-label=\{`Open \$\{title\}`\}/)
+  assert.match(cards, /aria-label=\{`Put \$\{title\} aside`\}/)
+  assert.match(cards, /disabled=\{disabled\}/)
+  assert.match(cards, /await reloadV3\(LEAD_RELOAD\)/, 'actions refresh the leads and counts')
   assert.match(live, /export async function loadLeads\(\) \{\s*return read\('leads'\)\s*\}/)
-  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'hub.css uses tokens, not literal colours')
-  assert.ok(!hub.includes('\u2014') && !css.includes('\u2014') && !live.includes('\u2014'), 'no em dashes in the leads card')
+  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'leads.css uses tokens, not literal colours')
+  assert.ok(!cards.includes('\u2014') && !css.includes('\u2014') && !live.includes('\u2014'), 'no em dashes in the leads card')
 })

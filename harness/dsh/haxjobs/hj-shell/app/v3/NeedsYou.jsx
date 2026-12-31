@@ -20,9 +20,10 @@ import { ComposeRow } from './ComposeCard.jsx'
 import { isCompose } from './compose.js'
 import CSS_APPROVAL from './settings.css'
 import CSS_NEEDS from './needs.css'
-import { needsWaitingCount } from '../places.js'
+import { needsWaitingCount, waitingLeads } from '../places.js'
 import { queueSummary } from './needs-cards.js'
 import { GoneSendCard, WaitingSendCard } from './SendCards.jsx'
+import { RecruiterLeads } from './LeadCards.jsx'
 
 const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task', note: 'Note' }
 const GROUPS = [['now', 'Now'], ['week', 'This week'], ['later', 'Later']]
@@ -484,7 +485,8 @@ export function NeedsSidebar({ focus = null, embedded = false } = {}) {
     )
   }
 
-  const nothing = !approvalCount && !active.length && !sends.length
+  const leadsReading = state.data.leads == null && !state.errors?.leads
+  const nothing = !approvalCount && !active.length && !sends.length && !waitingLeads(state.data).length && !leadsReading && !state.errors?.leads
   if (embedded ? nothing : !open) return null
 
   const sendItem = (card) => ({ id: `send:${card.request_id}`, title: `${card.employer || 'This employer'}: ${card.role || card.app_id}` })
@@ -530,6 +532,7 @@ export function NeedsSidebar({ focus = null, embedded = false } = {}) {
           )
         })}
         {embedded && !showAll && active.length > first.size ? <button className="link" type="button" onClick={() => setShowAll(true)}>Show all {active.length}</button> : null}
+        <RecruiterLeads />
         {board.needsPutAway.length ? (
           <div className="ny-putaway">
             <button className="link putaway" type="button" onClick={() => setShowAway((v) => !v)}>
