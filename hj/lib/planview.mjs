@@ -136,6 +136,7 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
   const results = running ? strategyResults(root, { id: s.id, now })[0] : null
   const runs = running ? readRuns(root, { strategy: s.id }) : []
   const latestFor = (stepId, status = null) => [...runs].reverse().find((r) => r.step === stepId && (!status || r.status === status)) ?? null
+  const blockedFor = (stepId) => (reqs.steps[stepId]?.blocked === true ? latestFor(stepId, 'blocked') : null)
   const waits = s.status === 'agreed' || s.status === 'ended' ? null : waitsOf(root, s)
   const today = now.toISOString().slice(0, 10)
   const look = s.status === 'agreed' && changes.some((c) => c.action === 'agree') ? lookWords(lookBack(root, s.id, { now, ctx, changes: all })) : null
@@ -153,7 +154,7 @@ function strategyOf(root, s, { ctx, now, all, connections }) {
       id: x.id, label: x.label, who: x.actor === 'person' ? 'you' : 'hax', when: whenWords(s, x), yes: x.sends && x.actor !== 'person', waits_for: waitsFor(s, x),
       requirements: reqs.steps[x.id]?.requirements ?? [], blocked: reqs.steps[x.id]?.blocked === true,
       run: latestFor(x.id) ? { id: latestFor(x.id).id, status: latestFor(x.id).status, outcome: latestFor(x.id).outcome?.says ?? null } : null,
-      blocked_run: latestFor(x.id, 'blocked') ? { id: latestFor(x.id, 'blocked').id, says: latestFor(x.id, 'blocked').outcome?.says ?? null, blocked_by: latestFor(x.id, 'blocked').blocked_by ?? [] } : null,
+      blocked_run: blockedFor(x.id) ? { id: blockedFor(x.id).id, says: blockedFor(x.id).outcome?.says ?? null, blocked_by: blockedFor(x.id).blocked_by ?? [] } : null,
       once: x.starts.on === 'agreed', time: x.starts.on === 'time' ? { days: x.starts.days, at: x.starts.at } : null,
       done: running && x.done ? { count: occurrences(ctx, s, { id: x.id, proof: x.done.proof }).length, says: x.done.says } : null,
       mark: running && x.done ? markOf({ id: x.id, proof: x.done.proof }) : null,

@@ -532,7 +532,7 @@ function Sheet({ s, questions, person, change = null }) {
               note={x.yes ? <>Nothing goes out without your yes, every time.{x.done?.count ? <b>{x.done.count} so far</b> : null}</> : x.done?.count ? <><b>{x.done.count} so far</b>{x.done.says}</> : null}>
               <p className={x.yes ? 'is-yes' : ''}><Words k={`step:${x.id}`} changed={changed}>{x.label}</Words></p>
               <When s={s} step={x} changed={changed} />
-              {x.blocked_run ? <p className="hjp-hint">Blocked: {x.blocked_run.says}</p> : x.blocked ? <p className="hjp-hint">This step waits until the needed requirements above are ready.</p> : null}
+              {x.blocked_run ? <p className="hjp-hint">{x.blocked_run.says}</p> : x.blocked ? <p className="hjp-hint">This step waits until the needed requirements above are ready.</p> : null}
               {x.run && x.run.status !== 'blocked' && x.run.outcome ? <p className="hjp-hint">Last attempt: {x.run.outcome}</p> : null}
               {!running && x.choices ? <p className="hjp-hint">You choose: {x.choices.join(' or ')}</p> : null}
               {running && x.who === 'you' && x.mark && !s.signs.some((sign) => sign.mark === x.mark) ? <Did s={s} mark={{ name: x.mark, label: x.label, choices: x.choices }}>I did this</Did> : null}
