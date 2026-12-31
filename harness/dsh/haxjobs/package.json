@@ -41,6 +41,10 @@
     "hj-turn"
   ],
   "dependencies": {
+    "@haxjobs/dsh-hax": "0.1.0",
+    "@haxjobs/dsh-runtime": "0.1.0",
+    "@haxjobs/hax-browser": "0.1.0",
+    "@haxjobs/hj": "0.1.0",
     "@haxjobs/dsh-hj-policy": "0.1.0"
   },
   "scripts": {

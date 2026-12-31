@@ -1,12 +1,36 @@
 {
-  "name": "hj",
+  "name": "@haxjobs/hj",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "HaxJobs campaign tools (Plan 005): the mechanical steps every agent calls the same way.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haxsysgit/Haxjobs.git",
+    "directory": "hj"
+  },
+  "homepage": "https://github.com/haxsysgit/Haxjobs#readme",
+  "bugs": {
+    "url": "https://github.com/haxsysgit/Haxjobs/issues"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.3",
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "hj": "bin/hj.mjs"
   },
+  "files": [
+    "LICENSE",
+    "bin",
+    "data",
+    "lib",
+    "model",
+    "sites"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs model/test/*.test.mjs"
   },

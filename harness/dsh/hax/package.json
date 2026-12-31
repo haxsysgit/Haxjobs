@@ -22,7 +22,8 @@
   },
   "exports": {
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./snapshot.mjs": "./snapshot.mjs"
   },
   "files": [
     "cordis.patch.yml",
@@ -40,6 +41,10 @@
     "hax-label/package.json",
     "profile"
   ],
+  "dependencies": {
+    "@haxjobs/hax-browser": "0.1.0",
+    "@haxjobs/hj": "0.1.0"
+  },
   "scripts": {
     "test": "node --test \"hax-activity/test/*.test.mjs\" \"test/*.test.mjs\""
   },

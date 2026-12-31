@@ -44,7 +44,8 @@ const forbiddenContent = [
   [/\b(?:api[_-]?key|secret[_-]?key)\s*[:=]\s*['"][A-Za-z0-9_-]{20,}['"]/i, 'an API key assignment'],
   [/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/, 'a Slack token'],
 ]
-const allowContent = new Set(['LICENSE', 'scripts/boundary-scan.mjs'])
+// The packaging test deliberately looks for the owner's home path to prove packed packages do not carry it.
+const allowContent = new Set(['LICENSE', 'scripts/boundary-scan.mjs', 'lab/fixtures/test/packaging.test.mjs'])
 // Synthetic test fixtures may contain fake campaign folders and fake secrets to test the guards; they are not real data.
 const syntheticFixture = (file) => /^(hj\/test\/fixtures\/|hj\/model\/test\/fixtures\/|lab\/fixtures\/)/.test(file)
 const testFile = (file) => /(^|\/)(test|tests)\//.test(file) || /\.test\.mjs$/.test(file)

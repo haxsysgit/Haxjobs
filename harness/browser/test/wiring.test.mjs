@@ -27,7 +27,7 @@ function bundleArgs() {
   const patch = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'cordis.patch.yml'), 'utf8')
   const row = patch.slice(patch.indexOf('- id: mcp-browser-owner\n'), patch.indexOf('- id: hax-label'))
   // The binary is resolved from the checkout at runtime; the test runs the same file directly.
-  assert.match(row, /harness\/browser\/bin\/hax-browser-mcp\.mjs/)
+  assert.match(row, /'browser','bin','hax-browser-mcp\.mjs'/)
   const args = row.slice(row.indexOf('args:\n'), row.indexOf('env:')).split('\n').slice(1)
     .map((l) => l.trim()).filter((l) => l.startsWith('- ') && !l.startsWith('- !!js')).map((l) => l.slice(2).replace(/^'(.*)'$/, '$1'))
   return { bin: join(REPO, 'harness', 'browser', 'bin', 'hax-browser-mcp.mjs'), args }

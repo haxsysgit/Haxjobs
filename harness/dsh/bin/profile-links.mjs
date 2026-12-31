@@ -11,6 +11,9 @@ import { pathToFileURL } from 'node:url'
 
 /** The packages a HaxJobs profile links, and where each is in the code. */
 export const PACKAGES = {
+  '@haxjobs/hj': 'hj',
+  '@haxjobs/hax-browser': 'harness/browser',
+  '@haxjobs/dsh-runtime': 'harness/dsh',
   '@haxjobs/dsh-hax': 'harness/dsh/hax',
   '@haxjobs/dsh-haxjobs': 'harness/dsh/haxjobs',
   '@haxjobs/dsh-haxjobs-web': 'harness/dsh/haxjobs-web',

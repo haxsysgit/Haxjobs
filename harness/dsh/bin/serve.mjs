@@ -17,12 +17,13 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSy
 import { homedir } from 'node:os'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readSettings } from '../../../hj/lib/home.mjs'
-import { loadPerson } from '../../../hj/lib/person.mjs'
+import { readSettings } from '@haxjobs/hj/lib/home.mjs'
+import { loadPerson } from '@haxjobs/hj/lib/person.mjs'
 import { bringChats, chatStoreFor } from './chat-store.mjs'
 import { checkCopy, dshApp, runtimeHome } from './dsh-app.mjs'
 import { ownDshHome } from './dsh-home.mjs'
 import { linkProfile, linksNeeded, profileInUse } from './profile-links.mjs'
+import { linkWorkspacePackages } from './package-links.mjs'
 import { MANIFEST as VERSION_FILE, useVersion, versionOf } from './release.mjs'
 
 export const DIR = join(homedir(), '.dsh', 'haxjobs-open')
@@ -162,6 +163,7 @@ export function workspaceEnv({ profile, env = process.env, home = homedir(), mkd
   // names a DSH home of its own in HAXJOBS_DSH_HOME. DSH_HOME from the surrounding process is the desktop app's, never
   // HaxJobs', so it is overwritten here.
   out.DSH_HOME = ownDshHome({ env: out, home })
+  out.HAXJOBS_PROFILE_DIR = join(out.DSH_HOME, 'profiles', profile)
   return { env: out, home: HOME, ...resolved }
 }
 
@@ -236,6 +238,12 @@ async function run() {
     process.exit(2)
   }
   const file = join(DIR, `${profile}.url`)
+  // A working folder or version copy needs its package links before DSH loads the bundles from it.
+  try {
+    if (existsSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'package.json'))) linkWorkspacePackages({ root: REPO })
+  } catch (error) {
+    console.error(`serve: package links not made: ${error.message}`)
+  }
   if (VERSION) {
     const { problems } = checkCopy(REPO, { name: VERSION_FILE })
     if (problems.length) {
@@ -298,7 +306,7 @@ async function run() {
   // server starts, so a rule changed in the pack is in the next session. Plan 021: AGENTS.md too, because DSH reads the
   // instruction chain from the person folder itself (its .git marks the project root). A failure is said, not fatal.
   try {
-    const { instructions, agentRules } = await import(join(REPO, 'hj', 'lib', 'instructions.mjs'))
+    const { instructions, agentRules } = await import('@haxjobs/hj/lib/instructions.mjs')
     if (existsSync(join(workspace, 'hax.person.json'))) {
       const r = instructions(workspace, { write: true })
       if (r.written) console.error(`serve: ${r.path} rewritten from the person's pack (${r.bytes} bytes)`)

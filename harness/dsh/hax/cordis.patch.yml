@@ -36,7 +36,7 @@
         transport: stdio
         command: node
         args:
-          - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/hj/bin/hj-mcp.mjs'"
+          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','hj','bin','hj-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'hj','bin','hj-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'hj','bin','hj-mcp.mjs'),path.join(process.cwd(),'hj','bin','hj-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
         # Only this server may suggest agents, so a suggestion on Team is always Hax's own.
         env: { HAX_IN_APP: '1' }
         # Plan 021: the open person's folder, where hj finds their manifest.
@@ -98,7 +98,7 @@
         transport: stdio
         command: node
         args:
-          - !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/harness/browser/bin/hax-browser-mcp.mjs'"
+          - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxjobs','hax-browser','bin','hax-browser-mcp.mjs'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'harness','browser','bin','hax-browser-mcp.mjs'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'harness','browser','bin','hax-browser-mcp.mjs'),path.join(process.cwd(),'harness','browser','bin','hax-browser-mcp.mjs')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
           - --driver=hax
           - '--label=Hax, HaxJobs profile'
           - !!js "'--filesystemRoot=' + (process.env.HJ_WORKSPACE || process.env.HAXJOBS_WORKSPACE || process.cwd()) + '/campaign/applications'"

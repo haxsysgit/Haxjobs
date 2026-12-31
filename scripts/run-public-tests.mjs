@@ -4,6 +4,10 @@
 import { spawnSync } from 'node:child_process'
 import { readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { linkPackages } from './link-workspace-packages.mjs'
+
+// Source tests import the packages by their published names; make sure the local links exist first.
+linkPackages()
 
 const dirs = ['hj/test', 'lab/fixtures/test', 'harness/dsh/hax/test', 'harness/dsh/haxjobs/test', 'harness/browser/test']
 const files = []

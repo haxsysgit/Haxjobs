@@ -6,10 +6,11 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
-import { loadRegistry, matchUrl } from '../../../../hj/lib/sites.mjs'
-import { strategySummary } from '../../../../hj/lib/strategyhax.mjs'
-import { improvementSummary } from '../../../../hj/lib/modelimprove.mjs'
-import { recordSummary } from '../../../../hj/lib/freshness.mjs'
+import { createRequire } from 'node:module'
+import { loadRegistry, matchUrl } from '@haxjobs/hj/lib/sites.mjs'
+import { strategySummary } from '@haxjobs/hj/lib/strategyhax.mjs'
+import { improvementSummary } from '@haxjobs/hj/lib/modelimprove.mjs'
+import { recordSummary } from '@haxjobs/hj/lib/freshness.mjs'
 import { decide, urlFromCall } from './lib.mjs'
 
 export const name = 'hj-context'
@@ -17,11 +18,13 @@ export const name = 'hj-context'
 export const inject = []
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
+const require = createRequire(import.meta.url)
+const REGISTRY_PATH = (() => { try { return require.resolve('@haxjobs/hj/data/sites/registry.json') } catch { return join(REPO, 'hj', 'data', 'sites', 'registry.json') } })()
 const descriptionOf = (text) => (String(text).match(/^description:\s*(.+)$/m)?.[1] ?? '').trim()
 
 export function apply(ctx, config = {}) {
-  const registryPath = config.registry ?? join(REPO, 'hj', 'data', 'sites', 'registry.json')
-  const code = config.code ?? REPO
+  const registryPath = config.registry ?? REGISTRY_PATH
+  const code = config.code ?? process.env.HJ_CODE ?? REPO
   const workspace = config.workspace ?? process.env.HAXJOBS_WORKSPACE ?? null
   const trace = (row) => { if (config.trace) appendFileSync(config.trace, JSON.stringify({ at: new Date().toISOString(), ...row }) + '\n') }
 

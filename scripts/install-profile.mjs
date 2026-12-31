@@ -11,6 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ownDshHome } from '../harness/dsh/bin/dsh-home.mjs'
+import { linkPackages } from './link-workspace-packages.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -28,6 +29,9 @@ if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
 }
 const dir = join(home, 'profiles', profile)
 const local = {
+  '@haxjobs/hj': join(REPO, 'hj'),
+  '@haxjobs/hax-browser': join(REPO, 'harness', 'browser'),
+  '@haxjobs/dsh-runtime': join(REPO, 'harness', 'dsh'),
   '@haxjobs/dsh-hax': join(REPO, 'harness', 'dsh', 'hax'),
   '@haxjobs/dsh-haxjobs': join(REPO, 'harness', 'dsh', 'haxjobs'),
   '@haxjobs/dsh-haxjobs-web': join(REPO, 'harness', 'dsh', 'haxjobs-web'),
@@ -35,6 +39,7 @@ const local = {
   '@haxjobs/dsh-hj-sidebar': join(REPO, 'harness', 'dsh', 'hj-sidebar'),
   '@haxjobs/dsh-hj-policy': join(REPO, 'harness', 'dsh', 'hj-policy'),
 }
+linkPackages({ root: REPO })
 for (const [name, path] of Object.entries(local)) {
   if (!existsSync(join(path, 'package.json'))) {
     console.error(`install: ${name} is missing at ${path}; run this from a full HaxJobs checkout`)
