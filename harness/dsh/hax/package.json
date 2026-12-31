@@ -43,7 +43,8 @@
   ],
   "dependencies": {
     "@haxjobs/hax-browser": "0.1.0",
-    "@haxjobs/hj": "0.1.0"
+    "@haxjobs/hj": "0.1.0",
+    "@haxjobs/skills": "0.1.0"
   },
   "scripts": {
     "test": "node --test \"hax-activity/test/*.test.mjs\" \"test/*.test.mjs\""

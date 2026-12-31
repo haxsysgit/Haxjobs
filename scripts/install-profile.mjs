@@ -29,6 +29,7 @@ if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
 }
 const dir = join(home, 'profiles', profile)
 const local = {
+  '@haxjobs/skills': join(REPO, '.agents'),
   '@haxjobs/hj': join(REPO, 'hj'),
   '@haxjobs/hax-browser': join(REPO, 'harness', 'browser'),
   '@haxjobs/dsh-runtime': join(REPO, 'harness', 'dsh'),

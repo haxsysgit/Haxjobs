@@ -57,9 +57,9 @@ test('the campaign skills folder is on the skill loader, so Hax sees assess, dra
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')
   const block = PATCH.slice(from, to)
   assert.match(block, /customSkillDirs:/)
-  const app = block.indexOf(`- !!js "(process.env.HJ_CODE || process.env.HAXJOBS_ROOT || process.cwd()) + '/.agents/skills'"`)
-  assert.ok(app >= 0, 'the app\'s own skills are listed')
-  assert.equal((PATCH.match(/\.agents\/skills/g) ?? []).length, 2, 'the app\'s copies, then the open person\'s')
+  const app = block.indexOf(`'@haxjobs','skills','skills'`)
+  assert.ok(app >= 0, 'the packaged skills are listed')
+  assert.match(block, /'\.agents','skills'/, 'the checkout skills are listed too')
   assert.ok(app < block.indexOf('HAXJOBS_WORKSPACE'), 'the app\'s copy of a shared skill wins')
 })
 

@@ -14,6 +14,7 @@ const byName = (name) => PACKAGES.find((pkg) => pkg.name === name)
 const manifest = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
 
 const requiredFiles = {
+  '@haxjobs/skills': ['LICENSE', 'skills/assess/SKILL.md', 'skills/pack/SKILL.md'],
   '@haxjobs/hj': [
     'LICENSE',
     'bin/hj.mjs',
@@ -80,7 +81,7 @@ test('044: every published package carries its runtime files and publication met
     assert.equal(json.publishConfig?.access, 'public')
     assert.ok(Array.isArray(json.files) && json.files.length, `${pkg.name} lists its files`)
     if (pkg.name === '@haxjobs/dsh-hj-policy') assert.equal(json.main, 'index.js')
-    else if (!['@haxjobs/hj', '@haxjobs/hax-browser', '@haxjobs/dsh-runtime'].includes(pkg.name)) {
+    else if (!['@haxjobs/skills', '@haxjobs/hj', '@haxjobs/hax-browser', '@haxjobs/dsh-runtime'].includes(pkg.name)) {
       assert.ok(json.dsh?.bundle || json.dsh?.client, `${pkg.name} declares its DSH role`)
     }
   }
@@ -98,6 +99,7 @@ test('044: every published package carries its runtime files and publication met
     '@haxjobs/dsh-runtime': '0.1.0',
     '@haxjobs/hax-browser': '0.1.0',
     '@haxjobs/hj': '0.1.0',
+    '@haxjobs/skills': '0.1.0',
   })
   assert.deepEqual(manifest(byName('@haxjobs/dsh-haxjobs-web')).dependencies, {
     '@haxjobs/dsh-hj-conversation': '0.1.0',
@@ -108,6 +110,11 @@ test('044: every published package carries its runtime files and publication met
     '@haxjobs/hj': '0.1.0',
   })
   assert.deepEqual(manifest(byName('@haxjobs/hax-browser')).dependencies, { '@haxjobs/hj': '0.1.0' })
+  assert.deepEqual(manifest(byName('@haxjobs/dsh-hax')).dependencies, {
+    '@haxjobs/hax-browser': '0.1.0',
+    '@haxjobs/hj': '0.1.0',
+    '@haxjobs/skills': '0.1.0',
+  })
 })
 
 test('044: packed tarballs install into a temporary DSH home without source links', () => {
