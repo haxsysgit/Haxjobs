@@ -19,6 +19,7 @@ import { readStrategy } from '../../../../hj/lib/strategy.mjs'
 import { toRecord } from '../../../../hj/lib/strategyproof.mjs'
 import { carryFromEvents, dayOf } from './rollover.mjs'
 import { zoneFor } from '../../../../hj/lib/place.mjs'
+import { claimRunForWake, releaseRunForWake } from '../../../../hj/lib/strategyrun.mjs'
 
 export const TEAM_SOURCE = 'haxjobs-team'
 export const STEP_SOURCE = 'haxjobs-step'
@@ -53,9 +54,9 @@ function recordText(root, id, step) {
 
 /** What Hax reads when a step of an agreed strategy is due, or a look it runs went oddly. */
 export function dueText(entry, root = null) {
-  const { strategy, step, skill, due } = entry.data
+  const { strategy, step, skill, due, run } = entry.data
   if (due === 'look_back') return `[Strategy] ${entry.text}\n\nIt is time to look back at the agreed strategy "${strategy}" (strategy_show has what was proven, under look_back). Show the person its card (a \`\`\`strategy block holding ${strategy}), say in one or two sentences what it shows and what you suggest, then stop. They decide on the card; change nothing first.`
-  return [`[Strategy] ${entry.text}`, '', step
+  return [`[Strategy] ${entry.text}`, '', ...(run ? [`Run ${run} is open for this step. The app attaches it to the tools; do not use tools for another step.`, ''] : []), step
     ? `This is step "${step}" of the agreed strategy "${strategy}" (strategy_show has the rest). Do only this step, now.${skill ? ` Use the ${skill} skill.` : ''} Anything that would send, submit or sign still needs the person's yes in the app.${recordText(root, strategy, step) || ' '}Then tell them in a sentence or two what is ready and what, if anything, they do next.`
     : `This is about the agreed strategy "${strategy}". See what is wrong and put it right if you can; tell the person only if they need to know.`].join('\n')
 }
@@ -143,12 +144,34 @@ export function createTeamMail({ root, file = teamMailFile(root), openChat, star
       const from = senderOf(entry), done = () => { delivered.add(wake.key); ackWakes(root, { agent: me, ids: [wake.key], now: now() }) }
       if (from === me && me === 'hax' && entry.data?.due) {
         // Plan 048: the clock writes a due step as Hax's own note. It is work to start, not something Hax already said.
+        // Plan 058: a due step with a run is claimed here, and its active context is issued before the wake. A run whose
+        // requirements are no longer met is blocked and wakes nobody.
+        const runId = entry.data?.run ?? null
+        let claimed = false
         try {
+          if (runId) {
+            const claim = claimRunForWake(root, runId, { now: now() })
+            if (!claim.ok) {
+              // A blocked or already-ended run has nothing to wake for. Another active run is waited for.
+              if (claim.blocked || (claim.run && claim.run.status !== 'open')) { done(); continue }
+              waiting = true
+              continue
+            }
+            claimed = true
+          }
           const agent = await hax({ wake: true })
-          if (!agent) { waiting = true; continue }
+          if (!agent || agent.status === 'running') {
+            if (claimed) releaseRunForWake(root, { runId, now: now() })
+            waiting = true
+            continue
+          }
           agent.followup({ ...message(dueText(entry, root)), source: { kind: STEP_SOURCE, form: 'notice', said: entry.text.replace(/^Now due: /, '') } })
           done()
-        } catch (error) { waiting = true; log('hj-data: Hax could not be woken for a due step; it is kept and tried again', error) }
+        } catch (error) {
+          if (claimed) releaseRunForWake(root, { runId, now: now() })
+          waiting = true
+          log('hj-data: Hax could not be woken for a due step; it is kept and tried again', error)
+        }
         continue
       }
       if (from === me) { done(); continue }

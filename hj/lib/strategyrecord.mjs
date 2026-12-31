@@ -8,6 +8,7 @@ import { readContext } from './jobsubjects.mjs'
 import { LADDER } from './ladder.mjs'
 import { readRecords } from './learning.mjs'
 import { readJob, updateJob } from './jobteam.mjs'
+import { readRuns, summariseRuns } from './strategyrun.mjs'
 
 function stepList(ctx, strategy, subject) {
   const { done } = subjectState(ctx, strategy, subject)
@@ -77,6 +78,7 @@ export function strategyResults(root, { id = null, now = new Date() } = {}) {
       shared_jobs: mine.filter((s) => s.strategies.length > 1).length,
       model_tokens: tasks.length ? tasks.reduce((n, u) => n + (u.input_tokens ?? 0) + (u.output_tokens ?? 0), 0) : null,
       failed_runs: tasks.filter((u) => u.outcome !== 'ok').length + looks.filter((r) => (r.reads ?? []).length > 0 && r.reads.every((x) => ['failed', 'missing'].includes(x.status))).length,
+      runs: summariseRuns(readRuns(root, { strategy: book.id })),
     }
   })
 }

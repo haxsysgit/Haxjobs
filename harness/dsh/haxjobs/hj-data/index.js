@@ -83,6 +83,7 @@ import { planView, planAct } from '../../../../hj/lib/planview.mjs'
 import { youView, youAct } from '../../../../hj/lib/youview.mjs'
 import { attachTaskUsage } from './task-usage.mjs'
 import { enqueueDueWatch, readWorkerState, runDueChores, writeWorkerState, failLook } from '../../../../hj/lib/wakeworker.mjs'
+import { finishActiveRun } from '../../../../hj/lib/strategyrun.mjs'
 import { claimNextWake, completeWake, failWake } from '../../../../hj/lib/wakequeue.mjs'
 import { buildMorning } from '../../../../hj/lib/morning.mjs'
 import { mailLive } from '../../../../hj/lib/mail/index.mjs'
@@ -3861,6 +3862,21 @@ export function apply(ctx, config = {}) {
       readChat: eventsOfChat,
       hax: async ({ wake }) => { const id = keeper.homeId; return id ? ctx.agents.get(id) ?? (wake ? await resolveAgent(id).catch(() => undefined) : undefined) : undefined },
       log: (text, error) => console.warn(text, error?.message ?? error ?? ''),
+    })
+    // Plan 058: a strategy run's active context lives only for the turn that was woken for it. When Hax's own chat
+    // ends its turn, finish the run and clear the context; another agent's turn must not clear Hax's run.
+    ctx.effect(() => {
+      if (typeof ctx.on !== 'function') return () => {}
+      const off = ctx.on('session/event', (session, event) => {
+        const id = session?.id ?? session?.sessionId ?? event?.sessionId ?? null
+        if (event?.type !== 'turn/end' || !id || id !== keeper.homeId) return
+        try {
+          finishActiveRun(root, { now: config.now ? new Date(config.now) : new Date(), reason: event?.data?.reason?.kind ?? null })
+        } catch (error) {
+          console.warn('hj-data: could not finish the active strategy run', error?.message ?? error)
+        }
+      })
+      return () => { try { off?.() } catch { /* already gone */ } }
     })
     // Plan 047 S4: a question asked beside a page has its own chat, and Hax's own is told what came of it.
     const sideChats = createSideChats({

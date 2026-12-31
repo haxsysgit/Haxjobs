@@ -67,6 +67,7 @@ import * as strategyHax from '../lib/strategyhax.mjs'
 import * as watchHax from '../lib/watchhax.mjs'
 import { addEvent } from '../lib/events.mjs'
 import * as strategyBook from '../lib/strategy.mjs'
+import { checkToolRun, noteToolAction } from '../lib/strategyrun.mjs'
 import * as modelImprove from '../lib/modelimprove.mjs'
 import { existsSync } from 'node:fs'
 import { brief, handoff } from '../lib/state.mjs'
@@ -1429,6 +1430,24 @@ const TOOLS = [
 class ToolError extends Error {}
 const fail = (msg) => { throw new ToolError(msg) }
 
+/** Plan 058 slice 2: a guarded tool call must sit inside the host's active strategy run of the right ability. */
+function runScope(root, tool) {
+  const check = checkToolRun(root, tool)
+  if (!check.ok) fail(check.error)
+  return { runId: check.run?.id ?? null, strategy: check.run?.strategy ?? null, startedAt: Date.now() }
+}
+
+/** Record the action and its evidence in that run. A failed run-record write never hides a completed action. */
+function runDone(root, tool, scope, result, evidence = null, summary = null, dry = false) {
+  if (!scope?.runId || dry) return result
+  try {
+    noteToolAction(root, tool, { runId: scope.runId, startedAt: scope.startedAt, result, evidence, summary, now: new Date(), dry })
+  } catch (err) {
+    process.stderr.write(`haxjobs-mcp: ${tool}: run record failed: ${err.message}\n`)
+  }
+  return result
+}
+
 // Plan 035: read-only tools still work against the archived repository campaign; write tools refuse and name the
 // canonical person folder. Which tools write is answered in lib/roles.mjs; an unknown tool counts as a write.
 const checkApp = (a) => (typeof a === 'string' && new RegExp(APP_ID).test(a)) || fail(`app_id must look like YYYY-MM-DD-company-role, got ${JSON.stringify(a)}`)
@@ -1558,16 +1577,31 @@ async function runTool(name, a, root, person) {
   }
   switch (name) {
     case 'mail_sync': try { return await mailSync(root, { account: a.account ?? null, since: a.since ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'mail_review': return mailReview(root, { all: a.all === true })
-    case 'mail_decide': try { return mailDecide(root, a.id, { kind: a.kind, app_id: a.app_id ?? null, by: a.by ?? 'agent' }) } catch (err) { fail(err.message) } break
-    case 'mail_propose': try { return mailPropose(root, { model: a.model }) } catch (err) { fail(err.message) } break
-    case 'mail_apply': try { return mailApply(root, a.file, { only: a.only ?? null }) } catch (err) { fail(err.message) } break
-    case 'mail_live': try { return await mailLive(root, { model: a.model }) } catch (err) { fail(err.message) } break
-    case 'mail_search': if (typeof a.q !== 'string' || !a.q.trim()) fail('q is required, as text'); try { return await mailSearch(root, { q: a.q, account: a.account ?? null, max: a.max, page_token: a.page_token ?? null }) } catch (err) { fail(err.message) } break
-    case 'mail_thread': try { return await mailThread(root, { thread_id: a.thread_id, format: a.format ?? 'plain', account: a.account ?? null }) } catch (err) { fail(err.message) } break
-    case 'mail_message': try { return await mailMessage(root, { message_id: a.message_id, format: a.format ?? 'plain', account: a.account ?? null }) } catch (err) { fail(err.message) } break
-    case 'mail_attachment': try { return await mailAttachment(root, { message_id: a.message_id, attachment_id: a.attachment_id ?? null, filename: a.filename ?? null, index: a.index ?? null, account: a.account ?? null }) } catch (err) { fail(err.message) } break
-    case 'mail_labels': try { return await mailLabels(root, { account: a.account ?? null }) } catch (err) { fail(err.message) } break
+    case 'mail_review': { const scope = runScope(root, 'mail_review'); try { return runDone(root, 'mail_review', scope, mailReview(root, { all: a.all === true }), { kind: 'mail', tool: 'mail_review' }, 'Reviewed mail', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_decide': { const scope = runScope(root, 'mail_decide'); try { return runDone(root, 'mail_decide', scope, mailDecide(root, a.id, { kind: a.kind, app_id: a.app_id ?? null, by: a.by ?? 'agent' }), { kind: 'mail', tool: 'mail_decide' }, 'Decided one mail', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_propose': { const scope = runScope(root, 'mail_propose'); try { return runDone(root, 'mail_propose', scope, mailPropose(root, { model: a.model }), { kind: 'mail', tool: 'mail_propose' }, 'Proposed mail lines', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_apply': { const scope = runScope(root, 'mail_apply'); try { return runDone(root, 'mail_apply', scope, mailApply(root, a.file, { only: a.only ?? null }), { kind: 'mail', tool: 'mail_apply' }, 'Applied mail lines', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_live': {
+      const scope = runScope(root, 'mail_live')
+      try {
+        const out = await mailLive(root, { model: a.model })
+        const reads = Array.isArray(out?.reads) ? out.reads : []
+        const evidence = { kind: 'mail', tool: 'mail_live', accounts: reads.length, new_records: reads.reduce((n, x) => n + (Number(x.new_records) || 0), 0), written: (out?.written ?? []).map((w) => w.app_id).filter(Boolean).slice(0, 50), stopped: out?.stopped ?? null }
+        return runDone(root, 'mail_live', scope, out, evidence, 'Read new mail', ENV_DRY || a.dry_run === true)
+      } catch (err) { fail(err.message) } break
+    }
+    case 'mail_search': {
+      if (typeof a.q !== 'string' || !a.q.trim()) fail('q is required, as text')
+      const scope = runScope(root, 'mail_search')
+      try {
+        const out = await mailSearch(root, { q: a.q, account: a.account ?? null, max: a.max, page_token: a.page_token ?? null })
+        return runDone(root, 'mail_search', scope, out, { kind: 'mail', tool: 'mail_search', threads: Array.isArray(out?.threads) ? out.threads.length : 0 }, 'Searched mail', ENV_DRY || a.dry_run === true)
+      } catch (err) { fail(err.message) } break
+    }
+    case 'mail_thread': { const scope = runScope(root, 'mail_thread'); try { return runDone(root, 'mail_thread', scope, await mailThread(root, { thread_id: a.thread_id, format: a.format ?? 'plain', account: a.account ?? null }), { kind: 'mail', tool: 'mail_thread' }, 'Read one mail thread', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_message': { const scope = runScope(root, 'mail_message'); try { return runDone(root, 'mail_message', scope, await mailMessage(root, { message_id: a.message_id, format: a.format ?? 'plain', account: a.account ?? null }), { kind: 'mail', tool: 'mail_message' }, 'Read one mail message', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_attachment': { const scope = runScope(root, 'mail_attachment'); try { return runDone(root, 'mail_attachment', scope, await mailAttachment(root, { message_id: a.message_id, attachment_id: a.attachment_id ?? null, filename: a.filename ?? null, index: a.index ?? null, account: a.account ?? null }), { kind: 'mail', tool: 'mail_attachment' }, 'Read a mail attachment', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
+    case 'mail_labels': { const scope = runScope(root, 'mail_labels'); try { return runDone(root, 'mail_labels', scope, await mailLabels(root, { account: a.account ?? null }), { kind: 'mail', tool: 'mail_labels' }, 'Read mail labels', ENV_DRY || a.dry_run === true) } catch (err) { fail(err.message) } break }
     case 'mail_label_create': try { return await mailLabelCreate(root, { name: a.name, account: a.account ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'mail_file': try { return await mailFile(root, { thread_id: a.thread_id ?? null, message_id: a.message_id ?? null, add_labels: a.add_labels ?? [], remove_labels: a.remove_labels ?? [], archive: a.archive === true, account: a.account ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'mail_draft': try { return await mailDraft(root, { thread_id: a.thread_id ?? null, reply_to_message_id: a.reply_to_message_id ?? null, to: a.to ?? null, cc: a.cc ?? null, subject: a.subject ?? '', body: a.body, account: a.account ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
@@ -1668,12 +1702,24 @@ async function runTool(name, a, root, person) {
     case 'site_set': try { return siteSet(root, { name: a.name, platform: a.platform, sets: Array.isArray(a.sets) ? a.sets.map(String) : [], add: a.add ?? null, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_add': try { return bankAdd(root, { id: a.id, wordings: a.wordings ?? [], answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'bank_set': try { return bankSet(root, { id: a.id, why: a.why, answerFrom: a.answer_from, rule: a.rule, pending: a.pending, render: a.render, autonomy: a.autonomy, category: a.category, answerType: a.answer_type, notes: a.notes, sentences: a.answer_sentences, removeWordings: a.remove_wordings ?? [], moveTo: a.move_to, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
-    case 'contact_add': try { return addContact(root, { name: a.name ?? null, role: a.role, company: a.company, kind: a.kind, foundVia: a.found_via, reason: a.reason, profileUrl: a.profile_url ?? null, url: a.url ?? null, connected: a.connected === true, apps: a.apps ?? [], by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_add': {
+      const scope = runScope(root, 'contact_add')
+      try {
+        const out = addContact(root, { name: a.name ?? null, role: a.role, company: a.company, kind: a.kind, foundVia: a.found_via, reason: a.reason, profileUrl: a.profile_url ?? null, url: a.url ?? null, connected: a.connected === true, apps: a.apps ?? [], strategy: scope.strategy, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true })
+        return runDone(root, 'contact_add', scope, out, [{ kind: 'contact', id: out.id }, { kind: 'timeline', event: 'contact/found', app_id: out.id }], 'Added a contact', ENV_DRY || a.dry_run === true)
+      } catch (err) { fail(err.message) } break
+    }
     case 'contact_stage': try { return advanceContact(root, a.id, a.stage, { note: a.note === true, referencedProject: a.referenced_project, channel: a.channel, kind: a.kind, messageId: a.message_id, receivedAt: a.received_at, reason: a.reason, company: a.company, role: a.role, app: a.app, existing: a.existing, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'contact_show': return showContacts(root, { id: a.id, stage: a.stage })
     case 'contact_due': return { due: dueContacts(root) }
     case 'contact_route': if (typeof a.app_id !== 'string' || !a.app_id) fail('app_id is required'); try { return hiringManagerRoute(root, a.app_id) } catch (err) { fail(err.message) } break
-    case 'contact_research': try { return researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
+    case 'contact_research': {
+      const scope = runScope(root, 'contact_research')
+      try {
+        const out = researchContact(root, a.id, { what: a.what, url: a.url ?? null, on: a.on ?? null, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true })
+        return runDone(root, 'contact_research', scope, out, { kind: 'contact', id: out.id, research: true }, 'Recorded contact research', ENV_DRY || a.dry_run === true)
+      } catch (err) { fail(err.message) } break
+    }
     case 'contact_reach': try { return reachContact(root, a.id, { email: a.email, emailGuessed: a.email_guessed, emailSource: a.email_source, linkedin: a.linkedin, github: a.github, x: a.x, site: a.site, best: a.best, why: a.why, by: a.by, model: a.model, dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
     case 'way_show': try { return a.app_id ? { at: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), way: showWayIn(root, a.app_id, { now: new Date() }) } : readWayIns(root, { now: new Date() }) } catch (err) { fail(err.message) } break
     case 'way_plan': try { return planWayIn(root, a.app_id, { first: a.first, channel: a.channel, opener: a.opener, why: a.why, action: a.action ?? null, due: a.due ?? null, by: a.by, now: new Date(), dryRun: ENV_DRY || a.dry_run === true }) } catch (err) { fail(err.message) } break
