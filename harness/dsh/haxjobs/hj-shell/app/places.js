@@ -63,11 +63,20 @@ export function ownerOf(path = '/') {
 
 /** For you's count from the `foryou` read: active needs, urgent needs, unread updates. */
 /** Plan 042: what waits for the owner in Needs you: live approvals plus the truth-filtered owner needs. */
+/** The recruiter leads still waiting for the owner: recorded leads that are not put aside. */
+export function waitingLeads(data) {
+  const heldList = Array.isArray(data?.holds) ? data.holds : Array.isArray(data?.holds?.holds) ? data.holds.holds : []
+  const held = new Set(heldList.map((h) => h && h.id).filter(Boolean))
+  const leadList = Array.isArray(data?.leads?.leads) ? data.leads.leads : Array.isArray(data?.leads) ? data.leads : []
+  return leadList.filter((l) => l && l.app_id && !held.has(l.app_id))
+}
+
 export function needsWaitingCount(data) {
   const waiting = Array.isArray(data?.approvals?.pending) ? data.approvals.pending.length : 0
   const approvals = waiting
   const truth = Array.isArray(data?.foryou?.truth?.needs) ? data.foryou.truth.needs : []
-  return { count: approvals + countedSends(data?.approvals?.sends).length + truth.length, urgent: truth.filter((n) => n && n.urgent === true).length, approvals, needs: truth.length }
+  const leads = waitingLeads(data).length
+  return { count: approvals + countedSends(data?.approvals?.sends).length + truth.length + leads, urgent: truth.filter((n) => n && n.urgent === true).length, approvals, needs: truth.length, leads }
 }
 
 export function forYouCount(read) {
