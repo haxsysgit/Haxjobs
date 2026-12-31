@@ -85,6 +85,9 @@ function ElicitationBanner({ elicitation, openHax, openLearning, hasWork = false
 }
 
 function plural(n, one, many) { return `${n} ${n === 1 ? one : many}` }
+function initialsOf(text) {
+  return String(text || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase() || '?'
+}
 
 export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, runStop }) {
   const state = useV3()
@@ -276,11 +279,14 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     const err = leadError && leadError.appId === lead.appId ? leadError.text : ''
     const disabled = busy || Boolean(task)
     const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company
+    const initials = initialsOf(lead.sender || lead.company || '?')
     return (
       <div key={lead.appId} className={`hub-lead${task ? ' is-working' : ''}`}>
+        <span className="hub-lead-avatar" aria-hidden="true">{initials}</span>
         <div className="hub-lead-copy">
           <span className="hub-lead-from">Recruiter lead{lead.sender ? ` from ${lead.sender}` : ''}{lead.receivedWhen ? ` · ${lead.receivedWhen}` : ''}</span>
-          <h3 className="hub-lead-title">{lead.company}{lead.role ? `, ${lead.role}` : ''}</h3>
+          <h3 className="hub-lead-title">{lead.company}</h3>
+          {lead.role ? <p className="hub-lead-role">{lead.role}</p> : null}
           {lead.ready && !task ? <p className="hub-lead-state">{lead.readinessWord || 'Ready for you to name'}</p> : null}
           {ended?.failed && !lead.ready ? <p className="hub-lead-state is-failed">Hax did not finish getting {lead.company} ready.</p> : null}
           {ended && ended.state === 'stopped' && !ended.failed && !lead.ready ? <p className="hub-lead-state">Hax stopped getting {lead.company} ready.</p> : null}
@@ -303,8 +309,10 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
               </button>
             )}
           </span>
-          <button type="button" className="btn ghost small" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>Open</button>
-          <button type="button" className="btn ghost small" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`}>Put aside</button>
+          <div className="hub-lead-links">
+            <button type="button" className="link quiet" onClick={() => openLead(lead)} aria-label={`Open ${title}`}>Open</button>
+            <button type="button" className="link quiet" disabled={disabled} onClick={() => putLeadAside(lead)} aria-label={`Put ${title} aside`}>Put aside</button>
+          </div>
         </div>
       </div>
     )
@@ -325,11 +333,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
   const readingBrief = !data.foryou || (!data.approvals && !errors.approvals)
   const briefFailed = Boolean(errors.foryou || errors.approvals)
   const opening = briefOpening({ count: waiting.count, reading: readingBrief, failed: briefFailed })
-  const decision = briefDecision({
-    needs: truthNeeds,
-    approvals: Array.isArray(data.approvals?.pending) ? data.approvals.pending : [],
-    sends: Array.isArray(data.approvals?.sends) ? data.approvals.sends : [],
-  })
 
   // The jobs that want an answer, by the Jobs page's own rule and rows.
   const [toAnswer, setToAnswer] = useState(null)
@@ -338,11 +341,17 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
     let on = true
     if (data.jobs) {
       setToAnswerError(false)
-      Promise.all([loadJobs('ready'), loadJobs('worth')]).then(([a, b]) => { if (on) setToAnswer({ ready: a?.rows ?? [], worth: b?.rows ?? [] }) }).catch(() => { if (on) { setToAnswerError(true); setToAnswer({ ready: [], worth: [] }) } })
+      Promise.all([loadJobs('new'), loadJobs('ready'), loadJobs('worth')]).then(([a, b, c]) => { if (on) setToAnswer({ new: a?.rows ?? [], ready: b?.rows ?? [], worth: c?.rows ?? [] }) }).catch(() => { if (on) { setToAnswerError(true); setToAnswer({ new: [], ready: [], worth: [] }) } })
     }
     return () => { on = false }
   }, [data.jobs])
   const pipe = pipeline(data.jobs, toAnswer ? decisions(toAnswer, (id) => Boolean(state.jobTasks?.[id])) : null)
+  const decision = briefDecision({
+    needs: truthNeeds,
+    approvals: Array.isArray(data.approvals?.pending) ? data.approvals.pending : [],
+    sends: Array.isArray(data.approvals?.sends) ? data.approvals.sends : [],
+    jobs: toAnswer ? [...toAnswer.new, ...toAnswer.ready, ...toAnswer.worth] : [],
+  })
   const mail = mailCard(data.mail, data.mailActivity)
   const watch = watchCard(data.watch, now)
   const today = momentOf(now).dateKey
@@ -497,7 +506,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
       <ElicitationBanner elicitation={data.elicitation} hasWork={Boolean(data.strategies?.strategies?.length)} openHax={() => { setDeskTarget(null); goPlace('hj-hax') }} openLearning={openLearning} />
 
       <header className="hub-brief-open">
-        <div className="hub-brief-kicker"><span>Your brief</span><span>{hello.day}</span></div>
+        <div className="hub-brief-kicker"><span>Hax&apos;s brief</span><span>{hello.day}</span></div>
         <h2 className="hub-brief-headline" role={briefFailed ? 'alert' : undefined}>
           <span>{opening.lead}</span>{opening.tail ? <span className="hub-brief-tail"> {opening.tail}</span> : null}
         </h2>
@@ -564,7 +573,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
                   ))}
                 </div>
               ) : (
-                <p className="hub-brief-line">Nothing is running. The latest finished work is in What has moved, and the full history is under the desk.</p>
+                <p className="hub-brief-line">Nothing is running. The latest finished work is in the changes below, and the full history is under the desk.</p>
               )}
               {runError ? <p className="hub-read-error" role="alert">{runError}</p> : null}
               <div className="hub-next-foot">
@@ -648,7 +657,7 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
               <div className="hub-moved-head">
                 <div>
                   <p className="hub-eyebrow">Since you last looked</p>
-                  <h2 id="hub-moved-title" className="hub-sec-title">What has moved</h2>
+                  <h2 id="hub-moved-title" className="hub-sec-title">What changed, and why it matters</h2>
                 </div>
                 <button type="button" className="link quiet" onClick={openNotifications}>All activity</button>
               </div>
@@ -677,7 +686,6 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
 
         <aside className="hub-brief-margin" aria-label="Around your search">
           <div className="hub-margin-head">
-            <p className="hub-eyebrow">Around your search</p>
             <h2 className="hub-margin-title">Around the next few days</h2>
           </div>
           {comingFailed ? <p className="hub-read-error" role="alert">Could not read what is coming up.</p> : null}
@@ -686,8 +694,9 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
             <div className="hub-margin-list">
               {coming.map((row) => (
                 <button key={row.key} type="button" className="hub-margin-row" onClick={() => openLink(row.link)}>
-                  <span className={`hub-margin-ic${row.soon ? ' is-soon' : ''}`} aria-hidden="true"><Icon name="clock" size={14} /></span>
-                  <span className="hub-margin-text"><b>{row.title}</b><span>{row.day}{row.detail ? ` · ${row.detail}` : ''}</span></span>
+                  <span className={`hub-margin-date${row.soon ? ' is-soon' : ''}`}><b>{row.day}</b></span>
+                  <span className="hub-margin-text"><b>{row.title}</b>{row.detail ? <span>{row.detail}</span> : null}</span>
+                  <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
                 </button>
               ))}
             </div>
@@ -697,14 +706,16 @@ export function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspac
 
           {follow.shown.map((p) => (
             <button key={p.id} type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
-              <span className="hub-margin-ic" aria-hidden="true"><Icon name="people" size={14} /></span>
-              <span className="hub-margin-text"><b>Follow up with {cleanLabel(p.displayName || p.name || p.id, 40)}</b><span>{[cleanLabel(p.company || '', 40), dueWords(p.due, today) || 'due now'].filter(Boolean).join(', ')}</span></span>
+              <span className="hub-margin-date"><b>{dueWords(p.due, today) || 'Due now'}</b></span>
+              <span className="hub-margin-text"><b>Follow up with {cleanLabel(p.displayName || p.name || p.id, 40)}</b><span>{cleanLabel(p.company || '', 40) || 'In your network'}</span></span>
+              <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
             </button>
           ))}
           {follow.late ? (
             <button type="button" className="hub-margin-row" onClick={() => openLink({ type: 'network' })}>
-              <span className="hub-margin-ic is-soon" aria-hidden="true"><Icon name="people" size={14} /></span>
+              <span className="hub-margin-date is-soon"><b>Late</b></span>
               <span className="hub-margin-text"><b>{follow.late} late {follow.late === 1 ? 'follow-up' : 'follow-ups'}</b><span>Due more than a week ago</span></span>
+              <span className="hub-margin-go" aria-hidden="true"><Icon name="chevR" size={14} /></span>
             </button>
           ) : null}
 

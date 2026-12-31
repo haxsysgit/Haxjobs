@@ -142,7 +142,7 @@ export function trailVisual(kind) {
     case 'reply': return { icon: 'mail', tone: 'blue' }
     case 'interview': return { icon: 'clock', tone: 'green' }
     case 'rejection': return { icon: 'minus', tone: 'muted' }
-    case 'scored': return { icon: 'check', tone: 'blue' }
+    case 'scored': return { icon: 'check', tone: 'green' }
     case 'watch': return { icon: 'eye', tone: 'blue' }
     case 'contact_found': return { icon: 'people', tone: 'blue' }
     case 'outreach': return { icon: 'send', tone: 'blue' }
