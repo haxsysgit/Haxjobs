@@ -1,13 +1,13 @@
 // Plan 053b A3 and Plan 055 slice 6: the made-tool frame, box and bridge, plus Creator Hax's tool shape.
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import { paths } from '../lib/root.mjs'
 import { checkExtension, applyExtension, turnOffExtension } from '../lib/creator-extension.mjs'
-import { checkTool, applyTool, listMadeTools, callMadeTool, turnOffTool } from '../lib/made-tools.mjs'
+import { checkTool, applyTool, listMadeTools, callMadeTool, turnOffTool, toolDir } from '../lib/made-tools.mjs'
 import { openRouter } from '../lib/agentjobs.mjs'
 import { creatorWork } from '../lib/creator-mode.mjs'
 import { toolRefusal, toolKind, CREATOR_PRESET } from '../lib/roles.mjs'
@@ -109,4 +109,55 @@ test('the bridge is Hax only and an active made tool becomes a tool option only 
   applyExtension(root, 'tool', { tool: after.result.tool })
   assert.equal(listMadeTools(root)[0].state, 'in_use')
   } finally { if (previousHome === undefined) delete process.env.HAXJOBS_HOME; else process.env.HAXJOBS_HOME = previousHome }
+})
+
+test('a made tool survives an app update, switches off when it fails its check, and can be repaired without moving it', async () => {
+  const root = fixture()
+  const previous = process.env.HAXJOBS_VERSION
+  try {
+    process.env.HAXJOBS_VERSION = '16'
+    applyTool(root, { tool: draft })
+    const dir = toolDir(root, 'word-count')
+    const source = readFileSync(join(dir, 'tool.mjs'), 'utf8')
+    const manifest = readFileSync(join(dir, 'manifest.json'), 'utf8')
+    const first = await callMadeTool(root, { id: 'word-count', tool: 'count', input: { value: 'one two' } })
+    assert.equal(first.ok, true)
+    assert.deepEqual(first.value, { count: 2, notes: 'one two three' })
+    assert.equal(listMadeTools(root)[0].activation.app, '16')
+
+    // A new app version rechecks the tool in place and keeps its files.
+    process.env.HAXJOBS_VERSION = '17'
+    const second = await callMadeTool(root, { id: 'word-count', tool: 'count', input: { value: 'one two' } })
+    assert.equal(second.ok, true)
+    assert.equal(listMadeTools(root)[0].activation.app, '17')
+    assert.equal(listMadeTools(root)[0].state, 'in_use')
+    assert.equal(readFileSync(join(dir, 'tool.mjs'), 'utf8'), source, 'the tool source is not moved or overwritten')
+    assert.equal(readFileSync(join(dir, 'manifest.json'), 'utf8'), manifest, 'the manifest is not changed')
+
+    // A failed recheck after an update switches the tool off, keeps its files, and refuses calls.
+    writeFileSync(join(dir, 'tool.mjs'), "export const tools = {\n  count: async () => { throw new Error('broken after update') }\n}\n")
+    process.env.HAXJOBS_VERSION = '18'
+    await assert.rejects(() => callMadeTool(root, { id: 'word-count', tool: 'count', input: { value: 'one two' } }), /failed its check under this app version and was switched off/)
+    const off = listMadeTools(root)[0]
+    assert.equal(off.state, 'off')
+    assert.equal(off.activation.state, 'off')
+    assert.match(off.activation.reason, /failed its check|broken after update|tool/i)
+    assert.equal(existsSync(join(dir, 'tool.mjs')), true, 'the tool stays in its own folder while switched off')
+    await assert.rejects(() => callMadeTool(root, { id: 'word-count', tool: 'count', input: { value: 'one two' } }), /switched off/)
+
+    // Creator Hax repairs it with a fresh tested revision; the old one stays aside and the tool works again.
+    process.env.HAXJOBS_VERSION = '19'
+    const repaired = applyTool(root, { tool: draft })
+    assert.equal(repaired.tool.id, 'word-count')
+    const repairedAgain = await callMadeTool(root, { id: 'word-count', tool: 'count', input: { value: 'one two' } })
+    assert.equal(repairedAgain.ok, true)
+    const on = listMadeTools(root)[0]
+    assert.equal(on.state, 'in_use')
+    assert.equal(on.activation.app, '19')
+    assert.equal(readdirSync(join(root, 'tools-off')).length, 1, 'the failed revision is kept aside')
+    assert.equal(existsSync(join(root, 'tools-off', readdirSync(join(root, 'tools-off'))[0], 'word-count', 'tool.mjs')), true)
+  } finally {
+    if (previous === undefined) delete process.env.HAXJOBS_VERSION
+    else process.env.HAXJOBS_VERSION = previous
+  }
 })
