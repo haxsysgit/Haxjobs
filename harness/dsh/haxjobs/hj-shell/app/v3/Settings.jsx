@@ -815,7 +815,13 @@ function DesktopSection({ state, navigate }) {
   return (
     <>
       {about?.version ? <VersionRows version={about.version} /> : <Row id="desktop-app" title="HaxJobs app" desc="This is the working copy. It has no version number, and it changes as the code is edited." badge="Working copy" />}
-      {about?.harness?.version ? <Row id="desktop-harness" title={`DeepSeek Harness ${about.harness.version}`} desc={harnessWords(about.harness)} /> : null}
+      {about?.harness?.version ? (
+        <Row id="desktop-harness" title={`DeepSeek Harness ${about.harness.version}`} desc={harnessWords(about.harness)}>
+          {about.harness.candidate?.selected && about.harness.candidate.candidates?.some((c) => c.version === about.harness.candidate.selected && c.report) ? (
+            <a className="hjs-btn" href={`/haxjobs/dsh-report?version=${encodeURIComponent(about.harness.candidate.selected)}`} target="_blank" rel="noreferrer">Open DSH review</a>
+          ) : null}
+        </Row>
+      ) : null}
       <Row id="desktop-runtime" title="Runtime access" desc="What Hax's own tools can reach.">
         <button type="button" className="hjs-btn" onClick={() => navigate('permissions')}>Runtime access</button>
       </Row>

@@ -80,13 +80,20 @@ export const settingsSection = (id) => SETTINGS_SECTIONS.find((s) => s.id === id
 export const settingsNavGroups = () => SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.map(settingsSection).filter(Boolean) }))
 
 /** What Settings says under the DSH version: why it stays put, and how newer releases did when they were tried. */
-export function harnessWords({ tried = [] } = {}) {
+export function harnessWords({ version = '', tried = [], candidate = null } = {}) {
   const own = 'What HaxJobs is built on. It keeps its own copy, so an update of the DeepSeek app does not change it.'
   const ready = tried.filter((t) => t.ready).at(-1)
   const newest = tried.at(-1)
-  if (!newest) return own
-  if (!ready) return `${own} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.`
-  return `${own} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? '' : ` ${newest.version} is not ready yet.`}`
+  let words = own
+  if (newest) {
+    words = !ready
+      ? `${own} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.`
+      : `${own} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? '' : ` ${newest.version} is not ready yet.`}`
+  }
+  if (candidate?.selected) {
+    words += ` DSH ${candidate.selected} is a candidate for development and is selected for HaxjobsDev. The live app stays on DSH ${version || 'the proven release'}.`
+  }
+  return words
 }
 
 /** Rows and sections matching a plain query (case-insensitive, all words must appear in the row's haystack). */

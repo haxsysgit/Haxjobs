@@ -6,7 +6,9 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promote, selectedCandidate, use } from '../../bin/dsh-candidate.mjs'
+import { candidateInfo, candidateReport } from '../../bin/release.mjs'
 import { dshForProfile } from '../../bin/serve.mjs'
+import { harnessWords } from '../hj-shell/app/v3/settings.js'
 
 function git(repo, args, env = process.env) {
   const result = spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8', env })
@@ -67,6 +69,10 @@ test('a ready trial becomes a candidate; a broken trial is refused; only Haxjobs
     assert.equal(result.entry.trial.verdict, 'ready')
     assert.equal(result.entry.trial.tests, 1538)
     assert.equal(result.state.current, null, 'promoting does not select it for development')
+    assert.equal(candidateReport('0.3.0-rc.5', { env, home: root }).text, readFileSync(report, 'utf8'))
+    const before = candidateInfo({ env, home: root })
+    assert.equal(before.selected, null)
+    assert.deepEqual(before.candidates, [{ version: '0.3.0-rc.5', report }])
 
     assert.throws(() => promote('0.3.0-rc.6', { repo, env, home: root, recordFile }), /not ready.*cannot become a candidate/)
     assert.throws(() => promote('0.4.0-rc.9', { repo, env, home: root, recordFile }), /has no trial record/)
@@ -75,6 +81,8 @@ test('a ready trial becomes a candidate; a broken trial is refused; only Haxjobs
     use('0.3.0-rc.5', { env, home: root })
     const selected = selectedCandidate({ env, home: root })
     assert.equal(selected.version, '0.3.0-rc.5')
+    assert.equal(candidateInfo({ env, home: root }).selected, '0.3.0-rc.5')
+    assert.match(harnessWords({ version: '0.3.0-rc.3', tried: [{ version: '0.3.0-rc.5', ready: true }], candidate: candidateInfo({ env, home: root }) }), /DSH 0\.3\.0-rc\.5 is a candidate for development and is selected for HaxjobsDev/)
     assert.equal(dshForProfile('HaxjobsDev', { env, home: root, app: () => ({ folder: '/proven', from: 'copy' }) }).from, 'candidate')
     const live = dshForProfile('Haxjobs', { env, home: root, app: () => ({ folder: '/proven', from: 'copy' }) })
     assert.deepEqual(live, { folder: '/proven', from: 'copy' }, 'the live profile ignores the selected candidate')

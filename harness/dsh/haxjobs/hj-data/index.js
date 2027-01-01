@@ -74,7 +74,7 @@ import { readUserSettings, setUserSettings } from '@haxsys/hj/lib/user-settings.
 import { lookDone, saveSetting, settingFromCard, takeLook } from '@haxsys/hj/lib/app-control.mjs'
 import { allowSigninSite, revokeSigninSite, listSigninSites } from '@haxsys/hj/lib/signin-rules.mjs'
 import { readAppInfo, createBackup, switchPerson } from '@haxsys/hj/lib/app-info.mjs'
-import { dshInfo, useVersion, versionInfo } from '@haxsys/dsh-runtime/bin/release.mjs'
+import { candidateReport, dshInfo, useVersion, versionInfo } from '@haxsys/dsh-runtime/bin/release.mjs'
 import { readWatchInbox } from '@haxsys/hj/lib/watchinbox.mjs'
 import { readRecipes } from '@haxsys/hj/lib/watchrecipes.mjs'
 import { runWatch, writeWatchInbox, lookFailed, LOOK_FAILED_MESSAGE, OLD_LISTS_MESSAGE } from '@haxsys/hj/lib/watchloop.mjs'
@@ -140,6 +140,7 @@ export const DOCUMENT_ROUTE = '/haxjobs/document'
 export const CREDENTIAL_ROUTE = '/haxjobs/credential'
 export const APPROVAL_ROUTE = '/haxjobs/approval'
 export const SETTINGS_ROUTE = '/haxjobs/settings'
+export const DSH_REPORT_ROUTE = '/haxjobs/dsh-report'
 export const APP_ROUTE = '/haxjobs/app'
 export const TEAM_ROUTE = '/haxjobs/team'
 /** Plan 048 slice 7: the person's own buttons on a strategy or a question about their record. */
@@ -3058,6 +3059,25 @@ export function makeSettings({ port, root, now = () => new Date() } = {}) {
   }
 }
 
+/** Plan 055: the owner review page for a promoted DSH candidate, read from the recorded local file. */
+export function makeDshReport({ port } = {}) {
+  return async (req, res) => {
+    const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
+    if (why) return sendNode(res, 403, { ok: false, error: why })
+    if (req.method !== 'GET') return sendNode(res, 405, { ok: false, error: 'GET only' })
+    let version = ''
+    try { version = new URL(req.url, 'http://127.0.0.1').searchParams.get('version') ?? '' } catch { version = '' }
+    const report = version ? candidateReport(version) : null
+    if (!report) return sendNode(res, 404, { ok: false, error: 'no review page is recorded for that candidate' })
+    const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+    res.statusCode = 200
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    res.setHeader('cache-control', 'no-store')
+    res.setHeader('x-content-type-options', 'nosniff')
+    res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HaxJobs DSH review ${escape(version)}</title><style>body{font:15px/1.55 system-ui,sans-serif;max-width:900px;margin:32px auto;padding:0 20px;color:#1c1c1c}pre{white-space:pre-wrap;font:14px/1.55 ui-monospace,monospace}</style></head><body><pre>${escape(report.text)}</pre></body></html>`)
+  }
+}
+
 /**
  * Plan 033 UI-4: POST /haxjobs/credential. The owner's screen is the only caller: reveal returns a password to that
  * screen; create, update and remove change the owner's bank under its lock. The bank path is fixed by the host (outside
@@ -3886,6 +3906,7 @@ export function apply(ctx, config = {}) {
     }
     const settingsRoute = makeSettings({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SETTINGS_ROUTE, handler: settingsRoute }))
+    ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: DSH_REPORT_ROUTE, handler: makeDshReport({ port: () => ctx.webServer.port }) }))
     const signinAllowRoute = makeSigninAllow({ port: () => ctx.webServer.port, root, now: config.now ? () => new Date(config.now) : () => new Date() })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: SIGNIN_ALLOW_ROUTE, handler: signinAllowRoute }))
     const appRoute = makeApp({ port: () => ctx.webServer.port, root, running: () => ctx.agents.list().some((a) => a.status === 'running'), now: config.now ? () => new Date(config.now) : () => new Date() })

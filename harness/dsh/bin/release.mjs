@@ -271,9 +271,36 @@ export function versionInfo(running, { env = process.env, ...opts } = {}) {
 }
 
 /** Which DSH this code runs on, and how the newer releases did when they were tried (dsh-try.mjs), for Settings. */
+export function candidateInfo({ env = process.env, home = homedir() } = {}) {
+  try {
+    const state = JSON.parse(readFileSync(join(runtimeHome({ env, home }), 'dsh-candidates', 'candidates.json'), 'utf8'))
+    const candidates = (state.candidates ?? []).map((c) => ({ version: c.version, report: c.report ?? null }))
+    const selected = state.current ? candidates.find((c) => c.version === state.current) ?? null : null
+    return { selected: selected?.version ?? null, candidates }
+  } catch {
+    return { selected: null, candidates: [] }
+  }
+}
+
+/** The owner review page recorded for a candidate, or null when there is none or it is missing. */
+export function candidateReport(version, { env = process.env, home = homedir() } = {}) {
+  try {
+    const state = JSON.parse(readFileSync(join(runtimeHome({ env, home }), 'dsh-candidates', 'candidates.json'), 'utf8'))
+    const candidate = (state.candidates ?? []).find((c) => c.version === version)
+    if (!candidate?.report || !existsSync(candidate.report)) return null
+    return { version, path: candidate.report, text: readFileSync(candidate.report, 'utf8') }
+  } catch {
+    return null
+  }
+}
+
 export function dshInfo(code = REPO) {
   const at = (name) => { try { return JSON.parse(readFileSync(join(code, 'harness', 'dsh', name), 'utf8')) } catch { return null } }
-  return { version: at('proven-dsh.json')?.dsh ?? null, tried: (at('dsh-releases.json')?.releases ?? []).map((r) => ({ version: r.version, ready: r.verdict === 'ready', on: r.tried_at })) }
+  return {
+    version: at('proven-dsh.json')?.dsh ?? null,
+    tried: (at('dsh-releases.json')?.releases ?? []).map((r) => ({ version: r.version, ready: r.verdict === 'ready', on: r.tried_at })),
+    candidate: candidateInfo(),
+  }
 }
 
 const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
