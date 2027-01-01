@@ -41,6 +41,9 @@ and `BraveSoftware/Brave-Browser` folders) and an executable `host/local/host.sh
 or admin rights are needed. On Windows it writes the manifest and `host.cmd` files into `host/local/` and one
 per-user registry key.
 
+The generated helpers set `ELECTRON_RUN_AS_NODE=1` before starting Node, so a packaged install can use its bundled
+Electron binary instead of a system Node; a plain Node binary ignores the setting.
+
 Set up once on Linux from your own terminal:
 
 ```bash

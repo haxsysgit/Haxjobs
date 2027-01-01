@@ -290,6 +290,7 @@ test('Linux registration writes per-browser manifests and executable helpers, an
     assert.equal(manifest.path, helper)
     const script = readFileSync(helper, 'utf8')
     assert.match(script, /^#!\/bin\/sh\n/)
+    assert.match(script, /ELECTRON_RUN_AS_NODE=1 exec/)
     assert.match(script, /host\.mjs/)
     if (browser !== 'chrome') assert.match(script, new RegExp(`--browser=${browser}`))
     assert.ok(statSync(helper).mode & 0o111, 'the helper script is executable')
