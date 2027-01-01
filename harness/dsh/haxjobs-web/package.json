@@ -1,6 +1,6 @@
 {
   "name": "@haxsys/dsh-haxjobs-web",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "HaxJobs' own copy of the dsh-web-app bundle (Plan 018, rebuilt for DSH 0.2.3 in 018.5): the browser app's plugins, by name, with the coding app cut out.",
   "license": "MIT",
@@ -24,8 +24,8 @@
     "cordis.patch.yml"
   ],
   "dependencies": {
-    "@haxsys/dsh-hj-conversation": "0.1.1",
-    "@haxsys/dsh-hj-sidebar": "0.1.1"
+    "@haxsys/dsh-hj-conversation": "0.2.0",
+    "@haxsys/dsh-hj-sidebar": "0.2.0"
   },
   "dsh": {
     "bundle": {

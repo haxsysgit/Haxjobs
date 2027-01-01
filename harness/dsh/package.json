@@ -1,6 +1,6 @@
 {
   "name": "@haxsys/dsh-runtime",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "Shared HaxJobs helpers for DeepSeek Harness: profile links, app copies, releases, chat stores, the web server entry and surface registration.",
   "license": "MIT",
@@ -36,6 +36,6 @@
     "bin/package-links.mjs"
   ],
   "dependencies": {
-    "@haxsys/hj": "0.1.1"
+    "@haxsys/hj": "0.2.0"
   }
 }

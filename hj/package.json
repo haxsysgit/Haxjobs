@@ -1,6 +1,6 @@
 {
   "name": "@haxsys/hj",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "HaxJobs campaign tools (Plan 005): the mechanical steps every agent calls the same way.",
   "license": "MIT",
