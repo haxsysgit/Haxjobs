@@ -5,12 +5,13 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { cut } from '../../bin/release.mjs'
+import { currentNumber, cut, useVersion, versions } from '../../bin/release.mjs'
 import {
   INSTALL_DIRS,
   SETTLE_MS,
   UNIT_SERVICE,
   UNIT_TIMER,
+  inspect,
   installDirsForLockChanges,
   openMarkerPath,
   productChanged,
@@ -63,7 +64,10 @@ test('the timer runs every ten minutes and calls the updater with this checkout 
     assert.ok(timer.includes('OnUnitActiveSec=10min'))
     assert.ok(timer.includes(`Unit=${UNIT_SERVICE}`))
     assert.ok(timer.includes('WantedBy=timers.target'))
-  } finally { rmSync(root, { recursive: true, force: true }) }
+  } finally {
+    spawnSync('chmod', ['-R', 'u+w', root])
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('a lockfile change selects only the packages the checkout uses', () => {
@@ -164,4 +168,79 @@ test('desktop notices say what is ready and when it will be used', () => {
   const switched = updateNotice('switched', { number: 8, says: ['A clearer search'] })
   assert.equal(switched.title, 'HaxJobs updated')
   assert.match(switched.body, /Version 8 will be used next time you open HaxJobs: A clearer search\./)
+})
+
+test('check previews a cut, wait, switch and no-version cases without making a version or switching', async () => {
+  const root = temporary()
+  try {
+    const origin = join(root, 'origin.git')
+    const repo = join(root, 'repo')
+    const runtime = join(root, 'runtime')
+    const env = { ...process.env, HAXJOBS_RUNTIME: runtime, HAXJOBS_HOME: join(root, 'app-home'), HAXJOBS_OPEN_DIR: join(root, 'open') }
+    mkdirSync(origin, { recursive: true })
+    git(origin, ['init', '--bare', '--quiet'])
+    mkdirSync(repo, { recursive: true })
+    git(repo, ['init', '--quiet', '--initial-branch=main'])
+    mkdirSync(join(repo, 'hj', 'node_modules'), { recursive: true })
+    writeFileSync(join(repo, '.git', 'info', 'exclude'), 'hj/node_modules\n')
+    mkdirSync(join(runtime, 'dsh', '0.3.0-rc.1_2.0.27-next'), { recursive: true })
+    commit(repo, 'An app change', {
+      'harness/dsh/proven-dsh.json': JSON.stringify({ dsh: '0.3.0-rc.1', app: '2.0.27-next' }) + '\n',
+    })
+    git(repo, ['remote', 'add', 'origin', origin])
+    git(repo, ['push', '-u', 'origin', 'main'])
+    const made = await cut({ repo, says: ['First version'], env, home: root, test: async () => ({ passed: 1, failed: [] }) })
+    assert.equal(made.number, 1)
+    await useVersion(1, { env, home: root, save: () => null, worker: () => false })
+    const marker = openMarkerPath({ home: root, env })
+    mkdirSync(dirname(marker), { recursive: true })
+
+    const clean = await inspect({ repo, home: root, env })
+    assert.equal(clean.status, 'current')
+    assert.equal(clean.currentVersion, 1)
+    assert.equal(clean.latestVersion.number, 1)
+
+    // A docs-only commit needs no version.
+    commit(repo, 'Docs only', { 'docs/note.md': 'A note.\n' })
+    git(repo, ['push', 'origin', 'main'])
+    const docs = await inspect({ repo, home: root, env })
+    assert.equal(docs.status, 'no-version-needed')
+    assert.equal(docs.appChanged, false)
+
+    // A new app commit waits while the live app is marked open.
+    commit(repo, 'Second app change', { 'harness/dsh/change.js': 'export {}\n' })
+    git(repo, ['push', 'origin', 'main'])
+    writeFileSync(marker, 'http://127.0.0.1:1/?token=test\n')
+    const open = await inspect({ repo, home: root, env, now: new Date(Date.now() + SETTLE_MS + 60000) })
+    assert.equal(open.status, 'waiting-cut')
+    assert.match(open.why, /app is open/)
+    assert.equal(open.nextVersion, 2)
+
+    // Once closed, a fresh commit is still settling.
+    rmSync(marker)
+    const settling = await inspect({ repo, home: root, env })
+    assert.equal(settling.status, 'settling')
+    assert.match(settling.why, /settling/)
+    assert.equal(settling.nextVersion, 2)
+
+    // After the settling time it would cut version 2 and switch when safe.
+    const ready = await inspect({ repo, home: root, env, now: new Date(Date.now() + SETTLE_MS + 60000) })
+    assert.equal(ready.status, 'would-cut')
+    assert.equal(ready.nextVersion, 2)
+    assert.deepEqual(ready.says, ['Second app change'])
+    assert.equal(ready.fastForward, false)
+
+    // A local commit that is not on origin is a skip, not a cut.
+    commit(repo, 'Local only', { 'harness/dsh/local.js': 'export {}\n' })
+    const local = await inspect({ repo, home: root, env })
+    assert.equal(local.status, 'skipped')
+    assert.match(local.why, /not on origin/)
+
+    // No preview changed the installed versions or the switch.
+    assert.equal(currentNumber({ env, home: root }), 1)
+    assert.equal(versions({ env, home: root }).length, 1)
+  } finally {
+    spawnSync('chmod', ['-R', 'u+w', root])
+    rmSync(root, { recursive: true, force: true })
+  }
 })
