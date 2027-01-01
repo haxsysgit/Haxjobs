@@ -10928,20 +10928,20 @@ html.hax-conversation [data-chat-group-part="response"] [data-slot="conversation
 /* An answer: a comfortable measure, the first line a touch larger, quiet structure. */
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] {
   font-family: var(--font-ui) !important; font-size: 15px !important; line-height: 1.6 !important; color: var(--ink) !important;
-  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 68ch;
+  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 700px;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 12px !important; text-wrap: pretty; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 14px !important; text-wrap: pretty; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :last-child { margin-bottom: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 {
-  font-family: var(--font-display) !important; font-weight: 650 !important; color: var(--ink) !important; line-height: 1.3 !important; margin: 22px 0 6px !important; text-wrap: balance;
+  font-family: var(--font-display) !important; font-weight: 600 !important; color: var(--ink) !important; line-height: 1.3 !important; margin: 24px 0 8px !important; text-wrap: balance;
 }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :first-child { margin-top: 0 !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 19px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 17px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 15.5px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 20px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 18px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 16px !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 { font-size: 15px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol { margin: 4px 0 14px !important; padding-left: 20px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 5px 0 !important; line-height: 1.55 !important; padding-left: 3px; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol { margin: 6px 0 16px !important; padding-left: 22px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 6px 0 !important; line-height: 1.6 !important; padding-left: 3px; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li > p { margin: 0 0 4px !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] strong { font-weight: 650 !important; color: var(--ink) !important; }
@@ -10951,12 +10951,12 @@ html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-s
   font-family: var(--font-mono) !important; font-size: 12.5px !important; background: var(--wash) !important; color: var(--ink) !important;
   padding: 1px 5px !important; border-radius: 5px !important; border: 0 !important;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote { margin: 4px 0 14px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--wash) !important; color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote { margin: 8px 0 16px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--wash) !important; color: var(--ink-2) !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p { margin: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p + p { margin-top: 8px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 18px 0; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 22px 0; }
 /* A table is rows on the page, not a grid of boxes: the first column names the thing. */
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse !important; border: 0 !important; font-size: 14px; line-height: 1.45; margin: 6px 0 16px; width: 100%; font-variant-numeric: tabular-nums; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse !important; border: 0 !important; font-size: 14px; line-height: 1.45; margin: 8px 0 18px; width: 100%; font-variant-numeric: tabular-nums; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td { font-family: var(--font-ui) !important; border: 0 !important; border-bottom: 1px solid var(--rule) !important; padding: 9px 16px 9px 0 !important; text-align: left; vertical-align: top; background: none !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th { font-weight: 500 !important; font-size: 12.5px; color: var(--ink-3) !important; padding-top: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] tbody tr:last-child td { border-bottom: 0 !important; }
@@ -11142,15 +11142,6 @@ html.hax-conversation .hj-day-divider {
 }
 html.hax-conversation .hj-day-divider::before,
 html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule-2, var(--rule)); }
-/* Plan 047: the since card under today's line. */
-html.hax-conversation .hj-since {
-  width: 100%; box-sizing: border-box; margin: 0 0 14px !important; padding: 11px 14px;
-  border: 1px solid var(--rule); border-radius: 12px; background: var(--card);
-  font-family: var(--font-ui); font-size: 13px; line-height: 1.5; color: var(--ink-2);
-}
-html.hax-conversation .hj-since b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
-html.hax-conversation .hj-since ul { margin: 0; padding-left: 18px; }
-html.hax-conversation .hj-since li { margin: 2px 0; }
 html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
 html.hax-conversation .hj-earlier-day :not(button)[class*="_frame"] > :not([class*="_root"]) { display: none !important; }
 html.hax-conversation .hj-earlier-day [class*="_older"],
@@ -14091,12 +14082,21 @@ var require_hax_header = __commonJS({
   white-space: nowrap;
 }
 .hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.hax-head-working { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-family: var(--font-ui); font-size: 12px; line-height: 1.4; cursor: pointer; }
+.hax-head-working:hover, .hax-head-working:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
+.hax-head-working > span:last-child { margin-left: 4px; color: var(--blue-ink); font-weight: 500; }
+.hax-head-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; animation: hax-head-breathe 1.8s ease-in-out infinite; }
+@keyframes hax-head-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 .hax-head .foryou { height: 34px; }
 
 @media (max-width: 900px) {
   .hax-head { height: 56px; padding: 0 16px; gap: 8px; }
   .hax-head-title { font-size: 20px; }
   .hax-head .foryou { height: 36px; }
+  .hax-head-working { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hax-head-dot { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hax-head .foryou { transition: none; }
@@ -61407,21 +61407,21 @@ async function noteHome(sessionId) {
   });
   return json(r);
 }
-async function loadRollover(sessionId, since2 = null) {
+async function loadRollover(sessionId, since = null) {
   const params = new URLSearchParams();
   if (typeof sessionId === "string" && sessionId) params.set("session", sessionId);
-  if (typeof since2 === "string" && since2) params.set("since", since2);
+  if (typeof since === "string" && since) params.set("since", since);
   const query = params.toString();
   const r = await globalThis.fetch(`/haxjobs/rollover${query ? `?${query}` : ""}`, { headers: { accept: "application/json" }, cache: "no-store" });
   return json(r);
 }
-async function rollOverLead(sessionId, since2 = null, { manual = false } = {}) {
+async function rollOverLead(sessionId, since = null, { manual = false } = {}) {
   const r = await globalThis.fetch("/haxjobs/rollover", {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
       ...typeof sessionId === "string" && sessionId ? { sessionId } : {},
-      ...typeof since2 === "string" && since2 ? { since: since2 } : {},
+      ...typeof since === "string" && since ? { since } : {},
       ...manual ? { manual: true } : {}
     })
   });
@@ -65855,6 +65855,568 @@ function leadLineIds({ list: list2 = null, workspaces = null, workspace = null, 
   return ids.map((id) => byId[id]).filter((s) => s && s.id !== currentId && !seen.has(s.id) && seen.add(s.id)).filter((s) => s.blank !== true && !archived.has(s.id) && s.origin !== "subagent" && s.origin !== "side").filter((s) => String(s.id).startsWith("session-") || s.id === homeId || s.title === "Today").filter((s) => !workspace || !s.cwd || samePath2(s.cwd, workspace)).sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id))).map((s) => s.id);
 }
 
+// app/day-line.js
+var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function parts(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ""));
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return { y: Number(m[1]), d, ms: d.getTime() };
+}
+function dayLineLabel(dayKey6, todayKey2) {
+  const p = parts(dayKey6);
+  if (!p) return String(dayKey6 ?? "");
+  const t = parts(todayKey2);
+  const base = `${DAY_NAMES[p.d.getUTCDay()]} ${p.d.getUTCDate()} ${MONTHS[p.d.getUTCMonth()]}${t && t.y !== p.y ? ` ${p.y}` : ""}`;
+  if (!t) return base;
+  const diff = Math.round((t.ms - p.ms) / 864e5);
+  if (diff === 0) return `Today, ${base}`;
+  if (diff === 1) return `Yesterday, ${base}`;
+  return base;
+}
+
+// app/day-dividers.js
+function dividerBefore(row) {
+  const el = row ? row.previousElementSibling : null;
+  return el && el.getAttribute?.("data-hj-day-divider") != null ? el : null;
+}
+var earlierDays = /* @__PURE__ */ new Map();
+var currentDays = /* @__PURE__ */ new Map();
+function nodeDaysFromEvents(events = []) {
+  const days = /* @__PURE__ */ new Map();
+  for (const event of Array.isArray(events) ? events : []) {
+    const time = Number(event?.time);
+    if (!Number.isFinite(time)) continue;
+    const day3 = dayKey3(time);
+    if (!day3) continue;
+    if (event.type === "user/message") {
+      const id = event.data?.id;
+      if (id !== void 0 && id !== null) days.set(`13:input-message${String(id)}`, day3);
+    } else if (event.type === "assistant/message") {
+      const turn = event.data?.turn;
+      const step = event.data?.step;
+      if (turn !== void 0 && step !== void 0) days.set(`14:assistant-step${turn}:${step}`, day3);
+    }
+  }
+  return days;
+}
+function nodeDaysFromChatSnapshot(snapshot) {
+  const days = /* @__PURE__ */ new Map();
+  const nodes = snapshot?.nodes;
+  if (!nodes || typeof nodes.values !== "function") return days;
+  for (const node of nodes.values()) {
+    if (!node || typeof node !== "object") continue;
+    if (node.kind !== "user" && node.kind !== "steering" && node.kind !== "assistant-step" && node.kind !== "turn-trigger") continue;
+    const time = Number(node.data?.time);
+    if (!Number.isFinite(time) || typeof node.key !== "string" || !node.key) continue;
+    const day3 = dayKey3(time);
+    if (day3) days.set(node.key, day3);
+  }
+  return days;
+}
+function dayDividerPlan(days = []) {
+  const plan = [];
+  let previous = null;
+  for (let index = 0; index < days.length; index += 1) {
+    const day3 = days[index];
+    if (!day3) continue;
+    if (day3 !== previous) plan.push({ index, day: day3 });
+    previous = day3;
+  }
+  return plan;
+}
+function setEarlierDays(sessionId, days) {
+  if (typeof sessionId !== "string" || !sessionId) return;
+  earlierDays.set(sessionId, days instanceof Map ? days : new Map(Object.entries(days ?? {})));
+}
+function clearEarlierDays(sessionId) {
+  earlierDays.delete(sessionId);
+}
+function setCurrentDays(days) {
+  currentDays = days instanceof Map ? days : new Map(Object.entries(days ?? {}));
+}
+function clearCurrentDays() {
+  currentDays = /* @__PURE__ */ new Map();
+}
+function isMessageRow(row) {
+  const kind = row.getAttribute?.("data-chat-flow-kind");
+  if (kind === "user" || kind === "steering") return true;
+  if (kind === "assistant-step") return row.getAttribute?.("data-chat-group-part") !== "reasoning";
+  return false;
+}
+function dayOfRow(row) {
+  const key = row.getAttribute?.("data-chat-node-key");
+  if (!key) return null;
+  const earlier = typeof row.closest === "function" ? row.closest("[data-hj-earlier-day]") : null;
+  if (earlier) {
+    const id = earlier.getAttribute?.("data-hj-earlier-day");
+    return id ? earlierDays.get(id)?.get(key) ?? null : null;
+  }
+  return currentDays.get(key) ?? null;
+}
+function decorateDayDividers(doc = typeof document !== "undefined" ? document : null, { today = dayKey3(Date.now()) } = {}) {
+  if (!doc || typeof doc.querySelectorAll !== "function") return;
+  const hax = doc.documentElement?.classList?.contains?.("hax-conversation") ?? true;
+  const allDividers = () => Array.from(doc.querySelectorAll("[data-hj-day-divider]"));
+  if (!hax) {
+    for (const divider of allDividers()) {
+      try {
+        divider.remove();
+      } catch {
+      }
+    }
+    return;
+  }
+  const roots = Array.from(doc.querySelectorAll("[data-conversation-content]"));
+  const scopeRoots = roots.length ? roots : [doc];
+  const rows2 = [];
+  for (const root of scopeRoots) {
+    if (typeof root.querySelectorAll !== "function") continue;
+    for (const row of Array.from(root.querySelectorAll("[data-chat-flow-key]"))) {
+      if (!isMessageRow(row)) continue;
+      const day3 = dayOfRow(row);
+      if (day3) {
+        if (row.getAttribute("data-hj-day") !== day3) row.setAttribute("data-hj-day", day3);
+      } else if (row.hasAttribute?.("data-hj-day")) {
+        row.removeAttribute("data-hj-day");
+      }
+      rows2.push(row);
+    }
+  }
+  const plan = dayDividerPlan(rows2.map((row) => row.getAttribute("data-hj-day")));
+  const kept3 = /* @__PURE__ */ new Set();
+  for (const { index, day: day3 } of plan) {
+    const row = rows2[index];
+    if (!row) continue;
+    let divider = dividerBefore(row);
+    if (divider && divider.getAttribute("data-hj-day-divider") !== day3) {
+      try {
+        divider.remove();
+      } catch {
+      }
+      divider = null;
+    }
+    if (!divider) {
+      const parent = row.parentNode;
+      if (!parent || typeof doc.createElement !== "function" || typeof parent.insertBefore !== "function") continue;
+      divider = doc.createElement("div");
+      divider.className = "hj-day-divider";
+      divider.setAttribute("role", "separator");
+      divider.setAttribute("data-hj-day-divider", day3);
+      const label = doc.createElement("span");
+      label.textContent = dayLineLabel(day3, today);
+      divider.appendChild(label);
+      divider.setAttribute("aria-label", label.textContent);
+      parent.insertBefore(divider, row);
+    } else {
+      const label = dayLineLabel(day3, today);
+      const span = typeof divider.querySelector === "function" ? divider.querySelector("span") : null;
+      if (span && span.textContent !== label) span.textContent = label;
+      if (divider.getAttribute("aria-label") !== label) divider.setAttribute("aria-label", label);
+    }
+    kept3.add(divider);
+  }
+  for (const divider of allDividers()) {
+    if (!kept3.has(divider)) {
+      try {
+        divider.remove();
+      } catch {
+      }
+    }
+  }
+}
+
+// app/fences.js
+var FENCE_ALIASES = Object.freeze({
+  today: "today",
+  deck: "deck",
+  foryou: "deck",
+  "for-you": "deck",
+  for_you: "deck",
+  schedule: "schedule",
+  roles: "roles",
+  role: "role",
+  choice: "choice",
+  preview: "preview",
+  pack: "pack",
+  strategy: "strategy",
+  strategies: "strategies",
+  improve: "improve"
+});
+var FENCE_REGISTER_KEYS = Object.freeze(Object.keys(FENCE_ALIASES));
+function canonicalFence(lang) {
+  const key = String(lang ?? "").trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(FENCE_ALIASES, key) ? FENCE_ALIASES[key] : null;
+}
+var FENCE_LABELS = Object.freeze({
+  today: "today",
+  deck: "for you",
+  schedule: "schedule",
+  roles: "roles",
+  role: "role",
+  choice: "choice",
+  preview: "preview",
+  pack: "pack",
+  strategy: "a way to a job",
+  strategies: "how things are going",
+  improve: "a question about your record"
+});
+var linesOf = (code) => String(code ?? "").replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean);
+function isFenceId(value) {
+  const text2 = String(value ?? "").trim();
+  return text2.length > 0 && text2.length <= 160 && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(text2);
+}
+var idsOf = (lines, max = 8) => lines.filter(isFenceId).slice(0, max);
+var stripBullet = (line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim();
+function parseDeck(code) {
+  const lines = linesOf(code);
+  const first = (lines[0] ?? "").toLowerCase();
+  const today = lines.length === 0 || first === "today";
+  const ids = today ? [] : idsOf(lines);
+  return { today, ids, ok: today || ids.length > 0 };
+}
+function parseSchedule(code) {
+  const first = linesOf(code)[0] ?? "";
+  const n = /^\d{1,3}$/.test(first) ? Number(first) : NaN;
+  const days = Number.isFinite(n) && n >= 1 ? Math.min(14, Math.floor(n)) : 2;
+  return { days };
+}
+function parseRoles(code, meta) {
+  let title = String(meta ?? "").trim();
+  const ids = [];
+  for (const line of linesOf(code)) {
+    if (line.startsWith("#")) {
+      if (!title) title = line.replace(/^#+\s*/, "").trim();
+      continue;
+    }
+    if (isFenceId(line)) ids.push(line);
+  }
+  return { title: title || "Roles worth a look", ids: ids.slice(0, 8), ok: ids.length > 0 };
+}
+function parseRole(code, meta) {
+  const ids = idsOf(linesOf(code));
+  return { title: String(meta ?? "").trim(), ids, ok: ids.length > 0 };
+}
+function parseChoice(code, meta) {
+  const lines = linesOf(code);
+  const bulleted = lines.filter((line) => /^(?:[-*+]|\d+[.)])\s+/.test(line));
+  const plain = lines.filter((line) => !/^(?:[-*+]|\d+[.)])\s+/.test(line));
+  let question = String(meta ?? "").trim();
+  let options = bulleted.map(stripBullet).filter(Boolean);
+  if (!options.length) {
+    if (!question && plain.length > 1 && /\?\s*$/.test(plain[0])) {
+      question = plain[0];
+      options = plain.slice(1);
+    } else {
+      options = plain;
+    }
+  } else if (!question && plain.length) {
+    question = plain[0];
+  }
+  options = [...new Set(options.map((o) => o.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 5);
+  return { question, options, ok: options.length > 0 };
+}
+function parsePreview(code, meta) {
+  const id = linesOf(code).find(isFenceId) ?? "";
+  const raw = String(meta ?? "").trim().toLowerCase();
+  const group = ["cv", "answers", "message"].includes(raw) ? raw : "";
+  return { id, group, ok: Boolean(id) };
+}
+function parsePack(code, meta) {
+  const id = linesOf(code).find(isFenceId) ?? "";
+  return { id, title: String(meta ?? "").trim(), ok: Boolean(id) };
+}
+function parseStrategy(code) {
+  const id = linesOf(code).find(isFenceId) ?? "";
+  return { id, ok: Boolean(id) };
+}
+function parseImprove(code) {
+  return { ids: idsOf(linesOf(code)), ok: true };
+}
+function parseFence(lang, code, meta) {
+  const kind = canonicalFence(lang);
+  if (!kind) return null;
+  if (kind === "today" || kind === "deck") return { kind, ...parseDeck(code) };
+  if (kind === "schedule") return { kind, ...parseSchedule(code), ok: true };
+  if (kind === "roles") return { kind, ...parseRoles(code, meta) };
+  if (kind === "role") return { kind, ...parseRole(code, meta) };
+  if (kind === "choice") return { kind, ...parseChoice(code, meta) };
+  if (kind === "preview") return { kind, ...parsePreview(code, meta) };
+  if (kind === "pack") return { kind, ...parsePack(code, meta) };
+  if (kind === "strategy") return { kind, ...parseStrategy(code) };
+  if (kind === "strategies") return { kind, ok: true };
+  if (kind === "improve") return { kind, ...parseImprove(code) };
+  return null;
+}
+function roleTitleFrom(data, id) {
+  const appId = String(id ?? "").trim();
+  if (!appId) return "";
+  const consultations = Array.isArray(data?.today?.consultations) ? data.today.consultations : [];
+  const talk = consultations.find((c) => c && c.app_id === appId && typeof c.title === "string" && c.title.trim());
+  if (talk) return talk.title.trim();
+  const role = data?.roles?.roles?.[appId];
+  if (role && typeof role === "object") {
+    const company = typeof role.company === "string" ? role.company.trim() : "";
+    const title = typeof role.role === "string" ? role.role.trim() : "";
+    if (company && title) return `${company}, ${title}`;
+    if (company || title) return company || title;
+  }
+  return appId;
+}
+var dayFormat = () => {
+  try {
+    return dateFormat("en-GB", { day: "numeric", month: "short" });
+  } catch {
+    return null;
+  }
+};
+function whenFromDue(due, fallback = "") {
+  if (typeof fallback === "string" && fallback.trim()) return fallback.trim();
+  const at2 = Date.parse(String(due ?? ""));
+  if (!Number.isFinite(at2)) return "";
+  try {
+    const fmt = dayFormat();
+    return fmt ? fmt.format(new Date(at2)) : "";
+  } catch {
+    return "";
+  }
+}
+function scheduleItems(data, days, now = Date.now()) {
+  const span = Math.max(1, Math.min(14, Number(days) || 2)) * 24 * 60 * 60 * 1e3;
+  const until = now + span;
+  const rows2 = [];
+  const seen = /* @__PURE__ */ new Set();
+  const add = (appId, due, when, title) => {
+    const at2 = Date.parse(String(due ?? ""));
+    if (!Number.isFinite(at2) || at2 < now || at2 > until) return;
+    const key = String(appId || title || at2);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const label = String(title ?? "").trim() || roleTitleFrom(data, appId);
+    rows2.push({ key, app_id: String(appId ?? ""), title: label || key, when: whenFromDue(due, when), due: at2 });
+  };
+  const consultations = Array.isArray(data?.today?.consultations) ? data.today.consultations : [];
+  for (const item of consultations) {
+    if (!item || typeof item !== "object") continue;
+    add(item.app_id || item.id, item.due, item.when, item.title);
+  }
+  const needs2 = Array.isArray(data?.foryou?.needs) ? data.foryou.needs : [];
+  for (const need of needs2) {
+    if (!need || typeof need !== "object" || !need.due) continue;
+    add(need.app_id || need.id, need.due, need.when, need.title);
+  }
+  const steps = Array.isArray(data?.next?.steps) ? data.next.steps : [];
+  for (const step of steps) {
+    if (!step || typeof step !== "object" || !step.due) continue;
+    add(step.app_id, step.due, "", "");
+  }
+  return rows2.sort((a, b) => a.due - b.due).slice(0, 4);
+}
+function isPlainCodeLabel(text2) {
+  const label = String(text2 ?? "").trim().toLowerCase();
+  return label === "" || label === "code block" || label === "code" || label === "snippet";
+}
+function fallbackExcerpt(code, max = 140) {
+  const text2 = String(code ?? "").replace(/\s+/g, " ").trim();
+  return text2.length > max ? `${text2.slice(0, max - 1)}\u2026` : text2;
+}
+
+// app/v3/NeedsYou.jsx
+var import_react23 = __toESM(require("react"), 1);
+
+// app/v3/plain.js
+var MONTHS2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var SMALL = /* @__PURE__ */ new Set(["and", "of", "the", "for", "in", "at", "to", "a", "an", "on", "with"]);
+var UPPER = /* @__PURE__ */ new Set(["ai", "ml", "dbs", "it", "hr", "uk", "qa", "ui", "ux", "sql", "api", "llm", "ii", "iii", "iv", "fm", "nhs", "gtm", "ftc"]);
+function appIdWords(id) {
+  const m = /^\d{4}-\d{2}-\d{2}-([a-z0-9-]+)$/i.exec(String(id ?? ""));
+  if (!m) return String(id ?? "");
+  const parts2 = m[1].split("-").filter(Boolean);
+  while (parts2.length > 1 && /^(?:\d{4,}|va\d+|[a-z]{0,3}\d{4,})$/i.test(parts2[parts2.length - 1])) parts2.pop();
+  return parts2.map((w, i) => UPPER.has(w.toLowerCase()) ? w.toUpperCase() : i > 0 && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
+}
+function dayWords(key, now = /* @__PURE__ */ new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ""));
+  if (!m) return String(key ?? "");
+  const year = Number(m[1]);
+  return `${Number(m[3])} ${MONTHS2[Number(m[2]) - 1]}${year !== new Date(now).getUTCFullYear() ? ` ${year}` : ""}`;
+}
+var MACHINE_ERROR = /\b(?:transport failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|socket hang up|fetch failed|network error|status (?:4\d\d|5\d\d)|rate limit(?:ed)?|timed out after \d+)/i;
+function plainWords(text2, now = /* @__PURE__ */ new Date()) {
+  if (typeof text2 !== "string" || !text2) return text2 ?? "";
+  if (MACHINE_ERROR.test(text2)) {
+    text2 = text2.split(/(?<=[.!?])\s+/).map((part) => MACHINE_ERROR.test(part) ? "Hax lost its connection and will try again." : part).join(" ");
+  }
+  const out = text2.replace(/\b\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)+\b/gi, (id) => appIdWords(id)).replace(/\b(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?\b/g, (_, d, t) => `${dayWords(d, now)} ${t}`).replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayWords(d, now)).replace(/\s*\(\s*\d\.\d{1,3}\s*\)/g, "").replace(/`([a-z]+(?:_[a-z]+)+)`/g, (_, w) => w.replace(/_/g, " ")).replace(/\bfrom the applicant model\b/gi, "from what it knows about you").replace(/\bthe applicant model\b/gi, "your record").replace(/\s{2,}/g, " ");
+  return out.replace(/^[a-z]/, (c) => c.toUpperCase()).replace(/^((?:Checked|Packed|Found|Sent)\s+)([a-z])/, (_, w, c) => w + c.toUpperCase());
+}
+var FAILED = /:\s*could not be checked\.?$/i;
+function foldFailures(rows2 = []) {
+  const out = [];
+  let run = [];
+  const flush = () => {
+    if (run.length >= 2) out.push({ failGroup: true, id: `fail:${run[0].id}`, rows: run, names: run.map((r) => plainWords(String(r.title || "").replace(/^checked\s+/i, "").replace(FAILED, ""))) });
+    else out.push(...run);
+    run = [];
+  };
+  for (const row of rows2) {
+    if (FAILED.test(String(row?.title || ""))) run.push(row);
+    else {
+      flush();
+      out.push(row);
+    }
+  }
+  flush();
+  return out;
+}
+
+// app/markdown.jsx
+var import_react16 = __toESM(require("react"), 1);
+var TICK = String.fromCharCode(96);
+var SAFE = /^(https?:|mailto:|#)/i;
+var safeHref = (href) => SAFE.test(String(href ?? "").trim()) ? String(href).trim() : null;
+function Inline({ text: text2 }) {
+  const source = String(text2 ?? "");
+  const out = [];
+  let at2 = 0;
+  let key = 0;
+  const re = new RegExp("(" + TICK + "[^" + TICK + "\\n]+" + TICK + "|\\*\\*[^*\\n]+\\*\\*|\\*[^*\\n]+\\*|_[^_\\n]+_|\\[[^\\]\\n]+\\]\\([^)\\n]+\\))", "g");
+  let m;
+  while (m = re.exec(source)) {
+    if (m.index > at2) out.push(source.slice(at2, m.index));
+    const token = m[0];
+    if (token.startsWith(TICK)) out.push(/* @__PURE__ */ import_react16.default.createElement("code", { key: key++, className: "hx-md-code" }, token.slice(1, -1)));
+    else if (token.startsWith("**")) out.push(/* @__PURE__ */ import_react16.default.createElement("strong", { key: key++ }, token.slice(2, -2)));
+    else if (token.startsWith("*") || token.startsWith("_")) out.push(/* @__PURE__ */ import_react16.default.createElement("em", { key: key++ }, token.slice(1, -1)));
+    else {
+      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
+      const href = link ? safeHref(link[2]) : null;
+      if (href) out.push(/* @__PURE__ */ import_react16.default.createElement("a", { key: key++, href, target: "_blank", rel: "noreferrer noopener" }, link[1]));
+      else out.push(token);
+    }
+    at2 = m.index + token.length;
+  }
+  if (at2 < source.length) out.push(source.slice(at2));
+  return out;
+}
+var startsBlock = (line) => new RegExp("^\\s*(" + TICK + "{3}|#{1,6}\\s+|[-*+]\\s+|\\d+[.)]\\s+|>\\s?|---|\\*\\*\\*|\\|)").test(line);
+var cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
+function parseBlocks(src) {
+  const xs = String(src ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let i = 0;
+  while (i < xs.length) {
+    const line = xs[i];
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    if (line.trim().startsWith(TICK.repeat(3))) {
+      const fence = line.trim().slice(3).trim().split(/\s+/);
+      const code = [];
+      i++;
+      while (i < xs.length && xs[i].trim() !== TICK.repeat(3)) {
+        code.push(xs[i]);
+        i++;
+      }
+      if (i < xs.length) i++;
+      out.push({ type: "code", lang: fence[0] || "text", meta: fence.slice(1).join(" "), code: code.join("\n") });
+      continue;
+    }
+    const h = /^\s*(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    if (h) {
+      out.push({ type: "heading", level: h[1].length, text: h[2] });
+      i++;
+      continue;
+    }
+    if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) {
+      out.push({ type: "rule" });
+      i++;
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const quote = [];
+      while (i < xs.length && /^\s*>/.test(xs[i])) {
+        quote.push(xs[i].replace(/^\s*>\s?/, ""));
+        i++;
+      }
+      out.push({ type: "quote", text: quote.join("\n") });
+      continue;
+    }
+    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < xs.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(xs[i + 1])) {
+      const head = cellsOf(line);
+      const rows2 = [];
+      i += 2;
+      while (i < xs.length && /^\s*\|.*\|\s*$/.test(xs[i])) {
+        rows2.push(cellsOf(xs[i]));
+        i++;
+      }
+      out.push({ type: "table", head, rows: rows2 });
+      continue;
+    }
+    if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
+      const ordered = /^\s*\d+[.)]\s+/.test(line);
+      const items = [];
+      while (i < xs.length && (ordered ? /^\s*\d+[.)]\s+/.test(xs[i]) : /^\s*[-*+]\s+/.test(xs[i]))) {
+        items.push(xs[i].replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
+        i++;
+      }
+      out.push({ type: "list", ordered, items });
+      continue;
+    }
+    const para = [line];
+    i++;
+    while (i < xs.length && xs[i].trim() && !startsBlock(xs[i])) {
+      para.push(xs[i]);
+      i++;
+    }
+    out.push({ type: "paragraph", text: para.join("\n") });
+  }
+  return out;
+}
+function inlineLines(text2) {
+  const parts2 = String(text2 ?? "").split("\n");
+  return parts2.flatMap((part, i) => [/* @__PURE__ */ import_react16.default.createElement(Inline, { key: "t" + i, text: part }), i === parts2.length - 1 ? null : /* @__PURE__ */ import_react16.default.createElement("br", { key: "b" + i })]);
+}
+function CodeBlock({ code = "", lang = "text", meta = "" }) {
+  const [copied, setCopied] = (0, import_react16.useState)(false);
+  const [wrap, setWrap] = (0, import_react16.useState)(false);
+  const timer2 = (0, import_react16.useRef)(null);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      clearTimeout(timer2.current);
+      timer2.current = setTimeout(() => setCopied(false), 1400);
+    } catch {
+    }
+  };
+  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-code" + (wrap ? " wrap" : "") }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-code-head" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "hx-code-lang" }, lang === "text" ? "code" : lang, meta ? /* @__PURE__ */ import_react16.default.createElement("span", { className: "hx-code-meta" }, " ", meta) : null), /* @__PURE__ */ import_react16.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: () => setWrap(!wrap) }, wrap ? "No wrap" : "Wrap"), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: copy }, copied ? "Copied" : "Copy")), /* @__PURE__ */ import_react16.default.createElement("pre", null, /* @__PURE__ */ import_react16.default.createElement("code", null, code)));
+}
+function Markdown({ text: text2 = "", compact = false }) {
+  const blocks = (0, import_react16.useMemo)(() => parseBlocks(text2), [text2]);
+  if (!text2 || !String(text2).trim()) return null;
+  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-md" + (compact ? " compact" : "") }, blocks.map((b, i) => {
+    if (b.type === "code") return /* @__PURE__ */ import_react16.default.createElement(CodeBlock, { key: i, code: b.code, lang: b.lang, meta: b.meta });
+    if (b.type === "heading") {
+      const Tag = "h" + Math.min(6, Math.max(2, b.level));
+      return /* @__PURE__ */ import_react16.default.createElement(Tag, { key: i, className: "hx-md-heading" }, inlineLines(b.text));
+    }
+    if (b.type === "rule") return /* @__PURE__ */ import_react16.default.createElement("hr", { key: i, className: "hx-md-rule" });
+    if (b.type === "quote") return /* @__PURE__ */ import_react16.default.createElement("blockquote", { key: i, className: "hx-md-quote" }, inlineLines(b.text));
+    if (b.type === "table") return /* @__PURE__ */ import_react16.default.createElement("div", { key: i, className: "hx-md-tablewrap" }, /* @__PURE__ */ import_react16.default.createElement("table", { className: "hx-md-table" }, /* @__PURE__ */ import_react16.default.createElement("thead", null, /* @__PURE__ */ import_react16.default.createElement("tr", null, b.head.map((h, n) => /* @__PURE__ */ import_react16.default.createElement("th", { key: n }, inlineLines(h))))), /* @__PURE__ */ import_react16.default.createElement("tbody", null, b.rows.map((row, n) => /* @__PURE__ */ import_react16.default.createElement("tr", { key: n }, row.map((cell, m) => /* @__PURE__ */ import_react16.default.createElement("td", { key: m }, inlineLines(cell))))))));
+    if (b.type === "list") {
+      const Tag = b.ordered ? "ol" : "ul";
+      return /* @__PURE__ */ import_react16.default.createElement(Tag, { key: i, className: "hx-md-list" }, b.items.map((item, n) => /* @__PURE__ */ import_react16.default.createElement("li", { key: n }, inlineLines(item))));
+    }
+    return /* @__PURE__ */ import_react16.default.createElement("p", { key: i, className: "hx-md-p" }, inlineLines(b.text));
+  }));
+}
+
+// app/v3/side.js
+var import_react17 = require("react");
+
 // app/v3/ask.js
 var REF_KINDS = Object.freeze(["job", "need", "update", "model", "rule", "bank", "track", "run", "permission", "place"]);
 var REF_ATTR = "data-hj-ref";
@@ -66125,1411 +66687,7 @@ async function sendAskMessage({
   }
 }
 
-// app/v3/hub.js
-var HUB_PER_PAGE = 12;
-var HUB_FOLD_MS = 60 * 60 * 1e3;
-var SEEN_PREFIX = "haxjobs.hub.seen.";
-var clean5 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList3 = (value) => Array.isArray(value) ? value : [];
-var msOf = (value) => {
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === "number") return value;
-  const ms = Date.parse(String(value ?? ""));
-  return Number.isFinite(ms) ? ms : Date.now();
-};
-var isoOf = (value) => {
-  const ms = typeof value === "string" ? Date.parse(value) : msOf(value);
-  return Number.isFinite(ms) ? ms : null;
-};
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var DAY_MS = 864e5;
-var isLooking = (i) => i?.kind === "watch" || i?.kind === "scored" && /^skip$/i.test(clean5(i.words)) || i?.kind === "binned" && /72 hours/i.test(clean5(i.words));
-function searchNews(items, now = Date.now()) {
-  const list2 = asList3(items).filter((i) => i && typeof i === "object");
-  const week = list2.filter((i) => {
-    const at2 = isoOf(i.at);
-    return at2 !== null && msOf(now) - at2 < 7 * DAY_MS;
-  });
-  const found = week.filter((i) => i.kind === "watch").reduce((n, i) => n + (Number(i.found) || 0), 0);
-  const checked = week.filter((i) => i.kind === "scored");
-  const kept3 = checked.filter((i) => !isLooking(i)).length;
-  const parts2 = [found ? `found ${found} new ${found === 1 ? "job" : "jobs"}` : "", checked.length ? `checked ${checked.length}` : ""].filter(Boolean);
-  const verdict = !checked.length ? "" : kept3 ? ` ${kept3} ${kept3 === 1 ? "is" : "are"} worth a look.` : checked.length === 1 ? " It was not right for you." : " None of those were right for you.";
-  const told = /* @__PURE__ */ new Map();
-  for (const i of list2) {
-    if (isLooking(i) || !i.app_id) continue;
-    const last = told.get(i.app_id);
-    if (!last || (isoOf(i.at) ?? 0) > (isoOf(last.at) ?? 0)) told.set(i.app_id, i);
-  }
-  return { news: list2.filter((i) => !isLooking(i) && (!i.app_id || told.get(i.app_id) === i)), looking: parts2.length ? `This week Hax ${parts2.join(" and ")}.${verdict}` : "" };
-}
-function seenKey(personId) {
-  return `${SEEN_PREFIX}${personId || "person"}`;
-}
-function readSeen(personId, storage = null) {
-  try {
-    const store = storage ?? globalThis.localStorage;
-    const raw = store?.getItem?.(seenKey(personId));
-    const n = Number(raw);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  } catch {
-    return 0;
-  }
-}
-function writeSeen(personId, at2, storage = null) {
-  const ms = msOf(at2);
-  try {
-    const store = storage ?? globalThis.localStorage;
-    store?.setItem?.(seenKey(personId), String(ms));
-  } catch {
-  }
-  return ms;
-}
-function zoneParts(ms) {
-  const date = new Date(ms);
-  if (Number.isNaN(date.getTime())) return null;
-  try {
-    const parts2 = dateFormat("en-CA", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      weekday: "long"
-    }).formatToParts(date);
-    const p = Object.fromEntries(parts2.map((x) => [x.type, x.value]));
-    return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), minute: Number(p.minute), weekday: p.weekday };
-  } catch {
-    return null;
-  }
-}
-function dayKey4(ms) {
-  const p = zoneParts(ms);
-  if (p) return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
-  const d = new Date(ms);
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
-}
-function dayNumber(key) {
-  const [y, m, d] = String(key).split("-").map(Number);
-  if (!y || !m || !d) return NaN;
-  return Math.round(Date.UTC(y, m - 1, d) / 864e5);
-}
-function daysBetween(fromKey, toKey) {
-  const a = dayNumber(fromKey), b = dayNumber(toKey);
-  return Number.isFinite(a) && Number.isFinite(b) ? b - a : null;
-}
-function timeLabel(ms) {
-  const p = zoneParts(ms);
-  if (p) return `${String(p.h).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
-  const d = new Date(ms);
-  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-}
-function dateLabel(ms) {
-  const p = zoneParts(ms);
-  if (p) return `${p.d} ${MONTHS[p.m - 1] ?? ""}`.trim();
-  const d = new Date(ms);
-  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()] ?? ""}`.trim();
-}
-function weekdayLabel(ms) {
-  const p = zoneParts(ms);
-  if (p && WEEKDAYS.includes(p.weekday)) return p.weekday;
-  const d = new Date(ms);
-  return WEEKDAYS[d.getUTCDay()] ?? "";
-}
-function dayLabel2(at2, now = Date.now()) {
-  const ms = isoOf(at2);
-  if (ms === null) return "";
-  const diff = daysBetween(dayKey4(ms), dayKey4(msOf(now)));
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  if (diff !== null && diff > 1 && diff < 7) return weekdayLabel(ms);
-  return dateLabel(ms);
-}
-function lastSeenLabel(lastSeen, now = Date.now()) {
-  const last = Number(lastSeen);
-  if (!Number.isFinite(last) || last <= 0) return "First look";
-  const diff = daysBetween(dayKey4(last), dayKey4(msOf(now)));
-  const time = timeLabel(last);
-  if (diff === 0) return `Today ${time}`;
-  if (diff === 1) return `Yesterday ${time}`;
-  if (diff !== null && diff > 1 && diff < 7) return `${weekdayLabel(last)} ${time}`;
-  return `${dateLabel(last)} ${time}`;
-}
-function periodLabel(lastSeen, now = Date.now()) {
-  const last = Number(lastSeen);
-  if (!Number.isFinite(last) || last <= 0) return "";
-  const diff = daysBetween(dayKey4(last), dayKey4(msOf(now)));
-  if (diff === 0) {
-    const p = zoneParts(last);
-    const h = p ? p.h : new Date(last).getUTCHours();
-    if (h < 12) return "this morning";
-    if (h < 18) return "this afternoon";
-    return "this evening";
-  }
-  if (diff === 1) return "yesterday";
-  if (diff !== null && diff > 1 && diff < 7) return weekdayLabel(last);
-  return dateLabel(last);
-}
-var pretty = (value) => {
-  const s = clean5(value);
-  if (!s) return "";
-  if (s === "APPLY") return "worth applying";
-  if (s === "MAYBE") return "worth a look";
-  if (s === "SKIP") return "not for you";
-  return s.replace(/[_-]+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
-};
-var verdictWords = (words6) => {
-  const s = clean5(words6).toUpperCase();
-  if (s === "APPLY") return "worth applying";
-  if (s === "MAYBE") return "worth a look";
-  if (s === "SKIP") return "not for you";
-  return clean5(words6).toLowerCase();
-};
-function jobLabel(item) {
-  const company = clean5(item?.company);
-  const role = clean5(item?.role);
-  if (company && role) return `${company}, ${role}`;
-  return role || company || clean5(item?.app_id) || "";
-}
-function personLabel(item) {
-  const name = clean5(item?.name);
-  const company = clean5(item?.company);
-  if (name && company) return `${name} at ${company}`;
-  return name || company || clean5(item?.role) || "";
-}
-function singleTitle(item) {
-  const kind = item?.kind;
-  if (kind === "watch") return "The watch";
-  if (kind === "contact_found" || kind === "outreach") return personLabel(item) || jobLabel(item) || "A person";
-  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean5(item?.name) || !item?.app_id)) {
-    return personLabel(item) || jobLabel(item) || "A person";
-  }
-  return jobLabel(item) || personLabel(item) || "A role";
-}
-var OUTREACH_WORD = { connection_request: "connection request", message: "message", email: "email", comment: "comment", linkedin: "message" };
-function singleDetail(item) {
-  const kind = item?.kind;
-  const words6 = clean5(item?.words);
-  switch (kind) {
-    case "scored":
-      return `checked: ${verdictWords(words6)}`;
-    case "staged":
-      return "packed, waiting for your go-ahead";
-    case "submitted":
-      return "sent";
-    case "rejection":
-      return "said no";
-    case "reply": {
-      if (words6 === "reply") return "replied to your message";
-      if (words6 === "acknowledged") return "acknowledged your application";
-      if (words6 === "task") return "sent you a task";
-      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
-      if (words6 === "interview") return "asked you to an interview";
-      if (words6 === "offer") return "made an offer";
-      if (words6 === "no_response") return "no reply yet";
-      return words6 ? `replied: ${pretty(words6)}` : "replied";
-    }
-    case "interview": {
-      if (!words6 || words6 === "interview") return "asked you to an interview";
-      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
-      return `interview: ${pretty(words6)}`;
-    }
-    case "offer":
-      return "made an offer";
-    case "contact_found":
-      return words6 ? `found: ${pretty(words6)}` : "found";
-    case "outreach":
-      return words6 ? `sent a ${OUTREACH_WORD[words6] || pretty(words6).toLowerCase()}` : "reached out";
-    case "binned":
-      return "put aside";
-    case "saved":
-      return words6 === "mid_fill" ? "saved mid-fill" : "saved to come back to";
-    case "watch":
-      return words6 || "looked at the boards";
-    default:
-      return words6 || "";
-  }
-}
-var unique = (list2) => [...new Set(list2.filter(Boolean))];
-function namesOf(items, kind) {
-  const list2 = unique(items.map((item) => ["contact_found", "outreach"].includes(kind) || item.contact_id && !item.app_id && kind !== "rejection" ? personLabel(item) : jobLabel(item)));
-  if (list2.length <= 3) return list2.join(", ");
-  return `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more`;
-}
-function rowView(row) {
-  const items = asList3(row?.items);
-  const kind = row?.kind;
-  const count = Number(row?.count) || items.length || 1;
-  const latest = row?.latest ?? items[0] ?? row ?? {};
-  let title;
-  let detail;
-  if (count > 1) {
-    switch (kind) {
-      case "rejection": {
-        title = `${count} employers said no`;
-        const companies = unique(items.map((i) => clean5(i.company) || jobLabel(i))).filter(Boolean);
-        detail = companies.length <= 3 ? companies.join(", ") : `${companies.slice(0, 3).join(", ")} and ${companies.length - 3} more`;
-        break;
-      }
-      case "watch":
-        title = "The watch";
-        detail = `${count} looks: ${singleDetail(latest)}`;
-        break;
-      case "scored":
-        title = `${count} roles checked`;
-        detail = namesOf(items, kind);
-        break;
-      case "staged":
-        title = `${count} roles packed`;
-        detail = namesOf(items, kind);
-        break;
-      case "submitted":
-        title = `${count} applications sent`;
-        detail = namesOf(items, kind);
-        break;
-      case "reply":
-        title = `${count} replies`;
-        detail = namesOf(items, kind);
-        break;
-      case "interview":
-        title = `${count} interviews`;
-        detail = namesOf(items, kind);
-        break;
-      case "offer":
-        title = `${count} offers`;
-        detail = namesOf(items, kind);
-        break;
-      case "contact_found":
-        title = `${count} people found`;
-        detail = namesOf(items, kind);
-        break;
-      case "outreach":
-        title = `${count} people reached`;
-        detail = namesOf(items, kind);
-        break;
-      case "binned":
-        title = `${count} roles put aside`;
-        detail = namesOf(items, kind);
-        break;
-      case "saved":
-        title = `${count} roles saved`;
-        detail = namesOf(items, kind);
-        break;
-      default:
-        title = `${count} changes`;
-        detail = namesOf(items, kind);
-    }
-  } else {
-    title = singleTitle(latest);
-    detail = singleDetail(latest);
-  }
-  if (asList3(row?.items).some((item) => item?.earlier === true) && detail) {
-    detail = `${detail} (${count > 1 ? "earlier applications included" : "earlier application"})`;
-  }
-  return {
-    title,
-    detail,
-    actor: clean5(row?.actor ?? latest.actor),
-    time: timeLabel(isoOf(row?.at ?? latest.at) ?? Date.now()),
-    at: row?.at ?? latest.at,
-    atMs: row?.atMs ?? isoOf(row?.at ?? latest.at) ?? 0,
-    count,
-    kind
-  };
-}
-function foldItems(items, { windowMs = HUB_FOLD_MS } = {}) {
-  const list2 = asList3(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
-  const groups = [];
-  for (const item of list2) {
-    const last = groups[groups.length - 1];
-    if (last && last.kind === item.kind && last.actor === item.actor && last.atMs - item.atMs <= windowMs) {
-      last.items.push(item);
-      last.count = last.items.length;
-      continue;
-    }
-    groups.push({
-      id: `${item.kind}:${item.at}:${groups.length}`,
-      kind: item.kind,
-      actor: item.actor,
-      at: item.at,
-      atMs: item.atMs,
-      items: [item],
-      count: 1,
-      latest: item,
-      app_id: item.app_id ?? null,
-      contact_id: item.contact_id ?? null,
-      company: item.company ?? null,
-      role: item.role ?? null,
-      name: item.name ?? null
-    });
-  }
-  return groups;
-}
-function splitByLastSeen(rows2, lastSeen) {
-  const cut = Number.isFinite(Number(lastSeen)) ? Number(lastSeen) : 0;
-  const fresh2 = [];
-  const seen = [];
-  for (const row of asList3(rows2)) {
-    if (Number(row?.atMs) > cut) fresh2.push(row);
-    else seen.push(row);
-  }
-  return { fresh: fresh2, seen };
-}
-function inboxBlocks(rows2, { lastSeen = 0, now = Date.now(), limit = HUB_PER_PAGE } = {}) {
-  const all2 = asList3(rows2);
-  if (!(Number(lastSeen) > 0)) lastSeen = msOf(now) - 864e5;
-  const cap2 = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.trunc(Number(limit)) : HUB_PER_PAGE;
-  const sliced = all2.slice(0, cap2);
-  const cut = Number.isFinite(Number(lastSeen)) ? Number(lastSeen) : 0;
-  const hasFresh = all2.some((r) => Number(r?.atMs) > cut);
-  const hasSeen = all2.some((r) => Number(r?.atMs) <= cut);
-  const blocks = [];
-  let lastDay = null;
-  let divider = false;
-  for (const row of sliced) {
-    const fresh2 = Number(row.atMs) > cut;
-    if (!divider && hasFresh && hasSeen && !fresh2) {
-      blocks.push({ type: "divider", label: "what you had already seen" });
-      divider = true;
-    }
-    const day3 = dayLabel2(row.at, now);
-    if (day3 && day3 !== lastDay) {
-      blocks.push({ type: "day", label: day3 });
-      lastDay = day3;
-    }
-    blocks.push({ type: "row", row, view: rowView(row), fresh: fresh2 });
-  }
-  return { blocks, total: all2.length, shown: sliced.length, hasMore: all2.length > sliced.length };
-}
-function rowDestination(row) {
-  const kind = row?.kind;
-  const items = asList3(row?.items);
-  const latest = row?.latest ?? items[0] ?? row ?? {};
-  const count = Number(row?.count) || items.length || 1;
-  if (kind === "watch") return { type: "watch" };
-  if (latest.session_id || kind === "run") return { type: "desk", sessionId: latest.session_id ?? null };
-  if (count > 1) {
-    if (kind === "rejection") return { type: "jobs", tab: "back" };
-    if (kind === "contact_found" || kind === "outreach") return { type: "network" };
-    if (kind === "staged") return { type: "jobs", tab: "ready" };
-    if (kind === "scored") return { type: "jobs", tab: "decide" };
-    if (kind === "submitted") return { type: "jobs", tab: "sent" };
-    if (kind === "reply" || kind === "interview" || kind === "offer") return { type: "jobs", tab: "back" };
-    if (kind === "binned") return { type: "jobs", tab: "aside" };
-    if (kind === "saved") return { type: "jobs", tab: "later" };
-  }
-  if (kind === "contact_found" || kind === "outreach") return { type: "network" };
-  if (latest.contact_id && kind !== "rejection" && (!latest.app_id || ["reply", "interview", "offer"].includes(kind))) {
-    return { type: "network" };
-  }
-  if (latest.app_id) return { type: "job", appId: latest.app_id };
-  if (latest.contact_id) return { type: "network" };
-  if (kind === "rejection") return { type: "jobs", tab: "back" };
-  if (kind === "staged") return { type: "jobs", tab: "ready" };
-  if (kind === "submitted") return { type: "jobs", tab: "sent" };
-  return { type: "jobs", tab: "decide" };
-}
-function teamDestination(row, { leadId = null, haxRuns = [], leadBusy = false } = {}) {
-  const runs = asList3(haxRuns).filter((r) => r && r.id);
-  if (row?.kind === "hax") {
-    if (!leadBusy && runs.length === 1) return { type: "desk", sessionId: runs[0].id };
-    if (!leadBusy && runs.length > 1) return { type: "desk", sessionId: null };
-    if (!leadBusy && row.state === "listening" && asList3(row.work).length) return { type: "deskwork", trackId: "hax" };
-    return { type: "hax" };
-  }
-  if (row?.kind === "track") {
-    if (row.state !== "working" && row.state !== "waiting" && asList3(row.work).length) return { type: "deskwork", trackId: row.tagId ?? row.id ?? null };
-    if (row.sessionId) return { type: "desk", sessionId: row.sessionId };
-    return { type: "desk", sessionId: null };
-  }
-  return { type: "hax" };
-}
-var seg = (text2, link = null) => link ? { text: text2, link } : { text: text2 };
-var jobLink = (appId) => appId ? { type: "job", appId } : null;
-var jobsLink = (tab) => ({ type: "jobs", tab });
-var watchLink = () => ({ type: "watch" });
-var networkLink = (tab = null) => tab ? { type: "network", tab } : { type: "network" };
-var needsLink = () => ({ type: "needs" });
-var connectorLink = () => ({ type: "you", tab: "connectors", connector: "gmail" });
-var joinSegments = (segments) => segments.map((s) => s.text).join("");
-function capitalizeSegments(segments) {
-  if (!segments.length) return segments;
-  const first = segments[0];
-  const text2 = String(first.text ?? "");
-  if (!text2) return segments;
-  const changed = text2[0].toUpperCase() + text2.slice(1);
-  return [{ ...first, text: changed }, ...segments.slice(1)];
-}
-function lowerLead(segments) {
-  if (!segments.length) return segments;
-  const first = segments[0];
-  const text2 = String(first.text ?? "");
-  if (!text2 || first.link) return segments;
-  if (/^Hax\b/.test(text2)) return segments;
-  const changed = text2[0].toLowerCase() + text2.slice(1);
-  return [{ ...first, text: changed }, ...segments.slice(1)];
-}
-function sentenceWithPrefix(prefix, segments) {
-  const body = prefix ? lowerLead(segments) : capitalizeSegments(segments);
-  return prefix ? [seg(prefix), ...body] : body;
-}
-function watchSentence(watch, errors) {
-  if (errors?.watch) return { kind: "failed", segments: [seg("Could not read the watch.")] };
-  if (!watch || watch.in_use === false) return null;
-  const next = clean5(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
-  if (next) return { kind: "next", segments: [seg(`The watch looks again ${/^\d/.test(next) ? `at ${next}` : `on ${next.replace(" ", " at ")}`}.`)] };
-  return { kind: "none", segments: [seg("The watch has no next look set.")] };
-}
-function needsSentence(needs2, urgent, errors) {
-  if (errors?.foryou) return null;
-  const count = asList3(needs2).length;
-  if (!count) return null;
-  if (count === 1) {
-    const title = clean5(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
-    return [seg("One thing needs you: "), seg(title, needsLink()), seg(".")];
-  }
-  return [seg(`${count} things need you`), urgent ? seg(`, ${urgent} urgent`) : seg(""), seg(".")].filter((s) => s.text);
-}
-function linkForRow(row) {
-  const dest = rowDestination(row);
-  if (dest.type === "job") return jobLink(dest.appId);
-  if (dest.type === "jobs") return jobsLink(dest.tab);
-  if (dest.type === "watch") return watchLink();
-  if (dest.type === "network") return networkLink();
-  if (dest.type === "desk") return { type: "desk", sessionId: dest.sessionId ?? null };
-  if (dest.type === "hax") return { type: "hax" };
-  return null;
-}
-function openingLine({ hub = null, errors = {}, loaded = true, foryou = null, watch = null, lastSeen = 0, now = Date.now() } = {}) {
-  const nowMs = msOf(now);
-  const firstLook = !(Number(lastSeen) > 0);
-  const last = firstLook ? nowMs - 864e5 : Number(lastSeen);
-  const shapedForyou = errors?.foryou ? null : shapeForyou(foryou);
-  const needs2 = shapedForyou ? shapedForyou.needsActive : [];
-  const urgent = shapedForyou ? shapedForyou.counts.urgent : 0;
-  const finish = (state4, sentences2) => {
-    const kept3 = sentences2.filter((s) => Array.isArray(s) && s.length).map((s) => s.filter((x) => x && x.text)).filter((s) => s.length);
-    return { state: state4, sentences: kept3, text: kept3.map(joinSegments).join(" ") };
-  };
-  if (loaded === false && !hub) {
-    return finish("loading", [[seg("Reading what changed since you looked\u2026")]]);
-  }
-  if (errors?.hub || !hub) {
-    const sentences2 = [[seg("Could not read what changed since you looked.")]];
-    const watchLine = watchSentence(watch, errors);
-    if (watchLine) sentences2.push(watchLine.segments);
-    const waiting2 = needsSentence(needs2, urgent, errors);
-    if (waiting2) sentences2.push(waiting2);
-    return finish("failed", sentences2.slice(0, 3));
-  }
-  const rows2 = foldItems(hub?.items ?? []);
-  const { fresh: fresh2 } = splitByLastSeen(rows2, last);
-  const period = periodLabel(last, nowMs);
-  const prefix = firstLook ? "In the last day, " : `Since ${period}, `;
-  if (!fresh2.length) {
-    const first = firstLook ? "Nothing new in the last day." : `Nothing new since you looked ${period}.`;
-    const sentences2 = [[seg(first)]];
-    const watchLine = watchSentence(watch, errors);
-    if (watchLine) sentences2.push(watchLine.segments);
-    const waiting2 = needsSentence(needs2, urgent, errors);
-    if (waiting2) sentences2.push(waiting2);
-    return finish("quiet", sentences2.slice(0, 3));
-  }
-  const total = fresh2.reduce((n, row) => n + (Number(row.count) || 1), 0);
-  if (total === 1) {
-    const row = fresh2[0];
-    const item = row.latest ?? row;
-    const title = singleTitle(item);
-    const detail = singleDetail(item);
-    const link = linkForRow(row);
-    const kind = row.kind;
-    let sentence3;
-    if (kind === "watch") {
-      const linkText = prefix ? "the watch" : "The watch";
-      sentence3 = sentenceWithPrefix(prefix, [seg(linkText, link), seg(` ${detail}.`)]);
-    } else if (kind === "scored") {
-      sentence3 = sentenceWithPrefix(prefix, [seg("The team checked "), seg(title, link), seg(`: ${verdictWords(item.words)}.`)]);
-    } else if (kind === "staged") {
-      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" is packed and waiting for your go-ahead.")]);
-    } else if (kind === "submitted") {
-      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" was sent.")]);
-    } else if (kind === "rejection") {
-      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" said no.")]);
-    } else if (kind === "contact_found") {
-      sentence3 = sentenceWithPrefix(prefix, [seg("Hax found "), seg(title, link), seg(".")]);
-    } else if (kind === "outreach") {
-      sentence3 = sentenceWithPrefix(prefix, [seg("Hax "), seg(detail, link), seg(` to ${title}.`)]);
-    } else if (kind === "reply" || kind === "interview" || kind === "offer" || kind === "binned" || kind === "saved") {
-      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(` ${detail}.`)]);
-    } else {
-      sentence3 = sentenceWithPrefix(prefix, [seg(title), seg(detail ? ` ${detail}.` : ".")]);
-    }
-    const sentences2 = [sentence3];
-    const waiting2 = needsSentence(needs2, urgent, errors);
-    if (waiting2) sentences2.push(waiting2);
-    return finish("changed", sentences2);
-  }
-  const ofKind = (kind) => fresh2.filter((r) => r.kind === kind);
-  const sum = (list2) => list2.reduce((n, r) => n + (Number(r.count) || 1), 0);
-  const allItems = (list2) => list2.flatMap((r) => asList3(r.items));
-  const ranked = [];
-  const add = (rank, clause) => ranked.push({ rank, clause });
-  const offerCount = sum(ofKind("offer"));
-  if (offerCount) add(1, [seg(`${offerCount} ${offerCount === 1 ? "offer" : "offers"}`, jobsLink("back")), seg(offerCount === 1 ? " came in" : " came in")]);
-  const interviewCount = sum(ofKind("interview"));
-  if (interviewCount) add(2, [seg(`${interviewCount} ${interviewCount === 1 ? "interview" : "interviews"}`, jobsLink("back")), seg(" to prepare for")]);
-  const replies2 = sum(ofKind("reply"));
-  if (replies2) add(3, [seg(`${replies2} ${replies2 === 1 ? "employer" : "employers"} wrote back`, jobsLink("back"))]);
-  const stagedRows = ofKind("staged");
-  if (stagedRows.length) {
-    const n = sum(stagedRows);
-    if (n === 1 && stagedRows.length === 1) {
-      const item = stagedRows[0].latest ?? allItems(stagedRows)[0];
-      add(4, [seg(jobLabel(item), jobLink(item.app_id)), seg(" is packed and waiting for your go-ahead")]);
-    } else {
-      add(4, [seg(`${n} roles are packed`, jobsLink("ready")), seg(" and waiting for your go-ahead")]);
-    }
-  }
-  const rejections = ofKind("rejection");
-  const rejectionCount = sum(rejections);
-  const mail = fresh2.some((r) => String(r.actor ?? "").includes("from your mail"));
-  if (rejectionCount) {
-    const lead = mail ? [seg("Hax read your mail and ")] : [];
-    const names = unique(allItems(rejections).map((i) => clean5(i.company) || jobLabel(i))).filter(Boolean);
-    const text2 = `${rejectionCount} ${rejectionCount === 1 ? "employer" : "employers"} said no`;
-    add(5, rejectionCount === 1 && names.length === 1 ? [...lead, seg(names[0], jobLink(rejections[0].latest?.app_id ?? null)), seg(" said no")] : [...lead, seg(text2, jobsLink("back"))]);
-  }
-  const submitted = sum(ofKind("submitted"));
-  if (submitted) add(6, [seg(`${submitted} ${submitted === 1 ? "application went" : "applications went"} out`, jobsLink("sent"))]);
-  const scoredRows = ofKind("scored");
-  if (scoredRows.length) {
-    const n = sum(scoredRows);
-    add(7, [seg("the team checked "), seg(`${n} ${n === 1 ? "role" : "roles"}`, jobsLink("decide"))]);
-  }
-  const contactCount = sum(ofKind("contact_found"));
-  if (contactCount) add(8, [seg("Hax found "), seg(`${contactCount} ${contactCount === 1 ? "person" : "people"}`, networkLink()), seg(" worth reaching")]);
-  const outreachCount = sum(ofKind("outreach"));
-  if (outreachCount) add(9, [seg("Hax wrote to "), seg(`${outreachCount} ${outreachCount === 1 ? "person" : "people"}`, networkLink())]);
-  const watches = ofKind("watch");
-  if (watches.length) {
-    const latest = watches[0].latest ?? {};
-    const found = watches.reduce((n, r) => n + asList3(r.items).reduce((m, i) => m + (Number(i.found) || 0), 0), 0);
-    add(10, [seg("the watch", watchLink()), seg(found ? ` found ${found} new ${found === 1 ? "role" : "roles"}` : " found nothing new")]);
-    void latest;
-  }
-  if (mail && !rejectionCount) add(11, [seg("Hax read your mail")]);
-  ranked.sort((a, b) => a.rank - b.rank);
-  const clauses = ranked.slice(0, 3).map((r) => r.clause);
-  if (!clauses.length) clauses.push([seg(`${total} changes`)]);
-  const sentences = [];
-  const firstClause = prefix ? sentenceWithPrefix(prefix, clauses[0]) : capitalizeSegments(clauses[0]);
-  sentences.push([...firstClause, seg(".")]);
-  for (const clause of clauses.slice(1)) sentences.push([...capitalizeSegments(clause), seg(".")]);
-  const waiting = needsSentence(needs2, urgent, errors);
-  if (waiting) {
-    if (sentences.length < 3) sentences.push(waiting);
-    else sentences[2] = [...sentences[2].slice(0, -1), seg(" "), ...waiting];
-  }
-  return finish("changed", sentences.slice(0, 3));
-}
-function mailLine(mail, errors) {
-  if (errors?.mail || !mail || typeof mail !== "object") return { error: true, segments: [seg("Could not read Mail.")] };
-  const accounts = asList3(mail.accounts).filter((a) => a && typeof a === "object");
-  if (accounts.some((a) => a.needs_reconnect === true)) {
-    const lastRead = accounts.filter((a) => typeof a.synced_at === "string" && a.synced_at).map((a) => isoOf(a.synced_at)).filter((n) => Number.isFinite(n)).sort((a, b) => b - a)[0];
-    const when2 = lastRead === void 0 ? "" : ` \xB7 Hax last read it ${dayKey4(lastRead) === dayKey4(Date.now()) ? "at " + timeLabel(lastRead) : dateLabel(lastRead)}`;
-    return { error: false, segments: [seg(`Sign-in needed${when2}`, connectorLink())] };
-  }
-  const connected = accounts.filter((a) => a.needs_reconnect !== true && (a.connected === true || a.password_set === true));
-  if (!connected.length) return { error: false, segments: [seg("Not connected", connectorLink()), seg(" \xB7 Connect Gmail", connectorLink())] };
-  const synced = connected.map((a) => isoOf(a.synced_at)).filter((n) => n !== null).sort((a, b) => b - a)[0];
-  if (synced === void 0) return { error: false, segments: [seg("Connected \xB7 not read yet", connectorLink())] };
-  const p = zoneParts(synced);
-  const when = p ? `${p.d} ${MONTHS[p.m - 1]} ${timeLabel(synced)}` : `${dateLabel(synced)} ${timeLabel(synced)}`;
-  return { error: false, segments: [seg(`Connected \xB7 last read ${when}`, connectorLink())] };
-}
-function shapeStanding({ jobs = null, wayin = null, events = null, mail = null, watch = null, tracks = null, errors = {}, now = Date.now() } = {}) {
-  const nowMs = msOf(now);
-  const lines = [];
-  if (errors?.jobs || !jobs || !Array.isArray(jobs.tabs)) {
-    lines.push({ key: "jobs", label: "Jobs", error: true, segments: [seg("Could not read Jobs.")] });
-  } else {
-    const count = (id) => {
-      const tab = jobs.tabs.find((t) => t && t.id === id);
-      const n = Number(tab?.count);
-      return Number.isFinite(n) ? n : 0;
-    };
-    const newToLook = count("new") + count("worth");
-    lines.push({
-      key: "jobs",
-      label: "Jobs",
-      error: false,
-      segments: [
-        seg(`${newToLook} new to look at`, jobsLink("decide")),
-        seg(" \xB7 "),
-        seg(`${count("ready")} getting ready`, jobsLink("ready")),
-        seg(" \xB7 "),
-        seg(`${count("sent")} sent`, jobsLink("sent")),
-        seg(" \xB7 "),
-        seg(`${count("back")} ${count("back") === 1 ? "reply" : "replies"}`, jobsLink("back"))
-      ]
-    });
-  }
-  if (errors?.wayin || !wayin || !Array.isArray(wayin.ways)) {
-    lines.push({ key: "people", label: "People", error: true, segments: [seg("Could not read People.")] });
-  } else {
-    const ways = wayin.ways.filter((w) => w && typeof w === "object" && w.state !== "binned" && w.state !== "closed");
-    const talking = ways.filter((w) => w.talking === true).length;
-    const overdue = ways.filter((w) => w.overdue === true).length;
-    lines.push({
-      key: "people",
-      label: "People",
-      error: false,
-      segments: [
-        seg(`${talking} talking with you`, networkLink()),
-        seg(" \xB7 "),
-        seg(`${overdue} ${overdue === 1 ? "follow-up" : "follow-ups"} overdue`, networkLink())
-      ]
-    });
-  }
-  if (errors?.events || !events || !Array.isArray(events.events)) {
-    lines.push({ key: "events", label: "Events", error: true, segments: [seg("Could not read Events.")] });
-  } else {
-    const today = dayKey4(nowMs);
-    const end = new Date((dayNumber(today) + 14) * 864e5).toISOString().slice(0, 10);
-    const soon2 = events.events.filter((e) => e && typeof e.date === "string" && e.date >= today && e.date <= end);
-    if (!soon2.length) {
-      lines.push({ key: "events", label: "Events", error: false, segments: [seg("Nothing found for the next two weeks", networkLink("events"))] });
-    } else {
-      const next = soon2.slice(0, 2).map((e) => `${clean5(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
-      const text2 = soon2.length === 1 ? next[0] : `${soon2.length} in the next two weeks: ${next.join(", ")}${soon2.length > 2 ? ` and ${soon2.length - 2} more` : ""}`;
-      lines.push({ key: "events", label: "Events", error: false, segments: [seg(text2, networkLink("events"))] });
-    }
-  }
-  const mailRead = mailLine(mail, errors);
-  lines.push({ key: "mail", label: "Mail", error: mailRead.error, segments: mailRead.segments });
-  if (watch?.in_use === false && !errors?.watch) {
-  } else if (errors?.watch || !watch || typeof watch !== "object") {
-    lines.push({ key: "watch", label: "The watch", error: true, segments: [seg("Could not read the watch.")] });
-  } else {
-    const last = watch.last_run ? watch.last_day === dayKey4(nowMs) ? watch.last_run_when || "today" : [dateLabel(isoOf(`${watch.last_day ?? ""}T12:00:00Z`) ?? nowMs), watch.last_run_when].filter(Boolean).join(" ") : "";
-    const lastText = last ? `Last look ${last}` : "Not looked yet";
-    const found = Number(watch.last_found);
-    const foundText2 = Number.isFinite(found) ? found > 0 ? `found ${found} new` : "found nothing new" : "";
-    const nextText = watch.next_run_when ? `next look ${watch.next_run_when}` : watch.next_run ? `next look ${timeLabel(isoOf(watch.next_run) ?? nowMs)}` : "no next look set";
-    lines.push({
-      key: "watch",
-      label: "The watch",
-      error: false,
-      segments: [seg([lastText, foundText2, nextText].filter(Boolean).join(" \xB7 "), watchLink())]
-    });
-  }
-  if (errors?.tracks) lines.push({ key: "tracks", label: "Track agents", error: true, segments: [seg("Could not read Tracks.")] });
-  return lines;
-}
-function rowRef(row) {
-  const latest = row?.latest ?? asList3(row?.items)[0] ?? row ?? {};
-  if (latest.app_id) return jobRef(latest.app_id);
-  if (latest.contact_id) return updateRef(`hub:${latest.contact_id}`);
-  if (latest.kind === "watch") return updateRef(`hub-watch:${latest.at ?? ""}`);
-  return updateRef(`hub:${row?.kind ?? "item"}:${row?.at ?? ""}`);
-}
-function lineRef(key) {
-  return updateRef(`hub-line:${key}`);
-}
-function askDetail(row, view = null) {
-  const v = view ?? rowView(row);
-  const label = `For you \xB7 ${v.title || "Inbox"}`;
-  const quote = [v.title, v.detail].filter(Boolean).join(" ") || label;
-  return { refs: [{ ref: rowRef(row), label }], label, quote, stay: true };
-}
-
-// app/v3/plain.js
-var MONTHS2 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var SMALL = /* @__PURE__ */ new Set(["and", "of", "the", "for", "in", "at", "to", "a", "an", "on", "with"]);
-var UPPER = /* @__PURE__ */ new Set(["ai", "ml", "dbs", "it", "hr", "uk", "qa", "ui", "ux", "sql", "api", "llm", "ii", "iii", "iv", "fm", "nhs", "gtm", "ftc"]);
-function appIdWords(id) {
-  const m = /^\d{4}-\d{2}-\d{2}-([a-z0-9-]+)$/i.exec(String(id ?? ""));
-  if (!m) return String(id ?? "");
-  const parts2 = m[1].split("-").filter(Boolean);
-  while (parts2.length > 1 && /^(?:\d{4,}|va\d+|[a-z]{0,3}\d{4,})$/i.test(parts2[parts2.length - 1])) parts2.pop();
-  return parts2.map((w, i) => UPPER.has(w.toLowerCase()) ? w.toUpperCase() : i > 0 && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)).join(" ");
-}
-function dayWords(key, now = /* @__PURE__ */ new Date()) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ""));
-  if (!m) return String(key ?? "");
-  const year = Number(m[1]);
-  return `${Number(m[3])} ${MONTHS2[Number(m[2]) - 1]}${year !== new Date(now).getUTCFullYear() ? ` ${year}` : ""}`;
-}
-var MACHINE_ERROR = /\b(?:transport failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|socket hang up|fetch failed|network error|status (?:4\d\d|5\d\d)|rate limit(?:ed)?|timed out after \d+)/i;
-function plainWords(text2, now = /* @__PURE__ */ new Date()) {
-  if (typeof text2 !== "string" || !text2) return text2 ?? "";
-  if (MACHINE_ERROR.test(text2)) {
-    text2 = text2.split(/(?<=[.!?])\s+/).map((part) => MACHINE_ERROR.test(part) ? "Hax lost its connection and will try again." : part).join(" ");
-  }
-  const out = text2.replace(/\b\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)+\b/gi, (id) => appIdWords(id)).replace(/\b(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?Z?\b/g, (_, d, t) => `${dayWords(d, now)} ${t}`).replace(/\b\d{4}-\d{2}-\d{2}\b/g, (d) => dayWords(d, now)).replace(/\s*\(\s*\d\.\d{1,3}\s*\)/g, "").replace(/`([a-z]+(?:_[a-z]+)+)`/g, (_, w) => w.replace(/_/g, " ")).replace(/\bfrom the applicant model\b/gi, "from what it knows about you").replace(/\bthe applicant model\b/gi, "your record").replace(/\s{2,}/g, " ");
-  return out.replace(/^[a-z]/, (c) => c.toUpperCase()).replace(/^((?:Checked|Packed|Found|Sent)\s+)([a-z])/, (_, w, c) => w + c.toUpperCase());
-}
-var FAILED = /:\s*could not be checked\.?$/i;
-function foldFailures(rows2 = []) {
-  const out = [];
-  let run = [];
-  const flush = () => {
-    if (run.length >= 2) out.push({ failGroup: true, id: `fail:${run[0].id}`, rows: run, names: run.map((r) => plainWords(String(r.title || "").replace(/^checked\s+/i, "").replace(FAILED, ""))) });
-    else out.push(...run);
-    run = [];
-  };
-  for (const row of rows2) {
-    if (FAILED.test(String(row?.title || ""))) run.push(row);
-    else {
-      flush();
-      out.push(row);
-    }
-  }
-  flush();
-  return out;
-}
-
-// app/day-line.js
-var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var MONTHS3 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function parts(key) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key ?? ""));
-  if (!m) return null;
-  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
-  return { y: Number(m[1]), d, ms: d.getTime() };
-}
-function dayLineLabel(dayKey6, todayKey2) {
-  const p = parts(dayKey6);
-  if (!p) return String(dayKey6 ?? "");
-  const t = parts(todayKey2);
-  const base = `${DAY_NAMES[p.d.getUTCDay()]} ${p.d.getUTCDate()} ${MONTHS3[p.d.getUTCMonth()]}${t && t.y !== p.y ? ` ${p.y}` : ""}`;
-  if (!t) return base;
-  const diff = Math.round((t.ms - p.ms) / 864e5);
-  if (diff === 0) return `Today, ${base}`;
-  if (diff === 1) return `Yesterday, ${base}`;
-  return base;
-}
-function sinceWords(prevDayKey, todayKey2) {
-  const p = parts(prevDayKey);
-  const t = parts(todayKey2);
-  if (!p || !t) return "Since we last spoke";
-  const diff = Math.round((t.ms - p.ms) / 864e5);
-  if (diff <= 1) return "Since yesterday";
-  if (diff < 7) return `Since ${DAY_NAMES[p.d.getUTCDay()]}`;
-  return `Since ${p.d.getUTCDate()} ${MONTHS3[p.d.getUTCMonth()]}`;
-}
-function sinceLines({ items = [], prevDayKey = null, waiting = 0, max = 3 } = {}) {
-  const p = parts(prevDayKey);
-  const cut = p ? p.ms + 864e5 : 0;
-  const fresh2 = (Array.isArray(items) ? items : []).filter((i) => {
-    const ms = Date.parse(String(i?.at ?? ""));
-    return Number.isFinite(ms) && ms >= cut;
-  });
-  const lines = foldItems(fresh2).slice(0, max).map((row) => {
-    const v = rowView(row);
-    const title = plainWords(String(v?.title ?? "").trim());
-    const detail = plainWords(String(v?.detail ?? "").trim());
-    return title ? `${title}${detail ? `. ${detail}` : ""}` : null;
-  }).filter(Boolean);
-  const n = Number(waiting) || 0;
-  if (n > 0 && lines.length) lines.push(`${n} ${n === 1 ? "thing waits" : "things wait"} on you in Needs you.`);
-  return lines.length ? lines : null;
-}
-
-// app/day-dividers.js
-var SINCE_TTL_MS = 2 * 60 * 1e3;
-var since = { at: 0, items: null, waiting: 0, loading: false };
-function loadSince(doc, today) {
-  if (since.loading || Date.now() - since.at < SINCE_TTL_MS || typeof globalThis.fetch !== "function") return;
-  since.loading = true;
-  const read4 = (q) => globalThis.fetch(`/haxjobs/read?q=${q}`, { headers: { accept: "application/json" } }).then((r) => r.ok ? r.json() : null).catch(() => null);
-  Promise.all([read4("hub"), read4("foryou"), read4("approvals")]).then(([hub, fy, approvals]) => {
-    const items = hub?.data?.items ?? hub?.items ?? [];
-    since = { at: Date.now(), items: Array.isArray(items) ? items : [], waiting: needsWaitingCount({ foryou: fy?.data ?? fy, approvals: approvals?.data ?? approvals }).count, loading: false };
-    try {
-      decorateDayDividers(doc, { today });
-    } catch {
-    }
-  }, () => {
-    since = { ...since, at: Date.now(), loading: false };
-  });
-}
-var lastEarlierDay = null;
-function setLastEarlierDay(day3) {
-  lastEarlierDay = typeof day3 === "string" && day3 ? day3 : null;
-}
-var SPOKE_KEY = "haxjobs.lastSpokeDay.v1";
-function rememberSpoke(day3) {
-  try {
-    const was = globalThis.localStorage?.getItem(SPOKE_KEY);
-    if (!was || was < day3) globalThis.localStorage?.setItem(SPOKE_KEY, day3);
-  } catch {
-  }
-}
-function recalledSpoke(today) {
-  try {
-    const day3 = globalThis.localStorage?.getItem(SPOKE_KEY);
-    return day3 && day3 < today ? day3 : null;
-  } catch {
-    return null;
-  }
-}
-function dividerBefore(row) {
-  let el = row?.previousElementSibling ?? null;
-  if (el && el.getAttribute?.("data-hj-since") != null) el = el.previousElementSibling;
-  return el && el.getAttribute?.("data-hj-day-divider") != null ? el : null;
-}
-function placeSince(doc, divider, prevDay, today) {
-  const next = divider.nextElementSibling;
-  let card = next && next.getAttribute?.("data-hj-since") != null ? next : null;
-  const lines = since.items ? sinceLines({ items: since.items, prevDayKey: prevDay, waiting: since.waiting }) : null;
-  if (!lines) {
-    if (card) {
-      try {
-        card.remove();
-      } catch {
-      }
-    }
-    return null;
-  }
-  const key = `${prevDay}|${lines.join("|")}`;
-  if (card && card.getAttribute("data-hj-since") === key) return card;
-  if (!card) {
-    card = doc.createElement("div");
-    card.className = "hj-since";
-    card.setAttribute("role", "note");
-    divider.parentNode.insertBefore(card, divider.nextSibling);
-  }
-  card.setAttribute("data-hj-since", key);
-  card.textContent = "";
-  const head = doc.createElement("b");
-  head.textContent = sinceWords(prevDay, today);
-  card.appendChild(head);
-  const list2 = doc.createElement("ul");
-  for (const line of lines) {
-    const li = doc.createElement("li");
-    li.textContent = line;
-    list2.appendChild(li);
-  }
-  card.appendChild(list2);
-  return card;
-}
-var earlierDays = /* @__PURE__ */ new Map();
-var currentDays = /* @__PURE__ */ new Map();
-function nodeDaysFromEvents(events = []) {
-  const days = /* @__PURE__ */ new Map();
-  for (const event of Array.isArray(events) ? events : []) {
-    const time = Number(event?.time);
-    if (!Number.isFinite(time)) continue;
-    const day3 = dayKey3(time);
-    if (!day3) continue;
-    if (event.type === "user/message") {
-      const id = event.data?.id;
-      if (id !== void 0 && id !== null) days.set(`13:input-message${String(id)}`, day3);
-    } else if (event.type === "assistant/message") {
-      const turn = event.data?.turn;
-      const step = event.data?.step;
-      if (turn !== void 0 && step !== void 0) days.set(`14:assistant-step${turn}:${step}`, day3);
-    }
-  }
-  return days;
-}
-function nodeDaysFromChatSnapshot(snapshot) {
-  const days = /* @__PURE__ */ new Map();
-  const nodes = snapshot?.nodes;
-  if (!nodes || typeof nodes.values !== "function") return days;
-  for (const node of nodes.values()) {
-    if (!node || typeof node !== "object") continue;
-    if (node.kind !== "user" && node.kind !== "steering" && node.kind !== "assistant-step" && node.kind !== "turn-trigger") continue;
-    const time = Number(node.data?.time);
-    if (!Number.isFinite(time) || typeof node.key !== "string" || !node.key) continue;
-    const day3 = dayKey3(time);
-    if (day3) days.set(node.key, day3);
-  }
-  return days;
-}
-function dayDividerPlan(days = []) {
-  const plan = [];
-  let previous = null;
-  for (let index = 0; index < days.length; index += 1) {
-    const day3 = days[index];
-    if (!day3) continue;
-    if (day3 !== previous) plan.push({ index, day: day3 });
-    previous = day3;
-  }
-  return plan;
-}
-function setEarlierDays(sessionId, days) {
-  if (typeof sessionId !== "string" || !sessionId) return;
-  earlierDays.set(sessionId, days instanceof Map ? days : new Map(Object.entries(days ?? {})));
-}
-function clearEarlierDays(sessionId) {
-  earlierDays.delete(sessionId);
-}
-function setCurrentDays(days) {
-  currentDays = days instanceof Map ? days : new Map(Object.entries(days ?? {}));
-}
-function clearCurrentDays() {
-  currentDays = /* @__PURE__ */ new Map();
-}
-function isMessageRow(row) {
-  const kind = row.getAttribute?.("data-chat-flow-kind");
-  if (kind === "user" || kind === "steering") return true;
-  if (kind === "assistant-step") return row.getAttribute?.("data-chat-group-part") !== "reasoning";
-  return false;
-}
-function dayOfRow(row) {
-  const key = row.getAttribute?.("data-chat-node-key");
-  if (!key) return null;
-  const earlier = typeof row.closest === "function" ? row.closest("[data-hj-earlier-day]") : null;
-  if (earlier) {
-    const id = earlier.getAttribute?.("data-hj-earlier-day");
-    return id ? earlierDays.get(id)?.get(key) ?? null : null;
-  }
-  return currentDays.get(key) ?? null;
-}
-function decorateDayDividers(doc = typeof document !== "undefined" ? document : null, { today = dayKey3(Date.now()) } = {}) {
-  if (!doc || typeof doc.querySelectorAll !== "function") return;
-  const hax = doc.documentElement?.classList?.contains?.("hax-conversation") ?? true;
-  const allDividers = () => Array.from(doc.querySelectorAll("[data-hj-day-divider]"));
-  if (!hax) {
-    for (const divider of allDividers()) {
-      try {
-        divider.remove();
-      } catch {
-      }
-    }
-    return;
-  }
-  const roots = Array.from(doc.querySelectorAll("[data-conversation-content]"));
-  const scopeRoots = roots.length ? roots : [doc];
-  const rows2 = [];
-  for (const root of scopeRoots) {
-    if (typeof root.querySelectorAll !== "function") continue;
-    for (const row of Array.from(root.querySelectorAll("[data-chat-flow-key]"))) {
-      if (!isMessageRow(row)) continue;
-      const day3 = dayOfRow(row);
-      if (day3) {
-        if (row.getAttribute("data-hj-day") !== day3) row.setAttribute("data-hj-day", day3);
-      } else if (row.hasAttribute?.("data-hj-day")) {
-        row.removeAttribute("data-hj-day");
-      }
-      rows2.push(row);
-    }
-  }
-  const plan = dayDividerPlan(rows2.map((row) => row.getAttribute("data-hj-day")));
-  const kept3 = /* @__PURE__ */ new Set();
-  for (const { index, day: day3 } of plan) {
-    const row = rows2[index];
-    if (!row) continue;
-    let divider = dividerBefore(row);
-    if (divider && divider.getAttribute("data-hj-day-divider") !== day3) {
-      try {
-        divider.remove();
-      } catch {
-      }
-      divider = null;
-    }
-    if (!divider) {
-      const parent = row.parentNode;
-      if (!parent || typeof doc.createElement !== "function" || typeof parent.insertBefore !== "function") continue;
-      divider = doc.createElement("div");
-      divider.className = "hj-day-divider";
-      divider.setAttribute("role", "separator");
-      divider.setAttribute("data-hj-day-divider", day3);
-      const label = doc.createElement("span");
-      label.textContent = dayLineLabel(day3, today);
-      divider.appendChild(label);
-      divider.setAttribute("aria-label", label.textContent);
-      const before = row.previousElementSibling?.getAttribute?.("data-hj-since") != null ? row.previousElementSibling : row;
-      parent.insertBefore(divider, before);
-    } else {
-      const label = dayLineLabel(day3, today);
-      const span = typeof divider.querySelector === "function" ? divider.querySelector("span") : null;
-      if (span && span.textContent !== label) span.textContent = label;
-      if (divider.getAttribute("aria-label") !== label) divider.setAttribute("aria-label", label);
-    }
-    kept3.add(divider);
-  }
-  const keptCards = /* @__PURE__ */ new Set();
-  const last = plan[plan.length - 1];
-  const known = [lastEarlierDay, ...plan.map((p) => p.day), ...currentDays.values(), ...[...earlierDays.values()].flatMap((m) => [...m.values()])];
-  const earlierOnScreen = known.filter((d) => d && d < today).sort().at(-1) ?? null;
-  if (earlierOnScreen) rememberSpoke(earlierOnScreen);
-  const prevDay = earlierOnScreen ?? recalledSpoke(today);
-  if (last && prevDay && last.day === today) {
-    const divider = rows2[last.index] ? dividerBefore(rows2[last.index]) : null;
-    if (divider && divider.getAttribute?.("data-hj-day-divider") === today) {
-      const forHax = !doc.documentElement?.dataset?.hjTalk;
-      if (forHax) loadSince(doc, today);
-      const card = forHax ? placeSince(doc, divider, prevDay, today) : null;
-      if (card) keptCards.add(card);
-    }
-  }
-  for (const card of Array.from(doc.querySelectorAll("[data-hj-since]"))) {
-    if (!keptCards.has(card)) {
-      try {
-        card.remove();
-      } catch {
-      }
-    }
-  }
-  for (const divider of allDividers()) {
-    if (!kept3.has(divider)) {
-      try {
-        divider.remove();
-      } catch {
-      }
-    }
-  }
-}
-
-// app/fences.js
-var FENCE_ALIASES = Object.freeze({
-  today: "today",
-  deck: "deck",
-  foryou: "deck",
-  "for-you": "deck",
-  for_you: "deck",
-  schedule: "schedule",
-  roles: "roles",
-  role: "role",
-  choice: "choice",
-  preview: "preview",
-  pack: "pack",
-  strategy: "strategy",
-  strategies: "strategies",
-  improve: "improve"
-});
-var FENCE_REGISTER_KEYS = Object.freeze(Object.keys(FENCE_ALIASES));
-function canonicalFence(lang) {
-  const key = String(lang ?? "").trim().toLowerCase();
-  return Object.prototype.hasOwnProperty.call(FENCE_ALIASES, key) ? FENCE_ALIASES[key] : null;
-}
-var FENCE_LABELS = Object.freeze({
-  today: "today",
-  deck: "for you",
-  schedule: "schedule",
-  roles: "roles",
-  role: "role",
-  choice: "choice",
-  preview: "preview",
-  pack: "pack",
-  strategy: "a way to a job",
-  strategies: "how things are going",
-  improve: "a question about your record"
-});
-var linesOf = (code) => String(code ?? "").replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean);
-function isFenceId(value) {
-  const text2 = String(value ?? "").trim();
-  return text2.length > 0 && text2.length <= 160 && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(text2);
-}
-var idsOf = (lines, max = 8) => lines.filter(isFenceId).slice(0, max);
-var stripBullet = (line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").trim();
-function parseDeck(code) {
-  const lines = linesOf(code);
-  const first = (lines[0] ?? "").toLowerCase();
-  const today = lines.length === 0 || first === "today";
-  const ids = today ? [] : idsOf(lines);
-  return { today, ids, ok: today || ids.length > 0 };
-}
-function parseSchedule(code) {
-  const first = linesOf(code)[0] ?? "";
-  const n = /^\d{1,3}$/.test(first) ? Number(first) : NaN;
-  const days = Number.isFinite(n) && n >= 1 ? Math.min(14, Math.floor(n)) : 2;
-  return { days };
-}
-function parseRoles(code, meta) {
-  let title = String(meta ?? "").trim();
-  const ids = [];
-  for (const line of linesOf(code)) {
-    if (line.startsWith("#")) {
-      if (!title) title = line.replace(/^#+\s*/, "").trim();
-      continue;
-    }
-    if (isFenceId(line)) ids.push(line);
-  }
-  return { title: title || "Roles worth a look", ids: ids.slice(0, 8), ok: ids.length > 0 };
-}
-function parseRole(code, meta) {
-  const ids = idsOf(linesOf(code));
-  return { title: String(meta ?? "").trim(), ids, ok: ids.length > 0 };
-}
-function parseChoice(code, meta) {
-  const lines = linesOf(code);
-  const bulleted = lines.filter((line) => /^(?:[-*+]|\d+[.)])\s+/.test(line));
-  const plain = lines.filter((line) => !/^(?:[-*+]|\d+[.)])\s+/.test(line));
-  let question = String(meta ?? "").trim();
-  let options = bulleted.map(stripBullet).filter(Boolean);
-  if (!options.length) {
-    if (!question && plain.length > 1 && /\?\s*$/.test(plain[0])) {
-      question = plain[0];
-      options = plain.slice(1);
-    } else {
-      options = plain;
-    }
-  } else if (!question && plain.length) {
-    question = plain[0];
-  }
-  options = [...new Set(options.map((o) => o.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 5);
-  return { question, options, ok: options.length > 0 };
-}
-function parsePreview(code, meta) {
-  const id = linesOf(code).find(isFenceId) ?? "";
-  const raw = String(meta ?? "").trim().toLowerCase();
-  const group = ["cv", "answers", "message"].includes(raw) ? raw : "";
-  return { id, group, ok: Boolean(id) };
-}
-function parsePack(code, meta) {
-  const id = linesOf(code).find(isFenceId) ?? "";
-  return { id, title: String(meta ?? "").trim(), ok: Boolean(id) };
-}
-function parseStrategy(code) {
-  const id = linesOf(code).find(isFenceId) ?? "";
-  return { id, ok: Boolean(id) };
-}
-function parseImprove(code) {
-  return { ids: idsOf(linesOf(code)), ok: true };
-}
-function parseFence(lang, code, meta) {
-  const kind = canonicalFence(lang);
-  if (!kind) return null;
-  if (kind === "today" || kind === "deck") return { kind, ...parseDeck(code) };
-  if (kind === "schedule") return { kind, ...parseSchedule(code), ok: true };
-  if (kind === "roles") return { kind, ...parseRoles(code, meta) };
-  if (kind === "role") return { kind, ...parseRole(code, meta) };
-  if (kind === "choice") return { kind, ...parseChoice(code, meta) };
-  if (kind === "preview") return { kind, ...parsePreview(code, meta) };
-  if (kind === "pack") return { kind, ...parsePack(code, meta) };
-  if (kind === "strategy") return { kind, ...parseStrategy(code) };
-  if (kind === "strategies") return { kind, ok: true };
-  if (kind === "improve") return { kind, ...parseImprove(code) };
-  return null;
-}
-function roleTitleFrom(data, id) {
-  const appId = String(id ?? "").trim();
-  if (!appId) return "";
-  const consultations = Array.isArray(data?.today?.consultations) ? data.today.consultations : [];
-  const talk = consultations.find((c) => c && c.app_id === appId && typeof c.title === "string" && c.title.trim());
-  if (talk) return talk.title.trim();
-  const role = data?.roles?.roles?.[appId];
-  if (role && typeof role === "object") {
-    const company = typeof role.company === "string" ? role.company.trim() : "";
-    const title = typeof role.role === "string" ? role.role.trim() : "";
-    if (company && title) return `${company}, ${title}`;
-    if (company || title) return company || title;
-  }
-  return appId;
-}
-var dayFormat = () => {
-  try {
-    return dateFormat("en-GB", { day: "numeric", month: "short" });
-  } catch {
-    return null;
-  }
-};
-function whenFromDue(due, fallback = "") {
-  if (typeof fallback === "string" && fallback.trim()) return fallback.trim();
-  const at2 = Date.parse(String(due ?? ""));
-  if (!Number.isFinite(at2)) return "";
-  try {
-    const fmt = dayFormat();
-    return fmt ? fmt.format(new Date(at2)) : "";
-  } catch {
-    return "";
-  }
-}
-function scheduleItems(data, days, now = Date.now()) {
-  const span = Math.max(1, Math.min(14, Number(days) || 2)) * 24 * 60 * 60 * 1e3;
-  const until = now + span;
-  const rows2 = [];
-  const seen = /* @__PURE__ */ new Set();
-  const add = (appId, due, when, title) => {
-    const at2 = Date.parse(String(due ?? ""));
-    if (!Number.isFinite(at2) || at2 < now || at2 > until) return;
-    const key = String(appId || title || at2);
-    if (seen.has(key)) return;
-    seen.add(key);
-    const label = String(title ?? "").trim() || roleTitleFrom(data, appId);
-    rows2.push({ key, app_id: String(appId ?? ""), title: label || key, when: whenFromDue(due, when), due: at2 });
-  };
-  const consultations = Array.isArray(data?.today?.consultations) ? data.today.consultations : [];
-  for (const item of consultations) {
-    if (!item || typeof item !== "object") continue;
-    add(item.app_id || item.id, item.due, item.when, item.title);
-  }
-  const needs2 = Array.isArray(data?.foryou?.needs) ? data.foryou.needs : [];
-  for (const need of needs2) {
-    if (!need || typeof need !== "object" || !need.due) continue;
-    add(need.app_id || need.id, need.due, need.when, need.title);
-  }
-  const steps = Array.isArray(data?.next?.steps) ? data.next.steps : [];
-  for (const step of steps) {
-    if (!step || typeof step !== "object" || !step.due) continue;
-    add(step.app_id, step.due, "", "");
-  }
-  return rows2.sort((a, b) => a.due - b.due).slice(0, 4);
-}
-function isPlainCodeLabel(text2) {
-  const label = String(text2 ?? "").trim().toLowerCase();
-  return label === "" || label === "code block" || label === "code" || label === "snippet";
-}
-function fallbackExcerpt(code, max = 140) {
-  const text2 = String(code ?? "").replace(/\s+/g, " ").trim();
-  return text2.length > max ? `${text2.slice(0, max - 1)}\u2026` : text2;
-}
-
-// app/v3/NeedsYou.jsx
-var import_react23 = __toESM(require("react"), 1);
-
-// app/markdown.jsx
-var import_react16 = __toESM(require("react"), 1);
-var TICK = String.fromCharCode(96);
-var SAFE = /^(https?:|mailto:|#)/i;
-var safeHref = (href) => SAFE.test(String(href ?? "").trim()) ? String(href).trim() : null;
-function Inline({ text: text2 }) {
-  const source = String(text2 ?? "");
-  const out = [];
-  let at2 = 0;
-  let key = 0;
-  const re = new RegExp("(" + TICK + "[^" + TICK + "\\n]+" + TICK + "|\\*\\*[^*\\n]+\\*\\*|\\*[^*\\n]+\\*|_[^_\\n]+_|\\[[^\\]\\n]+\\]\\([^)\\n]+\\))", "g");
-  let m;
-  while (m = re.exec(source)) {
-    if (m.index > at2) out.push(source.slice(at2, m.index));
-    const token = m[0];
-    if (token.startsWith(TICK)) out.push(/* @__PURE__ */ import_react16.default.createElement("code", { key: key++, className: "hx-md-code" }, token.slice(1, -1)));
-    else if (token.startsWith("**")) out.push(/* @__PURE__ */ import_react16.default.createElement("strong", { key: key++ }, token.slice(2, -2)));
-    else if (token.startsWith("*") || token.startsWith("_")) out.push(/* @__PURE__ */ import_react16.default.createElement("em", { key: key++ }, token.slice(1, -1)));
-    else {
-      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
-      const href = link ? safeHref(link[2]) : null;
-      if (href) out.push(/* @__PURE__ */ import_react16.default.createElement("a", { key: key++, href, target: "_blank", rel: "noreferrer noopener" }, link[1]));
-      else out.push(token);
-    }
-    at2 = m.index + token.length;
-  }
-  if (at2 < source.length) out.push(source.slice(at2));
-  return out;
-}
-var startsBlock = (line) => new RegExp("^\\s*(" + TICK + "{3}|#{1,6}\\s+|[-*+]\\s+|\\d+[.)]\\s+|>\\s?|---|\\*\\*\\*|\\|)").test(line);
-var cellsOf = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => x.trim());
-function parseBlocks(src) {
-  const xs = String(src ?? "").replace(/\r\n?/g, "\n").split("\n");
-  const out = [];
-  let i = 0;
-  while (i < xs.length) {
-    const line = xs[i];
-    if (!line.trim()) {
-      i++;
-      continue;
-    }
-    if (line.trim().startsWith(TICK.repeat(3))) {
-      const fence = line.trim().slice(3).trim().split(/\s+/);
-      const code = [];
-      i++;
-      while (i < xs.length && xs[i].trim() !== TICK.repeat(3)) {
-        code.push(xs[i]);
-        i++;
-      }
-      if (i < xs.length) i++;
-      out.push({ type: "code", lang: fence[0] || "text", meta: fence.slice(1).join(" "), code: code.join("\n") });
-      continue;
-    }
-    const h = /^\s*(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (h) {
-      out.push({ type: "heading", level: h[1].length, text: h[2] });
-      i++;
-      continue;
-    }
-    if (/^\s*(---+|\*\*\*+)\s*$/.test(line)) {
-      out.push({ type: "rule" });
-      i++;
-      continue;
-    }
-    if (/^\s*>/.test(line)) {
-      const quote = [];
-      while (i < xs.length && /^\s*>/.test(xs[i])) {
-        quote.push(xs[i].replace(/^\s*>\s?/, ""));
-        i++;
-      }
-      out.push({ type: "quote", text: quote.join("\n") });
-      continue;
-    }
-    if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < xs.length && /^\s*\|?[\s:|-]+\|?\s*$/.test(xs[i + 1])) {
-      const head = cellsOf(line);
-      const rows2 = [];
-      i += 2;
-      while (i < xs.length && /^\s*\|.*\|\s*$/.test(xs[i])) {
-        rows2.push(cellsOf(xs[i]));
-        i++;
-      }
-      out.push({ type: "table", head, rows: rows2 });
-      continue;
-    }
-    if (/^\s*[-*+]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)) {
-      const ordered = /^\s*\d+[.)]\s+/.test(line);
-      const items = [];
-      while (i < xs.length && (ordered ? /^\s*\d+[.)]\s+/.test(xs[i]) : /^\s*[-*+]\s+/.test(xs[i]))) {
-        items.push(xs[i].replace(/^\s*(?:[-*+]|\d+[.)])\s+/, ""));
-        i++;
-      }
-      out.push({ type: "list", ordered, items });
-      continue;
-    }
-    const para = [line];
-    i++;
-    while (i < xs.length && xs[i].trim() && !startsBlock(xs[i])) {
-      para.push(xs[i]);
-      i++;
-    }
-    out.push({ type: "paragraph", text: para.join("\n") });
-  }
-  return out;
-}
-function inlineLines(text2) {
-  const parts2 = String(text2 ?? "").split("\n");
-  return parts2.flatMap((part, i) => [/* @__PURE__ */ import_react16.default.createElement(Inline, { key: "t" + i, text: part }), i === parts2.length - 1 ? null : /* @__PURE__ */ import_react16.default.createElement("br", { key: "b" + i })]);
-}
-function CodeBlock({ code = "", lang = "text", meta = "" }) {
-  const [copied, setCopied] = (0, import_react16.useState)(false);
-  const [wrap, setWrap] = (0, import_react16.useState)(false);
-  const timer2 = (0, import_react16.useRef)(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      clearTimeout(timer2.current);
-      timer2.current = setTimeout(() => setCopied(false), 1400);
-    } catch {
-    }
-  };
-  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-code" + (wrap ? " wrap" : "") }, /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-code-head" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "hx-code-lang" }, lang === "text" ? "code" : lang, meta ? /* @__PURE__ */ import_react16.default.createElement("span", { className: "hx-code-meta" }, " ", meta) : null), /* @__PURE__ */ import_react16.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: () => setWrap(!wrap) }, wrap ? "No wrap" : "Wrap"), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: copy }, copied ? "Copied" : "Copy")), /* @__PURE__ */ import_react16.default.createElement("pre", null, /* @__PURE__ */ import_react16.default.createElement("code", null, code)));
-}
-function Markdown({ text: text2 = "", compact = false }) {
-  const blocks = (0, import_react16.useMemo)(() => parseBlocks(text2), [text2]);
-  if (!text2 || !String(text2).trim()) return null;
-  return /* @__PURE__ */ import_react16.default.createElement("div", { className: "hx-md" + (compact ? " compact" : "") }, blocks.map((b, i) => {
-    if (b.type === "code") return /* @__PURE__ */ import_react16.default.createElement(CodeBlock, { key: i, code: b.code, lang: b.lang, meta: b.meta });
-    if (b.type === "heading") {
-      const Tag = "h" + Math.min(6, Math.max(2, b.level));
-      return /* @__PURE__ */ import_react16.default.createElement(Tag, { key: i, className: "hx-md-heading" }, inlineLines(b.text));
-    }
-    if (b.type === "rule") return /* @__PURE__ */ import_react16.default.createElement("hr", { key: i, className: "hx-md-rule" });
-    if (b.type === "quote") return /* @__PURE__ */ import_react16.default.createElement("blockquote", { key: i, className: "hx-md-quote" }, inlineLines(b.text));
-    if (b.type === "table") return /* @__PURE__ */ import_react16.default.createElement("div", { key: i, className: "hx-md-tablewrap" }, /* @__PURE__ */ import_react16.default.createElement("table", { className: "hx-md-table" }, /* @__PURE__ */ import_react16.default.createElement("thead", null, /* @__PURE__ */ import_react16.default.createElement("tr", null, b.head.map((h, n) => /* @__PURE__ */ import_react16.default.createElement("th", { key: n }, inlineLines(h))))), /* @__PURE__ */ import_react16.default.createElement("tbody", null, b.rows.map((row, n) => /* @__PURE__ */ import_react16.default.createElement("tr", { key: n }, row.map((cell, m) => /* @__PURE__ */ import_react16.default.createElement("td", { key: m }, inlineLines(cell))))))));
-    if (b.type === "list") {
-      const Tag = b.ordered ? "ol" : "ul";
-      return /* @__PURE__ */ import_react16.default.createElement(Tag, { key: i, className: "hx-md-list" }, b.items.map((item, n) => /* @__PURE__ */ import_react16.default.createElement("li", { key: n }, inlineLines(item))));
-    }
-    return /* @__PURE__ */ import_react16.default.createElement("p", { key: i, className: "hx-md-p" }, inlineLines(b.text));
-  }));
-}
-
 // app/v3/side.js
-var import_react17 = require("react");
 var KEY = "haxjobs.side.v1";
 var remembered = () => {
   try {
@@ -67895,10 +67053,10 @@ ${mine}` : ""}` : `Yes, send ${what} now${edited ? ", with the changes I made" :
 }
 var FRESH2 = 12e4;
 var opened = Date.now();
-function opensItself(request, { inChat = false, now = Date.now(), since: since2 = opened } = {}) {
+function opensItself(request, { inChat = false, now = Date.now(), since = opened } = {}) {
   if (!isCompose(request) || request.payload.channel !== "email") return true;
   const at2 = Date.parse(request.requested_at);
-  return inChat && at2 + 1e3 > since2 && now - at2 < FRESH2;
+  return inChat && at2 + 1e3 > since && now - at2 < FRESH2;
 }
 
 // app/v3/SendSheet.jsx
@@ -68693,12 +67851,12 @@ var RESULT_KEYS = Object.freeze({
   waiting: "todo"
 });
 var EMPTY_TABS = JOB_TAB_IDS.map((id) => Object.freeze({ id, label: JOB_TAB_LABELS[id], count: 0, about: JOB_TAB_ABOUT[id] }));
-var asList4 = (value) => Array.isArray(value) ? value : [];
+var asList3 = (value) => Array.isArray(value) ? value : [];
 var textOf = (value) => typeof value === "string" ? value.trim() : "";
 var lowerFirst = (value) => value ? value[0].toLowerCase() + value.slice(1) : value;
 function shapeJobs(read4) {
   const src = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
-  const rawTabs = asList4(src.tabs);
+  const rawTabs = asList3(src.tabs);
   const tabs = JOB_TAB_IDS.map((id) => {
     const raw = rawTabs.find((t) => t && typeof t === "object" && t.id === id);
     const count = Number(raw?.count);
@@ -68709,12 +67867,12 @@ function shapeJobs(read4) {
       about: textOf(raw?.about) || JOB_TAB_ABOUT[id]
     };
   });
-  const rows2 = asList4(src.rows).filter((r) => r && typeof r === "object" && !Array.isArray(r));
+  const rows2 = asList3(src.rows).filter((r) => r && typeof r === "object" && !Array.isArray(r));
   const watch = src.watch && typeof src.watch === "object" && !Array.isArray(src.watch) ? src.watch : null;
   return { at: textOf(src.at), watch, tabs, rows: rows2 };
 }
 function activeJobTab(tab, tabs) {
-  const ids = asList4(tabs).map((t) => t?.id).filter((id) => typeof id === "string" && id);
+  const ids = asList3(tabs).map((t) => t?.id).filter((id) => typeof id === "string" && id);
   if (typeof tab === "string" && ids.includes(tab)) return tab;
   if (ids.includes("new")) return "new";
   return ids[0] || "new";
@@ -68763,7 +67921,7 @@ function flagHot(flag) {
 function rowFlags(row) {
   if (!row || typeof row !== "object") return [];
   const out = [];
-  for (const raw of asList4(row.flags)) {
+  for (const raw of asList3(row.flags)) {
     if (!raw) continue;
     const label = typeof raw === "string" ? raw.trim() : textOf(raw.label);
     if (!label) continue;
@@ -68806,7 +67964,7 @@ function jobPeopleStatus(way) {
   if (!way || typeof way !== "object") return "";
   if (way.state === "binned") return "People binned";
   if (way.talking) return "Talking";
-  const active = asList4(way.people).filter((p) => p && !p.binned);
+  const active = asList3(way.people).filter((p) => p && !p.binned);
   if (textOf(way.plan?.opener) || textOf(way.plan?.first_contact)) return "Opener ready";
   if (active.length) return `${active.length} ${active.length === 1 ? "person" : "people"} found`;
   return "People to find";
@@ -68841,7 +67999,7 @@ function whenText(value) {
 }
 function shapeFacts(role, row) {
   const out = [];
-  for (const item of asList4(role?.facts)) {
+  for (const item of asList3(role?.facts)) {
     if (Array.isArray(item) && item.length >= 2) {
       const label = textOf(item[0]);
       const value = textOf(item[1]);
@@ -68865,7 +68023,7 @@ function shapeFacts(role, row) {
   return out;
 }
 function paperOf(role, name) {
-  const found = asList4(role?.papers).find((p) => p && p.name === name);
+  const found = asList3(role?.papers).find((p) => p && p.name === name);
   return found && typeof found === "object" ? found : null;
 }
 function outPapers(role) {
@@ -68892,7 +68050,7 @@ function rolePathName(role, row, lines) {
   if (direct) return direct;
   const pathId = textOf(role?.path) || textOf(row?.path);
   if (!pathId) return "";
-  const found = asList4(lines).find((l) => l && l.id === pathId);
+  const found = asList3(lines).find((l) => l && l.id === pathId);
   return textOf(found?.name) || pathId;
 }
 function stepResult(step) {
@@ -68918,7 +68076,7 @@ function stepMeta(step) {
 }
 function assessSteps(role) {
   if (!role || typeof role !== "object") return [];
-  const raw = asList4(role.assess?.steps).filter((s) => s && typeof s === "object");
+  const raw = asList3(role.assess?.steps).filter((s) => s && typeof s === "object");
   if (raw.length) return raw;
   if (textOf(role.stage) === "found") return [];
   if (paperOf(role, "fit.md") || role.assess?.verdict) {
@@ -68934,7 +68092,7 @@ function assessSteps(role) {
 function failedGates(step) {
   if (!step || typeof step !== "object") return [];
   const out = [];
-  for (const gate of asList4(step.gates)) {
+  for (const gate of asList3(step.gates)) {
     if (!gate || typeof gate !== "object") continue;
     if (stepResult(gate).key !== "fail") continue;
     const id = textOf(gate.gate) || textOf(gate.id);
@@ -69021,7 +68179,7 @@ function parseSendFields(text2) {
 function claimCounts(role) {
   const names = new Set(OUT_PAPERS.map((p) => p.name));
   const counts = /* @__PURE__ */ new Map();
-  for (const paper of asList4(role?.papers)) {
+  for (const paper of asList3(role?.papers)) {
     if (!paper || !names.has(paper.name) || typeof paper.text !== "string") continue;
     const re = /<!--\s*claims:\s*([\s\S]*?)-->/g;
     let match;
@@ -69052,7 +68210,7 @@ function applyingCards(applying) {
   return cards2;
 }
 function applyingSteps(applying) {
-  const steps = asList4(applying?.steps).filter((s) => s && typeof s === "object");
+  const steps = asList3(applying?.steps).filter((s) => s && typeof s === "object");
   return steps.map((step) => {
     const state4 = textOf(step.state).toLowerCase();
     const key = state4 === "done" ? "pass" : state4 === "wait" ? "wait" : state4 === "doing" ? "warn" : "todo";
@@ -69075,7 +68233,7 @@ function canMarkSent(role) {
   return Boolean(textOf(role?.app_id)) && !role?.ended && stageN(role) === 4;
 }
 function assessSummary(assess, steps) {
-  const list2 = asList4(steps).length ? asList4(steps) : asList4(assess?.steps);
+  const list2 = asList3(steps).length ? asList3(steps) : asList3(assess?.steps);
   if (!list2.length) return "";
   const stoppedAt = textOf(assess?.stopped_at);
   const stopped = list2.find((s) => stepResult(s).key === "fail") || (stoppedAt ? list2.find((s) => s?.step === stoppedAt) : null);
@@ -69122,7 +68280,7 @@ function fieldLabel(key) {
 }
 function afterEvents(role) {
   const out = [];
-  for (const raw of asList4(role?.after)) {
+  for (const raw of asList3(role?.after)) {
     if (!raw || typeof raw !== "object") continue;
     const fieldMap = raw.fields && typeof raw.fields === "object" && !Array.isArray(raw.fields) ? raw.fields : {};
     const fields = Object.entries(fieldMap).filter(([key]) => !HIDDEN_AFTER_KEYS.has(key)).filter(([, value]) => value !== void 0 && value !== null && String(value).trim() !== "").map(([key, value]) => ({
@@ -69142,12 +68300,12 @@ function afterEvents(role) {
   return out;
 }
 function storyLines(role) {
-  return asList4(role?.story).filter((item) => item && typeof item === "object" && textOf(item.text)).map((item) => ({ on: textOf(item.on), when: textOf(item.when) || whenText(item.on), text: textOf(item.text) }));
+  return asList3(role?.story).filter((item) => item && typeof item === "object" && textOf(item.text)).map((item) => ({ on: textOf(item.on), when: textOf(item.when) || whenText(item.on), text: textOf(item.text) }));
 }
 function personRows(ids, peopleList) {
-  const known = asList4(peopleList);
+  const known = asList3(peopleList);
   const out = [];
-  for (const raw of asList4(ids)) {
+  for (const raw of asList3(ids)) {
     const id = textOf(raw);
     if (!id) continue;
     const found = known.find((p) => p && p.id === id);
@@ -69174,9 +68332,9 @@ function safeUrl(url) {
 }
 
 // app/v3/caseView.js
-var clean6 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean5 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var cleanMultiline = (v) => typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "";
-var asList5 = (v) => Array.isArray(v) ? v : [];
+var asList4 = (v) => Array.isArray(v) ? v : [];
 var READINESS_WORDS = Object.freeze({
   ready: "Ready for you to name",
   needs_audit: "Needs audit",
@@ -69189,12 +68347,12 @@ var READINESS_WORDS = Object.freeze({
   critic_reject: "Critic did not advance"
 });
 function readinessWord(state4) {
-  const key = clean6(state4);
+  const key = clean5(state4);
   if (!key) return READINESS_WORDS.no_case;
   return READINESS_WORDS[key] || "Case needs a look";
 }
 function readinessTone(state4) {
-  const key = clean6(state4);
+  const key = clean5(state4);
   if (key === "ready") return "ok";
   if (key === "no_case" || key === "not_pursuing") return "muted";
   return "warn";
@@ -69202,7 +68360,7 @@ function readinessTone(state4) {
 var TIER_WORDS = Object.freeze({ full: "Full case", quick: "Quick case" });
 var DECISION_WORDS = Object.freeze({ pursue: "Pursue", hold: "Hold", set_aside: "Set aside" });
 function channelWord(channel) {
-  const key = clean6(channel).toLowerCase();
+  const key = clean5(channel).toLowerCase();
   if (!key) return "";
   if (key === "mail" || key === "email" || key === "gmail") return "Email";
   if (key === "linkedin") return "LinkedIn";
@@ -69212,7 +68370,7 @@ function channelWord(channel) {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 function channelIcon(channel) {
-  const key = clean6(channel).toLowerCase();
+  const key = clean5(channel).toLowerCase();
   if (key === "linkedin" || key === "message" || key === "dm" || key === "phone" || key === "call" || key === "referral") return "people";
   return "mail";
 }
@@ -69228,7 +68386,7 @@ var JOB_STATE_WORDS = Object.freeze({
   closed: "Closed"
 });
 function jobStateWord(state4) {
-  const key = clean6(state4);
+  const key = clean5(state4);
   if (!key) return "";
   return JOB_STATE_WORDS[key] || key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
 }
@@ -69239,11 +68397,11 @@ var numOf = (v) => {
 };
 function shapeLead(lead) {
   if (!lead || typeof lead !== "object") return null;
-  const channel = clean6(lead.channel);
-  const sender = clean6(lead.sender);
-  const organisation = clean6(lead.organisation);
-  const receivedAt = clean6(lead.received_at);
-  const messageRef = clean6(lead.message_ref);
+  const channel = clean5(lead.channel);
+  const sender = clean5(lead.sender);
+  const organisation = clean5(lead.organisation);
+  const receivedAt = clean5(lead.received_at);
+  const messageRef = clean5(lead.message_ref);
   if (!channel && !sender && !organisation && !receivedAt && !messageRef) return null;
   return {
     channel,
@@ -69260,15 +68418,15 @@ function shapeAudit(hc, ready) {
   const raw = hc?.audit && typeof hc.audit === "object" ? hc.audit : null;
   const state4 = ready?.audit && typeof ready.audit === "object" ? ready.audit : null;
   const present = Boolean(raw) || state4?.present === true;
-  const verdict = clean6(raw?.verdict) || clean6(state4?.verdict);
-  const checkedAt = clean6(raw?.checked_at) || clean6(state4?.checked_at);
+  const verdict = clean5(raw?.verdict) || clean5(state4?.verdict);
+  const checkedAt = clean5(raw?.checked_at) || clean5(state4?.checked_at);
   return {
     present,
     current: state4?.current === true,
     stale: state4?.stale === true,
     verdict,
     word: verdict === "pass" ? "Passed" : verdict === "fail" ? "Failed" : present ? "Recorded" : "Not yet",
-    issues: asList5(raw?.issues).map(cleanMultiline).filter(Boolean),
+    issues: asList4(raw?.issues).map(cleanMultiline).filter(Boolean),
     checkedAt,
     checkedWhen: whenText(checkedAt)
   };
@@ -69279,7 +68437,7 @@ function shapeCritic(hc, ready) {
   const present = Boolean(raw) || state4?.present === true;
   const advance = typeof raw?.advance === "boolean" ? raw.advance : typeof state4?.advance === "boolean" ? state4.advance : null;
   const probability = numOf(raw?.probability) ?? numOf(state4?.probability);
-  const checkedAt = clean6(raw?.checked_at) || clean6(state4?.checked_at);
+  const checkedAt = clean5(raw?.checked_at) || clean5(state4?.checked_at);
   return {
     present,
     current: state4?.current === true,
@@ -69288,9 +68446,9 @@ function shapeCritic(hc, ready) {
     probability,
     probabilityWord: probability == null ? "" : `${Math.round(probability * 100)}%`,
     word: advance === true ? "Advance" : advance === false ? "Reject" : present ? "Recorded" : "Not yet",
-    reasonsFor: asList5(raw?.reasons_for).map(cleanMultiline).filter(Boolean),
-    reasonsAgainst: asList5(raw?.reasons_against).map(cleanMultiline).filter(Boolean),
-    improvements: asList5(raw?.improvements).map(cleanMultiline).filter(Boolean),
+    reasonsFor: asList4(raw?.reasons_for).map(cleanMultiline).filter(Boolean),
+    reasonsAgainst: asList4(raw?.reasons_against).map(cleanMultiline).filter(Boolean),
+    improvements: asList4(raw?.improvements).map(cleanMultiline).filter(Boolean),
     checkedAt,
     checkedWhen: whenText(checkedAt)
   };
@@ -69298,10 +68456,10 @@ function shapeCritic(hc, ready) {
 function shapeEvidence(item, index) {
   return {
     key: `ev-${index}`,
-    needId: clean6(item?.need_id),
+    needId: clean5(item?.need_id),
     claim: cleanMultiline(item?.claim),
-    cites: asList5(item?.cites).map(clean6).filter(Boolean),
-    qualifier: clean6(item?.qualifier),
+    cites: asList4(item?.cites).map(clean5).filter(Boolean),
+    qualifier: clean5(item?.qualifier),
     gap: cleanMultiline(item?.gap)
   };
 }
@@ -69311,35 +68469,35 @@ function caseView(hiringCase, lead = null) {
   const ready = hc?.ready && typeof hc.ready === "object" ? hc.ready : null;
   const hasCase = Boolean(held);
   const leadInfo = shapeLead(lead ?? held?.lead);
-  const state4 = clean6(ready?.state) || (hasCase ? "needs_audit" : "no_case");
-  const reasons = asList5(ready?.reasons).map(clean6).filter(Boolean);
+  const state4 = clean5(ready?.state) || (hasCase ? "needs_audit" : "no_case");
+  const reasons = asList4(ready?.reasons).map(clean5).filter(Boolean);
   const show = hasCase || Boolean(leadInfo) || state4 !== "no_case";
   if (!show) return null;
-  const evidence = hasCase ? asList5(held.evidence).map(shapeEvidence).filter((e) => e.claim) : [];
-  const needs2 = hasCase ? asList5(held.needs).map((n, i) => ({
-    id: clean6(n?.id) || `n${i + 1}`,
-    need: clean6(n?.need),
-    source: clean6(n?.source)
+  const evidence = hasCase ? asList4(held.evidence).map(shapeEvidence).filter((e) => e.claim) : [];
+  const needs2 = hasCase ? asList4(held.needs).map((n, i) => ({
+    id: clean5(n?.id) || `n${i + 1}`,
+    need: clean5(n?.need),
+    source: clean5(n?.source)
   })).filter((n) => n.need) : [];
   const needIds = new Set(needs2.map((n) => n.id));
   const shapedNeeds = needs2.map((n) => ({ ...n, evidence: evidence.filter((e) => e.needId === n.id) }));
   const looseEvidence = evidence.filter((e) => !e.needId || !needIds.has(e.needId));
-  const gaps = hasCase ? asList5(held.gaps).map((g, i) => ({
+  const gaps = hasCase ? asList4(held.gaps).map((g, i) => ({
     key: `gap-${i}`,
     gap: cleanMultiline(g?.gap),
-    handling: clean6(g?.handling),
-    question: clean6(g?.question)
+    handling: clean5(g?.handling),
+    question: clean5(g?.question)
   })).filter((g) => g.gap) : [];
-  const questions = hasCase ? asList5(held.questions).map((q, i) => typeof q === "string" ? { key: `q-${i}`, question: clean6(q), why: "" } : { key: `q-${i}`, question: clean6(q?.question), why: clean6(q?.why) }).filter((q) => q.question) : [];
-  const sources = hasCase ? asList5(held.sources).map((s, i) => ({
+  const questions = hasCase ? asList4(held.questions).map((q, i) => typeof q === "string" ? { key: `q-${i}`, question: clean5(q), why: "" } : { key: `q-${i}`, question: clean5(q?.question), why: clean5(q?.why) }).filter((q) => q.question) : [];
+  const sources = hasCase ? asList4(held.sources).map((s, i) => ({
     key: `src-${i}`,
-    title: clean6(s?.title) || clean6(s?.url) || "Source",
+    title: clean5(s?.title) || clean5(s?.url) || "Source",
     url: safeUrl(s?.url),
-    readAt: clean6(s?.read_at),
-    readWhen: whenText(clean6(s?.read_at)),
+    readAt: clean5(s?.read_at),
+    readWhen: whenText(clean5(s?.read_at)),
     quote: cleanMultiline(s?.quote)
   })).filter((s) => s.title || s.url) : [];
-  const objections = hasCase ? asList5(held.objections).map((o, i) => ({
+  const objections = hasCase ? asList4(held.objections).map((o, i) => ({
     key: `obj-${i}`,
     objection: cleanMultiline(o?.objection),
     response: cleanMultiline(o?.response)
@@ -69351,8 +68509,8 @@ function caseView(hiringCase, lead = null) {
     cover: cleanMultiline(draftRaw.cover),
     cvNotes: cleanMultiline(draftRaw.cv_notes)
   };
-  const tier = clean6(held?.tier) || clean6(ready?.tier);
-  const decision = clean6(held?.decision) || clean6(ready?.decision);
+  const tier = clean5(held?.tier) || clean5(ready?.tier);
+  const decision = clean5(held?.decision) || clean5(ready?.decision);
   const meta = [TIER_WORDS[tier], DECISION_WORDS[decision]].filter(Boolean).join(" \xB7 ");
   return {
     hasCase,
@@ -69364,9 +68522,9 @@ function caseView(hiringCase, lead = null) {
     meta,
     tier,
     decision,
-    negativeReason: clean6(held?.negative_reason),
-    employer: clean6(held?.employer),
-    role: clean6(held?.role),
+    negativeReason: clean5(held?.negative_reason),
+    employer: clean5(held?.employer),
+    role: clean5(held?.role),
     lead: leadInfo,
     positioning: cleanMultiline(held?.positioning),
     narrative: cleanMultiline(held?.narrative),
@@ -69380,20 +68538,20 @@ function caseView(hiringCase, lead = null) {
     draft,
     audit: shapeAudit(hc, ready),
     critic: shapeCritic(hc, ready),
-    caseSha: clean6(hc?.case_sha) || clean6(ready?.case_sha)
+    caseSha: clean5(hc?.case_sha) || clean5(ready?.case_sha)
   };
 }
 function leadRows(leadsRead) {
   const rows2 = Array.isArray(leadsRead?.leads) ? leadsRead.leads : Array.isArray(leadsRead) ? leadsRead : [];
-  return rows2.filter((r) => r && typeof r === "object" && clean6(r.app_id)).map((r) => {
+  return rows2.filter((r) => r && typeof r === "object" && clean5(r.app_id)).map((r) => {
     const lead = shapeLead(r.lead);
     const readiness = r.case_ready && typeof r.case_ready === "object" ? r.case_ready : r.hiring_case?.ready && typeof r.hiring_case.ready === "object" ? r.hiring_case.ready : r.readiness && typeof r.readiness === "object" ? r.readiness : null;
-    const state4 = clean6(readiness?.state) || clean6(r.ready_state) || "";
-    const track = r.track && typeof r.track === "object" ? clean6(r.track.name) : clean6(r.track);
+    const state4 = clean5(readiness?.state) || clean5(r.ready_state) || "";
+    const track = r.track && typeof r.track === "object" ? clean5(r.track.name) : clean5(r.track);
     return {
-      appId: clean6(r.app_id),
-      company: clean6(r.company) || "This employer",
-      role: clean6(r.role) || "",
+      appId: clean5(r.app_id),
+      company: clean5(r.company) || "This employer",
+      role: clean5(r.role) || "",
       url: safeUrl(r.url),
       lead,
       channelWord: lead?.channelWord || "Lead",
@@ -69403,16 +68561,16 @@ function leadRows(leadsRead) {
       receivedAt: lead?.receivedAt || "",
       receivedWhen: lead?.receivedWhen || "",
       messageRef: lead?.messageRef || "",
-      jobState: clean6(r.state),
+      jobState: clean5(r.state),
       jobStateWord: jobStateWord(r.state),
       readinessState: state4,
       readinessWord: state4 ? readinessWord(state4) : "",
       readinessTone: state4 ? readinessTone(state4) : "",
       ready: readiness?.ready === true,
-      reasons: asList5(readiness?.reasons).map(clean6).filter(Boolean),
-      agent: clean6(r.agent),
+      reasons: asList4(readiness?.reasons).map(clean5).filter(Boolean),
+      agent: clean5(r.agent),
       track,
-      updatedAt: clean6(r.updated_at)
+      updatedAt: clean5(r.updated_at)
     };
   });
 }
@@ -70152,7 +69310,7 @@ function safeUrl2(url) {
     return null;
   }
 }
-var clean7 = (value) => typeof value === "string" ? scrubText(value) : "";
+var clean6 = (value) => typeof value === "string" ? scrubText(value) : "";
 var WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 function workRoute(reach) {
   if (!reach || typeof reach !== "object") return null;
@@ -70163,21 +69321,21 @@ function workRoute(reach) {
     const url = safeUrl2(reach.socials?.[key]);
     if (url) socials[key] = url;
   }
-  const best = clean7(reach.best_label || reach.best);
-  const why = clean7(reach.why);
+  const best = clean6(reach.best_label || reach.best);
+  const why = clean6(reach.why);
   if (!email && !Object.keys(socials).length && !best) return null;
-  return { email, socials, best, best_label: clean7(reach.best_label) || BEST_WORDS[clean7(reach.best)] || best, why };
+  return { email, socials, best, best_label: clean6(reach.best_label) || BEST_WORDS[clean6(reach.best)] || best, why };
 }
 var BEST_WORDS = Object.freeze({ email: "Email", linkedin_message: "LinkedIn message", linkedin_request: "LinkedIn connection request", event: "At an event", referral: "Through someone you know" });
 var cleanOrNull = (value) => {
-  const text2 = clean7(value);
+  const text2 = clean6(value);
   return text2 || null;
 };
-var asList6 = (value) => Array.isArray(value) ? value : [];
-var textList = (value) => asList6(value).map(clean7).filter(Boolean);
-var unique2 = (list2) => [...new Set(list2.filter(Boolean))];
+var asList5 = (value) => Array.isArray(value) ? value : [];
+var textList = (value) => asList5(value).map(clean6).filter(Boolean);
+var unique = (list2) => [...new Set(list2.filter(Boolean))];
 var validDate = (value) => {
-  const text2 = clean7(value).slice(0, 10);
+  const text2 = clean6(value).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text2)) return null;
   const [y, m, d] = text2.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
@@ -70185,7 +69343,7 @@ var validDate = (value) => {
 };
 var normKey = (value) => String(value ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 var slugKey2 = (value) => normKey(value).replace(/\s+/g, "-");
-var titleWords = (value) => clean7(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+var titleWords = (value) => clean6(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 function todayInZone(now = /* @__PURE__ */ new Date(), zone = "UTC") {
   return dayIn(zone, now);
 }
@@ -70221,7 +69379,7 @@ function roleList2(roles2) {
 function roleMapOf2(roles2) {
   const map = /* @__PURE__ */ new Map();
   for (const row of roleList2(roles2)) {
-    const id = clean7(row.app_id ?? row.id);
+    const id = clean6(row.app_id ?? row.id);
     if (!id) continue;
     map.set(id, { app_id: id, company: cleanOrNull(row.company), role: cleanOrNull(row.role) });
   }
@@ -70262,27 +69420,27 @@ function jobRefOf(appId, role) {
   };
 }
 function shapePerson(contact, rolesById, today) {
-  const id = clean7(contact?.id);
+  const id = clean6(contact?.id);
   if (!id) return null;
   const rawName = cleanOrNull(contact.name);
-  const role = clean7(contact.role);
-  const company = clean7(contact.company);
-  const rawKind = clean7(contact.kind).toLowerCase() || "other";
-  const rawStage = clean7(contact.stage).toLowerCase();
+  const role = clean6(contact.role);
+  const company = clean6(contact.company);
+  const rawKind = clean6(contact.kind).toLowerCase() || "other";
+  const rawStage = clean6(contact.stage).toLowerCase();
   const stage = stageOf(rawStage);
   const found = contact.found && typeof contact.found === "object" ? contact.found : {};
-  const foundVia = clean7(found.via).toLowerCase();
+  const foundVia = clean6(found.via).toLowerCase();
   const foundViaLabel = FOUND_VIA_LABELS[foundVia] ?? (foundVia ? titleWords(foundVia) : "");
   const nextRaw = contact.next && typeof contact.next === "object" ? contact.next : null;
-  const nextAction = nextRaw ? clean7(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
   const next = nextRaw && (nextAction || nextDue) ? { action: nextAction, due: nextDue } : null;
-  const appIds = unique2(asList6(contact.apps).map(clean7).filter(Boolean));
+  const appIds = unique(asList5(contact.apps).map(clean6).filter(Boolean));
   const jobs = appIds.map((appId) => jobRefOf(appId, rolesById.get(appId) ?? null));
-  const rawHistory = asList6(contact.history).map((entry, index) => ({
+  const rawHistory = asList5(contact.history).map((entry, index) => ({
     index,
-    rawStage: clean7(entry?.stage).toLowerCase(),
-    at: clean7(entry?.at)
+    rawStage: clean6(entry?.stage).toLowerCase(),
+    at: clean6(entry?.at)
   }));
   rawHistory.sort((a, b) => (a.at || "").localeCompare(b.at || "") || a.index - b.index);
   const history = rawHistory.map((entry) => {
@@ -70293,10 +69451,10 @@ function shapePerson(contact, rolesById, today) {
   const rawWithout = Number(contact.messages_without_reply ?? contact.messagesWithoutReply);
   const messagesWithoutReply = Number.isFinite(rawWithout) ? Math.max(0, Math.trunc(rawWithout)) : 0;
   const due = nextDue;
-  const research = asList6(contact.research).map((r) => ({
+  const research = asList5(contact.research).map((r) => ({
     on: validDate(r?.on) || cleanOrNull(r?.on),
     url: safeUrl2(r?.url),
-    what: clean7(r?.what)
+    what: clean6(r?.what)
   })).filter((r) => r.what);
   return {
     id,
@@ -70311,7 +69469,7 @@ function shapePerson(contact, rolesById, today) {
     stageLabel: stage.stageLabel,
     wayStep: stage.wayStep,
     connected: contact.connected === true,
-    why: clean7(found.reason),
+    why: clean6(found.reason),
     foundVia,
     foundViaLabel,
     foundOn: validDate(found.on) || cleanOrNull(found.on),
@@ -70328,34 +69486,34 @@ function shapePerson(contact, rolesById, today) {
   };
 }
 function shapeAgency(branch, rolesById) {
-  const id = clean7(branch?.id);
-  const agency = clean7(branch?.agency);
-  const branchName = clean7(branch?.branch);
+  const id = clean6(branch?.id);
+  const agency = clean6(branch?.agency);
+  const branchName = clean6(branch?.branch);
   if (!id && !agency && !branchName) return null;
-  const statusRaw = clean7(branch?.registration?.status).toLowerCase();
+  const statusRaw = clean6(branch?.registration?.status).toLowerCase();
   const status = Object.hasOwn(REG_LABELS, statusRaw) ? statusRaw : "none";
   const reg = branch?.registration && typeof branch.registration === "object" ? branch.registration : {};
   const documents = textList(reg.documents_asked ?? reg.documents);
-  const calls = asList6(branch?.calls).map((call2) => {
+  const calls = asList5(branch?.calls).map((call2) => {
     if (!call2 || typeof call2 !== "object") return null;
     const date = validDate(call2.date) || cleanOrNull(call2.date);
-    return { date, said: clean7(call2.said), nextStep: clean7(call2.next_step ?? call2.nextStep) || null };
+    return { date, said: clean6(call2.said), nextStep: clean6(call2.next_step ?? call2.nextStep) || null };
   }).filter(Boolean);
   let lastCall = null;
   for (const call2 of calls) if (call2.date && (!lastCall || call2.date >= lastCall)) lastCall = call2.date;
   const seen = /* @__PURE__ */ new Set();
   const putForward = [];
-  for (const appId of asList6(branch?.put_forward ?? branch?.putForward).map(clean7).filter(Boolean)) {
+  for (const appId of asList5(branch?.put_forward ?? branch?.putForward).map(clean6).filter(Boolean)) {
     if (seen.has(appId)) continue;
     seen.add(appId);
     putForward.push(jobRefOf(appId, rolesById.get(appId) ?? null));
   }
-  const companies = unique2(putForward.map((job) => job.company).filter(Boolean));
+  const companies = unique(putForward.map((job) => job.company).filter(Boolean));
   return {
     id: id || slugKey2(`${agency} ${branchName}`),
     agency,
     branch: branchName,
-    label: clean7(`${agency} ${branchName}`) || agency || branchName,
+    label: clean6(`${agency} ${branchName}`) || agency || branchName,
     desks: textList(branch?.desks),
     checkedOn: validDate(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn) || cleanOrNull(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn),
     checkedUrl: safeUrl2(branch?.checked_url ?? branch?.checkedUrl),
@@ -70373,55 +69531,55 @@ function shapeAgency(branch, rolesById) {
 }
 function shapeWay(raw, rolesById, day3) {
   if (!raw || typeof raw !== "object") return null;
-  const appId = clean7(raw.app_id);
+  const appId = clean6(raw.app_id);
   if (!appId) return null;
   const role = rolesById.get(appId) ?? null;
-  const company = clean7(raw.company ?? role?.company) || null;
-  const title = clean7(raw.role ?? raw.title ?? role?.role) || null;
+  const company = clean6(raw.company ?? role?.company) || null;
+  const title = clean6(raw.role ?? raw.title ?? role?.role) || null;
   const trackRaw = raw.track && typeof raw.track === "object" ? raw.track : null;
-  const track = trackRaw && clean7(trackRaw.id) ? {
-    id: clean7(trackRaw.id),
-    name: clean7(trackRaw.name) || clean7(trackRaw.id),
-    agent: clean7(trackRaw.agent) || `hax-track-${clean7(trackRaw.id)}`
+  const track = trackRaw && clean6(trackRaw.id) ? {
+    id: clean6(trackRaw.id),
+    name: clean6(trackRaw.name) || clean6(trackRaw.id),
+    agent: clean6(trackRaw.agent) || `hax-track-${clean6(trackRaw.id)}`
   } : null;
   const planRaw = raw.plan && typeof raw.plan === "object" ? raw.plan : null;
   const nextRaw = planRaw?.next && typeof planRaw.next === "object" ? planRaw.next : raw.next && typeof raw.next === "object" ? raw.next : null;
-  const nextAction = nextRaw ? clean7(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
-  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean7(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
+  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean6(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
   const binnedRaw = raw.binned && typeof raw.binned === "object" ? raw.binned : null;
-  const state4 = ["binned", "closed"].includes(clean7(raw.state)) ? clean7(raw.state) : "open";
-  const channel = clean7(planRaw?.channel);
+  const state4 = ["binned", "closed"].includes(clean6(raw.state)) ? clean6(raw.state) : "open";
+  const channel = clean6(planRaw?.channel);
   const plan = planRaw ? {
     firstContact: cleanOrNull(planRaw.first_contact ?? planRaw.first),
     channel,
     channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ""),
-    opener: clean7(planRaw.opener),
-    openerReason: clean7(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
-    why: clean7(planRaw.why),
+    opener: clean6(planRaw.opener),
+    openerReason: clean6(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
+    why: clean6(planRaw.why),
     next,
     decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),
     decidedBy: cleanOrNull(planRaw.decided_by)
   } : null;
   const due = next?.due ?? (validDate(raw.due) || null);
   const openedOn = validDate(raw.opened_on) || cleanOrNull(raw.opened_on);
-  const history = asList6(raw.history).map((h) => ({
+  const history = asList5(raw.history).map((h) => ({
     on: validDate(h?.on) || cleanOrNull(h?.on),
-    at: clean7(h?.at),
-    by: clean7(h?.by),
-    what: clean7(h?.what),
-    reason: clean7(h?.reason)
+    at: clean6(h?.at),
+    by: clean6(h?.by),
+    what: clean6(h?.what),
+    reason: clean6(h?.reason)
   })).filter((h) => h.what);
-  const personIds = unique2(asList6(raw.people).map(clean7).filter(Boolean));
+  const personIds = unique(asList5(raw.people).map(clean6).filter(Boolean));
   return {
     app_id: appId,
     company,
     title,
     track,
-    agent: clean7(raw.agent) || track?.agent || "hax",
+    agent: clean6(raw.agent) || track?.agent || "hax",
     openedOn,
     state: state4,
-    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean7(binnedRaw.reason), by: clean7(binnedRaw.by) } : null,
+    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean6(binnedRaw.reason), by: clean6(binnedRaw.by) } : null,
     plan,
     next,
     due,
@@ -70438,7 +69596,7 @@ function matchCompanyIds(fields, companies) {
     if (key.length < 3 || key === "ai" || key === "the" || key === "and") continue;
     if (text2.includes(` ${key} `)) ids.push(company.id);
   }
-  return unique2(ids);
+  return unique(ids);
 }
 var GENERIC_COMPANY = /* @__PURE__ */ new Set(["unknown company"]);
 function companyKeyOf(name) {
@@ -70502,15 +69660,15 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
   const provisionalCompanies = [...companyRows.values()];
   const shapedEvents = eventList(events).map((raw, index) => {
     if (!raw || typeof raw !== "object") return null;
-    const name = clean7(raw.name);
-    const dateText = clean7(raw.date_text ?? raw.dateText);
+    const name = clean6(raw.name);
+    const dateText = clean6(raw.date_text ?? raw.dateText);
     const date = validDate(raw.date);
-    const time = clean7(raw.time);
-    const slug = clean7(raw.slug);
+    const time = clean6(raw.time);
+    const slug = clean6(raw.slug);
     const folder = cleanOrNull(raw.folder);
-    const id = clean7(raw.id) || (date && slug ? `${date}-${slug}` : slug || date || `event-${index + 1}`);
+    const id = clean6(raw.id) || (date && slug ? `${date}-${slug}` : slug || date || `event-${index + 1}`);
     const speakers = textList(raw.speakers);
-    const speakersNote = clean7(raw.speakers_note ?? raw.speakersNote);
+    const speakersNote = clean6(raw.speakers_note ?? raw.speakersNote);
     const sponsors = textList(raw.sponsors);
     const shaped = {
       id,
@@ -70519,7 +69677,7 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
       time,
       when: [dateText || date, time].filter(Boolean).join(", "),
       name,
-      venue: clean7(raw.venue),
+      venue: clean6(raw.venue),
       link: safeUrl2(raw.link),
       listing: safeUrl2(raw.listing),
       speakers,
@@ -70527,14 +69685,14 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
       sponsors,
       hiring: cleanOrNull(raw.hiring),
       hires: raw.hires === true ? true : raw.hires === false ? false : null,
-      why: clean7(raw.why),
-      details: clean7(raw.details),
+      why: clean6(raw.why),
+      details: clean6(raw.details),
       cost: cleanOrNull(raw.cost),
       foundVia: cleanOrNull(raw.found_via ?? raw.foundVia),
       foundOn: validDate(raw.found_on ?? raw.foundOn) || cleanOrNull(raw.found_on ?? raw.foundOn),
       slug,
       folder,
-      files: asList6(raw.files).map((file) => ({ name: clean7(file?.name), title: clean7(file?.title) })).filter((file) => file.name || file.title),
+      files: asList5(raw.files).map((file) => ({ name: clean6(file?.name), title: clean6(file?.title) })).filter((file) => file.name || file.title),
       past: Boolean(date && day3 && date < day3),
       companyIds: [],
       people: []
@@ -70553,7 +69711,7 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
   const eventsPast = shapedEvents.filter((event) => event.past);
   const jobIds = [];
   const addJobId = (id) => {
-    const appId = clean7(id);
+    const appId = clean6(id);
     if (appId && !jobIds.includes(appId)) jobIds.push(appId);
   };
   for (const person of persons) for (const appId of person.appIds) addJobId(appId);
@@ -70634,15 +69792,15 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
 }
 
 // ../../../../hj/lib/network-view.mjs
-var MONTHS4 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var MONTHS3 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function day(iso2) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso2 || ""));
-  return m ? `${Number(m[3])} ${MONTHS4[Number(m[2]) - 1]}` : "";
+  return m ? `${Number(m[3])} ${MONTHS3[Number(m[2]) - 1]}` : "";
 }
-var daysBetween2 = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
+var daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
 function dueWords(due, today) {
   if (!due || !today) return "";
-  const n = daysBetween2(today, due);
+  const n = daysBetween(today, due);
   if (Number.isNaN(n)) return "";
   if (n < 0) return n === -1 ? "1 day late" : `${-n} days late`;
   if (n === 0) return "today";
@@ -70868,10 +70026,10 @@ function whyWords(why) {
 }
 
 // app/v3/mailPlaces.js
-var clean8 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList7 = (value) => Array.isArray(value) ? value : [];
+var clean7 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList6 = (value) => Array.isArray(value) ? value : [];
 var httpUrl = (value) => {
-  const s = clean8(value);
+  const s = clean7(value);
   return /^https?:\/\//i.test(s) ? s : null;
 };
 var KIND_LABEL3 = Object.freeze({
@@ -70885,7 +70043,7 @@ var KIND_LABEL3 = Object.freeze({
 });
 var KIND_ORDER = ["offer", "interview", "task", "reply", "acknowledged", "rejection", "unknown"];
 function mailKindLabel(kind) {
-  const k = clean8(kind);
+  const k = clean7(kind);
   if (!k) return "Email";
   if (KIND_LABEL3[k]) return KIND_LABEL3[k];
   return k.split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -70897,17 +70055,17 @@ function kindsWords(kinds) {
   return keys.map((k) => `${mailKindLabel(k)} ${map[k]}`).join(" \xB7 ");
 }
 function mailJobRows(mail = []) {
-  return asList7(mail).filter((x) => x && typeof x === "object").map((x, i) => ({
-    id: clean8(x.id) || `mail-${i}`,
-    kind: clean8(x.kind) || "unknown",
-    kindLabel: clean8(x.kind_label) || mailKindLabel(x.kind),
-    subject: clean8(x.subject) || clean8(x.kind_label) || "Email",
-    fromName: clean8(x.from?.name) || "Someone",
-    fromDomain: clean8(x.from?.domain),
-    when: clean8(x.when),
-    on: clean8(x.on),
-    deadline: clean8(x.deadline),
-    deadlineWhen: clean8(x.deadline_when),
+  return asList6(mail).filter((x) => x && typeof x === "object").map((x, i) => ({
+    id: clean7(x.id) || `mail-${i}`,
+    kind: clean7(x.kind) || "unknown",
+    kindLabel: clean7(x.kind_label) || mailKindLabel(x.kind),
+    subject: clean7(x.subject) || clean7(x.kind_label) || "Email",
+    fromName: clean7(x.from?.name) || "Someone",
+    fromDomain: clean7(x.from?.domain),
+    when: clean7(x.when),
+    on: clean7(x.on),
+    deadline: clean7(x.deadline),
+    deadlineWhen: clean7(x.deadline_when),
     attachments: Math.max(0, Number(x.attachments) || 0),
     url: httpUrl(x.open_url)
   })).reverse();
@@ -70915,27 +70073,27 @@ function mailJobRows(mail = []) {
 function mailPeopleRows(people = [], roles2 = null) {
   const lookup = roles2 && typeof roles2 === "object" && roles2.roles && typeof roles2.roles === "object" ? roles2.roles : roles2 && typeof roles2 === "object" ? roles2 : {};
   const labelOf = (appId) => {
-    const id = clean8(appId);
+    const id = clean7(appId);
     const r = lookup[id];
-    const company = clean8(r?.company), role = clean8(r?.role);
+    const company = clean7(r?.company), role = clean7(r?.role);
     if (role) return company ? `${company} \xB7 ${role}` : role;
     return titleFromAppId(id, company) || id;
   };
-  return asList7(people).filter((p) => p && typeof p === "object" && clean8(p.name)).map((p) => {
-    const name = clean8(p.name);
+  return asList6(people).filter((p) => p && typeof p === "object" && clean7(p.name)).map((p) => {
+    const name = clean7(p.name);
     const words6 = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
     return {
-      id: clean8(p.id) || `mail-sender:${clean8(p.domain)}:${name}`,
+      id: clean7(p.id) || `mail-sender:${clean7(p.domain)}:${name}`,
       name,
-      domain: clean8(p.domain),
+      domain: clean7(p.domain),
       initials: words6.slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?",
       messages: Math.max(0, Number(p.messages) || 0),
       kinds: p.kinds && typeof p.kinds === "object" ? p.kinds : {},
       kindsText: kindsWords(p.kinds),
-      lastOn: clean8(p.last_on),
-      lastWhen: clean8(p.last_when),
-      lastSubject: clean8(p.last_subject),
-      apps: asList7(p.apps).map((id) => ({ id: clean8(id), label: labelOf(id) })).filter((a) => a.id)
+      lastOn: clean7(p.last_on),
+      lastWhen: clean7(p.last_when),
+      lastSubject: clean7(p.last_subject),
+      apps: asList6(p.apps).map((id) => ({ id: clean7(id), label: labelOf(id) })).filter((a) => a.id)
     };
   }).sort((a, b) => String(b.lastOn).localeCompare(String(a.lastOn)) || a.name.localeCompare(b.name));
 }
@@ -70951,9 +70109,9 @@ function mailActivityView(activity = null) {
     ambiguous: Number(raw.ambiguous) || 0,
     unsorted: Number(raw.unsorted) || 0
   };
-  const days = asList7(activity.days).filter((d) => d && typeof d === "object").map((d) => ({
-    on: clean8(d.on),
-    when: clean8(d.when) || clean8(d.on),
+  const days = asList6(activity.days).filter((d) => d && typeof d === "object").map((d) => ({
+    on: clean7(d.on),
+    when: clean7(d.when) || clean7(d.on),
     read: Number(d.read) || 0,
     noise: Number(d.noise) || 0,
     tied: Number(d.tied) || 0,
@@ -70970,8 +70128,8 @@ function mailActivityView(activity = null) {
 }
 
 // app/v3/job.js
-var clean9 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList8 = (v) => Array.isArray(v) ? v : [];
+var clean8 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList7 = (v) => Array.isArray(v) ? v : [];
 var V3_TABS = Object.freeze([
   Object.freeze({ id: "decide", label: "To decide", loads: ["new", "worth"], main: true, about: "Found by the watch, and the checked roles worth a look." }),
   Object.freeze({ id: "ready", label: "Getting ready", loads: ["ready"], main: true, about: "Being drafted and packed, or packed and waiting on you." }),
@@ -70982,7 +70140,7 @@ var V3_TABS = Object.freeze([
 ]);
 var NEEDS2 = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i;
 function shortStatus(answer2) {
-  const a = clean9(answer2);
+  const a = clean8(answer2);
   if (!a) return "";
   const rules = [
     [/^found( by the watch)?; not checked yet/i, () => ""],
@@ -71016,7 +70174,7 @@ function shortStatus(answer2) {
   return first.length <= 26 ? first : "";
 }
 function shortPlace(place3) {
-  const parts2 = clean9(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !isSavedCountry(p));
+  const parts2 = clean8(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !isSavedCountry(p));
   const seen = /* @__PURE__ */ new Set();
   return parts2.filter((p) => {
     const k = p.toLowerCase();
@@ -71026,7 +70184,7 @@ function shortPlace(place3) {
   }).slice(0, 2).join(", ");
 }
 function shortPay(pay) {
-  const p = clean9(String(pay ?? "")).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
+  const p = clean8(String(pay ?? "")).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   if (/^\d+(\.\d+)?$/.test(p)) {
     const n = Number(p), c = currency();
     if (!c) return n < 100 ? `${n.toFixed(2)} an hour` : n.toLocaleString("en-GB");
@@ -71047,14 +70205,14 @@ function rowWhen(row, today) {
   const now = Date.UTC(day3.getUTCFullYear(), day3.getUTCMonth(), day3.getUTCDate());
   let when = null;
   let what = "Found";
-  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean9(row.answer));
+  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean8(row.answer));
   if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
     let t = Date.UTC(day3.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
     if (t > now) t = Date.UTC(day3.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
     when = t;
     what = "Sent";
-  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean9(row.found?.on))) {
-    const [y, m, d] = clean9(row.found.on).slice(0, 10).split("-").map(Number);
+  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean8(row.found?.on))) {
+    const [y, m, d] = clean8(row.found.on).slice(0, 10).split("-").map(Number);
     when = Date.UTC(y, m - 1, d);
   }
   if (when == null) return null;
@@ -71071,16 +70229,16 @@ function rowStatus(row, { running = null, queued = false, taskLabel = "", way = 
   if (!row || typeof row !== "object") return { kind: "none", label: "", title: "" };
   if (running) return { kind: "running", label: taskLabel || "Being checked", title: taskLabel || "Hax is working on it" };
   if (queued) return { kind: "queued", label: taskLabel || "Waiting to check", title: taskLabel || "Waiting to be checked" };
-  const flags = asList8(row.flags).filter((f) => f && typeof f === "object");
+  const flags = asList7(row.flags).filter((f) => f && typeof f === "object");
   const hots = flags.filter((f) => flagHot(f));
   const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ""))) || hots[0];
-  const answer2 = clean9(row.answer) || clean9(row.state);
-  const full = [answer2, ...flags.map((f) => clean9(f.label))].filter(Boolean).join(" \xB7 ");
-  if (hot && row.tab === "aside") return { kind: "quiet", label: clean9(hot.label), title: full || clean9(hot.label) };
-  if (hot) return { kind: "urgent", label: clean9(hot.label), title: full || clean9(hot.label), urgent: true };
+  const answer2 = clean8(row.answer) || clean8(row.state);
+  const full = [answer2, ...flags.map((f) => clean8(f.label))].filter(Boolean).join(" \xB7 ");
+  if (hot && row.tab === "aside") return { kind: "quiet", label: clean8(hot.label), title: full || clean8(hot.label) };
+  if (hot) return { kind: "urgent", label: clean8(hot.label), title: full || clean8(hot.label), urgent: true };
   const short = shortStatus(answer2);
   if (row.verdict === "SKIP" || row.tab === "aside") return { kind: short ? "quiet" : "none", label: short, title: full || answer2 || "Not for you" };
-  if (way && !row.ended && ["packed", "sent"].includes(clean9(row.stage).toLowerCase())) {
+  if (way && !row.ended && ["packed", "sent"].includes(clean8(row.stage).toLowerCase())) {
     const people = jobPeopleStatus(way) === "People to find" ? "" : jobPeopleStatus(way);
     if (people) {
       const label = short && short !== people ? `${short} \xB7 ${people}` : people;
@@ -71093,7 +70251,7 @@ function rowStatus(row, { running = null, queued = false, taskLabel = "", way = 
 }
 var capFirst = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function stateWords(input, { closesShown = true } = {}) {
-  let s = clean9(input);
+  let s = clean8(input);
   if (!s) return "";
   if (closesShown) s = s.replace(/\s*The advert closes\s+[^.]*\.?/gi, "");
   s = s.replace(/\bsource\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "");
@@ -71124,10 +70282,10 @@ var V3_TAB_BY_REAL = Object.freeze({
   aside: "Put aside"
 });
 function tabLabel(role) {
-  const id = clean9(role?.tab).toLowerCase();
+  const id = clean8(role?.tab).toLowerCase();
   if (V3_TAB_BY_REAL[id]) return V3_TAB_BY_REAL[id];
   if (role?.ended) return "Put aside";
-  const stage = clean9(role?.stage).toLowerCase();
+  const stage = clean8(role?.stage).toLowerCase();
   if (stage === "found" || stage === "checked") return "To decide";
   if (stage === "drafted" || stage === "packed") return "Getting ready";
   if (stage === "sent") return "Sent";
@@ -71135,16 +70293,16 @@ function tabLabel(role) {
   return "";
 }
 function foundFact(value) {
-  return clean9(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
+  return clean8(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
 }
 function leadPersonForJob(way, people, appId = "") {
-  const list2 = asList8(people).filter((p) => p && typeof p === "object");
+  const list2 = asList7(people).filter((p) => p && typeof p === "object");
   if (!list2.length) return null;
-  const action = clean9(way?.next?.action);
+  const action = clean8(way?.next?.action);
   if (action) {
     const named = list2.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()));
     if (named) return named;
-    const contactId = clean9(way?.next?.contact_id);
+    const contactId = clean8(way?.next?.contact_id);
     if (contactId) {
       const hit = list2.find((p) => p.id === contactId);
       if (hit) return hit;
@@ -71152,7 +70310,7 @@ function leadPersonForJob(way, people, appId = "") {
   }
   const talking = list2.find((p) => !p.binned && p.stageKey === "talking");
   if (talking) return talking;
-  const firstId = clean9(way?.plan?.first_contact);
+  const firstId = clean8(way?.plan?.first_contact);
   if (firstId) {
     const hit = list2.find((p) => p.id === firstId);
     if (hit) return hit;
@@ -71162,25 +70320,25 @@ function leadPersonForJob(way, people, appId = "") {
 function gateRow(gate) {
   const result = stepResult(gate);
   return {
-    id: clean9(gate?.gate) || clean9(gate?.id) || clean9(gate?.label) || "gate",
-    label: clean9(gate?.label) || clean9(gate?.gate) || "Gate",
+    id: clean8(gate?.gate) || clean8(gate?.id) || clean8(gate?.label) || "gate",
+    label: clean8(gate?.label) || clean8(gate?.gate) || "Gate",
     result,
-    detail: clean9(gate?.detail),
+    detail: clean8(gate?.detail),
     contested: contestedWords(gate)
   };
 }
 function checksOf(role) {
   const steps = assessSteps(role).map((step, index) => {
     const result = stepResult(step);
-    const gates = asList8(step?.gates).filter((g) => g && typeof g === "object").map(gateRow);
+    const gates = asList7(step?.gates).filter((g) => g && typeof g === "object").map(gateRow);
     const failed = failedGates(step).map((g) => ({ id: g.id, label: g.label }));
     const contested = contestedWords(step) || gates.map((g) => g.contested).filter(Boolean)[0] || "";
     return {
       key: `${step?.step ?? "step"}-${index}`,
-      step: clean9(step?.step),
+      step: clean8(step?.step),
       label: stepLabel(step),
       result,
-      detail: clean9(step?.detail),
+      detail: clean8(step?.detail),
       meta: stepMeta(step),
       record: recordOf(step),
       gates,
@@ -71189,7 +70347,7 @@ function checksOf(role) {
       showDispute: result.key === "fail" && !contested
     };
   });
-  const pastScore = ["packed", "drafted", "sent", "heard_back", "closed"].includes(clean9(role?.stage).toLowerCase());
+  const pastScore = ["packed", "drafted", "sent", "heard_back", "closed"].includes(clean8(role?.stage).toLowerCase());
   const failedStep = !pastScore ? steps.find((s) => s.result.key === "fail" && !s.contested) ?? null : null;
   const failedGate = failedStep ? failedStep.gates.find((g) => g.result.key === "fail" && !g.contested) ?? null : null;
   const contestedStep = pastScore ? null : steps.find((s) => s.result.key === "fail" && s.contested) ?? null;
@@ -71204,15 +70362,15 @@ function checksOf(role) {
 }
 var ALONE = Object.freeze(["cover.md", "outreach.md"]);
 function discardable(role, papers) {
-  const waiting = !role?.ended && ["checked", "drafted", "packed"].includes(clean9(role?.stage).toLowerCase());
+  const waiting = !role?.ended && ["checked", "drafted", "packed"].includes(clean8(role?.stage).toLowerCase());
   const names = waiting ? papers.map((p) => p.name) : [];
   const last = waiting && role.discarded && typeof role.discarded === "object" ? role.discarded : null;
   const back = last && !(last.paper ? names.includes(last.paper) : names.length) ? { words: `You discarded ${last.paper === "cover.md" ? "the cover letter" : last.paper === "outreach.md" ? "the note to a person" : "what Hax prepared"}${last.at ? ` on ${whenText(last.at)}` : ""}.`, one: Boolean(last.paper) } : null;
   return { alone: names.filter((n) => ALONE.includes(n)), all: names.some((n) => ["cv.md", "cover.md", "answers.md", "SEND.md"].includes(n)), back };
 }
 function actionsOf(role) {
-  if (!role || typeof role !== "object" || !clean9(role.app_id)) return [];
-  const stage = clean9(role.stage).toLowerCase();
+  if (!role || typeof role !== "object" || !clean8(role.app_id)) return [];
+  const stage = clean8(role.stage).toLowerCase();
   const ended = Boolean(role.ended);
   const packed = stage === "packed";
   if (ended) return [{ id: "restore", label: "Bring it back", op: "job_restore", kind: "instant", primary: true }];
@@ -71237,8 +70395,8 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
   if (!role || typeof role !== "object") return null;
   const ended = role.ended && typeof role.ended === "object" ? role.ended : null;
   const endedWhen = ended && ended.on ? whenText(ended.on) : "";
-  const rawState = clean9(role.state) || clean9(row?.answer);
-  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Job family" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: clean9(f.value).replace(/^(?:closes|closed)\s+/i, "") } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).map((f) => /^(pay|salary)$/i.test(String(f.label ?? "")) ? { ...f, value: shortPay(f.value) } : f).filter((f) => {
+  const rawState = clean8(role.state) || clean8(row?.answer);
+  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Job family" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: clean8(f.value).replace(/^(?:closes|closed)\s+/i, "") } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).map((f) => /^(pay|salary)$/i.test(String(f.label ?? "")) ? { ...f, value: shortPay(f.value) } : f).filter((f) => {
     const value = String(f.value ?? "").trim();
     return value && !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(value);
   });
@@ -71254,16 +70412,16 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
   const steps = assessSteps(role);
   const checks = checksOf(role);
   const papers = outPapers(role);
-  const linked = asList8(role.linked).filter((l) => l && typeof l === "object" && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(l.app_id ?? "")) && clean9(l.words)).map((l) => ({ appId: clean9(l.app_id), words: clean9(l.words), reason: clean9(l.reason) }));
+  const linked = asList7(role.linked).filter((l) => l && typeof l === "object" && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(l.app_id ?? "")) && clean8(l.words)).map((l) => ({ appId: clean8(l.app_id), words: clean8(l.words), reason: clean8(l.reason) }));
   const story = storyLines(role).filter((st) => !linked.some((l) => l.words === st.text));
   const isLead = Boolean(role.lead) || Boolean(role.hiring_case?.case);
   const actions = isLead ? actionsOf(role).filter((a) => a.id !== "check") : actionsOf(role);
-  const rawFlags = asList8(role.flags).length ? asList8(role.flags) : asList8(row?.flags);
-  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean9(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean9(f.kind), label: clean9(f.label), hot: flagHot(f) })).filter((f) => f.label);
+  const rawFlags = asList7(role.flags).length ? asList7(role.flags) : asList7(row?.flags);
+  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean8(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean8(f.kind), label: clean8(f.label), hot: flagHot(f) })).filter((f) => f.label);
   return {
-    appId: clean9(role.app_id),
-    company: clean9(role.company) || clean9(row?.company) || "This employer",
-    role: clean9(role.role) || clean9(row?.role) || clean9(role.app_id),
+    appId: clean8(role.app_id),
+    company: clean8(role.company) || clean8(row?.company) || "This employer",
+    role: clean8(role.role) || clean8(row?.role) || clean8(role.app_id),
     url: safeUrl(role.url),
     pathName,
     facts,
@@ -71300,7 +70458,7 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
     actions,
     lead: isLead,
     caseReady: role.hiring_case?.ready ?? null,
-    notChecked: !isLead && !ended && clean9(role.stage).toLowerCase() === "found" && steps.length === 0,
+    notChecked: !isLead && !ended && clean8(role.stage).toLowerCase() === "found" && steps.length === 0,
     foundText: foundLine,
     peopleWords: jobPeopleStatus(way)
   };
@@ -71324,11 +70482,11 @@ function statusLine(view, { running = false, stoppedPartway = false, passed = 0,
   return view.stateWords || view.tabLabel || view.stageLabel || "";
 }
 function checkCount(view) {
-  const keys = asList8(view?.checks?.steps).map((s) => s?.result?.key);
+  const keys = asList7(view?.checks?.steps).map((s) => s?.result?.key);
   return { passed: keys.filter((k) => k === "pass").length, shown: keys.filter((k) => k !== "todo").length, all: keys.length };
 }
 function unscored(text2) {
-  const t = clean9(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
+  const t = clean8(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   const said = t.replace(/,?\s+so [A-Z] is unknown\b/g, "").replace(/\bthe model (records|shows|has)\b/gi, (_, v) => `your record ${v === "records" ? "has" : v}`);
   const parts2 = said.split(/(?:,\s+|;\s+)(?=(?:but|so|scoring|and|which|rather)\b)|;\s+/);
   const kept3 = parts2.filter((p) => !/\bscor(?:e|es|ed|ing)\b|\bpoints\b|\bfull marks\b|\bgate\b|\b\d+ of \d+\b(?! (?:requirements|dated|duties))/i.test(p));
@@ -71336,31 +70494,31 @@ function unscored(text2) {
   return out ? out[0].toUpperCase() + out.slice(1) : "";
 }
 function brief(text2, most = 120) {
-  const t = clean9(text2).split(/(?<=[a-z])\.\s+(?=[A-Z])/)[0].replace(/[\s.]+$/, "");
+  const t = clean8(text2).split(/(?<=[a-z])\.\s+(?=[A-Z])/)[0].replace(/[\s.]+$/, "");
   if (t.length <= most) return t;
   const at2 = Math.max(t.lastIndexOf(", ", most), t.lastIndexOf("; ", most));
   return at2 > 40 ? t.slice(0, at2) : `${t.slice(0, t.lastIndexOf(" ", most))}\u2026`;
 }
 function fitFromChecks(role) {
   const data = {};
-  for (const step of assessSteps(role)) if (step?.record?.data && typeof step.record.data === "object") data[clean9(step.step)] = step.record.data;
-  const gates = asList8(data.gates?.gates);
+  for (const step of assessSteps(role)) if (step?.record?.data && typeof step.record.data === "object") data[clean8(step.step)] = step.record.data;
+  const gates = asList7(data.gates?.gates);
   const gate = (id) => gates.find((g) => g?.gate === id);
   const good = [], worry = [], unknown = [];
   const rate = gate("rate");
-  if (rate?.result === "pass" && clean9(rate.detail)) {
-    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean9(rate.rule))?.[0];
+  if (rate?.result === "pass" && clean8(rate.detail)) {
+    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean8(rate.rule))?.[0];
     good.push(`${shortPay(rate.detail)}${line ? `, over your ${line} line` : ""}`);
   }
   const hours = gate("hours");
-  const shift = clean9(data.facts?.schedule?.quote).replace(/[\s.]+$/, "");
-  if (hours?.result === "pass" && clean9(hours.detail)) good.push(shift && shift.length <= 60 ? `${clean9(hours.detail)}: ${shift}` : clean9(hours.detail));
-  const asks = asList8(data.evidence?.requirements).filter((r) => clean9(r?.text));
+  const shift = clean8(data.facts?.schedule?.quote).replace(/[\s.]+$/, "");
+  if (hours?.result === "pass" && clean8(hours.detail)) good.push(shift && shift.length <= 60 ? `${clean8(hours.detail)}: ${shift}` : clean8(hours.detail));
+  const asks = asList7(data.evidence?.requirements).filter((r) => clean8(r?.text));
   const met = asks.filter((r) => r.state === "met");
   if (asks.length > 1 && met.length / asks.length >= 0.6) good.push(met.length === asks.length ? `Your record covers all ${asks.length} things it asks for` : `Your record covers ${met.length} of the ${asks.length} things it asks for`);
   else if (asks.length === 1 && met.length === 1) good.push("Your record covers what it asks for");
   else if (asks.length > 1) worry.push(`Your record covers ${met.length} of the ${asks.length} things it asks for`);
-  for (const r of asList8(data.against?.reasons)) {
+  for (const r of asList7(data.against?.reasons)) {
     if (r?.fact === "part:R" && rate?.result === "pass") continue;
     const words6 = brief(unscored(r?.text));
     if (words6) worry.push(words6);
@@ -71368,8 +70526,8 @@ function fitFromChecks(role) {
   const gap = asks.find((r) => r.state && r.state !== "met");
   if (gap && worry.length < 3) worry.push(`Not on your record yet: ${brief(gap.text, 90)}`);
   const told = worry.join(" ").toLowerCase();
-  for (const q of asList8(data.score?.open_questions)) {
-    const words6 = clean9(q);
+  for (const q of asList7(data.score?.open_questions)) {
+    const words6 = clean8(q);
     const about = /hours|contract|shift|pay|place|site/i.exec(words6)?.[0]?.toLowerCase();
     if (words6 && !(about && new RegExp(`\\bno\\b[^.]*${about}|${about}[^.]*(?:unclear|unknown|not (?:say|given|posted|stated))`).test(told))) unknown.push(words6[0].toUpperCase() + words6.slice(1));
   }
@@ -71513,7 +70671,7 @@ async function runJobAction(action, appId, { runStop = null, after = async () =>
 }
 
 // app/v3/jobs-view.js
-var clean10 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean9 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var list = (v) => Array.isArray(v) ? v : [];
 var plural2 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var LISTS = Object.freeze({
@@ -71532,12 +70690,12 @@ function closesIn(row, now = Date.now()) {
   return t === null || t < now ? null : Math.ceil((t - now) / 864e5);
 }
 function decisions({ ready = [], worth = [] } = {}, busy = () => false, now = Date.now()) {
-  const rank = (r) => clean10(r.stage).toLowerCase() === "packed" ? 0 : 1;
+  const rank = (r) => clean9(r.stage).toLowerCase() === "packed" ? 0 : 1;
   const soon2 = (r) => {
     const t = closesAt(r);
     return t !== null && t >= now ? t : Infinity;
   };
-  return [...list(ready), ...list(worth)].filter((r) => r?.app_id && !r.ended && !busy(r.app_id) && !/^kept for later/i.test(clean10(r.answer)) && clean10(r.stage).toLowerCase() !== "drafted").sort((a, b) => rank(a) - rank(b) || (soon2(a) === soon2(b) ? 0 : soon2(a) - soon2(b)) || (Number(b.score) || 0) - (Number(a.score) || 0));
+  return [...list(ready), ...list(worth)].filter((r) => r?.app_id && !r.ended && !busy(r.app_id) && !/^kept for later/i.test(clean9(r.answer)) && clean9(r.stage).toLowerCase() !== "drafted").sort((a, b) => rank(a) - rank(b) || (soon2(a) === soon2(b) ? 0 : soon2(a) - soon2(b)) || (Number(b.score) || 0) - (Number(a.score) || 0));
 }
 function jobsLine({ decide = 0, back = 0, sent = 0, working = 0, fresh: fresh2 = 0 } = {}) {
   const lead = decide ? `${plural2(decide, "job")} ${decide === 1 ? "wants" : "want"} your answer` : fresh2 ? `${plural2(fresh2, "new role")} to check` : working ? "Hax is checking your next role" : back ? `${plural2(back, "reply")} ${back === 1 ? "is" : "are"} in` : "Your job queue is clear";
@@ -71551,11 +70709,11 @@ function jobsLine({ decide = 0, back = 0, sent = 0, working = 0, fresh: fresh2 =
     ].filter(Boolean).join(" ")
   };
 }
-var askOf2 = (row) => clean10(row?.stage).toLowerCase() === "packed" ? "Ready to go. Shall I apply?" : "Worth applying for?";
+var askOf2 = (row) => clean9(row?.stage).toLowerCase() === "packed" ? "Ready to go. Shall I apply?" : "Worth applying for?";
 function cardFacts(row, now = Date.now()) {
   const days = closesIn(row, now);
   const out = [shortPlace(row?.place), shortPay(row?.pay)].filter(Boolean).map((text2) => ({ text: text2, soon: false }));
-  if (days !== null && clean10(row?.closes_when)) out.push({ text: days <= 1 ? days <= 0 ? "Closes today" : "Closes tomorrow" : clean10(row.closes_when), soon: days <= 3 });
+  if (days !== null && clean9(row?.closes_when)) out.push({ text: days <= 1 ? days <= 0 ? "Closes today" : "Closes tomorrow" : clean9(row.closes_when), soon: days <= 3 });
   return out;
 }
 function rowActions2(row, which) {
@@ -71575,22 +70733,22 @@ function stretches(rows2, today = /* @__PURE__ */ new Date()) {
   return groups.filter((g) => g.rows.length);
 }
 function findRows(rows2, typed) {
-  const words6 = clean10(typed).toLowerCase().split(" ").filter(Boolean);
+  const words6 = clean9(typed).toLowerCase().split(" ").filter(Boolean);
   if (!words6.length) return list(rows2);
   return list(rows2).filter((r) => {
-    const all2 = [r.company, r.role, r.place, r.path_name].map(clean10).join(" ").toLowerCase();
+    const all2 = [r.company, r.role, r.place, r.path_name].map(clean9).join(" ").toLowerCase();
     return words6.every((w) => all2.includes(w));
   });
 }
-var day2 = (v) => clean10(v).slice(0, 10);
-var subjectKey = (v) => clean10(v).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "").toLowerCase();
+var day2 = (v) => clean9(v).slice(0, 10);
+var subjectKey = (v) => clean9(v).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "").toLowerCase();
 function eventWords2(e) {
-  const text2 = (clean10(e.text) || clean10(e.kind)).replace(/\s*Owner, \d{4}-\d{2}-\d{2}:.*$/, "").replace(/\.$/, "");
+  const text2 = (clean9(e.text) || clean9(e.kind)).replace(/\s*Owner, \d{4}-\d{2}-\d{2}:.*$/, "").replace(/\.$/, "");
   const offer = /^Offer: (accepted|declined)\b/i.exec(text2) ?? /^\w+: Offer (accepted|declined) by the owner/i.exec(text2);
   return offer ? offer[1].toLowerCase() === "accepted" ? "You accepted the offer" : "You turned the offer down" : text2;
 }
 function jobStory({ story = [], after = [], mail = [] } = {}) {
-  let lines = list(story).map((s, i) => ({ key: `s${i}`, on: day2(s.on), when: clean10(s.when), text: clean10(s.text), rank: i })).filter((s) => s.text);
+  let lines = list(story).map((s, i) => ({ key: `s${i}`, on: day2(s.on), when: clean9(s.when), text: clean9(s.text), rank: i })).filter((s) => s.text);
   for (let at2; (at2 = lines.findIndex((s, i) => /^no longer kept/i.test(s.text) && lines[i - 1]?.on === s.on && /^kept for later/i.test(lines[i - 1].text))) > 0; ) lines.splice(at2 - 1, 2);
   const drop = (test) => {
     const at2 = lines.findIndex(test);
@@ -71600,18 +70758,18 @@ function jobStory({ story = [], after = [], mail = [] } = {}) {
   for (const [i, e] of list(after).entries()) {
     const text2 = eventWords2(e);
     if (!text2) continue;
-    drop((s) => s.text === clean10(e.text) || s.on === day2(e.on) && (e.event === "interview/scheduled" && /^interview scheduled/i.test(s.text) || e.event === "outcome/recorded" && /^offer/i.test(s.text) && /offer/i.test(text2)));
+    drop((s) => s.text === clean9(e.text) || s.on === day2(e.on) && (e.event === "interview/scheduled" && /^interview scheduled/i.test(s.text) || e.event === "outcome/recorded" && /^offer/i.test(s.text) && /offer/i.test(text2)));
     if (e.subject) bySubject.set(subjectKey(e.subject), text2);
-    events.push({ key: `e${i}`, on: day2(e.on), when: clean10(e.when), text: text2, subject: subjectKey(e.subject), rank: 100 + i });
+    events.push({ key: `e${i}`, on: day2(e.on), when: clean9(e.when), text: text2, subject: subjectKey(e.subject), rank: 100 + i });
   }
   const mails = [], seen = /* @__PURE__ */ new Set();
   for (const [i, m] of list(mail).entries()) {
     const subject = subjectKey(m.subject), once = `${day2(m.on)}|${subject}`;
     if (seen.has(once)) continue;
     seen.add(once);
-    const said = bySubject.get(subject) || (m.kind === "unknown" ? "" : clean10(m.kindLabel));
-    const title = clean10(m.subject).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "");
-    mails.push({ key: `m${m.id ?? i}`, on: day2(m.on), when: clean10(m.when), text: said || title, more: said ? title : "", from: clean10(m.fromName), url: m.url, mail: true, subject, deadline: clean10(m.deadlineWhen) || clean10(m.deadline), rank: 200 - i });
+    const said = bySubject.get(subject) || (m.kind === "unknown" ? "" : clean9(m.kindLabel));
+    const title = clean9(m.subject).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "");
+    mails.push({ key: `m${m.id ?? i}`, on: day2(m.on), when: clean9(m.when), text: said || title, more: said ? title : "", from: clean9(m.fromName), url: m.url, mail: true, subject, deadline: clean9(m.deadlineWhen) || clean9(m.deadline), rank: 200 - i });
   }
   const kept3 = events.filter((e) => !e.subject || !mails.some((m) => m.subject === e.subject));
   return [...lines, ...kept3, ...mails].sort((a, b) => a.on === b.on ? b.rank - a.rank : a.on < b.on ? 1 : -1);
@@ -71620,7 +70778,7 @@ function nextStep(path) {
   const step = list(path?.steps).find((s) => s && !["done", "skipped"].includes(String(s.status || "pending")));
   if (!step) return null;
   const actor = String(step.actor || "").toLowerCase();
-  const label = clean10(step.label).split(/;\s+/)[0];
+  const label = clean9(step.label).split(/;\s+/)[0];
   if (!label) return null;
   return { label, yours: ["owner", "you"].includes(actor) || step.status === "waiting_owner", asks: Boolean(step.approval), blocked: step.status === "blocked" };
 }
@@ -71647,7 +70805,7 @@ function PaperSheet({ paper, onClose, attrs = {}, onDiscard = null, busy = false
 var paperTitle = (p) => p.name === "SEND.md" ? "How to send it" : p.title;
 
 // app/v3/JobDeck.jsx
-var clean11 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean10 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var read3 = /* @__PURE__ */ new Map();
 function useRole(appId) {
   const [view, setView] = (0, import_react26.useState)(() => read3.get(appId) ?? null);
@@ -71692,7 +70850,7 @@ function Card2({ row, act: act2, busy, error: error2 }) {
   const papers = (view?.papers ?? []).filter((p) => p.name !== "SEND.md");
   const actions = actionsOf(row), yes = actions.find((a) => a.primary), no = actions.find((a) => a.id === "aside");
   const has = whoHas(getV3().data, row.app_id);
-  return /* @__PURE__ */ import_react26.default.createElement("article", { className: "jd-card", "aria-label": `${clean11(row.role)} at ${clean11(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react26.default.createElement("header", null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-co" }, clean11(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react26.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react26.default.createElement("h3", null, clean11(row.role) || "Role"), /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react26.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react26.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react26.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react26.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react26.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react26.default.createElement("footer", null, /* @__PURE__ */ import_react26.default.createElement("p", null, askOf2(row)), /* @__PURE__ */ import_react26.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react26.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
+  return /* @__PURE__ */ import_react26.default.createElement("article", { className: "jd-card", "aria-label": `${clean10(row.role)} at ${clean10(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react26.default.createElement("header", null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-co" }, clean10(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react26.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react26.default.createElement("h3", null, clean10(row.role) || "Role"), /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react26.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react26.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react26.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react26.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react26.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react26.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react26.default.createElement("footer", null, /* @__PURE__ */ import_react26.default.createElement("p", null, askOf2(row)), /* @__PURE__ */ import_react26.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react26.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
 }
 function JobDeck({ rows: rows2, reload, runStop }) {
   const [front, setFront] = (0, import_react26.useState)(null);
@@ -71718,25 +70876,25 @@ function JobDeck({ rows: rows2, reload, runStop }) {
   return /* @__PURE__ */ import_react26.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react26.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react26.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react26.default.createElement(Card2, { key: row.app_id, row, act: act2, busy, error: error2 })), rest.length ? /* @__PURE__ */ import_react26.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react26.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react26.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react26.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", onClick: () => {
     setError(null);
     setFront(r.app_id);
-  } }, /* @__PURE__ */ import_react26.default.createElement("b", null, clean11(r.role)), /* @__PURE__ */ import_react26.default.createElement("span", null, [clean11(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react26.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
+  } }, /* @__PURE__ */ import_react26.default.createElement("b", null, clean10(r.role)), /* @__PURE__ */ import_react26.default.createElement("span", null, [clean10(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react26.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
 }
 
 // app/v3/chat-job.js
-var clean12 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean11 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var BRING_BACK = Object.freeze({ id: "not_later", label: "Bring it back", op: "not_later", kind: "instant" });
 var OUT = /* @__PURE__ */ new Set(["Sent", "Replies", "Replied"]);
 function factsOf(view) {
-  const facts = (view.headerFacts ?? []).map((f) => ({ text: clean12(f.value), soon: false }));
+  const facts = (view.headerFacts ?? []).map((f) => ({ text: clean11(f.value), soon: false }));
   const closes = (view.aboutFacts ?? []).find((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")));
-  if (closes && !view.ended && !OUT.has(view.tabLabel)) facts.push({ text: `Closes ${clean12(closes.value)}`, soon: (view.flags ?? []).some((f) => f.hot && /^clos/i.test(f.label)) });
+  if (closes && !view.ended && !OUT.has(view.tabLabel)) facts.push({ text: `Closes ${clean11(closes.value)}`, soon: (view.flags ?? []).some((f) => f.hot && /^clos/i.test(f.label)) });
   return facts.filter((f) => f.text);
 }
 function chatJob(view) {
   const actions = view.actions ?? [];
-  const kept3 = !view.ended && /^kept for later/i.test(clean12(view.stateText));
+  const kept3 = !view.ended && /^kept for later/i.test(clean11(view.stateText));
   const yes = kept3 ? BRING_BACK : actions.find((a) => a.primary) ?? null;
   const no = kept3 ? null : actions.find((a) => a.id === "aside") ?? null;
-  const aside = Boolean(view.ended) && /^not for (you|me)/i.test(clean12(view.ended.words));
+  const aside = Boolean(view.ended) && /^not for (you|me)/i.test(clean11(view.ended.words));
   const alert = view.checks?.alert ? alertWords(view.checks.alert) : "";
   const asks = { apply: "Ready to go. Shall I apply?", ready: "Worth applying for?", check: "I have not checked this one yet." };
   const ask = view.ended || kept3 || alert ? "" : asks[yes?.id] ?? "";
@@ -71747,8 +70905,8 @@ function chatJob(view) {
     no,
     later: undecided && Boolean(no),
     ask,
-    stands: kept3 ? "Kept for later" : aside ? "Put aside" : view.ended ? [clean12(view.ended.words), clean12(view.ended.when)].filter(Boolean).join(", ") : alert || statusLine(view) || clean12(view.stageLabel),
-    short: aside ? "Put aside" : view.ended ? "Ended" : kept3 ? "Kept for later" : alert ? "Stopped" : clean12(view.tabLabel) || clean12(view.stageLabel),
+    stands: kept3 ? "Kept for later" : aside ? "Put aside" : view.ended ? [clean11(view.ended.words), clean11(view.ended.when)].filter(Boolean).join(", ") : alert || statusLine(view) || clean11(view.stageLabel),
+    short: aside ? "Put aside" : view.ended ? "Ended" : kept3 ? "Kept for later" : alert ? "Stopped" : clean11(view.tabLabel) || clean11(view.stageLabel),
     facts: factsOf(view),
     reasons: undecided && view.fit?.shown ? { good: view.fit.good.slice(0, 2), worry: view.fit.worry.slice(0, 2), unknown: view.fit.unknown.slice(0, 1) } : null,
     story: last,
@@ -71861,18 +71019,18 @@ function usePress() {
   };
   return { busy, error: error2, press };
 }
-var seenKey2 = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
+var seenKey = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
 function useChanged(strategy) {
   let seen = null;
   try {
-    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey2(strategy.id)) ?? "null");
+    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey(strategy.id)) ?? "null");
   } catch {
     seen = null;
   }
   const next = seenNext(seen, strategy);
   (0, import_react28.useEffect)(() => {
     try {
-      globalThis.localStorage?.setItem(seenKey2(strategy.id), JSON.stringify(next));
+      globalThis.localStorage?.setItem(seenKey(strategy.id), JSON.stringify(next));
     } catch {
     }
   }, [strategy.id, next.base, next.latest]);
@@ -72684,23 +71842,23 @@ function searchSettings(query) {
 var import_react33 = __toESM(require("react"), 1);
 
 // app/v3/connectors.js
-var MONTHS5 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var clean13 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-var asList9 = (value) => Array.isArray(value) ? value : [];
+var MONTHS4 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var clean12 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList8 = (value) => Array.isArray(value) ? value : [];
 function lastReadLabel(iso2) {
   const ms = Date.parse(String(iso2 ?? ""));
   if (!Number.isFinite(ms)) return null;
   try {
     const parts2 = dateFormat("en-GB", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms));
     const p = Object.fromEntries(parts2.map((x) => [x.type, x.value]));
-    return `${Number(p.day)} ${MONTHS5[Number(p.month) - 1]} ${p.hour}:${p.minute}`;
+    return `${Number(p.day)} ${MONTHS4[Number(p.month) - 1]} ${p.hour}:${p.minute}`;
   } catch {
     const d = new Date(ms);
-    return `${d.getUTCDate()} ${MONTHS5[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+    return `${d.getUTCDate()} ${MONTHS4[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   }
 }
 function connectorStatus(mail = null) {
-  const accounts = asList9(mail?.accounts).filter((a) => a && typeof a === "object");
+  const accounts = asList8(mail?.accounts).filter((a) => a && typeof a === "object");
   const gmail = accounts.find((a) => a.provider === "gmail") ?? null;
   const clientReady = mail ? mail.gmail_client_ready !== false : true;
   if (gmail) {
@@ -72761,7 +71919,7 @@ function connectorStatus(mail = null) {
   };
 }
 function toolsOfGroup(policy = null, groupId = null) {
-  const rows2 = asList9(policy?.tools).filter((t) => t && typeof t === "object");
+  const rows2 = asList8(policy?.tools).filter((t) => t && typeof t === "object");
   return groupId ? rows2.filter((t) => t.group === groupId) : rows2;
 }
 function overviewTools(policy = null) {
@@ -72770,12 +71928,12 @@ function overviewTools(policy = null) {
   return { read: ids("read"), write: ids("write"), sort: ids("sort") };
 }
 function permissionGroups(policy = null) {
-  const groups = asList9(policy?.groups).filter((g) => g && typeof g === "object");
+  const groups = asList8(policy?.groups).filter((g) => g && typeof g === "object");
   const rows2 = toolsOfGroup(policy);
   return groups.map((g) => {
     const tools = rows2.filter((t) => t.group === g.id);
     const values = new Set(tools.map((t) => t.value));
-    return { id: g.id, label: clean13(g.label), note: clean13(g.note), tools, value: values.size === 1 ? [...values][0] : null };
+    return { id: g.id, label: clean12(g.label), note: clean12(g.note), tools, value: values.size === 1 ? [...values][0] : null };
   });
 }
 
@@ -73279,9 +72437,9 @@ var import_react35 = __toESM(require("react"), 1);
 
 // app/v3/team.js
 var STOP_REASONS = /* @__PURE__ */ new Set(["cancelled", "canceled", "interrupted", "stopped", "aborted", "user"]);
-var clean14 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean13 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var clip4 = (value, max = 200) => {
-  const s = clean14(value);
+  const s = clean13(value);
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}\u2026` : s;
 };
 var APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)+$/i;
@@ -73317,7 +72475,7 @@ var FILE_WORDS = {
 };
 var APP_ID_LIKE = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/i;
 function plainTarget(target2) {
-  const t = clean14(target2);
+  const t = clean13(target2);
   if (!t || APP_ID_LIKE.test(t) || !/[a-z0-9]/i.test(t)) return "";
   if (/[\\/]/.test(t) || /\.(md|json|jsonl|ya?ml|txt|mjs|js)$/i.test(t)) {
     const base = t.split(/[\\/]/).filter(Boolean).pop() ?? "";
@@ -73343,7 +72501,7 @@ var VERB_FAMILY = [
   [/^(brief|next)/i, "Read the brief"]
 ];
 function verbSay(verb) {
-  const v = clean14(verb);
+  const v = clean13(verb);
   if (!v) return "Worked";
   if (VERB_SAY[v]) return VERB_SAY[v];
   for (const [re, say] of VERB_FAMILY) if (re.test(v)) return say;
@@ -73400,7 +72558,7 @@ function timeOf2(ms) {
     return "";
   }
 }
-function dayKey5(ms) {
+function dayKey4(ms) {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -73409,7 +72567,7 @@ function doingNow(task, state4, worker) {
   const running = steps.find((s) => s?.status === "in_progress");
   const last = [...steps].reverse().find((s) => s?.status === "completed") ?? steps[steps.length - 1];
   const step = running ?? last;
-  const stepText = clean14(step?.content ?? step?.text);
+  const stepText = clean13(step?.content ?? step?.text);
   if (state4 === "waiting") return "Waiting for you";
   if (stepText && (state4 === "running" || state4 === "done" || state4 === "stopped")) return stepText;
   if (state4 === "running") return "Working";
@@ -73446,7 +72604,7 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
     updatedAt,
     startedAt,
     time: timeOf2(updatedAt),
-    day: dayKey5(updatedAt),
+    day: dayKey4(updatedAt),
     current: (summary?.retainedBy?.mainView ?? 0) > 0,
     trackName,
     agentName: agentName ?? (worker.kind === "hax" ? "Hax" : trackName ? `${trackName} agent` : `${titleCase(worker.trackId ?? "track")} agent`),
@@ -73466,7 +72624,7 @@ function sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds 
   const trackNames = /* @__PURE__ */ new Map();
   const titleTracks = /* @__PURE__ */ new Map();
   for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.id) {
-    const name = clean14(t.name) || titleCase(t.id);
+    const name = clean13(t.name) || titleCase(t.id);
     trackNames.set(String(t.id), name);
     titleTracks.set(`${name} agent`.toLowerCase(), { trackId: String(t.id), trackName: name });
   }
@@ -73480,7 +72638,7 @@ function sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds 
     let worker = workerOf(preset);
     let trackName = worker.kind === "track" ? trackNames.get(worker.trackId) ?? titleCase(worker.trackId) : null;
     if (worker.kind !== "track") {
-      const byTitle = titleTracks.get(clean14(summary.title).toLowerCase());
+      const byTitle = titleTracks.get(clean13(summary.title).toLowerCase());
       if (byTitle) {
         worker = { kind: "track", trackId: byTitle.trackId, preset };
         trackName = byTitle.trackName;
@@ -73505,21 +72663,21 @@ function waysFrom(read4) {
   return list2.filter((w) => w && typeof w === "object" && w.app_id && w.state !== "binned" && w.state !== "closed");
 }
 function wayWorkOf(way) {
-  const company = clean14(way?.company) || "Unknown employer";
-  const role = clean14(way?.role);
-  const agentName = clean14(way?.track?.name) ? `${clean14(way.track.name)} agent` : "Hax";
+  const company = clean13(way?.company) || "Unknown employer";
+  const role = clean13(way?.role);
+  const agentName = clean13(way?.track?.name) ? `${clean13(way.track.name)} agent` : "Hax";
   return {
     key: `way:${way?.app_id ?? ""}`,
     kind: "wayin",
     id: way?.app_id ?? "",
     app_id: way?.app_id ?? "",
     title: `People: ${company}${role ? `, ${role}` : ""}`,
-    summary: clean14(way?.next?.action) || "Find the people behind the job",
+    summary: clean13(way?.next?.action) || "Find the people behind the job",
     agentName,
-    trackId: clean14(way?.track?.id) || null,
+    trackId: clean13(way?.track?.id) || null,
     company,
     role: role || null,
-    due: clean14(way?.next?.due) || null,
+    due: clean13(way?.next?.due) || null,
     overdue: way?.overdue === true,
     state: "open"
   };
@@ -73535,7 +72693,7 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
   const haxRun = haxRuns[0] ?? null;
   const leadState = !lead ? "listening" : lead.state === "running" ? "working" : lead.state === "waiting" ? "waiting" : "listening";
   const haxState = leadState === "listening" && haxRun ? haxRun.state === "waiting" ? "waiting" : "working" : leadState;
-  const haxRunDoing = haxRun ? haxRuns.length === 1 ? clean14(haxRun.title) || clean14(haxRun.doing) || "Working" : `${haxRuns.length} runs working` : null;
+  const haxRunDoing = haxRun ? haxRuns.length === 1 ? clean13(haxRun.title) || clean13(haxRun.doing) || "Working" : `${haxRuns.length} runs working` : null;
   const haxBase = haxRunDoing || (!lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead");
   const trackList = Array.isArray(tracks) ? tracks : [];
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== "proposed").map((t) => String(t.id)));
@@ -73553,19 +72711,19 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
     if (t.proposed === true || t.state === "proposed") continue;
     seen.add(id);
     const match = sessions.filter((r) => r.worker.kind === "track" && r.worker.trackId === id).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
-    const name = clean14(t.agent_name ?? t.agentName) || `${clean14(t.name) || titleCase(id)} agent`;
+    const name = clean13(t.agent_name ?? t.agentName) || `${clean13(t.name) || titleCase(id)} agent`;
     const state4 = match ? match.state === "running" ? "working" : match.state === "waiting" ? "waiting" : "quiet" : t.state === "working" || t.state === "waiting" ? t.state : "quiet";
     const wayWork = work.filter((w) => w.trackId === id);
     const owned = jobWork.filter((w) => w.trackId === id);
     const ownedText = owned.length === 1 ? owned[0].title : `${owned.length} jobs owned`;
     const rowWork = [...wayWork, ...owned];
-    const doing = match && (match.state === "running" || match.state === "waiting") ? match.doing : rowWork.length ? rowWork.length === 1 ? rowWork[0].title : owned.length ? ownedText : `${rowWork.length} jobs owned` : match ? match.time ? `Last ran ${match.time}` : "" : clean14(t.now) || (state4 === "quiet" ? "No runs yet" : STATE_WORD[state4]);
+    const doing = match && (match.state === "running" || match.state === "waiting") ? match.doing : rowWork.length ? rowWork.length === 1 ? rowWork[0].title : owned.length ? ownedText : `${rowWork.length} jobs owned` : match ? match.time ? `Last ran ${match.time}` : "" : clean13(t.now) || (state4 === "quiet" ? "No runs yet" : STATE_WORD[state4]);
     trackRows.push({
       key: `track:${id}`,
       kind: "track",
       id,
       name,
-      tag: clean14(t.name) || titleCase(id),
+      tag: clean13(t.name) || titleCase(id),
       tagId: id,
       doing,
       state: state4,
@@ -73602,23 +72760,23 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
   const proposed = trackList.filter((t) => t && t.id && t.removed !== true && (t.proposed === true || t.state === "proposed")).map((t) => ({
     key: `proposed:${t.id}`,
     id: String(t.id),
-    name: clean14(t.name) || titleCase(t.id),
-    note: clean14(t.note) || "A new track and its track agent start only when you say yes. Not now leaves it out.",
+    name: clean13(t.name) || titleCase(t.id),
+    note: clean13(t.note) || "A new track and its track agent start only when you say yes. Not now leaves it out.",
     // Plan 037 Block 1: show how the proposed track and its agent would work before the owner agrees.
-    aim: clean14(t.aim) || "",
-    branches: Array.isArray(t.branches) ? t.branches.map(clean14).filter(Boolean) : [],
-    profiles: Array.isArray(t.profiles) ? t.profiles.map(clean14).filter(Boolean) : [],
-    why: clean14(t.why) || "",
-    how: clean14(t.how) || "",
-    rules: Array.isArray(t.rules) ? t.rules.map(clean14).filter(Boolean) : [],
-    sources: Array.isArray(t.sources) ? t.sources.map(clean14).filter(Boolean) : []
+    aim: clean13(t.aim) || "",
+    branches: Array.isArray(t.branches) ? t.branches.map(clean13).filter(Boolean) : [],
+    profiles: Array.isArray(t.profiles) ? t.profiles.map(clean13).filter(Boolean) : [],
+    why: clean13(t.why) || "",
+    how: clean13(t.how) || "",
+    rules: Array.isArray(t.rules) ? t.rules.map(clean13).filter(Boolean) : [],
+    sources: Array.isArray(t.sources) ? t.sources.map(clean13).filter(Boolean) : []
   }));
   return { hax, tracks: trackRows, proposed };
 }
 function runsByDay({ rows: rows2 = [], leadId = null, now = Date.now() } = {}) {
   const sessions = Array.isArray(rows2) ? rows2 : [];
-  const today = dayKey5(now);
-  const yesterday = dayKey5(now - 24 * 60 * 60 * 1e3);
+  const today = dayKey4(now);
+  const yesterday = dayKey4(now - 24 * 60 * 60 * 1e3);
   const buckets = { today: [], yesterday: [], earlier: [] };
   for (const r of sessions) {
     if (r.id === leadId) continue;
@@ -73658,7 +72816,7 @@ function messagesBetween(events = [], { agentName = "the agent", writer = "Hax",
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (time, from, text2, to = agentName) => {
-    const cleanText2 = clean14(text2);
+    const cleanText2 = clean13(text2);
     if (!cleanText2 || /^<system-reminder>/i.test(cleanText2) || /^Instructions from:/i.test(cleanText2)) return;
     if (/^The following workspace instructions/i.test(cleanText2) || /^The following information describes your current session/i.test(cleanText2)) return;
     const key = `${time}|${from}|${cleanText2.slice(0, 80)}`;
@@ -73675,7 +72833,7 @@ function messagesBetween(events = [], { agentName = "the agent", writer = "Hax",
       for (const m of Array.isArray(data.inserted) ? data.inserted : []) {
         const text2 = textBlocks(m?.content ?? m);
         if (!text2) continue;
-        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean14(text2)) ? "Helper" : writer;
+        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean13(text2)) ? "Helper" : writer;
         push(e.time, from, text2);
       }
     } else if (e.type === "agent/message" || e.type === "session/message") {
@@ -73692,7 +72850,7 @@ function outcomeOf(events = []) {
   let last = "";
   for (const e of Array.isArray(events) ? events : []) {
     if (!e || typeof e !== "object" || e.type !== "assistant/message") continue;
-    const text2 = clean14(textBlocks(e.data?.message?.content ?? e.data?.content));
+    const text2 = clean13(textBlocks(e.data?.message?.content ?? e.data?.content));
     if (text2 && !/^<system-reminder>/i.test(text2)) last = text2;
   }
   if (!last) return null;
@@ -73708,11 +72866,11 @@ function helpersOf(events = []) {
     if (!e || typeof e !== "object") continue;
     if (e.type !== "subagent/catalog" && e.type !== "subagent/descriptor") continue;
     const d = e.data ?? {};
-    const label = clean14(d.label ?? d.name ?? "A helper");
-    const name = clean14(d.name ?? d.label ?? "helper");
+    const label = clean13(d.label ?? d.name ?? "A helper");
+    const name = clean13(d.name ?? d.label ?? "helper");
     if (seen.has(label)) continue;
     seen.add(label);
-    const bits = [clean14(d.mode), clean14(d.provider)].filter(Boolean);
+    const bits = [clean13(d.mode), clean13(d.provider)].filter(Boolean);
     out.push({ name, what: bits.length ? `${label} \xB7 ${bits.join(" \xB7 ")}` : label });
   }
   return out.slice(0, 10);
@@ -73727,7 +72885,7 @@ function filesOf(events = []) {
     const name = String(d.name ?? "");
     if (!/(write|edit|apply_patch|multi_edit|create)/i.test(name)) continue;
     const args = toolArgs({ ...d, args: d.arguments ?? d.args });
-    const path = clean14(args?.file_path ?? args?.path ?? args?.file ?? "");
+    const path = clean13(args?.file_path ?? args?.path ?? args?.file ?? "");
     if (!path || seen.has(path)) continue;
     seen.add(path);
     out.push(path);
@@ -73746,11 +72904,11 @@ function actionsFromEvents(events = []) {
     const args = toolArgs({ ...d, args: d.arguments ?? d.args });
     let say = "";
     try {
-      say = clean14(toolSay(name, args)?.say);
+      say = clean13(toolSay(name, args)?.say);
     } catch {
       say = "";
     }
-    if (!say) say = clean14(String(name).replace(/^mcp__[a-z]+__/, "").replace(/[_-]+/g, " ")) || "Tool call";
+    if (!say) say = clean13(String(name).replace(/^mcp__[a-z]+__/, "").replace(/[_-]+/g, " ")) || "Tool call";
     const failed = d.isError === true;
     out.push({ say: clip4(say, 120), failed, key: bridge ? `bridge:${d.id}:${say}:${failed}` : null });
   }
@@ -73768,7 +72926,7 @@ function stepsOf(task, events = []) {
   const steps = Array.isArray(task?.steps) ? task.steps : [];
   if (steps.length) {
     return steps.map((s) => ({
-      text: clean14(s?.content ?? s?.text) || "Step",
+      text: clean13(s?.content ?? s?.text) || "Step",
       status: s?.status === "completed" ? "done" : s?.status === "in_progress" ? "running" : "todo",
       actions: groupActions((Array.isArray(s?.actions) ? s.actions : []).map((a) => ({
         verb: verbSay(a?.verb),
@@ -73783,7 +72941,7 @@ function stepsOf(task, events = []) {
     let say = "";
     try {
       const words6 = toolSay(`mcp__hj__${String(a?.verb ?? "")}`, { app_id: a?.target, contact_id: a?.target, name: a?.target });
-      say = clean14(words6?.say);
+      say = clean13(words6?.say);
     } catch {
       say = "";
     }
@@ -73804,7 +72962,7 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
   const team = helpersOf(events);
   const files = filesOf(events);
   const job = row.item && APP_ID.test(row.item) ? row.item : null;
-  const prompt = clean14(row.task?.prompt);
+  const prompt = clean13(row.task?.prompt);
   const trackLabel = trackName ?? (worker.kind === "track" ? titleCase(worker.trackId) : null);
   const whatFor = worker.kind === "track" ? `The ${agentName} for the ${trackLabel} track: it reads your record and watches this track's branches. Hax assigns work; anything that leaves asks you first.` : isLead ? "Your conversation with Hax: the morning, the one ask, and whatever you bring." : prompt ? clip4(prompt, 520) : job ? `The work on ${job}.` : row.title ? `The work in this session: ${row.title}.` : "The work in this session.";
   const whatMay = worker.kind === "track" ? "Read your folder and the sites for this track; run the checked tools your rules allow; stop and ask through Hax when a step needs your yes. Nothing is sent or submitted unless you named it." : "Read your folder and the sites you have allowed; run the checked tools your rules allow; stop and ask when a step needs your yes. Nothing is sent or submitted unless you named it.";
@@ -73855,7 +73013,7 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
     }
   };
 }
-var MONTHS6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var MONTHS5 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var todayKey = () => {
   try {
     return dateFormat("en-CA").format(/* @__PURE__ */ new Date());
@@ -73869,7 +73027,7 @@ function watchClock(w, today = todayKey()) {
   const time = String(w.last_run_when ?? "");
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day3);
   if (!m || day3 === today) return time || "today";
-  return `${Number(m[3])} ${MONTHS6[Number(m[2]) - 1]}${time ? ` ${time}` : ""}`;
+  return `${Number(m[3])} ${MONTHS5[Number(m[2]) - 1]}${time ? ` ${time}` : ""}`;
 }
 
 // app/v3/WatchSheet.jsx
@@ -73931,7 +73089,7 @@ function WatchSheet({ onClose }) {
 // app/v3/AskHax.jsx
 var import_react36 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
-var import_ask6 = __toESM(require_ask(), 1);
+var import_ask5 = __toESM(require_ask(), 1);
 var ELEMENT_NODE = 1;
 var TEXT_WALKER = 4;
 var elementOf = (node) => {
@@ -74345,7 +73503,7 @@ function AskHax2({ rootRef }) {
     ), /* @__PURE__ */ import_react36.default.createElement("p", { className: "hj3-ask-hint" }, "Hax reads what is saved about this before answering."), error2 ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "hj3-ask-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react36.default.createElement("div", { className: "hj3-ask-acts" }, /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "btn quiet", onClick: closeSheet, disabled: sending }, "Cancel"), /* @__PURE__ */ import_react36.default.createElement("button", { type: "submit", className: "btn primary", disabled: sending || !question.trim() }, sending ? "Sending\u2026" : "Send"))))) : null),
     document.body
   ) : null;
-  return /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("style", null, import_ask6.default), layer);
+  return /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("style", null, import_ask5.default), layer);
 }
 
 // app/v3/Frame.jsx
@@ -74599,13 +73757,13 @@ var still = () => {
     return false;
   }
 };
-function Elapsed({ since: since2 }) {
+function Elapsed({ since }) {
   const [now, setNow] = (0, import_react38.useState)(Date.now);
   (0, import_react38.useEffect)(() => {
     const t = setInterval(() => setNow(Date.now()), 1e3);
     return () => clearInterval(t);
   }, []);
-  const s = Math.max(0, Math.round((now - since2) / 1e3)), m = Math.floor(s / 60);
+  const s = Math.max(0, Math.round((now - since) / 1e3)), m = Math.floor(s / 60);
   return /* @__PURE__ */ import_react38.default.createElement("time", { className: "tm-time" }, m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : m ? `${m}m ${String(s % 60).padStart(2, "0")}s` : `${s}s`);
 }
 function Member({ row, on, dim, pick, drop, giving }) {
@@ -74780,13 +73938,13 @@ function TeamOffers({ alone, proposals, picked: picked2, pick, busy, onAdd, onLa
 var import_react40 = __toESM(require("react"), 1);
 
 // app/v3/dashboard.js
-var clean15 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
-var asList10 = (v) => Array.isArray(v) ? v : [];
+var clean14 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var asList9 = (v) => Array.isArray(v) ? v : [];
 var num = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
-var MONTHS7 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var MONTHS6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDay2(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
-  return m ? `${Number(m[3])} ${MONTHS7[Number(m[2]) - 1]}` : clean15(value);
+  return m ? `${Number(m[3])} ${MONTHS6[Number(m[2]) - 1]}` : clean14(value);
 }
 function momentOf(now = Date.now()) {
   const ms = now instanceof Date ? now.getTime() : Number(now);
@@ -74809,19 +73967,19 @@ function momentOf(now = Date.now()) {
     };
   } catch {
     const hour = date.getUTCHours();
-    return { dateKey: date.toISOString().slice(0, 10), day: `${date.getUTCDate()} ${MONTHS7[date.getUTCMonth()]}`, hour, greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening" };
+    return { dateKey: date.toISOString().slice(0, 10), day: `${date.getUTCDate()} ${MONTHS6[date.getUTCMonth()]}`, hour, greeting: hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening" };
   }
 }
 function greetingLine(now, firstName = "") {
   const m = momentOf(now);
-  const name = clean15(firstName);
+  const name = clean14(firstName);
   return { greeting: name ? `${m.greeting}, ${name}` : m.greeting, day: m.day, dateKey: m.dateKey, hour: m.hour };
 }
 function pipeline(jobsRead2 = null, asks = null) {
-  const tabs = asList10(jobsRead2?.tabs).filter((t) => t && typeof t === "object");
+  const tabs = asList9(jobsRead2?.tabs).filter((t) => t && typeof t === "object");
   const count = (id) => num(tabs.find((t) => t.id === id)?.count);
   const newCount = count("new"), worth = count("worth"), ready = count("ready"), sent = count("sent"), back = count("back"), later2 = count("later"), aside = count("aside");
-  const packed = asks ? asks.filter((r) => clean15(r?.stage).toLowerCase() === "packed").length : ready;
+  const packed = asks ? asks.filter((r) => clean14(r?.stage).toLowerCase() === "packed").length : ready;
   const answer2 = asks ? asks.length : worth + ready;
   const total = newCount + answer2 + sent + back;
   const tile = (id, label, value, sub, link, tone, icon) => ({
@@ -74849,7 +74007,7 @@ function pipeline(jobsRead2 = null, asks = null) {
   };
 }
 function mailCard(mailRead = null, activityRead = null) {
-  const accounts = asList10(mailRead?.accounts).filter((a) => a && typeof a === "object");
+  const accounts = asList9(mailRead?.accounts).filter((a) => a && typeof a === "object");
   const account = accounts.find((a) => a.provider === "gmail") || accounts[0] || null;
   const connected = Boolean(account && account.connected === true && account.needs_reconnect !== true);
   const needsReconnect = Boolean(account && account.needs_reconnect === true);
@@ -74880,14 +74038,14 @@ function mailCard(mailRead = null, activityRead = null) {
 }
 function watchCard(watchRead = null, now = Date.now()) {
   const today = momentOf(now).dateKey;
-  const lastDay = clean15(watchRead?.last_day);
-  const lastTime = clean15(watchRead?.last_run_when);
+  const lastDay = clean14(watchRead?.last_day);
+  const lastTime = clean14(watchRead?.last_run_when);
   const lastWhen = watchRead?.last_run_when ? lastDay && lastDay !== today ? `${shortDay2(lastDay)} ${lastTime}` : lastTime : null;
   return {
     lastWhen,
     // Plan 048: only someone whose plan looks at job boards has a Watchtower to speak of.
     inUse: watchRead?.in_use !== false,
-    nextWhen: watchRead?.in_use === false ? null : clean15(watchRead?.next_run_when) || null,
+    nextWhen: watchRead?.in_use === false ? null : clean14(watchRead?.next_run_when) || null,
     boards: num(watchRead?.read?.boards),
     found: num(watchRead?.last_found),
     configured: watchRead?.configured !== false,
@@ -74901,12 +74059,12 @@ function signalTiles({ jobs = null, network = null, wayin = null, events = null,
   const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue);
   const peopleCount = num(network?.people ?? contacts);
   const today = momentOf(now).dateKey;
-  const upcoming = asList10(events?.events).filter((e) => e && typeof e === "object" && clean15(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean14(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const nextEvent = upcoming[0] || null;
   return [
     { key: "jobs", label: "Jobs", icon: "jobs", value: `${pipe.tiles[1].value} want your answer`, sub: `${pipe.tiles[2].value} sent \xB7 ${pipe.tiles[3].value} replies`, link: { type: "jobs", tab: "decide" }, tone: "blue" },
     { key: "people", label: "People", icon: "people", value: overdue ? `${overdue} overdue` : `${peopleCount} people`, sub: overdue ? `${peopleCount} people in your network` : `${peopleCount} in your network`, link: { type: "network" }, tone: overdue ? "amber" : "blue" },
-    { key: "events", label: "Events", icon: "clock", value: upcoming.length ? `${upcoming.length} coming up` : "None soon", sub: nextEvent ? `${shortDay2(nextEvent.date)} \xB7 ${clean15(nextEvent.name)}` : "Nothing in the next two weeks", link: { type: "network", tab: "events" }, tone: "ink" },
+    { key: "events", label: "Events", icon: "clock", value: upcoming.length ? `${upcoming.length} coming up` : "None soon", sub: nextEvent ? `${shortDay2(nextEvent.date)} \xB7 ${clean14(nextEvent.name)}` : "Nothing in the next two weeks", link: { type: "network", tab: "events" }, tone: "ink" },
     { key: "mail", label: "Mail", icon: "mail", value: mailState.status, sub: mailState.connected && mailState.lastRead ? `Last read ${mailState.lastRead}` : mailState.gmailReady ? "Connect Gmail in You" : "Google sign-in not set up", link: mailState.link, tone: mailState.connected ? "green" : mailState.needsReconnect ? "red" : "ink" },
     { key: "watch", label: "The watch", icon: "eye", value: watchState.nextWhen ? `Next ${watchState.nextWhen}` : "No next look", sub: watchState.lastWhen ? `Last look ${watchState.lastWhen} \xB7 ${watchState.found} new` : "Not looked yet", link: watchState.link, tone: "ink" }
   ];
@@ -74941,35 +74099,35 @@ function trailVisual(kind) {
       return { icon: "minus", tone: "ink" };
   }
 }
-var WEEKDAYS2 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function heroGreeting2(now, firstName = "", lastSeen = 0) {
   const g = greetingLine(now, firstName);
   const nowMs = now instanceof Date ? now.getTime() : Number(now);
   const seen = Number(lastSeen);
   const back = seen > 0 && Number.isFinite(nowMs) && nowMs - seen >= 0 && nowMs - seen < 2 * 3600 * 1e3;
-  const name = clean15(firstName);
+  const name = clean14(firstName);
   return { ...g, greeting: back ? name ? `Welcome back, ${name}` : "Welcome back" : g.greeting, back };
 }
 function heroContent({ foryou = null, needs: needs2 = [], approvals = 0 } = {}) {
   const h = foryou && typeof foryou === "object" ? foryou.headline : null;
-  const waiting = asList10(needs2).filter((n) => n && typeof n === "object");
+  const waiting = asList9(needs2).filter((n) => n && typeof n === "object");
   const more = Math.max(0, waiting.length + num(approvals) - 1);
-  if (h && clean15(h.headline)) {
-    const actions = asList10(h.actions).filter((a) => a && clean15(a.label)).slice(0, 2).map((a) => ({ kind: clean15(a.kind), label: clean15(a.label), target: clean15(a.target) }));
-    return { source: "hax", about: clean15(h.about), headline: clean15(h.headline), line: clean15(h.line), actions, more: h.about === "clear" ? 0 : more };
+  if (h && clean14(h.headline)) {
+    const actions = asList9(h.actions).filter((a) => a && clean14(a.label)).slice(0, 2).map((a) => ({ kind: clean14(a.kind), label: clean14(a.label), target: clean14(a.target) }));
+    return { source: "hax", about: clean14(h.about), headline: clean14(h.headline), line: clean14(h.line), actions, more: h.about === "clear" ? 0 : more };
   }
   if (num(approvals) > 0) {
     return { source: "app", about: "approvals", headline: num(approvals) === 1 ? "An approval is waiting for you." : `${num(approvals)} approvals are waiting for you.`, line: "", actions: [{ kind: "needs", label: "Open Needs you", target: "" }], more: Math.max(0, more) };
   }
   const top = waiting[0];
   if (top) {
-    const line = clean15(top.say) && clean15(top.say) !== clean15(top.title) ? clean15(top.say) : clean15(top.work) !== clean15(top.title) ? clean15(top.work) : "";
-    return { source: "app", about: clean15(top.id), headline: clean15(top.title) || clean15(top.work), line, actions: [{ kind: "need", label: "Open it", target: clean15(top.id) }], more };
+    const line = clean14(top.say) && clean14(top.say) !== clean14(top.title) ? clean14(top.say) : clean14(top.work) !== clean14(top.title) ? clean14(top.work) : "";
+    return { source: "app", about: clean14(top.id), headline: clean14(top.title) || clean14(top.work), line, actions: [{ kind: "need", label: "Open it", target: clean14(top.id) }], more };
   }
   return { source: "app", about: "clear", headline: "Nothing needs you right now.", line: "", actions: [], more: 0 };
 }
 function followUps(rows2 = []) {
-  const list2 = asList10(rows2).filter(Boolean);
+  const list2 = asList9(rows2).filter(Boolean);
   return { shown: list2.filter((r) => r.group === "due").slice(0, 2), late: list2.filter((r) => r.group === "stale").length };
 }
 function comingUp({ events = null, needs: needs2 = [], jobs = [], plan = null, now = Date.now(), limit = 4 } = {}) {
@@ -74977,34 +74135,34 @@ function comingUp({ events = null, needs: needs2 = [], jobs = [], plan = null, n
   const end = new Date(Date.parse(`${today}T00:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
   const dayOf2 = (iso2) => {
     const d = /* @__PURE__ */ new Date(`${iso2}T12:00:00Z`);
-    return Number.isNaN(d.getTime()) ? "" : WEEKDAYS2[d.getUTCDay()];
+    return Number.isNaN(d.getTime()) ? "" : WEEKDAYS[d.getUTCDay()];
   };
   const shift = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   const rows2 = [];
-  for (const e of asList10(events?.events)) {
-    const date = clean15(e?.date).slice(0, 10);
+  for (const e of asList9(events?.events)) {
+    const date = clean14(e?.date).slice(0, 10);
     if (!date || date < today || date > end) continue;
-    rows2.push({ key: `event:${clean15(e.id) || clean15(e.name)}:${date}`, date, day: date === today ? "Today" : dayOf2(date), title: clean15(e.name), detail: [clean15(e.where || e.location), clean15(e.time)].filter(Boolean).join(", "), link: { type: "network", tab: "events" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
+    rows2.push({ key: `event:${clean14(e.id) || clean14(e.name)}:${date}`, date, day: date === today ? "Today" : dayOf2(date), title: clean14(e.name), detail: [clean14(e.where || e.location), clean14(e.time)].filter(Boolean).join(", "), link: { type: "network", tab: "events" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
   }
-  for (const n of asList10(needs2)) {
-    const date = clean15(n?.due).slice(0, 10);
+  for (const n of asList9(needs2)) {
+    const date = clean14(n?.due).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < shift(-7) || date > end) continue;
     const day3 = date === shift(-1) ? "Due yesterday" : date < today ? `Due ${shortDay2(date)}` : date === today ? "Today" : dayOf2(date);
-    rows2.push({ key: `need:${clean15(n.id)}`, date, day: day3, appId: n.app_id ?? null, title: clean15(n.title) || clean15(n.work), detail: "", link: n.app_id ? { type: "job", appId: n.app_id } : { type: "needs" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
+    rows2.push({ key: `need:${clean14(n.id)}`, date, day: day3, appId: n.app_id ?? null, title: clean14(n.title) || clean14(n.work), detail: "", link: n.app_id ? { type: "job", appId: n.app_id } : { type: "needs" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
   }
-  for (const j of asList10(jobs)) {
-    const date = clean15(j?.closes).slice(0, 10);
+  for (const j of asList9(jobs)) {
+    const date = clean14(j?.closes).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > end || rows2.some((r) => r.appId && r.appId === j.app_id)) continue;
-    rows2.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? "today" : date === shift(1) ? "tomorrow" : dayOf2(date)}`, title: [clean15(j.company), clean15(j.role)].filter(Boolean).join(", "), detail: "", link: { type: "job", appId: j.app_id }, soon: date <= shift(2) });
+    rows2.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? "today" : date === shift(1) ? "tomorrow" : dayOf2(date)}`, title: [clean14(j.company), clean14(j.role)].filter(Boolean).join(", "), detail: "", link: { type: "job", appId: j.app_id }, soon: date <= shift(2) });
   }
-  for (const step of asList10(plan?.next)) {
+  for (const step of asList9(plan?.next)) {
     if (step?.who !== "you") continue;
     const at2 = new Date(step?.at ?? "");
     if (Number.isNaN(at2.getTime())) continue;
     const { dateKey: date } = momentOf(at2.getTime());
     if (date < today || date > end) continue;
     const time = dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at2);
-    rows2.push({ key: `plan:${clean15(step.strategy)}:${clean15(step.label)}`, date, time, day: date === today ? "Today" : dayOf2(date), title: clean15(step.label), detail: `${time}, yours to do`, link: { type: "plan", id: clean15(step.strategy) }, soon: false });
+    rows2.push({ key: `plan:${clean14(step.strategy)}:${clean14(step.label)}`, date, time, day: date === today ? "Today" : dayOf2(date), title: clean14(step.label), detail: `${time}, yours to do`, link: { type: "plan", id: clean14(step.strategy) }, soon: false });
   }
   rows2.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
   return rows2.slice(0, limit);
@@ -75018,13 +74176,13 @@ function weekMovement(items = [], now = Date.now()) {
   const index = new Map(days.map((d, i) => [d.day, i]));
   const blank = () => ({ found: 0, packed: 0, sent: 0, replies: 0 });
   const week = blank(), last = blank();
-  for (const item of asList10(items)) {
+  for (const item of asList9(items)) {
     if (!item || typeof item !== "object") continue;
-    const day3 = clean15(item.day) || clean15(item.at).slice(0, 10);
+    const day3 = clean14(item.day) || clean14(item.at).slice(0, 10);
     const at2 = index.get(day3);
     if (at2 === void 0) continue;
     const into = at2 >= 7 ? week : last;
-    const kind = clean15(item.kind);
+    const kind = clean14(item.kind);
     let work = 0;
     if (kind === "watch") {
       into.found += num(item.found);
@@ -77275,7 +76433,7 @@ function HaxHeaderLayer({ children, sessionId, useSessions, useSessionStatus, us
   const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children;
-  return /* @__PURE__ */ import_react50.default.createElement(HaxHeader, { theme, select, agentId: agentOfSession(sessionId), list: list2, statuses });
+  return /* @__PURE__ */ import_react50.default.createElement(HaxHeader, { theme, select, agentId: agentOfSession(sessionId), list: list2, statuses, sessionId });
 }
 function RefreshButton({ agentId = null, name = "Hax" }) {
   const [state4, setState] = (0, import_react50.useState)({ busy: false, note: null });
@@ -77309,7 +76467,7 @@ function RefreshButton({ agentId = null, name = "Hax" }) {
     /* @__PURE__ */ import_react50.default.createElement("svg", { viewBox: "0 0 24 24", width: "15", height: "15", "aria-hidden": "true", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react50.default.createElement("path", { d: "M20 11a8 8 0 1 0-2.3 5.7" }), /* @__PURE__ */ import_react50.default.createElement("path", { d: "M20 4v7h-7" }))
   ), state4.note ? /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-refresh-note", role: "status" }, state4.note) : null);
 }
-function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, statuses = null }) {
+function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, statuses = null, sessionId = null }) {
   const state4 = useV3();
   const saved2 = agentId ? (state4.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null;
   const name = agentId ? saved2?.team_name ?? "Agent" : "Hax";
@@ -77322,6 +76480,9 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
   const notifUnread = notifShape.notificationCounts.unread || 0;
   const planOpen2 = usePlanOpen() !== null && !agentId;
   const elicitation = state4.data.elicitation;
+  const current2 = sessionId ? list2?.byId?.[sessionId] : null;
+  const currentStatus = sessionId ? typeof statuses?.get === "function" ? statuses.get(sessionId) : statuses?.[sessionId] : null;
+  const working = Boolean((currentStatus?.running ?? current2?.running) === true);
   (0, import_react50.useEffect)(() => {
     loadV3().catch(() => {
     });
@@ -77411,7 +76572,7 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
       globalThis.removeEventListener?.("haxjobs:open-learning", openLearning);
     };
   }, []);
-  return /* @__PURE__ */ import_react50.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state4.theme || theme, "data-hj-theme": state4.themeId }, /* @__PURE__ */ import_react50.default.createElement("style", null, import_v32.default + import_hax_header3.default + import_hax_mobile_nav.default + import_hax_tokens.default + import_inbox2.default), /* @__PURE__ */ import_react50.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react50.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react50.default.createElement(Bot, { agent: saved2, size: 24 }) : /* @__PURE__ */ import_react50.default.createElement(Mark, { size: 24 })), /* @__PURE__ */ import_react50.default.createElement(TalkPicker, { name, current: agentId, team: state4.data.team, list: list2, statuses, select }), agentId && saved2 ? /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-head-role" }, saved2.name) : null), /* @__PURE__ */ import_react50.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react50.default.createElement(PlanButton, null), /* @__PURE__ */ import_react50.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react50.default.createElement(
+  return /* @__PURE__ */ import_react50.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state4.theme || theme, "data-hj-theme": state4.themeId }, /* @__PURE__ */ import_react50.default.createElement("style", null, import_v32.default + import_hax_header3.default + import_hax_mobile_nav.default + import_hax_tokens.default + import_inbox2.default), /* @__PURE__ */ import_react50.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react50.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react50.default.createElement(Bot, { agent: saved2, size: 24 }) : /* @__PURE__ */ import_react50.default.createElement(Mark, { size: 24 })), /* @__PURE__ */ import_react50.default.createElement(TalkPicker, { name, current: agentId, team: state4.data.team, list: list2, statuses, select }), agentId && saved2 ? /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-head-role" }, saved2.name) : null), working ? /* @__PURE__ */ import_react50.default.createElement("button", { type: "button", className: "hax-head-working", onClick: () => openDeskRun(sessionId || null), "aria-label": `${name} is working. Open the run.` }, /* @__PURE__ */ import_react50.default.createElement("span", { className: "hax-head-dot", "aria-hidden": "true" }), name, " is working", /* @__PURE__ */ import_react50.default.createElement("span", null, "View")) : null, /* @__PURE__ */ import_react50.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react50.default.createElement(PlanButton, null), /* @__PURE__ */ import_react50.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react50.default.createElement(
     "button",
     {
       type: "button",
@@ -77790,10 +76951,6 @@ function EarlierDays({
   const allIds = (0, import_react52.useMemo)(() => hax ? agentOfSession(sessionId) ? agentLineIds({ list: list2, workspaces, workspace, currentId: sessionId }) : leadLineIds({ list: list2, workspaces, workspace, currentId: sessionId, homeId }) : [], [hax, list2, workspaces, workspace, sessionId, homeId]);
   const idsKey = allIds.join("\0");
   (0, import_react52.useEffect)(() => {
-    const byId = list2?.byId ?? {};
-    const today = dayKey3(Date.now());
-    const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt]).map(Number).filter(Number.isFinite).map((t) => dayKey3(t)).filter((d) => d && d < today).sort();
-    setLastEarlierDay(days.at(-1) ?? null);
     if (typeof document !== "undefined") {
       try {
         decorateDayDividers(document);
@@ -78099,9 +77256,7 @@ function triggerView(data) {
   if (source.kind === "haxjobs-team" && source.said) {
     return { card: true, head: (HEAD3[source.what] ?? HEAD3.message)(String(source.from || "the team")), about: source.about ? String(source.about) : "", said: String(source.said) };
   }
-  if (source.kind === "haxjobs-press") return { card: false, line: "Hax saw what you chose", detail: "" };
-  if (source.kind === "haxjobs-side") return { card: false, line: `You asked Hax about: ${String(source.about ?? "a page")}`, detail: "" };
-  if (source.kind === "haxjobs-step") return { card: false, line: `Started from your plan: ${String(source.said ?? "")}`, detail: "" };
+  if (source.kind === "haxjobs-press" || source.kind === "haxjobs-side" || source.kind === "haxjobs-step") return null;
   const detail = (Array.isArray(data?.content) ? data.content : []).filter((b) => b?.type === "text").map((b) => b.text).join("\n").trim();
   return { card: false, line: LINES[source.kind] ?? "Hax started this by itself", detail };
 }
@@ -78112,6 +77267,7 @@ function TriggerNode({ node }) {
   const [open3, setOpen] = import_react54.default.useState(false);
   const view = triggerView(node?.data);
   pageStyle("hj-team-mail-css", import_team_mail2.default);
+  if (!view) return null;
   if (view.card) {
     return /* @__PURE__ */ import_react54.default.createElement("section", { className: "hj-tmail", "aria-label": view.head }, /* @__PURE__ */ import_react54.default.createElement("p", { className: "hj-tmail-head" }, /* @__PURE__ */ import_react54.default.createElement("b", null, view.head), view.about ? /* @__PURE__ */ import_react54.default.createElement("span", null, view.about) : null), /* @__PURE__ */ import_react54.default.createElement("p", { className: "hj-tmail-said" }, view.said));
   }
@@ -78628,11 +77784,11 @@ var import_react57 = __toESM(require("react"), 1);
 // app/v3/you-page.js
 var DAY2 = 864e5;
 var LATELY_DAYS = 14;
-var MONTHS8 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+var MONTHS7 = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function dayOf(iso2, now = /* @__PURE__ */ new Date()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso2 ?? "");
   if (!m) return "";
-  return `${Number(m[3])} ${MONTHS8[m[2] - 1]}${Number(m[1]) === now.getFullYear() ? "" : ` ${m[1]}`}`;
+  return `${Number(m[3])} ${MONTHS7[m[2] - 1]}${Number(m[1]) === now.getFullYear() ? "" : ` ${m[1]}`}`;
 }
 var listed = (l) => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l[0] ?? "";
 var several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -78640,8 +77796,8 @@ var covers = (fact, path) => [fact.id, ...fact.parts.map((p) => p.path)].some((a
 var factFor = (you, path) => you?.facts?.find((f) => covers(f, String(path))) ?? you?.facts?.find((f) => f.id.split(".")[0] === String(path).split(/[.#]/)[0]) ?? null;
 function groupsOf(you, { filter = "all", find = "", now = /* @__PURE__ */ new Date() } = {}) {
   const words6 = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const since2 = new Date(now.getTime() - LATELY_DAYS * DAY2).toISOString().slice(0, 10);
-  const lately = you.changes.filter((c) => c.on >= since2).map((c) => c.path);
+  const since = new Date(now.getTime() - LATELY_DAYS * DAY2).toISOString().slice(0, 10);
+  const lately = you.changes.filter((c) => c.on >= since).map((c) => c.path);
   const hit = (f) => (filter !== "check" || f.check) && (filter !== "new" || lately.some((p) => covers(f, p))) && (!words6.length || (() => {
     const text2 = [f.label, f.value, f.source, ...f.parts.map((p) => p.value)].join(" ").toLowerCase();
     return words6.every((w) => text2.includes(w));
@@ -79779,7 +78935,7 @@ var import_jobs_page = __toESM(require_jobs_page(), 1);
 var TABS2 = ["worth", "ready", "back", "sent", "new", "later", "aside"];
 var NAMES2 = { worth: "To decide", ready: "Getting ready", back: "Replied", sent: "Sent", new: "New find", later: "Kept for later", aside: "Put aside" };
 var initials2 = (co) => String(co ?? "").replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
-var clean16 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean15 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
   const state4 = useV3();
   const listId = LISTS[state4.jobTab] ? state4.jobTab : null;
@@ -79873,7 +79029,7 @@ function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, works
     }
   };
   const row = (r, which, i) => {
-    const appId = clean16(r.app_id);
+    const appId = clean15(r.app_id);
     const running = isBusy(appId), queued = !running && checks[appId]?.state === "queued";
     const label = state4.jobTasks?.[appId]?.label || (queued ? "Waiting to be checked" : "Hax is on it");
     const status = rowStatus(r, { running, queued, taskLabel: label, way: waysByApp[appId] || null });
@@ -79881,7 +79037,7 @@ function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, works
     const offer = r.offer_answer === "accepted" ? "Offer accepted" : r.offer_answer === "declined" ? "Offer declined" : "";
     const said = offer || (which === "search" ? status.label || NAMES2[r.tab] : status.label);
     const runId = checks[appId]?.sessionId || runningByApp.get(appId)?.id || state4.jobTasks?.[appId]?.sessionId || null;
-    return /* @__PURE__ */ import_react64.default.createElement("li", { key: appId || i, className: `jl-row is-${status.kind}`, ...whoRow(has), ...appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70)}, ${cleanLabel(r.role, 70)}`) : {} }, /* @__PURE__ */ import_react64.default.createElement("button", { type: "button", className: "jl-main", onClick: () => appId && openJob(appId), title: status.title || void 0 }, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(r.company)), /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-words" }, /* @__PURE__ */ import_react64.default.createElement("b", null, clean16(r.role) || "Role"), /* @__PURE__ */ import_react64.default.createElement("span", null, has ? /* @__PURE__ */ import_react64.default.createElement(import_react64.default.Fragment, null, /* @__PURE__ */ import_react64.default.createElement(Who, { agent: has }), " ") : null, [clean16(r.company) || "Unknown employer", shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 "))), said && !running ? /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-said" }, said) : null, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-age", title: age.title || void 0 }, age.mark)), running || queued ? /* @__PURE__ */ import_react64.default.createElement("button", { type: "button", className: "jl-run", onClick: () => openDeskRun(runId), title: "Watch it work" }, /* @__PURE__ */ import_react64.default.createElement("span", { className: `jwork ${queued ? "queued" : "spin"}`, "aria-hidden": "true" }), label) : null, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-acts" }, rowActions2(r, which).map((a) => /* @__PURE__ */ import_react64.default.createElement("button", { key: a.id, type: "button", className: "btn small quiet", onClick: () => act2(a, r) }, a.label))));
+    return /* @__PURE__ */ import_react64.default.createElement("li", { key: appId || i, className: `jl-row is-${status.kind}`, ...whoRow(has), ...appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70)}, ${cleanLabel(r.role, 70)}`) : {} }, /* @__PURE__ */ import_react64.default.createElement("button", { type: "button", className: "jl-main", onClick: () => appId && openJob(appId), title: status.title || void 0 }, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(r.company)), /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-words" }, /* @__PURE__ */ import_react64.default.createElement("b", null, clean15(r.role) || "Role"), /* @__PURE__ */ import_react64.default.createElement("span", null, has ? /* @__PURE__ */ import_react64.default.createElement(import_react64.default.Fragment, null, /* @__PURE__ */ import_react64.default.createElement(Who, { agent: has }), " ") : null, [clean15(r.company) || "Unknown employer", shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 "))), said && !running ? /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-said" }, said) : null, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-age", title: age.title || void 0 }, age.mark)), running || queued ? /* @__PURE__ */ import_react64.default.createElement("button", { type: "button", className: "jl-run", onClick: () => openDeskRun(runId), title: "Watch it work" }, /* @__PURE__ */ import_react64.default.createElement("span", { className: `jwork ${queued ? "queued" : "spin"}`, "aria-hidden": "true" }), label) : null, /* @__PURE__ */ import_react64.default.createElement("span", { className: "jl-acts" }, rowActions2(r, which).map((a) => /* @__PURE__ */ import_react64.default.createElement("button", { key: a.id, type: "button", className: "btn small quiet", onClick: () => act2(a, r) }, a.label))));
   };
   const block = (id, title, all2, { most = 6, note = "", act: doing = null } = {}) => all2.length ? /* @__PURE__ */ import_react64.default.createElement("section", { className: "jb-sec", "aria-label": title }, /* @__PURE__ */ import_react64.default.createElement("header", null, /* @__PURE__ */ import_react64.default.createElement("h2", null, title), note ? /* @__PURE__ */ import_react64.default.createElement("span", null, note) : null, doing, all2.length > most && LISTS[id] ? /* @__PURE__ */ import_react64.default.createElement("button", { type: "button", className: "link", onClick: () => setJobTab(id) }, "See all ", all2.length) : null), /* @__PURE__ */ import_react64.default.createElement("ul", { className: "jl" }, all2.slice(0, most).map((r, i) => row(r, id, i)))) : null;
   const findBox = /* @__PURE__ */ import_react64.default.createElement(import_react64.default.Fragment, null, team.length ? /* @__PURE__ */ import_react64.default.createElement("div", { className: "who-filter", role: "group", "aria-label": "Show jobs of" }, [{ id: "hax", name: "Hax" }, ...team].map((a) => {
@@ -80622,6 +79778,727 @@ function NetworkPage() {
 // app/v3/Hub.jsx
 var import_react72 = __toESM(require("react"), 1);
 
+// app/v3/hub.js
+var HUB_PER_PAGE = 12;
+var HUB_FOLD_MS = 60 * 60 * 1e3;
+var SEEN_PREFIX = "haxjobs.hub.seen.";
+var clean16 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var asList10 = (value) => Array.isArray(value) ? value : [];
+var msOf = (value) => {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === "number") return value;
+  const ms = Date.parse(String(value ?? ""));
+  return Number.isFinite(ms) ? ms : Date.now();
+};
+var isoOf = (value) => {
+  const ms = typeof value === "string" ? Date.parse(value) : msOf(value);
+  return Number.isFinite(ms) ? ms : null;
+};
+var MONTHS8 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var WEEKDAYS2 = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var DAY_MS = 864e5;
+var isLooking = (i) => i?.kind === "watch" || i?.kind === "scored" && /^skip$/i.test(clean16(i.words)) || i?.kind === "binned" && /72 hours/i.test(clean16(i.words));
+function searchNews(items, now = Date.now()) {
+  const list2 = asList10(items).filter((i) => i && typeof i === "object");
+  const week = list2.filter((i) => {
+    const at2 = isoOf(i.at);
+    return at2 !== null && msOf(now) - at2 < 7 * DAY_MS;
+  });
+  const found = week.filter((i) => i.kind === "watch").reduce((n, i) => n + (Number(i.found) || 0), 0);
+  const checked = week.filter((i) => i.kind === "scored");
+  const kept3 = checked.filter((i) => !isLooking(i)).length;
+  const parts2 = [found ? `found ${found} new ${found === 1 ? "job" : "jobs"}` : "", checked.length ? `checked ${checked.length}` : ""].filter(Boolean);
+  const verdict = !checked.length ? "" : kept3 ? ` ${kept3} ${kept3 === 1 ? "is" : "are"} worth a look.` : checked.length === 1 ? " It was not right for you." : " None of those were right for you.";
+  const told = /* @__PURE__ */ new Map();
+  for (const i of list2) {
+    if (isLooking(i) || !i.app_id) continue;
+    const last = told.get(i.app_id);
+    if (!last || (isoOf(i.at) ?? 0) > (isoOf(last.at) ?? 0)) told.set(i.app_id, i);
+  }
+  return { news: list2.filter((i) => !isLooking(i) && (!i.app_id || told.get(i.app_id) === i)), looking: parts2.length ? `This week Hax ${parts2.join(" and ")}.${verdict}` : "" };
+}
+function seenKey2(personId) {
+  return `${SEEN_PREFIX}${personId || "person"}`;
+}
+function readSeen(personId, storage = null) {
+  try {
+    const store = storage ?? globalThis.localStorage;
+    const raw = store?.getItem?.(seenKey2(personId));
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+function writeSeen(personId, at2, storage = null) {
+  const ms = msOf(at2);
+  try {
+    const store = storage ?? globalThis.localStorage;
+    store?.setItem?.(seenKey2(personId), String(ms));
+  } catch {
+  }
+  return ms;
+}
+function zoneParts(ms) {
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    const parts2 = dateFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      weekday: "long"
+    }).formatToParts(date);
+    const p = Object.fromEntries(parts2.map((x) => [x.type, x.value]));
+    return { y: Number(p.year), m: Number(p.month), d: Number(p.day), h: Number(p.hour), minute: Number(p.minute), weekday: p.weekday };
+  } catch {
+    return null;
+  }
+}
+function dayKey5(ms) {
+  const p = zoneParts(ms);
+  if (p) return `${p.y}-${String(p.m).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+function dayNumber(key) {
+  const [y, m, d] = String(key).split("-").map(Number);
+  if (!y || !m || !d) return NaN;
+  return Math.round(Date.UTC(y, m - 1, d) / 864e5);
+}
+function daysBetween2(fromKey, toKey) {
+  const a = dayNumber(fromKey), b = dayNumber(toKey);
+  return Number.isFinite(a) && Number.isFinite(b) ? b - a : null;
+}
+function timeLabel(ms) {
+  const p = zoneParts(ms);
+  if (p) return `${String(p.h).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;
+  const d = new Date(ms);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+function dateLabel(ms) {
+  const p = zoneParts(ms);
+  if (p) return `${p.d} ${MONTHS8[p.m - 1] ?? ""}`.trim();
+  const d = new Date(ms);
+  return `${d.getUTCDate()} ${MONTHS8[d.getUTCMonth()] ?? ""}`.trim();
+}
+function weekdayLabel(ms) {
+  const p = zoneParts(ms);
+  if (p && WEEKDAYS2.includes(p.weekday)) return p.weekday;
+  const d = new Date(ms);
+  return WEEKDAYS2[d.getUTCDay()] ?? "";
+}
+function dayLabel2(at2, now = Date.now()) {
+  const ms = isoOf(at2);
+  if (ms === null) return "";
+  const diff = daysBetween2(dayKey5(ms), dayKey5(msOf(now)));
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  if (diff !== null && diff > 1 && diff < 7) return weekdayLabel(ms);
+  return dateLabel(ms);
+}
+function lastSeenLabel(lastSeen, now = Date.now()) {
+  const last = Number(lastSeen);
+  if (!Number.isFinite(last) || last <= 0) return "First look";
+  const diff = daysBetween2(dayKey5(last), dayKey5(msOf(now)));
+  const time = timeLabel(last);
+  if (diff === 0) return `Today ${time}`;
+  if (diff === 1) return `Yesterday ${time}`;
+  if (diff !== null && diff > 1 && diff < 7) return `${weekdayLabel(last)} ${time}`;
+  return `${dateLabel(last)} ${time}`;
+}
+function periodLabel(lastSeen, now = Date.now()) {
+  const last = Number(lastSeen);
+  if (!Number.isFinite(last) || last <= 0) return "";
+  const diff = daysBetween2(dayKey5(last), dayKey5(msOf(now)));
+  if (diff === 0) {
+    const p = zoneParts(last);
+    const h = p ? p.h : new Date(last).getUTCHours();
+    if (h < 12) return "this morning";
+    if (h < 18) return "this afternoon";
+    return "this evening";
+  }
+  if (diff === 1) return "yesterday";
+  if (diff !== null && diff > 1 && diff < 7) return weekdayLabel(last);
+  return dateLabel(last);
+}
+var pretty = (value) => {
+  const s = clean16(value);
+  if (!s) return "";
+  if (s === "APPLY") return "worth applying";
+  if (s === "MAYBE") return "worth a look";
+  if (s === "SKIP") return "not for you";
+  return s.replace(/[_-]+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
+};
+var verdictWords = (words6) => {
+  const s = clean16(words6).toUpperCase();
+  if (s === "APPLY") return "worth applying";
+  if (s === "MAYBE") return "worth a look";
+  if (s === "SKIP") return "not for you";
+  return clean16(words6).toLowerCase();
+};
+function jobLabel(item) {
+  const company = clean16(item?.company);
+  const role = clean16(item?.role);
+  if (company && role) return `${company}, ${role}`;
+  return role || company || clean16(item?.app_id) || "";
+}
+function personLabel(item) {
+  const name = clean16(item?.name);
+  const company = clean16(item?.company);
+  if (name && company) return `${name} at ${company}`;
+  return name || company || clean16(item?.role) || "";
+}
+function singleTitle(item) {
+  const kind = item?.kind;
+  if (kind === "watch") return "The watch";
+  if (kind === "contact_found" || kind === "outreach") return personLabel(item) || jobLabel(item) || "A person";
+  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean16(item?.name) || !item?.app_id)) {
+    return personLabel(item) || jobLabel(item) || "A person";
+  }
+  return jobLabel(item) || personLabel(item) || "A role";
+}
+var OUTREACH_WORD = { connection_request: "connection request", message: "message", email: "email", comment: "comment", linkedin: "message" };
+function singleDetail(item) {
+  const kind = item?.kind;
+  const words6 = clean16(item?.words);
+  switch (kind) {
+    case "scored":
+      return `checked: ${verdictWords(words6)}`;
+    case "staged":
+      return "packed, waiting for your go-ahead";
+    case "submitted":
+      return "sent";
+    case "rejection":
+      return "said no";
+    case "reply": {
+      if (words6 === "reply") return "replied to your message";
+      if (words6 === "acknowledged") return "acknowledged your application";
+      if (words6 === "task") return "sent you a task";
+      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
+      if (words6 === "interview") return "asked you to an interview";
+      if (words6 === "offer") return "made an offer";
+      if (words6 === "no_response") return "no reply yet";
+      return words6 ? `replied: ${pretty(words6)}` : "replied";
+    }
+    case "interview": {
+      if (!words6 || words6 === "interview") return "asked you to an interview";
+      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
+      return `interview: ${pretty(words6)}`;
+    }
+    case "offer":
+      return "made an offer";
+    case "contact_found":
+      return words6 ? `found: ${pretty(words6)}` : "found";
+    case "outreach":
+      return words6 ? `sent a ${OUTREACH_WORD[words6] || pretty(words6).toLowerCase()}` : "reached out";
+    case "binned":
+      return "put aside";
+    case "saved":
+      return words6 === "mid_fill" ? "saved mid-fill" : "saved to come back to";
+    case "watch":
+      return words6 || "looked at the boards";
+    default:
+      return words6 || "";
+  }
+}
+var unique2 = (list2) => [...new Set(list2.filter(Boolean))];
+function namesOf(items, kind) {
+  const list2 = unique2(items.map((item) => ["contact_found", "outreach"].includes(kind) || item.contact_id && !item.app_id && kind !== "rejection" ? personLabel(item) : jobLabel(item)));
+  if (list2.length <= 3) return list2.join(", ");
+  return `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more`;
+}
+function rowView(row) {
+  const items = asList10(row?.items);
+  const kind = row?.kind;
+  const count = Number(row?.count) || items.length || 1;
+  const latest = row?.latest ?? items[0] ?? row ?? {};
+  let title;
+  let detail;
+  if (count > 1) {
+    switch (kind) {
+      case "rejection": {
+        title = `${count} employers said no`;
+        const companies = unique2(items.map((i) => clean16(i.company) || jobLabel(i))).filter(Boolean);
+        detail = companies.length <= 3 ? companies.join(", ") : `${companies.slice(0, 3).join(", ")} and ${companies.length - 3} more`;
+        break;
+      }
+      case "watch":
+        title = "The watch";
+        detail = `${count} looks: ${singleDetail(latest)}`;
+        break;
+      case "scored":
+        title = `${count} roles checked`;
+        detail = namesOf(items, kind);
+        break;
+      case "staged":
+        title = `${count} roles packed`;
+        detail = namesOf(items, kind);
+        break;
+      case "submitted":
+        title = `${count} applications sent`;
+        detail = namesOf(items, kind);
+        break;
+      case "reply":
+        title = `${count} replies`;
+        detail = namesOf(items, kind);
+        break;
+      case "interview":
+        title = `${count} interviews`;
+        detail = namesOf(items, kind);
+        break;
+      case "offer":
+        title = `${count} offers`;
+        detail = namesOf(items, kind);
+        break;
+      case "contact_found":
+        title = `${count} people found`;
+        detail = namesOf(items, kind);
+        break;
+      case "outreach":
+        title = `${count} people reached`;
+        detail = namesOf(items, kind);
+        break;
+      case "binned":
+        title = `${count} roles put aside`;
+        detail = namesOf(items, kind);
+        break;
+      case "saved":
+        title = `${count} roles saved`;
+        detail = namesOf(items, kind);
+        break;
+      default:
+        title = `${count} changes`;
+        detail = namesOf(items, kind);
+    }
+  } else {
+    title = singleTitle(latest);
+    detail = singleDetail(latest);
+  }
+  if (asList10(row?.items).some((item) => item?.earlier === true) && detail) {
+    detail = `${detail} (${count > 1 ? "earlier applications included" : "earlier application"})`;
+  }
+  return {
+    title,
+    detail,
+    actor: clean16(row?.actor ?? latest.actor),
+    time: timeLabel(isoOf(row?.at ?? latest.at) ?? Date.now()),
+    at: row?.at ?? latest.at,
+    atMs: row?.atMs ?? isoOf(row?.at ?? latest.at) ?? 0,
+    count,
+    kind
+  };
+}
+function foldItems(items, { windowMs = HUB_FOLD_MS } = {}) {
+  const list2 = asList10(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
+  const groups = [];
+  for (const item of list2) {
+    const last = groups[groups.length - 1];
+    if (last && last.kind === item.kind && last.actor === item.actor && last.atMs - item.atMs <= windowMs) {
+      last.items.push(item);
+      last.count = last.items.length;
+      continue;
+    }
+    groups.push({
+      id: `${item.kind}:${item.at}:${groups.length}`,
+      kind: item.kind,
+      actor: item.actor,
+      at: item.at,
+      atMs: item.atMs,
+      items: [item],
+      count: 1,
+      latest: item,
+      app_id: item.app_id ?? null,
+      contact_id: item.contact_id ?? null,
+      company: item.company ?? null,
+      role: item.role ?? null,
+      name: item.name ?? null
+    });
+  }
+  return groups;
+}
+function splitByLastSeen(rows2, lastSeen) {
+  const cut = Number.isFinite(Number(lastSeen)) ? Number(lastSeen) : 0;
+  const fresh2 = [];
+  const seen = [];
+  for (const row of asList10(rows2)) {
+    if (Number(row?.atMs) > cut) fresh2.push(row);
+    else seen.push(row);
+  }
+  return { fresh: fresh2, seen };
+}
+function inboxBlocks(rows2, { lastSeen = 0, now = Date.now(), limit = HUB_PER_PAGE } = {}) {
+  const all2 = asList10(rows2);
+  if (!(Number(lastSeen) > 0)) lastSeen = msOf(now) - 864e5;
+  const cap2 = Number.isFinite(Number(limit)) && Number(limit) > 0 ? Math.trunc(Number(limit)) : HUB_PER_PAGE;
+  const sliced = all2.slice(0, cap2);
+  const cut = Number.isFinite(Number(lastSeen)) ? Number(lastSeen) : 0;
+  const hasFresh = all2.some((r) => Number(r?.atMs) > cut);
+  const hasSeen = all2.some((r) => Number(r?.atMs) <= cut);
+  const blocks = [];
+  let lastDay = null;
+  let divider = false;
+  for (const row of sliced) {
+    const fresh2 = Number(row.atMs) > cut;
+    if (!divider && hasFresh && hasSeen && !fresh2) {
+      blocks.push({ type: "divider", label: "what you had already seen" });
+      divider = true;
+    }
+    const day3 = dayLabel2(row.at, now);
+    if (day3 && day3 !== lastDay) {
+      blocks.push({ type: "day", label: day3 });
+      lastDay = day3;
+    }
+    blocks.push({ type: "row", row, view: rowView(row), fresh: fresh2 });
+  }
+  return { blocks, total: all2.length, shown: sliced.length, hasMore: all2.length > sliced.length };
+}
+function rowDestination(row) {
+  const kind = row?.kind;
+  const items = asList10(row?.items);
+  const latest = row?.latest ?? items[0] ?? row ?? {};
+  const count = Number(row?.count) || items.length || 1;
+  if (kind === "watch") return { type: "watch" };
+  if (latest.session_id || kind === "run") return { type: "desk", sessionId: latest.session_id ?? null };
+  if (count > 1) {
+    if (kind === "rejection") return { type: "jobs", tab: "back" };
+    if (kind === "contact_found" || kind === "outreach") return { type: "network" };
+    if (kind === "staged") return { type: "jobs", tab: "ready" };
+    if (kind === "scored") return { type: "jobs", tab: "decide" };
+    if (kind === "submitted") return { type: "jobs", tab: "sent" };
+    if (kind === "reply" || kind === "interview" || kind === "offer") return { type: "jobs", tab: "back" };
+    if (kind === "binned") return { type: "jobs", tab: "aside" };
+    if (kind === "saved") return { type: "jobs", tab: "later" };
+  }
+  if (kind === "contact_found" || kind === "outreach") return { type: "network" };
+  if (latest.contact_id && kind !== "rejection" && (!latest.app_id || ["reply", "interview", "offer"].includes(kind))) {
+    return { type: "network" };
+  }
+  if (latest.app_id) return { type: "job", appId: latest.app_id };
+  if (latest.contact_id) return { type: "network" };
+  if (kind === "rejection") return { type: "jobs", tab: "back" };
+  if (kind === "staged") return { type: "jobs", tab: "ready" };
+  if (kind === "submitted") return { type: "jobs", tab: "sent" };
+  return { type: "jobs", tab: "decide" };
+}
+function teamDestination(row, { leadId = null, haxRuns = [], leadBusy = false } = {}) {
+  const runs = asList10(haxRuns).filter((r) => r && r.id);
+  if (row?.kind === "hax") {
+    if (!leadBusy && runs.length === 1) return { type: "desk", sessionId: runs[0].id };
+    if (!leadBusy && runs.length > 1) return { type: "desk", sessionId: null };
+    if (!leadBusy && row.state === "listening" && asList10(row.work).length) return { type: "deskwork", trackId: "hax" };
+    return { type: "hax" };
+  }
+  if (row?.kind === "track") {
+    if (row.state !== "working" && row.state !== "waiting" && asList10(row.work).length) return { type: "deskwork", trackId: row.tagId ?? row.id ?? null };
+    if (row.sessionId) return { type: "desk", sessionId: row.sessionId };
+    return { type: "desk", sessionId: null };
+  }
+  return { type: "hax" };
+}
+var seg = (text2, link = null) => link ? { text: text2, link } : { text: text2 };
+var jobLink = (appId) => appId ? { type: "job", appId } : null;
+var jobsLink = (tab) => ({ type: "jobs", tab });
+var watchLink = () => ({ type: "watch" });
+var networkLink = (tab = null) => tab ? { type: "network", tab } : { type: "network" };
+var needsLink = () => ({ type: "needs" });
+var connectorLink = () => ({ type: "you", tab: "connectors", connector: "gmail" });
+var joinSegments = (segments) => segments.map((s) => s.text).join("");
+function capitalizeSegments(segments) {
+  if (!segments.length) return segments;
+  const first = segments[0];
+  const text2 = String(first.text ?? "");
+  if (!text2) return segments;
+  const changed = text2[0].toUpperCase() + text2.slice(1);
+  return [{ ...first, text: changed }, ...segments.slice(1)];
+}
+function lowerLead(segments) {
+  if (!segments.length) return segments;
+  const first = segments[0];
+  const text2 = String(first.text ?? "");
+  if (!text2 || first.link) return segments;
+  if (/^Hax\b/.test(text2)) return segments;
+  const changed = text2[0].toLowerCase() + text2.slice(1);
+  return [{ ...first, text: changed }, ...segments.slice(1)];
+}
+function sentenceWithPrefix(prefix, segments) {
+  const body = prefix ? lowerLead(segments) : capitalizeSegments(segments);
+  return prefix ? [seg(prefix), ...body] : body;
+}
+function watchSentence(watch, errors) {
+  if (errors?.watch) return { kind: "failed", segments: [seg("Could not read the watch.")] };
+  if (!watch || watch.in_use === false) return null;
+  const next = clean16(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
+  if (next) return { kind: "next", segments: [seg(`The watch looks again ${/^\d/.test(next) ? `at ${next}` : `on ${next.replace(" ", " at ")}`}.`)] };
+  return { kind: "none", segments: [seg("The watch has no next look set.")] };
+}
+function needsSentence(needs2, urgent, errors) {
+  if (errors?.foryou) return null;
+  const count = asList10(needs2).length;
+  if (!count) return null;
+  if (count === 1) {
+    const title = clean16(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
+    return [seg("One thing needs you: "), seg(title, needsLink()), seg(".")];
+  }
+  return [seg(`${count} things need you`), urgent ? seg(`, ${urgent} urgent`) : seg(""), seg(".")].filter((s) => s.text);
+}
+function linkForRow(row) {
+  const dest = rowDestination(row);
+  if (dest.type === "job") return jobLink(dest.appId);
+  if (dest.type === "jobs") return jobsLink(dest.tab);
+  if (dest.type === "watch") return watchLink();
+  if (dest.type === "network") return networkLink();
+  if (dest.type === "desk") return { type: "desk", sessionId: dest.sessionId ?? null };
+  if (dest.type === "hax") return { type: "hax" };
+  return null;
+}
+function openingLine({ hub = null, errors = {}, loaded = true, foryou = null, watch = null, lastSeen = 0, now = Date.now() } = {}) {
+  const nowMs = msOf(now);
+  const firstLook = !(Number(lastSeen) > 0);
+  const last = firstLook ? nowMs - 864e5 : Number(lastSeen);
+  const shapedForyou = errors?.foryou ? null : shapeForyou(foryou);
+  const needs2 = shapedForyou ? shapedForyou.needsActive : [];
+  const urgent = shapedForyou ? shapedForyou.counts.urgent : 0;
+  const finish = (state4, sentences2) => {
+    const kept3 = sentences2.filter((s) => Array.isArray(s) && s.length).map((s) => s.filter((x) => x && x.text)).filter((s) => s.length);
+    return { state: state4, sentences: kept3, text: kept3.map(joinSegments).join(" ") };
+  };
+  if (loaded === false && !hub) {
+    return finish("loading", [[seg("Reading what changed since you looked\u2026")]]);
+  }
+  if (errors?.hub || !hub) {
+    const sentences2 = [[seg("Could not read what changed since you looked.")]];
+    const watchLine = watchSentence(watch, errors);
+    if (watchLine) sentences2.push(watchLine.segments);
+    const waiting2 = needsSentence(needs2, urgent, errors);
+    if (waiting2) sentences2.push(waiting2);
+    return finish("failed", sentences2.slice(0, 3));
+  }
+  const rows2 = foldItems(hub?.items ?? []);
+  const { fresh: fresh2 } = splitByLastSeen(rows2, last);
+  const period = periodLabel(last, nowMs);
+  const prefix = firstLook ? "In the last day, " : `Since ${period}, `;
+  if (!fresh2.length) {
+    const first = firstLook ? "Nothing new in the last day." : `Nothing new since you looked ${period}.`;
+    const sentences2 = [[seg(first)]];
+    const watchLine = watchSentence(watch, errors);
+    if (watchLine) sentences2.push(watchLine.segments);
+    const waiting2 = needsSentence(needs2, urgent, errors);
+    if (waiting2) sentences2.push(waiting2);
+    return finish("quiet", sentences2.slice(0, 3));
+  }
+  const total = fresh2.reduce((n, row) => n + (Number(row.count) || 1), 0);
+  if (total === 1) {
+    const row = fresh2[0];
+    const item = row.latest ?? row;
+    const title = singleTitle(item);
+    const detail = singleDetail(item);
+    const link = linkForRow(row);
+    const kind = row.kind;
+    let sentence3;
+    if (kind === "watch") {
+      const linkText = prefix ? "the watch" : "The watch";
+      sentence3 = sentenceWithPrefix(prefix, [seg(linkText, link), seg(` ${detail}.`)]);
+    } else if (kind === "scored") {
+      sentence3 = sentenceWithPrefix(prefix, [seg("The team checked "), seg(title, link), seg(`: ${verdictWords(item.words)}.`)]);
+    } else if (kind === "staged") {
+      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" is packed and waiting for your go-ahead.")]);
+    } else if (kind === "submitted") {
+      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" was sent.")]);
+    } else if (kind === "rejection") {
+      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(" said no.")]);
+    } else if (kind === "contact_found") {
+      sentence3 = sentenceWithPrefix(prefix, [seg("Hax found "), seg(title, link), seg(".")]);
+    } else if (kind === "outreach") {
+      sentence3 = sentenceWithPrefix(prefix, [seg("Hax "), seg(detail, link), seg(` to ${title}.`)]);
+    } else if (kind === "reply" || kind === "interview" || kind === "offer" || kind === "binned" || kind === "saved") {
+      sentence3 = sentenceWithPrefix(prefix, [seg(title, link), seg(` ${detail}.`)]);
+    } else {
+      sentence3 = sentenceWithPrefix(prefix, [seg(title), seg(detail ? ` ${detail}.` : ".")]);
+    }
+    const sentences2 = [sentence3];
+    const waiting2 = needsSentence(needs2, urgent, errors);
+    if (waiting2) sentences2.push(waiting2);
+    return finish("changed", sentences2);
+  }
+  const ofKind = (kind) => fresh2.filter((r) => r.kind === kind);
+  const sum = (list2) => list2.reduce((n, r) => n + (Number(r.count) || 1), 0);
+  const allItems = (list2) => list2.flatMap((r) => asList10(r.items));
+  const ranked = [];
+  const add = (rank, clause) => ranked.push({ rank, clause });
+  const offerCount = sum(ofKind("offer"));
+  if (offerCount) add(1, [seg(`${offerCount} ${offerCount === 1 ? "offer" : "offers"}`, jobsLink("back")), seg(offerCount === 1 ? " came in" : " came in")]);
+  const interviewCount = sum(ofKind("interview"));
+  if (interviewCount) add(2, [seg(`${interviewCount} ${interviewCount === 1 ? "interview" : "interviews"}`, jobsLink("back")), seg(" to prepare for")]);
+  const replies2 = sum(ofKind("reply"));
+  if (replies2) add(3, [seg(`${replies2} ${replies2 === 1 ? "employer" : "employers"} wrote back`, jobsLink("back"))]);
+  const stagedRows = ofKind("staged");
+  if (stagedRows.length) {
+    const n = sum(stagedRows);
+    if (n === 1 && stagedRows.length === 1) {
+      const item = stagedRows[0].latest ?? allItems(stagedRows)[0];
+      add(4, [seg(jobLabel(item), jobLink(item.app_id)), seg(" is packed and waiting for your go-ahead")]);
+    } else {
+      add(4, [seg(`${n} roles are packed`, jobsLink("ready")), seg(" and waiting for your go-ahead")]);
+    }
+  }
+  const rejections = ofKind("rejection");
+  const rejectionCount = sum(rejections);
+  const mail = fresh2.some((r) => String(r.actor ?? "").includes("from your mail"));
+  if (rejectionCount) {
+    const lead = mail ? [seg("Hax read your mail and ")] : [];
+    const names = unique2(allItems(rejections).map((i) => clean16(i.company) || jobLabel(i))).filter(Boolean);
+    const text2 = `${rejectionCount} ${rejectionCount === 1 ? "employer" : "employers"} said no`;
+    add(5, rejectionCount === 1 && names.length === 1 ? [...lead, seg(names[0], jobLink(rejections[0].latest?.app_id ?? null)), seg(" said no")] : [...lead, seg(text2, jobsLink("back"))]);
+  }
+  const submitted = sum(ofKind("submitted"));
+  if (submitted) add(6, [seg(`${submitted} ${submitted === 1 ? "application went" : "applications went"} out`, jobsLink("sent"))]);
+  const scoredRows = ofKind("scored");
+  if (scoredRows.length) {
+    const n = sum(scoredRows);
+    add(7, [seg("the team checked "), seg(`${n} ${n === 1 ? "role" : "roles"}`, jobsLink("decide"))]);
+  }
+  const contactCount = sum(ofKind("contact_found"));
+  if (contactCount) add(8, [seg("Hax found "), seg(`${contactCount} ${contactCount === 1 ? "person" : "people"}`, networkLink()), seg(" worth reaching")]);
+  const outreachCount = sum(ofKind("outreach"));
+  if (outreachCount) add(9, [seg("Hax wrote to "), seg(`${outreachCount} ${outreachCount === 1 ? "person" : "people"}`, networkLink())]);
+  const watches = ofKind("watch");
+  if (watches.length) {
+    const latest = watches[0].latest ?? {};
+    const found = watches.reduce((n, r) => n + asList10(r.items).reduce((m, i) => m + (Number(i.found) || 0), 0), 0);
+    add(10, [seg("the watch", watchLink()), seg(found ? ` found ${found} new ${found === 1 ? "role" : "roles"}` : " found nothing new")]);
+    void latest;
+  }
+  if (mail && !rejectionCount) add(11, [seg("Hax read your mail")]);
+  ranked.sort((a, b) => a.rank - b.rank);
+  const clauses = ranked.slice(0, 3).map((r) => r.clause);
+  if (!clauses.length) clauses.push([seg(`${total} changes`)]);
+  const sentences = [];
+  const firstClause = prefix ? sentenceWithPrefix(prefix, clauses[0]) : capitalizeSegments(clauses[0]);
+  sentences.push([...firstClause, seg(".")]);
+  for (const clause of clauses.slice(1)) sentences.push([...capitalizeSegments(clause), seg(".")]);
+  const waiting = needsSentence(needs2, urgent, errors);
+  if (waiting) {
+    if (sentences.length < 3) sentences.push(waiting);
+    else sentences[2] = [...sentences[2].slice(0, -1), seg(" "), ...waiting];
+  }
+  return finish("changed", sentences.slice(0, 3));
+}
+function mailLine(mail, errors) {
+  if (errors?.mail || !mail || typeof mail !== "object") return { error: true, segments: [seg("Could not read Mail.")] };
+  const accounts = asList10(mail.accounts).filter((a) => a && typeof a === "object");
+  if (accounts.some((a) => a.needs_reconnect === true)) {
+    const lastRead = accounts.filter((a) => typeof a.synced_at === "string" && a.synced_at).map((a) => isoOf(a.synced_at)).filter((n) => Number.isFinite(n)).sort((a, b) => b - a)[0];
+    const when2 = lastRead === void 0 ? "" : ` \xB7 Hax last read it ${dayKey5(lastRead) === dayKey5(Date.now()) ? "at " + timeLabel(lastRead) : dateLabel(lastRead)}`;
+    return { error: false, segments: [seg(`Sign-in needed${when2}`, connectorLink())] };
+  }
+  const connected = accounts.filter((a) => a.needs_reconnect !== true && (a.connected === true || a.password_set === true));
+  if (!connected.length) return { error: false, segments: [seg("Not connected", connectorLink()), seg(" \xB7 Connect Gmail", connectorLink())] };
+  const synced = connected.map((a) => isoOf(a.synced_at)).filter((n) => n !== null).sort((a, b) => b - a)[0];
+  if (synced === void 0) return { error: false, segments: [seg("Connected \xB7 not read yet", connectorLink())] };
+  const p = zoneParts(synced);
+  const when = p ? `${p.d} ${MONTHS8[p.m - 1]} ${timeLabel(synced)}` : `${dateLabel(synced)} ${timeLabel(synced)}`;
+  return { error: false, segments: [seg(`Connected \xB7 last read ${when}`, connectorLink())] };
+}
+function shapeStanding({ jobs = null, wayin = null, events = null, mail = null, watch = null, tracks = null, errors = {}, now = Date.now() } = {}) {
+  const nowMs = msOf(now);
+  const lines = [];
+  if (errors?.jobs || !jobs || !Array.isArray(jobs.tabs)) {
+    lines.push({ key: "jobs", label: "Jobs", error: true, segments: [seg("Could not read Jobs.")] });
+  } else {
+    const count = (id) => {
+      const tab = jobs.tabs.find((t) => t && t.id === id);
+      const n = Number(tab?.count);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const newToLook = count("new") + count("worth");
+    lines.push({
+      key: "jobs",
+      label: "Jobs",
+      error: false,
+      segments: [
+        seg(`${newToLook} new to look at`, jobsLink("decide")),
+        seg(" \xB7 "),
+        seg(`${count("ready")} getting ready`, jobsLink("ready")),
+        seg(" \xB7 "),
+        seg(`${count("sent")} sent`, jobsLink("sent")),
+        seg(" \xB7 "),
+        seg(`${count("back")} ${count("back") === 1 ? "reply" : "replies"}`, jobsLink("back"))
+      ]
+    });
+  }
+  if (errors?.wayin || !wayin || !Array.isArray(wayin.ways)) {
+    lines.push({ key: "people", label: "People", error: true, segments: [seg("Could not read People.")] });
+  } else {
+    const ways = wayin.ways.filter((w) => w && typeof w === "object" && w.state !== "binned" && w.state !== "closed");
+    const talking = ways.filter((w) => w.talking === true).length;
+    const overdue = ways.filter((w) => w.overdue === true).length;
+    lines.push({
+      key: "people",
+      label: "People",
+      error: false,
+      segments: [
+        seg(`${talking} talking with you`, networkLink()),
+        seg(" \xB7 "),
+        seg(`${overdue} ${overdue === 1 ? "follow-up" : "follow-ups"} overdue`, networkLink())
+      ]
+    });
+  }
+  if (errors?.events || !events || !Array.isArray(events.events)) {
+    lines.push({ key: "events", label: "Events", error: true, segments: [seg("Could not read Events.")] });
+  } else {
+    const today = dayKey5(nowMs);
+    const end = new Date((dayNumber(today) + 14) * 864e5).toISOString().slice(0, 10);
+    const soon2 = events.events.filter((e) => e && typeof e.date === "string" && e.date >= today && e.date <= end);
+    if (!soon2.length) {
+      lines.push({ key: "events", label: "Events", error: false, segments: [seg("Nothing found for the next two weeks", networkLink("events"))] });
+    } else {
+      const next = soon2.slice(0, 2).map((e) => `${clean16(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
+      const text2 = soon2.length === 1 ? next[0] : `${soon2.length} in the next two weeks: ${next.join(", ")}${soon2.length > 2 ? ` and ${soon2.length - 2} more` : ""}`;
+      lines.push({ key: "events", label: "Events", error: false, segments: [seg(text2, networkLink("events"))] });
+    }
+  }
+  const mailRead = mailLine(mail, errors);
+  lines.push({ key: "mail", label: "Mail", error: mailRead.error, segments: mailRead.segments });
+  if (watch?.in_use === false && !errors?.watch) {
+  } else if (errors?.watch || !watch || typeof watch !== "object") {
+    lines.push({ key: "watch", label: "The watch", error: true, segments: [seg("Could not read the watch.")] });
+  } else {
+    const last = watch.last_run ? watch.last_day === dayKey5(nowMs) ? watch.last_run_when || "today" : [dateLabel(isoOf(`${watch.last_day ?? ""}T12:00:00Z`) ?? nowMs), watch.last_run_when].filter(Boolean).join(" ") : "";
+    const lastText = last ? `Last look ${last}` : "Not looked yet";
+    const found = Number(watch.last_found);
+    const foundText2 = Number.isFinite(found) ? found > 0 ? `found ${found} new` : "found nothing new" : "";
+    const nextText = watch.next_run_when ? `next look ${watch.next_run_when}` : watch.next_run ? `next look ${timeLabel(isoOf(watch.next_run) ?? nowMs)}` : "no next look set";
+    lines.push({
+      key: "watch",
+      label: "The watch",
+      error: false,
+      segments: [seg([lastText, foundText2, nextText].filter(Boolean).join(" \xB7 "), watchLink())]
+    });
+  }
+  if (errors?.tracks) lines.push({ key: "tracks", label: "Track agents", error: true, segments: [seg("Could not read Tracks.")] });
+  return lines;
+}
+function rowRef(row) {
+  const latest = row?.latest ?? asList10(row?.items)[0] ?? row ?? {};
+  if (latest.app_id) return jobRef(latest.app_id);
+  if (latest.contact_id) return updateRef(`hub:${latest.contact_id}`);
+  if (latest.kind === "watch") return updateRef(`hub-watch:${latest.at ?? ""}`);
+  return updateRef(`hub:${row?.kind ?? "item"}:${row?.at ?? ""}`);
+}
+function lineRef(key) {
+  return updateRef(`hub-line:${key}`);
+}
+function askDetail(row, view = null) {
+  const v = view ?? rowView(row);
+  const label = `For you \xB7 ${v.title || "Inbox"}`;
+  const quote = [v.title, v.detail].filter(Boolean).join(" ") || label;
+  return { refs: [{ ref: rowRef(row), label }], label, quote, stay: true };
+}
+
 // app/v3/Orbit.jsx
 var import_react71 = __toESM(require("react"), 1);
 
@@ -81129,7 +81006,7 @@ function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
     const still2 = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
     const turned = Object.fromEntries(NAMES3.map((n) => [n, 0])), focus = Object.fromEntries(NAMES3.map((n) => [n, 0]));
     const known = /* @__PURE__ */ new Map();
-    let raf = 0, last = 0, clock4 = 0, since2 = 3, speed = 1, near = false, seen = true, scale = 1, colours = null, asked = -9;
+    let raf = 0, last = 0, clock4 = 0, since = 3, speed = 1, near = false, seen = true, scale = 1, colours = null, asked = -9;
     const look = () => {
       const css = getComputedStyle(holder), v = (n) => {
         ctx.fillStyle = "#888888";
@@ -81155,9 +81032,9 @@ function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
         turned[n] = (turned[n] + dt * speed * TURN / RINGS[n].turn) % TURN;
         focus[n] = calm ? Number(now.ring === n) : ease2(focus[n], now.ring === n ? 1 : 0, 8, dt);
       }
-      since2 += dt;
-      if (since2 > (now.busy ? BUSY_EVERY : WAVE_EVERY)) since2 = 0;
-      const wave = calm || since2 > WAVE_TAKES ? null : 46 + settle(since2 / WAVE_TAKES) * 210;
+      since += dt;
+      if (since > (now.busy ? BUSY_EVERY : WAVE_EVERY)) since = 0;
+      const wave = calm || since > WAVE_TAKES ? null : 46 + settle(since / WAVE_TAKES) * 210;
       const bodies = now.orbit.named.map((job, i) => {
         let k = known.get(job.id);
         if (!k) {
@@ -81277,7 +81154,7 @@ function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
 }
 
 // app/v3/Hub.jsx
-var import_hub3 = __toESM(require_hub(), 1);
+var import_hub2 = __toESM(require_hub(), 1);
 
 // app/v3/brief.js
 var clean17 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
@@ -81811,7 +81688,7 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
   }))) : null, !errors.hub && looking ? /* @__PURE__ */ import_react72.default.createElement("p", { className: "hub-looking" }, looking) : null, !errors.hub && moreChanges > 0 ? /* @__PURE__ */ import_react72.default.createElement("button", { type: "button", className: "link quiet hub-list-more", onClick: openNotifications }, inbox.hasMore ? "See earlier in All activity" : `${moreChanges} earlier in All activity`) : null)) : null;
   const sectionView = { next: nextSection, moved: movedSection, search: searchSection };
   const headlineKey = `${billboard.state}:${current2?.kind || ""}:${current2?.id || current2?.title || ""}`;
-  return /* @__PURE__ */ import_react72.default.createElement(V3Frame, { title: "For you", date: "", place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react72.default.createElement("style", null, import_hub3.default), /* @__PURE__ */ import_react72.default.createElement(
+  return /* @__PURE__ */ import_react72.default.createElement(V3Frame, { title: "For you", date: "", place: "hub", pageClass: "hub-page" }, /* @__PURE__ */ import_react72.default.createElement("style", null, import_hub2.default), /* @__PURE__ */ import_react72.default.createElement(
     "section",
     {
       className: `hub-hero bb-${billboard.state}`,
@@ -82862,7 +82739,7 @@ var shape = {
   shapeStanding,
   readSeen,
   writeSeen,
-  seenKey,
+  seenKey: seenKey2,
   askDetail,
   rowRef,
   lineRef,
