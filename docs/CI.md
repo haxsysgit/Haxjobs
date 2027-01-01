@@ -42,9 +42,11 @@ Pushing a version tag that starts with `v`, for example `v0.2.0`, starts the `re
 
 1. The `verify` job calls the same `ci` workflow at the tagged commit. If any check fails, no release is made.
 2. The `release` job checks that the tag looks like `vX.Y.Z` or a pre-release such as `vX.Y.Z-rc.1`.
-3. It creates a GitHub release with generated notes and a short source-snapshot note. Tags with a hyphen are marked as
+3. It creates a GitHub release with generated notes and a short note, then builds the direct browser extension zip from
+   `harness/browser/extension` and attaches the zip and `SHA256SUMS` to the release. Tags with a hyphen are marked as
    pre-releases.
-4. If a release for that tag already exists, the job leaves it as it is.
+4. If a release for that tag already exists, the job leaves it as it is and still adds or replaces the extension zip
+   and checksum.
 
 To cut a release, a maintainer runs:
 
@@ -55,9 +57,10 @@ git tag -a v0.2.0 -m "HaxJobs v0.2.0"
 git push origin v0.2.0
 ```
 
-Releases are source snapshots for now. HaxJobs is not yet packaged as a desktop app, an installer or an npm package;
-the developer install is in [INSTALL.md](INSTALL.md). Installers and packages will be added when packaging work is
-ready. The tags `v0.1.0` and `v0.1.1` are older tags from before this workflow and have no GitHub release.
+Releases carry the source snapshot and the direct browser extension zip. HaxJobs still runs on the DSH Next desktop app
+through the developer install in [INSTALL.md](INSTALL.md); a standalone desktop app and installer are not shipped yet.
+The ten npm packages are published separately through trusted publishing (`.github/workflows/publish.yml`). The tags
+`v0.1.0` and `v0.1.1` are older tags from before this workflow and have no GitHub release.
 
 ## Security
 

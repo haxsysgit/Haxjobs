@@ -1,6 +1,6 @@
 {
   "name": "@haxsys/dsh-hj-policy",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "main": "index.js",
   "description": "The owner's safety rules for agents on DeepSeek Harness (HaxJobs Plan 004).",
@@ -28,8 +28,8 @@
     "policy.json"
   ],
   "dependencies": {
-    "@haxsys/dsh-runtime": "0.1.1",
-    "@haxsys/hj": "0.1.1"
+    "@haxsys/dsh-runtime": "0.2.0",
+    "@haxsys/hj": "0.2.0"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs"

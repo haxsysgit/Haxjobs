@@ -48,8 +48,21 @@ jobs:
             echo "Release $tag already exists; nothing to do."
             exit 0
           fi
-          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "Source snapshot only. HaxJobs is not yet packaged as a desktop app or installer; see docs/INSTALL.md for the developer install.")
+          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "HaxJobs $tag source snapshot and the direct browser extension zip. HaxJobs runs on the DSH Next desktop app through the developer install in docs/INSTALL.md; a standalone desktop app and installer are not shipped yet.")
           if [[ "$tag" == *-* ]]; then
             args+=(--prerelease)
           fi
           gh release create "$tag" "${args[@]}"
+      - name: Build and attach the browser extension zip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version=$(node -p "require('./harness/browser/extension/manifest.json').version")
+          name="haxjobs-extension-${version}.zip"
+          mkdir -p dist
+          (cd harness/browser/extension && zip -q -r "../../../dist/${name}" .)
+          sha256sum "dist/${name}" > dist/SHA256SUMS
+          gh release upload "$tag" "dist/${name}" dist/SHA256SUMS --clobber
