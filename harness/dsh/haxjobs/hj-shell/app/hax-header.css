@@ -34,12 +34,21 @@
   white-space: nowrap;
 }
 .hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.hax-head-working { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-family: var(--font-ui); font-size: 12px; line-height: 1.4; cursor: pointer; }
+.hax-head-working:hover, .hax-head-working:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
+.hax-head-working > span:last-child { margin-left: 4px; color: var(--blue-ink); font-weight: 500; }
+.hax-head-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; animation: hax-head-breathe 1.8s ease-in-out infinite; }
+@keyframes hax-head-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 .hax-head .foryou { height: 34px; }
 
 @media (max-width: 900px) {
   .hax-head { height: 56px; padding: 0 16px; gap: 8px; }
   .hax-head-title { font-size: 20px; }
   .hax-head .foryou { height: 36px; }
+  .hax-head-working { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hax-head-dot { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hax-head .foryou { transition: none; }

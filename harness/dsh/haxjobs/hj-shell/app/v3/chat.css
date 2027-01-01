@@ -115,20 +115,20 @@ html.hax-conversation [data-chat-group-part="response"] [data-slot="conversation
 /* An answer: a comfortable measure, the first line a touch larger, quiet structure. */
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] {
   font-family: var(--font-ui) !important; font-size: 15px !important; line-height: 1.6 !important; color: var(--ink) !important;
-  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 68ch;
+  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 700px;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 12px !important; text-wrap: pretty; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 14px !important; text-wrap: pretty; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :last-child { margin-bottom: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 {
-  font-family: var(--font-display) !important; font-weight: 650 !important; color: var(--ink) !important; line-height: 1.3 !important; margin: 22px 0 6px !important; text-wrap: balance;
+  font-family: var(--font-display) !important; font-weight: 600 !important; color: var(--ink) !important; line-height: 1.3 !important; margin: 24px 0 8px !important; text-wrap: balance;
 }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] > :first-child { margin-top: 0 !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 19px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 17px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 15.5px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h1 { font-size: 20px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h2 { font-size: 18px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h3 { font-size: 16px !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] h4 { font-size: 15px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol { margin: 4px 0 14px !important; padding-left: 20px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 5px 0 !important; line-height: 1.55 !important; padding-left: 3px; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ul, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] ol { margin: 6px 0 16px !important; padding-left: 22px !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li { margin: 6px 0 !important; line-height: 1.6 !important; padding-left: 3px; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li > p { margin: 0 0 4px !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] strong { font-weight: 650 !important; color: var(--ink) !important; }
@@ -138,12 +138,12 @@ html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-s
   font-family: var(--font-mono) !important; font-size: 12.5px !important; background: var(--wash) !important; color: var(--ink) !important;
   padding: 1px 5px !important; border-radius: 5px !important; border: 0 !important;
 }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote { margin: 4px 0 14px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--wash) !important; color: var(--ink-2) !important; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote { margin: 8px 0 16px !important; padding: 10px 14px !important; border: 0 !important; border-radius: 10px; background: var(--wash) !important; color: var(--ink-2) !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p { margin: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] blockquote p + p { margin-top: 8px !important; }
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 18px 0; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] hr { border: 0; border-top: 1px solid var(--rule); margin: 22px 0; }
 /* A table is rows on the page, not a grid of boxes: the first column names the thing. */
-html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse !important; border: 0 !important; font-size: 14px; line-height: 1.45; margin: 6px 0 16px; width: 100%; font-variant-numeric: tabular-nums; }
+html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] table { border-collapse: collapse !important; border: 0 !important; font-size: 14px; line-height: 1.45; margin: 8px 0 18px; width: 100%; font-variant-numeric: tabular-nums; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th, html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] td { font-family: var(--font-ui) !important; border: 0 !important; border-bottom: 1px solid var(--rule) !important; padding: 9px 16px 9px 0 !important; text-align: left; vertical-align: top; background: none !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] th { font-weight: 500 !important; font-size: 12.5px; color: var(--ink-3) !important; padding-top: 0 !important; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] tbody tr:last-child td { border-bottom: 0 !important; }
@@ -329,15 +329,6 @@ html.hax-conversation .hj-day-divider {
 }
 html.hax-conversation .hj-day-divider::before,
 html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule-2, var(--rule)); }
-/* Plan 047: the since card under today's line. */
-html.hax-conversation .hj-since {
-  width: 100%; box-sizing: border-box; margin: 0 0 14px !important; padding: 11px 14px;
-  border: 1px solid var(--rule); border-radius: 12px; background: var(--card);
-  font-family: var(--font-ui); font-size: 13px; line-height: 1.5; color: var(--ink-2);
-}
-html.hax-conversation .hj-since b { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
-html.hax-conversation .hj-since ul { margin: 0; padding-left: 18px; }
-html.hax-conversation .hj-since li { margin: 2px 0; }
 html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
 html.hax-conversation .hj-earlier-day :not(button)[class*="_frame"] > :not([class*="_root"]) { display: none !important; }
 html.hax-conversation .hj-earlier-day [class*="_older"],

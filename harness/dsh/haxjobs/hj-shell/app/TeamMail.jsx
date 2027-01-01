@@ -9,6 +9,7 @@ export function TriggerNode({ node }) {
   const [open, setOpen] = React.useState(false)
   const view = triggerView(node?.data)
   pageStyle('hj-team-mail-css', CSS_TEAM_MAIL)
+  if (!view) return null
   if (view.card) {
     return (
       <section className="hj-tmail" aria-label={view.head}>

@@ -11,6 +11,7 @@ import {
   nodeDaysFromEvents, nodeDaysFromChatSnapshot, dayDividerPlan,
   setEarlierDays, clearEarlierDays, setCurrentDays, clearCurrentDays, decorateDayDividers,
 } from '../hj-shell/app/day-dividers.js'
+import { triggerView } from '../hj-shell/app/team-mail.js'
 
 const REPO = join(import.meta.dirname, '..', '..', '..', '..')
 const APP = join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-shell', 'app')
@@ -266,4 +267,21 @@ test('Plan 033 thread: the shell fills the seat with lazy earlier days, quiet di
   for (const needle of ['conversation.history.before', 'hj-day-divider', 'data-hj-day-divider', 'hj-earlier-day', 'hj-history-sentinel', 'EarlierDays']) {
     assert.ok(built.includes(needle), needle)
   }
+})
+
+
+test('Plan 059 conversation: the reading surface stays clean and repeated side notes stay out', () => {
+  assert.equal(triggerView({ source: { kind: 'haxjobs-press' } }), null, 'a pressed card does not add a second note')
+  assert.equal(triggerView({ source: { kind: 'haxjobs-side' } }), null, 'a side question does not add a second note')
+  assert.equal(triggerView({ source: { kind: 'haxjobs-step' } }), null, 'a plan step does not add a second note')
+  assert.equal(triggerView({ source: { kind: 'haxjobs-team', said: 'Hello', from: 'Scout', what: 'message' } }).card, true, 'a teammate message still has its card')
+  const days = src('day-dividers.js')
+  assert.ok(!days.includes('data-hj-since'), 'the conversation has no since summary card')
+  const css = src('v3/chat.css')
+  assert.ok(!css.includes('.hj-since'), 'the since card style is gone')
+  assert.match(css, /max-width: 700px/, 'the answer uses the wider Kimi reading measure')
+  const header = src('HaxHeader.jsx')
+  assert.match(header, /hax-head-working/, 'the header shows Hax is working from real sessions')
+  assert.match(header, /openDeskRun\(sessionId/, 'View opens the real run')
+  assert.match(header, /sessionId = null/, 'the header receives the current session')
 })

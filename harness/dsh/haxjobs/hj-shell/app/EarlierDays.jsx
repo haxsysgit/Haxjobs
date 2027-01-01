@@ -9,8 +9,7 @@ import { isSideSession } from './sessions.js'
 import { agentLineIds, agentOfSession } from './agent-chats.js'
 import { HistoryPlanContext, HistoryReadOnlyContext } from './history-context.js'
 import { foldPlan, initPlan } from '../../hj-turn/plan.mjs'
-import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers, setLastEarlierDay } from './day-dividers.js'
-import { dayKey } from './history.js'
+import { nodeDaysFromEvents, setEarlierDays, clearEarlierDays, decorateDayDividers } from './day-dividers.js'
 
 export function EarlierDays({
   sessionId, useSessions, useWorkspaces, workspace = null, retain = null,
@@ -25,15 +24,8 @@ export function EarlierDays({
     ? (agentOfSession(sessionId) ? agentLineIds({ list, workspaces, workspace, currentId: sessionId }) : leadLineIds({ list, workspaces, workspace, currentId: sessionId, homeId }))
     : []), [hax, list, workspaces, workspace, sessionId, homeId])
   const idsKey = allIds.join('\u0000')
-  // Plan 047: the since card under today's line needs the last earlier day even before an earlier session is loaded.
+  // Redraw the day dividers when the session list changes.
   useEffect(() => {
-    // An earlier session can be touched today (the day's rollover), so take the latest day before today it was made or
-    // used, not simply its last update.
-    const byId = list?.byId ?? {}
-    const today = dayKey(Date.now())
-    const days = allIds.flatMap((id) => [byId[id]?.updatedAt, byId[id]?.createdAt])
-      .map(Number).filter(Number.isFinite).map((t) => dayKey(t)).filter((d) => d && d < today).sort()
-    setLastEarlierDay(days.at(-1) ?? null)
     if (typeof document !== 'undefined') { try { decorateDayDividers(document) } catch { /* the next change decorates */ } }
   }, [idsKey, list])
   // A blank new day with earlier days above it is the same thread, not a new chat: tell the conversation fork, which

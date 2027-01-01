@@ -9,7 +9,7 @@ import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
 import { NeedsButton, NeedsSidebar } from './v3/NeedsYou.jsx'
 import { ElicitationPanel } from './v3/ElicitationPanel.jsx'
 import { NotificationsSheet } from './v3/Notifications.jsx'
-import { useV3, getV3, loadV3, reloadV3, rememberPlace } from './v3/store.js'
+import { useV3, getV3, loadV3, reloadV3, rememberPlace, openDeskRun } from './v3/store.js'
 import { shapeNotifications } from './foryou.js'
 import { homeSession } from './store.js'
 import { schemeOf } from './look.js'
@@ -36,7 +36,7 @@ export function HaxHeaderLayer({ children, sessionId, useSessions, useSessionSta
   const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
   const statuses = typeof useSessionStatus === 'function' ? useSessionStatus((s) => s) : null
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children
-  return <HaxHeader theme={theme} select={select} agentId={agentOfSession(sessionId)} list={list} statuses={statuses} />
+  return <HaxHeader theme={theme} select={select} agentId={agentOfSession(sessionId)} list={list} statuses={statuses} sessionId={sessionId} />
 }
 
 /** Plan 047 (owner, 22 December): a fresh session of the same conversation, carrying a handoff of this one. */
@@ -71,7 +71,7 @@ function RefreshButton({ agentId = null, name = 'Hax' }) {
   )
 }
 
-export function HaxHeader({ theme, select = null, agentId = null, list = null, statuses = null }) {
+export function HaxHeader({ theme, select = null, agentId = null, list = null, statuses = null, sessionId = null }) {
   const state = useV3()
   // Plan 047: an agent's chat is this same view with the agent's name on it.
   const saved = agentId ? (state.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null
@@ -86,6 +86,9 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   // Plan 048: the plan takes the side of the window while it is open; Needs you comes back when it closes.
   const planOpen = usePlanOpen() !== null && !agentId
   const elicitation = state.data.elicitation
+  const current = sessionId ? list?.byId?.[sessionId] : null
+  const currentStatus = sessionId ? (typeof statuses?.get === 'function' ? statuses.get(sessionId) : statuses?.[sessionId]) : null
+  const working = Boolean((currentStatus?.running ?? current?.running) === true)
 
   useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
   useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])
@@ -164,6 +167,11 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
           <TalkPicker name={name} current={agentId} team={state.data.team} list={list} statuses={statuses} select={select} />
           {agentId && saved ? <span className="hax-head-role">{saved.name}</span> : null}
         </div>
+        {working ? (
+          <button type="button" className="hax-head-working" onClick={() => openDeskRun(sessionId || null)} aria-label={`${name} is working. Open the run.`}>
+            <span className="hax-head-dot" aria-hidden="true" />{name} is working<span>View</span>
+          </button>
+        ) : null}
         <div className="hax-head-actions">
           {agentId ? null : <PlanButton />}
           <RefreshButton agentId={agentId} name={name} />
