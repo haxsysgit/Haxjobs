@@ -197,7 +197,7 @@ export function NeedsButton() {
     <button type="button" className={`ny-button${open ? ' on' : ''}`} onClick={press} aria-expanded={open}
       aria-label={`Needs you: ${count} ${count === 1 ? 'thing' : 'things'}${urgent ? `, ${urgent} urgent` : ''}`}>
       <style>{CSS_NEEDS}</style>
-      Needs you{count ? <b>{count}</b> : null}
+      <Icon name="you" size={15} /><span className="hax-header-label">Needs you</span>{count ? <b>{count}</b> : null}
     </button>
   )
 }

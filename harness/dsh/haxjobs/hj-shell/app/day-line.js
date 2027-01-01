@@ -17,7 +17,7 @@ export function dayLineLabel(dayKey, todayKey) {
   const base = `${DAY_NAMES[p.d.getUTCDay()]} ${p.d.getUTCDate()} ${MONTHS[p.d.getUTCMonth()]}${t && t.y !== p.y ? ` ${p.y}` : ''}`
   if (!t) return base
   const diff = Math.round((t.ms - p.ms) / 86400000)
-  if (diff === 0) return `Today, ${base}`
-  if (diff === 1) return `Yesterday, ${base}`
+  if (diff === 0) return `Today · ${base}`
+  if (diff === 1) return `Yesterday · ${base}`
   return base
 }

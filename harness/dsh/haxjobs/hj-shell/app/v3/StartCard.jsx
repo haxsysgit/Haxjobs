@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { uploadDocument } from '../live.js'
 import { useV3 } from './store.js'
+import { Icon } from './icons.jsx'
 import CSS_START from './start.css'
 
 const canSend = (inputActions) => typeof inputActions?.setDraft === 'function' && typeof inputActions?.submit === 'function'
@@ -71,19 +72,22 @@ export function StartCard({ useChat, useSession, inputActions }) {
   }
   if (!show || hasMessages || hasElicitation || hasWork || hasApproval) return null
   return (
-    <div className="hax-start" role="region" aria-label="Start with what you have">
-      <style>{CSS_START}</style>
-      <div className="hax-start-head">
-        <h2>Start with what you have.</h2>
-        <p>Upload a CV, paste a profile, or just start talking.</p>
+    <div className="hax-start-shell">
+      <div className="hax-start" role="region" aria-label="Start with what you have">
+        <style>{CSS_START}</style>
+        <p className="hax-start-top"><span>Start here<i aria-hidden="true">·</i>Hax</span></p>
+        <div className="hax-start-head">
+          <h2>Start with what you have.</h2>
+          <p>Upload a CV, paste a profile, or just start talking.</p>
+        </div>
+        <div className="hax-start-acts">
+          <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}><Icon name="file" size={15} />{busy ? 'Uploading…' : 'Upload a CV'}</button>
+          <button type="button" className="hax-start-btn" onClick={paste} disabled={busy}><Icon name="file" size={15} />Paste a profile</button>
+          <button type="button" className="hax-start-btn" onClick={talk} disabled={busy}><Icon name="chat" size={15} />Just talk</button>
+          <input ref={fileRef} className="hax-start-file" type="file" hidden accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
+        </div>
+        {error ? <p className="hax-start-error" role="alert">{error}</p> : null}
       </div>
-      <div className="hax-start-acts">
-        <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}>{busy ? 'Uploading…' : 'Upload a CV'}</button>
-        <button type="button" className="hax-start-btn" onClick={paste} disabled={busy}>Paste a profile</button>
-        <button type="button" className="hax-start-btn" onClick={talk} disabled={busy}>Just talk</button>
-        <input ref={fileRef} className="hax-start-file" type="file" hidden accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
-      </div>
-      {error ? <p className="hax-start-error" role="alert">{error}</p> : null}
     </div>
   )
 }

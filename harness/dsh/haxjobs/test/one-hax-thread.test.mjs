@@ -204,7 +204,7 @@ test('Plan 033 thread: decoration puts dividers inside a session, between sessio
     setEarlierDays('old', new Map([['o1', '2026-12-15'], ['o2', '2026-12-15'], ['o3', '2026-12-16']]))
     setCurrentDays(new Map([['c1', '2026-12-16']]))
     decorateDayDividers(doc, { today: '2026-12-16' })
-    const show = (c) => (c.getAttribute('data-hj-day-divider') ? `[${String(c.children[0]?.textContent ?? c.textContent).split(',')[0]}]` : c.getAttribute('data-chat-node-key'))
+    const show = (c) => (c.getAttribute('data-hj-day-divider') ? `[${String(c.children[0]?.textContent ?? c.textContent).split(/[·,]/)[0].trim()}]` : c.getAttribute('data-chat-node-key'))
     assert.deepEqual(earlier.children.map(show), ['[Yesterday]', 'o1', 'o2', '[Today]', 'o3'])
     assert.deepEqual(current.children.map(show), ['c1'], 'same day across the session boundary gets no second Today divider')
     // Idempotent: decorating again adds no nodes.

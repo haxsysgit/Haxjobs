@@ -1,16 +1,27 @@
-/* Plan 043 slice 4: the first Hax conversation's start card, above the composer. DSH theme tokens keep it in the
-   conversation's light or dark surface without borrowing HaxJobs' page root. */
-.hax-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px; margin: 0 0 10px; padding: 17px 19px 16px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 15%, transparent); border-radius: 14px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary); box-shadow: 0 2px 14px rgba(0, 0, 0, .16); }
+/* Plan 043 slice 4, restyled by Plan 059: the first Hax conversation's start card sits in the Kimi card shell,
+   aligned with the conversation cards and the composer. HaxJobs tokens, so every theme follows the page. */
+.hax-start-shell { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }
+.hax-start { box-sizing: border-box; max-width: 700px; margin: 0; padding: 18px; border: 1px solid var(--rule); border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: none; }
+.hax-start-top { margin: 0 0 9px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }
+.hax-start-top span { display: inline-flex; align-items: center; gap: 6px; }
+.hax-start-top i { font-style: normal; opacity: .5; }
 .hax-start-head { min-width: 0; }
-.hax-start h2 { margin: 0 0 5px; font-family: var(--font-display, 'Archivo', sans-serif); font-size: 20px; line-height: 1.12; letter-spacing: -.02em; color: var(--dsw-alias-label-primary); }
-.hax-start p { margin: 0; max-width: 58ch; color: var(--dsw-alias-label-secondary); font-size: 12.5px; line-height: 1.5; }
-.hax-start-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
-.hax-start-btn { min-height: 34px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 22%, transparent); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
-.hax-start-btn:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 9%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-label-primary) 42%, transparent); }
-.hax-start-btn.primary { border-color: var(--dsw-alias-label-primary); background: var(--dsw-alias-label-primary); color: var(--dsw-alias-bg-base); font-weight: 700; }
-.hax-start-btn.primary:hover { background: color-mix(in srgb, var(--dsw-alias-label-primary) 88%, var(--dsw-alias-button-info-fill)); }
-.hax-start-btn:focus-visible { outline: 2px solid var(--dsw-alias-button-info-fill); outline-offset: 2px; }
+.hax-start h2 { margin: 0 0 5px; font-family: var(--font-display); font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; color: var(--ink); }
+.hax-start p { margin: 0; max-width: 58ch; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.hax-start-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+.hax-start-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 9px 13px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--ink); font: 620 12.5px/1.25 var(--font-ui); white-space: nowrap; cursor: pointer; }
+.hax-start-btn:hover { background: var(--wash); }
+.hax-start-btn.primary { border-color: var(--action); background: var(--action); color: var(--on-action); }
+.hax-start-btn.primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.hax-start-btn:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hax-start-btn:disabled { opacity: .55; cursor: default; }
+.hax-start-btn svg { flex: none; width: 14px; height: 14px; }
 .hax-start-file { display: none; }
-.hax-start-error { grid-column: 1 / -1; margin: 0; padding: 7px 9px; border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 30%, var(--dsw-alias-state-error-primary)); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent); color: var(--dsw-alias-label-primary); font-size: 12px; }
-@media (max-width: 720px) { .hax-start { grid-template-columns: 1fr; gap: 13px; padding: 14px 14px 13px; border-radius: 12px; } .hax-start-acts { justify-content: flex-start; } .hax-start-btn { flex: 1 1 auto; text-align: center; } }
+.hax-start-error { margin: 14px 0 0; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--red) 30%, var(--rule)); border-radius: 9px; background: color-mix(in srgb, var(--red) 8%, var(--card)); color: var(--ink); font-size: 12px; line-height: 1.45; }
+@media (max-width: 600px) {
+  .hax-start-shell { width: calc(100% - 24px); padding-left: 0; }
+  .hax-start { padding: 15px; border-radius: 15px; }
+  .hax-start h2 { font-size: 18px; }
+  .hax-start-acts .hax-start-btn { flex: 1 1 auto; min-height: 44px; }
+  .hax-start-acts .hax-start-btn.primary { flex: 1 1 100%; order: -1; }
+}

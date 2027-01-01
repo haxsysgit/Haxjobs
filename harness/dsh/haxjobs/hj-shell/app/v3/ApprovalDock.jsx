@@ -18,7 +18,7 @@ function ExpiredApproval({ request, onAskAgain }) {
   const view = approvalView(request)
   return (
     <section className="hjs-approval hj-approval-expired" role="region" aria-label={`Expired: ${view.title}`}>
-      <div className="hjs-approval-top"><span className="hjs-approval-dot" />Hax needs your yes · {view.tag}</div>
+      <div className="hjs-approval-top"><span className="hjs-approval-lead"><span className="hjs-approval-dot" />Hax needs your yes · {view.tag}</span><span className="hjs-approval-status is-expired">Expired</span></div>
       <div className="hjs-approval-body">
         <h3>{view.title}</h3>
         <p className="hjs-approval-sub">Expired · nothing happened</p>

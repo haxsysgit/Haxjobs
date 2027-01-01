@@ -37,7 +37,9 @@ html.hax-conversation [data-conversation-content] {
   font-family: var(--font-ui);
 }
 html.hax-conversation ::selection { background: var(--blue-wash); color: var(--ink); }
-html.hax-conversation [class*="InputBar_card"] { max-width: var(--dsh-chat-content-width) !important; }
+html.hax-conversation [class*="InputBar_card"] { max-width: var(--dsh-chat-content-width) !important; border-radius: 18px !important; }
+html.hax-conversation [class*="InputBar_add"],
+html.hax-conversation [class*="InputBar_primary"] { width: 38px !important; height: 38px !important; border-radius: 12px !important; }
 html.hax-conversation .hj-ask { max-width: var(--dsh-chat-content-width) !important; }
 
 /* Message column and vertical rhythm. */
@@ -60,10 +62,10 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
   background: var(--said) !important;
   color: var(--ink) !important;
   border: 1px solid var(--said-edge) !important;
-  border-radius: 16px 16px 5px 16px !important;
-  padding: 10px 15px !important;
+  border-radius: 18px 18px 5px 18px !important;
+  padding: 11px 16px !important;
   font-family: var(--font-ui) !important;
-  font-size: 15px !important;
+  font-size: 14.5px !important;
   line-height: 1.5 !important;
   font-weight: 400 !important;
   letter-spacing: 0 !important;
@@ -79,7 +81,7 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
   background: color-mix(in srgb, var(--ink) 9%, transparent) !important;
   border: 0 !important; border-radius: 5px; padding: 1px 4px;
 }
-html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: min(78%, 560px) !important; }
+html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: min(80%, 560px) !important; }
 html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] {
   position: relative; height: 24px; min-height: 24px; gap: 6px; margin-top: 0 !important; align-items: center;
   justify-content: flex-end !important; padding-right: 0 !important;
@@ -104,6 +106,12 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
   html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-clock="start"] button { opacity: .65; }
 }
 
+/* The turn line is the Kimi shape: small name, mono time, quiet process fold at the right. */
+html.hax-conversation .hj-who-line { font-size: 12px; }
+html.hax-conversation .hj-who-line b { font-weight: 650; }
+html.hax-conversation .hj-who-line time { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+html.hax-conversation .hj-who-fold { margin-left: auto; font-size: 11px; }
+
 /* What Hax says. Its name and mark are the turn's first line (WorkArea.jsx), once a turn. On the way to the answer the
    newest sentence reads plainly and falls quiet when Hax goes on working; the answer is what stays. */
 html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] { position: relative; padding-left: 38px; }
@@ -117,8 +125,8 @@ html.hax-conversation [data-chat-group-part="response"] [data-slot="conversation
 
 /* An answer: a comfortable measure, the first line a touch larger, quiet structure. */
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] {
-  font-family: var(--font-ui) !important; font-size: 15px !important; line-height: 1.6 !important; color: var(--ink) !important;
-  letter-spacing: 0 !important; overflow-wrap: anywhere; max-width: 700px;
+  font-family: var(--font-ui) !important; font-size: 15.5px !important; line-height: 1.65 !important; letter-spacing: -.006em !important; color: var(--ink) !important;
+  overflow-wrap: anywhere; max-width: 700px;
 }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] :is(p, h1, h2, h3, h4, ul, ol, blockquote, table, pre, hr) { max-width: 650px; }
 html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] p { margin: 0 0 14px !important; text-wrap: pretty; }
@@ -327,12 +335,14 @@ html.hax-conversation .hx-tool-inspect { color: var(--blue-ink) !important; font
 html.hax-conversation [data-hj-history] { display: flex; flex-direction: column; min-width: 0; }
 html.hax-conversation .hj-history-sentinel { height: 1px; flex: none; }
 html.hax-conversation .hj-day-divider {
-  display: flex; align-items: center; gap: 10px; width: 100%; flex: none;
-  margin: 28px 0 10px !important; box-sizing: border-box; padding: 0;
-  font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: var(--ink);
+  display: flex; align-items: center; gap: 16px; width: 100%; flex: none;
+  margin: 20px 0 26px !important; box-sizing: border-box; padding: 0;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 500; font-variant-numeric: tabular-nums;
+  text-transform: uppercase; letter-spacing: .1em; line-height: 1; color: var(--ink-3);
 }
+html.hax-conversation .hj-day-divider span { padding: 0 4px; }
 html.hax-conversation .hj-day-divider::before,
-html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule-2, var(--rule)); }
+html.hax-conversation .hj-day-divider::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
 html.hax-conversation .hj-earlier-day { position: relative; min-width: 0; }
 html.hax-conversation .hj-earlier-day :not(button)[class*="_frame"] > :not([class*="_root"]) { display: none !important; }
 html.hax-conversation .hj-earlier-day [class*="_older"],
@@ -390,19 +400,43 @@ html.hax-conversation [data-chat-flow-kind] { text-wrap: pretty; }
 
 /* Smaller screens: 390px keeps room for the mark, the bubble and the code. */
 @media (max-width: 600px) {
-  html.hax-conversation { --hj-turn-indent: 32px; }
+  html.hax-conversation { --hj-turn-indent: 0px; }
+  html.hax-conversation[data-hj-talk] { --hj-turn-indent: 32px; }
+  html.hax-conversation .hjj.hjj.hjj .hjj-co { font-size: 9px !important; gap: 8px; }
+  html.hax-conversation .hjj.hjj.hjj .hjj-top { gap: 4px; }
+  html.hax-conversation .hjj.hjj.hjj .hjj-status { min-height: 23px; padding: 3px 7px; font-size: 9px; }
+  html.hax-conversation .hjf-acts .hjf-btn.primary,
+  html.hax-conversation .hjj-acts .hjf-btn.primary { flex: 1 1 100%; order: -1; min-height: 44px; }
+  html.hax-conversation .hjf-acts .hjf-btn.ghost,
+  html.hax-conversation .hjj-acts .hjf-btn.ghost { flex: 1 1 auto; min-height: 44px; }
+  html.hax-conversation .hj-approval-dock .hjs-approval-foot { flex-wrap: wrap; }
+  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn.pri { flex: 1 1 100%; order: -1; min-height: 44px; }
+  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-approval-sp { display: none; }
+  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn:not(.pri) { flex: 1 1 auto; min-height: 44px; }
+  html.hax-conversation .hj-day-divider { margin: 16px 0 21px !important; gap: 10px; font-size: 9px; }
+  /* The phone thread follows the Kimi gutters: no Hax avatar, 12px sides, full-width cards and composer. */
+  html.hax-conversation [data-conversation-scroll] [class*="_root"] > [class*="_scroll"] { padding-left: 12px !important; padding-right: 12px !important; }
+  html.hax-conversation [class*="InputBar_root"] { padding-left: 12px !important; padding-right: 12px !important; }
+  html.hax-conversation .hj-approval-dock { width: calc(100% - 24px); padding-left: 0; }
+  html.hax-conversation .hj-ask { width: calc(100% - 24px) !important; max-width: none !important; }
   html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
-    padding-left: 32px;
+    padding-left: 0;
     padding-top: 18px;
+    background-image: none;
     background-size: 28px 28px;
     background-position: -2px -2px;
   }
-  html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before { left: 32px; font-size: 12px; }
+  html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] { padding-left: 32px; background-image: var(--hj-talk-avatar); }
+  html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before { left: 0; font-size: 12px; }
+  html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::before { left: 32px; }
   html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]::after { left: 58px; }
-  html.hax-conversation [data-chat-flow-kind="turn-process"] { padding-left: 32px !important; }
-  html.hax-conversation [data-step-process] { margin-left: 32px !important; }
+  html.hax-conversation [data-chat-flow-kind="turn-process"] { padding-left: 0 !important; }
+  html.hax-conversation[data-hj-talk] [data-chat-flow-kind="turn-process"] { padding-left: 32px !important; }
+  html.hax-conversation [data-step-process] { margin-left: 0 !important; }
+  html.hax-conversation[data-hj-talk] [data-step-process] { margin-left: 32px !important; }
+  html.hax-conversation:not([data-hj-talk]) .hj-who-mark { display: none; }
   html.hax-conversation [data-chat-group-part="response"] [data-text-interaction-source] { font-size: 15px !important; }
-  html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: 86% !important; }
+  html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [class*="_userStack"] { max-width: 89% !important; }
   html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]) [data-message-bubble] { padding: 8px 12px !important; }
   html.hax-conversation [data-code-block-content] pre { font-size: 12px !important; padding: 10px 12px !important; }
 }
@@ -451,6 +485,6 @@ html.hax-conversation .hj-approval-dock .hjs-approval-body { padding: 5px 18px 6
 html.hax-conversation .hj-approval-dock .hjs-approval-body h3 { margin: 5px 0 4px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
 html.hax-conversation .hj-approval-dock .hjs-approval-sub { font-size: 13.5px; line-height: 1.55; }
 html.hax-conversation .hj-approval-dock .hjs-approval-foot { padding: 12px 18px 16px; }
-html.hax-conversation .hj-approval-dock .hjs-approval .hjs-btn { min-height: 38px; }
+html.hax-conversation .hj-approval-dock .hjs-approval .hjs-btn { min-height: 42px; padding: 9px 13px; border-radius: 10px; font-weight: 620; }
 html.hax-conversation .hj-approval-dock .cmp { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); overflow-y: auto; animation: none; }
 html.hax-conversation .hj-approval-dock .ny-sheet { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); }

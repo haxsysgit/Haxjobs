@@ -49,8 +49,8 @@ html.hax-conversation .hjf-note:last-child { margin-bottom: 0; }
 html.hax-conversation .hjf-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 html.hax-conversation .hjf-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-  height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid transparent;
-  background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600;
+  min-height: 42px; height: auto; padding: 9px 13px; border-radius: 10px; border: 1px solid transparent;
+  background: transparent; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 620;
   line-height: 1; white-space: nowrap; cursor: pointer;
   transition: background-color .14s ease, border-color .14s ease, color .14s ease;
 }
@@ -124,7 +124,14 @@ html.hax-conversation .hjf-fallback .hjf-note {
 /* A job in the chat (ChatJob.jsx): the job itself, answered where the person is reading. */
 html.hax-conversation .hjj.hjj.hjj.hjj { max-width: 700px; padding: 18px 20px 16px; border-radius: 18px; margin: 6px 0 10px; }
 html.hax-conversation .hjj.hjj.hjj.hjj p, html.hax-conversation .hjj.hjj.hjj.hjj h3, html.hax-conversation .hjj.hjj.hjj.hjj h4 { margin: 0 !important; max-width: none; }
-html.hax-conversation .hjj.hjj.hjj .hjj-co { display: flex; align-items: center; gap: 10px; font-size: 13px !important; line-height: 1.4; color: var(--ink-2); }
+html.hax-conversation .hjj.hjj.hjj .hjj-co { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0 0 9px !important; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono) !important; text-transform: uppercase; letter-spacing: .07em; }
+html.hax-conversation .hjj.hjj.hjj .hjj-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+html.hax-conversation .hjj.hjj.hjj .hjj-top i { font-style: normal; opacity: .5; }
+html.hax-conversation .hjj.hjj.hjj .hjj-top .who { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; text-transform: none; }
+html.hax-conversation .hjj.hjj.hjj .hjj-status { display: inline-flex; align-items: center; justify-content: center; flex: none; border: 1px solid var(--rule); border-radius: 20px; min-height: 24px; padding: 3px 8px; color: var(--ink-2); background: var(--paper-2, var(--wash)); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+html.hax-conversation .hjj.hjj.hjj .hjj-status.is-yours { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 32%, var(--rule)); background: color-mix(in srgb, var(--amber) 7%, var(--card)); }
+html.hax-conversation .hjj.hjj.hjj .hjj-status.is-on { color: var(--green); border-color: color-mix(in srgb, var(--green) 32%, var(--rule)); background: color-mix(in srgb, var(--green) 7%, var(--card)); }
+html.hax-conversation .hjj.hjj.hjj .hjj-status.is-off { color: var(--ink-3); }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 { font-family: var(--font-display) !important; font-size: 19px !important; font-weight: 650 !important; letter-spacing: -.02em; line-height: 1.25 !important; margin: 3px 0 7px !important; }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 button { all: unset; cursor: pointer; border-radius: 4px; }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 button:hover { color: var(--blue-ink); }
@@ -153,8 +160,8 @@ html.hax-conversation .hjj.hjj.hjj .hjj-peek-head em { margin-left: auto; font-s
 html.hax-conversation .hjj.hjj.hjj .hjj-peek-body { display: block; max-height: 170px; overflow: hidden; padding: 0 13px; font-size: 13px; line-height: 1.5; color: var(--ink-2); -webkit-mask-image: linear-gradient(black 60%, transparent); mask-image: linear-gradient(black 60%, transparent); }
 html.hax-conversation .hjj.hjj.hjj .hjj-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--rule); }
 html.hax-conversation .hjj.hjj.hjj .hjj-foot > p { flex: 1 1 200px; font-size: 14px; font-weight: 600; line-height: 1.4; }
-html.hax-conversation .hjj.hjj.hjj .hjj-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-html.hax-conversation .hjj.hjj.hjj.hjj .hjf-btn { height: 34px; padding: 0 14px; font-size: 13px; }
+html.hax-conversation .hjj.hjj.hjj .hjj-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+html.hax-conversation .hjj.hjj.hjj.hjj .hjf-btn { min-height: 42px; height: auto; padding: 9px 13px; font-size: 12.5px; }
 html.hax-conversation .hjj.hjj.hjj .hjj-run { display: inline-flex; align-items: center; gap: 9px; padding: 6px 0; border: 0; background: none; color: var(--ink-2); font: 500 13.5px/1.4 var(--font-ui); cursor: pointer; }
 html.hax-conversation .hjj.hjj.hjj .hjj-run:hover { color: var(--ink); }
 html.hax-conversation .hjj.hjj.hjj .hjj-dot { width: 2px; height: 12px; border-radius: 1px; background: var(--ink-2); }
@@ -188,3 +195,7 @@ html.hax-conversation .hjj.hjj.hjj.hjj-list > .hjj-foot { margin: 4px 0 0; paddi
 html.hax-conversation .hjj.hjj.hjj.hjj-list > .hjj-foot > p { font-weight: 400; font-size: 13px; color: var(--ink-3); }
 @keyframes hjj-in { from { opacity: 0; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) { html.hax-conversation .hjj.hjj.hjj .hjj-dot, html.hax-conversation .hjj.hjj.hjj .hjj-open { animation: none; } html.hax-conversation .hjj.hjj.hjj .hjj-row svg { transition: none; } }
+
+/* Plan 059: the job card keeps the Kimi action row, left aligned under the card; the plan card keeps its own footer. */
+html.hax-conversation .hjj.hjj.hjj:not(.hjp) .hjj-foot { justify-content: flex-start; }
+html.hax-conversation .hjj.hjj.hjj:not(.hjp) .hjj-acts { margin-left: 0; }

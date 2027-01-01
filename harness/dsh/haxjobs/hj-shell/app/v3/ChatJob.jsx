@@ -39,8 +39,9 @@ function Body({ id, view, again }) {
     <>
       {job.reasons?.worry?.length ? <FitReasons fit={{ good: [], worry: job.reasons.worry, unknown: [] }} /> : null}
       {error ? <p className="hjf-alert" role="alert">{error}</p> : null}
+      {task || yes || no || later ? (
       <footer className="hjj-foot">
-        {task ? <button type="button" className="hjj-run" onClick={() => openDeskRun(task.sessionId)} title="Watch it work"><span className="hjj-dot" aria-hidden="true" />{task.label}…</button> : <p>{job.ask || job.stands}</p>}
+        {task ? <button type="button" className="hjj-run" onClick={() => openDeskRun(task.sessionId)} title="Watch it work"><span className="hjj-dot" aria-hidden="true" />{task.label}…</button> : null}
         <span className="hjj-acts">
           {!task && no ? <button type="button" className="hjf-btn quiet" disabled={Boolean(busy)} onClick={() => act(no)}>{no.label}</button> : null}
           {!task && later ? <button type="button" className="hjf-btn ghost" disabled={Boolean(busy)} onClick={() => act(LATER)}>Later</button> : null}
@@ -48,6 +49,7 @@ function Body({ id, view, again }) {
           {!yes ? <button type="button" className="hjf-btn ghost" onClick={() => openJob(id)}>Open the job</button> : null}
         </span>
       </footer>
+      ) : null}
     </>
   )
 }
@@ -60,12 +62,13 @@ export function ChatJob({ id, kind = 'role' }) {
   const [view, again] = useRole(id)
   const [open, fold] = useFold(`job:${id}`)
   const has = whoHas(getV3().data, id)
+  const job = view ? chatJob(view) : null
   if (view === false) return <div className="hjf hjf-card hjj" data-hj-live="" data-hj-fence={kind} data-hj-card={`job:${id}`}><p className="hjf-note">This job is not in your search any more.</p></div>
   return (
     <article className="hjf hjf-card hjj" data-hj-live="" data-hj-fence={kind} data-hj-card={`job:${id}`} aria-label={view ? `${view.role} at ${view.company}` : 'A job'}>
       {view ? (
         <>
-          <CardHead over={<>{view.company}{has ? <Who agent={has} named /> : null}</>} title={view.role} name={`${view.role} at ${view.company}`} onTitle={() => openJob(id)} titleHint="Open the job" open={open} onFold={fold}>
+          <CardHead over={<><span>Job</span><i aria-hidden="true">·</i><span>{view.company}</span>{has ? <Who agent={has} named /> : null}</>} status={job ? { label: job.short, tone: view.ended ? 'off' : 'quiet' } : null} title={view.role} name={`${view.role} at ${view.company}`} onTitle={() => openJob(id)} titleHint="Open the job" open={open} onFold={fold}>
             <Facts facts={chatJob(view).facts} />
           </CardHead>
           {open ? <Body id={id} view={view} again={again} /> : null}

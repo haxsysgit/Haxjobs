@@ -228,7 +228,7 @@ export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy
   }
   return (
     <section className={`hjs-approval${view.compact ? ' compact' : ''}`} role={inline ? 'region' : 'alertdialog'} aria-labelledby={`apr-title-${request?.id || 'x'}`}>
-      <div className="hjs-approval-top"><span className={`hjs-approval-dot${request?.type === 'submit' || request?.type === 'declaration' ? ' red' : ''}`} />Hax needs your yes · {view.tag}</div>
+      <div className="hjs-approval-top"><span className="hjs-approval-lead"><span className={`hjs-approval-dot${request?.type === 'submit' || request?.type === 'declaration' ? ' red' : ''}`} />Hax needs your yes · {view.tag}</span><span className="hjs-approval-status is-pending">Waiting for you</span></div>
       <div className="hjs-approval-body">
         <h3 id={`apr-title-${request?.id || 'x'}`}>{view.title}</h3>
         <p className="hjs-approval-sub">{view.sub}</p>
