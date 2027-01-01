@@ -6,6 +6,7 @@
 // copy; the new version is used from the next start. Nothing here changes the DSH copy or the person's records.
 //
 //   node harness/dsh/bin/auto-update.mjs run        one update pass (the systemd timer runs this)
+//   node harness/dsh/bin/auto-update.mjs check      say what a pass would do, without cutting, switching or notifying
 //   node harness/dsh/bin/auto-update.mjs install    write and enable the user timer on this computer
 //   node harness/dsh/bin/auto-update.mjs status     show the timer and its last run
 //   node harness/dsh/bin/auto-update.mjs uninstall  stop and remove the user timer
@@ -103,6 +104,105 @@ export function safeToSwitch({ home = homedir(), env = process.env, now = new Da
     return { ok: false, why: `the worker state could not be read: ${error.message}` }
   }
   return { ok: true, why: null }
+}
+
+/**
+ * A read-only look at what the next update pass would do. It fetches public main so it can compare commits, but it
+ * does not fast-forward, install dependencies, cut a version, switch, write a lock or send a notice.
+ */
+export async function inspect({ repo = REPO, home = homedir(), env = process.env, now = new Date() } = {}) {
+  const branch = git(repo, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { env, allowFail: true })
+  const branchName = branch.status === 0 ? branch.stdout.trim() : null
+  const dirty = git(repo, ['status', '--porcelain'], { env }).stdout.trim()
+  const installed = versions({ env, home })
+  const latest = installed.at(-1) ?? null
+  const current = currentNumber({ env, home })
+  const base = { branch: branchName, dirty: Boolean(dirty), currentVersion: current, latestVersion: latest }
+  if (branchName !== 'main') return { ...base, status: 'skipped', why: `the checkout is on ${branchName || 'a detached commit'}; auto-update only runs on main` }
+  if (dirty) return { ...base, status: 'skipped', why: 'the checkout has uncommitted changes; auto-update would skip' }
+  git(repo, ['fetch', 'origin', 'main'], { env })
+  const before = git(repo, ['rev-parse', 'HEAD'], { env }).stdout.trim()
+  const remote = git(repo, ['rev-parse', 'origin/main'], { env }).stdout.trim()
+  let at = before
+  let fastForward = false
+  if (before !== remote) {
+    const canMove = git(repo, ['merge-base', '--is-ancestor', before, remote], { env, allowFail: true }).status === 0
+    if (!canMove) return { ...base, remote, status: 'skipped', why: 'local main has commits that are not on origin/main; auto-update would skip' }
+    at = remote
+    fastForward = true
+  }
+  const safeCut = safeToSwitch({ home, env, now })
+  const safeAfterCut = safeToSwitch({ home, env, now, appClosed: false })
+  const atMs = Number(git(repo, ['show', '-s', '--format=%ct', at], { env }).stdout.trim()) * 1000
+  const waitMs = settlingMs(atMs, now.getTime())
+  let status, why = null, nextVersion = null, words = [], installDirs = []
+  if (latest && latest.commit === at) {
+    const currentVersion = installed.find((v) => v.number === current) ?? null
+    if (current === latest.number) {
+      status = 'current'
+    } else if (currentVersion && currentVersion.commit !== latest.commit
+      && git(repo, ['merge-base', '--is-ancestor', latest.commit, currentVersion.commit], { env, allowFail: true }).status === 0) {
+      status = 'older'
+      nextVersion = current
+      why = `version ${current} is newer than version ${latest.number} in code; auto-update would not switch`
+    } else if (safeAfterCut.ok) {
+      status = 'would-switch'
+      nextVersion = latest.number
+      words = latest.says ?? []
+    } else {
+      status = 'waiting-switch'
+      nextVersion = latest.number
+      why = safeAfterCut.why
+    }
+  } else {
+    const changed = latest ? productChanged(repo, latest.commit, at) : true
+    if (!changed) {
+      status = 'no-version-needed'
+      why = 'new commits do not change app code; auto-update would make no version'
+    } else {
+      nextVersion = (latest?.number ?? 0) + 1
+      words = saysFor(repo, latest?.commit, at, env)
+      const files = latest ? git(repo, ['diff', '--name-only', `${latest.commit}..${at}`], { env }).stdout.trim().split('\n').filter(Boolean) : []
+      installDirs = latest ? installDirsForLockChanges(files) : [...INSTALL_DIRS]
+      if (!safeCut.ok) {
+        status = 'waiting-cut'
+        why = safeCut.why
+      } else if (waitMs > 0) {
+        status = 'settling'
+        why = `new app code is still settling; about ${Math.ceil(waitMs / 60000)} min left`
+      } else {
+        status = 'would-cut'
+        if (!safeAfterCut.ok) why = `after the cut it would wait to switch because ${safeAfterCut.why}`
+      }
+    }
+  }
+  return {
+    ...base, remote, at, fastForward, appChanged: status === 'would-cut' || status === 'waiting-cut' || status === 'settling',
+    says: words, installDirs, safeToCut: safeCut, safeToSwitch: safeAfterCut, nextVersion, status, ...(why ? { why } : {}),
+  }
+}
+
+function checkText(result) {
+  const lines = []
+  lines.push(`checkout: ${result.branch ?? 'detached'}${result.dirty ? ', with uncommitted changes' : ', clean'}`)
+  if (result.remote) lines.push(`public main: ${result.remote.slice(0, 8)}${result.fastForward ? ' (the checkout would fast-forward to it)' : ''}`)
+  lines.push(`version in use: ${result.currentVersion ?? 'none'}; latest installed: ${result.latestVersion?.number ?? 'none'}`)
+  if (result.nextVersion) lines.push(`next version if cut: ${result.nextVersion}`)
+  if (result.says?.length) lines.push(`words: ${result.says.join('; ')}`)
+  if (result.installDirs?.length) lines.push(`dependencies to install before a cut: ${result.installDirs.join(', ')}`)
+  const meaning = {
+    skipped: 'not moving (auto-update would skip)',
+    current: 'up to date',
+    older: 'not switching back to an older version',
+    'would-switch': 'would switch to the latest version',
+    'waiting-switch': 'the latest version is ready but would wait to switch',
+    'no-version-needed': 'no new version needed',
+    'waiting-cut': 'new app code is ready but a cut would wait',
+    settling: 'new app code is still settling before a cut',
+    'would-cut': 'would cut the next version, run its tests and then switch when safe',
+  }[result.status] ?? result.status
+  lines.push(`result: ${meaning}${result.why ? ` (${result.why})` : ''}`)
+  return lines.join('\n')
 }
 
 const NOTIFIED = 'auto-update-notified.json'
@@ -401,9 +501,15 @@ function status({ env = process.env } = {}) {
   return timer.status ?? 0
 }
 
-async function main([command = 'run']) {
+async function main([command = 'run', ...rest]) {
   if (command === 'run') {
     await run()
+    return
+  }
+  if (command === 'check') {
+    const result = await inspect()
+    if (rest.includes('--json')) console.log(JSON.stringify(result))
+    else console.log(checkText(result))
     return
   }
   if (command === 'install') {
@@ -418,7 +524,7 @@ async function main([command = 'run']) {
     process.exitCode = status()
     return
   }
-  throw new Error('use run, install, status or uninstall')
+  throw new Error('use run, check, install, status or uninstall')
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
