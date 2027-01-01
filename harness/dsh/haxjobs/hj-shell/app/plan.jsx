@@ -190,7 +190,7 @@ function ChangeCard({ s }) {
   const read = () => openPlan(s.id)
   return (
     <article className="hjf hjf-card hjj hjp hjp-change" data-hj-live="" aria-label={`Hax wants to change this plan: ${s.title}`}>
-      <CardHead over={<span className="hjp-stands is-yours">{standing(s).words}</span>} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
+      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: standing(s).words, tone: standing(s).tone }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
         <p className="hjj-facts">Your plan carries on as it is until you agree.</p>
       </CardHead>
       {open ? (
@@ -311,7 +311,7 @@ function RunningCard({ s }) {
   const readAll = <button type="button" className="hjf-btn ghost" onClick={read}>Read it all</button>
   return (
     <article className="hjf hjf-card hjj hjp" data-hj-live="" aria-label={s.title}>
-      <CardHead over={<span className={`hjp-stands is-${stands.tone}`}>{stands.words}</span>} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
+      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: stands.words, tone: stands.tone }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
         <p className="hjj-facts">{line}</p>
       </CardHead>
       {!open ? null : looking ? <LookBack s={s} /> : (
@@ -407,7 +407,7 @@ export function PlanButton() {
   const { data } = useV3()
   // While the plans are open the list has its own Close, and the bar has less room.
   if (usePlanOpen() !== null || !(data.plan?.strategies ?? []).some((s) => LIVE.includes(s.status))) return null
-  return <button type="button" className="foryou" onClick={() => openPlan()}>Plans</button>
+  return <button type="button" className="foryou" onClick={() => openPlan()}><Icon name="plan" size={14} /><span className="hax-header-label">Plans</span></button>
 }
 
 /** One line of the page. Pressing Change writes to Hax about that line, because its wording has to be checked again. */

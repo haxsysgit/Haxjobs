@@ -65,6 +65,7 @@ function RefreshButton({ agentId = null, name = 'Hax' }) {
         <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" />
         </svg>
+        <span className="hax-refresh-label">Fresh</span>
       </button>
       {state.note ? <span className="hax-refresh-note" role="status">{state.note}</span> : null}
     </span>
@@ -163,7 +164,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
       <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS + CSS_INBOX}</style>
       <header className="hax-head" aria-label={name} ref={headRef}>
         <div className="hax-head-id">
-          <span className="hax-head-mark" aria-hidden="true">{agentId ? <Bot agent={saved} size={24} /> : <Mark size={24} />}</span>
+          <span className="hax-head-mark" aria-hidden="true">{agentId ? <Bot agent={saved} size={28} /> : <Mark size={28} />}</span>
           <TalkPicker name={name} current={agentId} team={state.data.team} list={list} statuses={statuses} select={select} />
           {agentId && saved ? <span className="hax-head-role">{saved.name}</span> : null}
         </div>
@@ -180,7 +181,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
             aria-haspopup="dialog">
             {/* UI-1: the bell is Notifications; Needs you is the temporary sidebar. */}
             <Icon name={ICON_PATHS.bell ? 'bell' : 'tray'} size={15} />
-            <span>Notifications</span>
+            <span className="hax-header-label">Notifications</span>
             {notifUnread ? <span className="n">{notifUnread}</span> : null}
           </button>
           <NeedsButton />

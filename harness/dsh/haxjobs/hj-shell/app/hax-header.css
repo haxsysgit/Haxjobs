@@ -13,9 +13,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  height: 62px;
-  padding: 0 32px;
+  gap: 18px;
+  height: 66px;
+  padding: 0 24px;
   box-sizing: border-box;
   min-width: 0;
   background: transparent;
@@ -26,25 +26,37 @@
 .hax-head-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
-  letter-spacing: -.02em;
+  letter-spacing: -.045em;
   line-height: 1;
   color: var(--ink);
   white-space: nowrap;
 }
-.hax-head-actions { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+.hax-head-actions { display: flex; align-items: center; gap: 6px; flex: none; min-width: 0; }
 .hax-head-working { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font-family: var(--font-ui); font-size: 12px; line-height: 1.4; cursor: pointer; }
 .hax-head-working:hover, .hax-head-working:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
 .hax-head-working > span:last-child { margin-left: 4px; color: var(--blue-ink); font-weight: 500; }
 .hax-head-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; animation: hax-head-breathe 1.8s ease-in-out infinite; }
 @keyframes hax-head-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
-.hax-head .foryou { height: 34px; }
+.hax-head .foryou { min-height: 42px; height: auto; padding: 0 11px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; gap: 8px; }
+.hax-head .foryou:hover { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
+.hax-head .foryou .n { min-width: 19px; height: 19px; background: var(--action); color: var(--on-action); font: 600 11px/1 var(--font-mono); }
+.hax-head .ny-button { min-height: 42px; padding: 0 11px; border-radius: 11px; border-color: var(--rule-2); background: var(--card); font-size: 13px; font-weight: 560; gap: 8px; }
+.hax-head .hax-refresh-wrap { margin-right: 0; }
+.hj3 .hax-refresh { display: inline-flex; width: auto; min-height: 42px; padding: 0 11px; gap: 8px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; }
+.hj3 .hax-refresh:hover, .hj3 .hax-refresh:focus-visible { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
+.hax-refresh-label { display: inline; }
 
+@media (max-width: 1180px) {
+  .hax-refresh-label { display: none; }
+}
 @media (max-width: 900px) {
-  .hax-head { height: 56px; padding: 0 16px; gap: 8px; }
-  .hax-head-title { font-size: 20px; }
-  .hax-head .foryou { height: 36px; }
+  .hax-head { height: 58px; padding: 0 16px; gap: 8px; }
+  .hax-head-title { font-size: 21px; }
+  .hax-head .foryou { min-height: 38px; }
+  .hax-head .ny-button { min-height: 38px; }
+  .hj3 .hax-refresh { min-height: 38px; }
   .hax-head-working { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -85,3 +97,33 @@
 .hj3 .hax-talk-menu .who { display: grid; min-width: 0; }
 .hj3 .hax-talk-menu .who small { margin: 0; padding: 0; }
 .hj3 .hax-talk-menu small { flex: none; margin-left: auto; padding-left: 14px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+
+/* Plan 059: the Hax header follows the Kimi header: quiet actions, a 42px hit area, labels that step away
+   at the same breakpoints, and one-line labels when they show. */
+.hj3 .hax-head .foryou {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 42px; height: auto; padding: 0 11px; border: 1px solid transparent; border-radius: 11px;
+  background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; white-space: nowrap;
+}
+.hj3 .hax-head .foryou:hover { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
+.hj3 .hax-head .foryou .n { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--action); color: var(--on-action); font: 600 11px/1 var(--font-mono); }
+.hax-head .hax-refresh-wrap { margin-right: 0; }
+.hj3 .hax-head .hax-refresh {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: auto; height: auto; min-height: 42px; padding: 0 11px; border: 1px solid transparent; border-radius: 11px;
+  background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; white-space: nowrap;
+}
+.hj3 .hax-head .hax-refresh:hover, .hj3 .hax-head .hax-refresh:focus-visible { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
+.hax-refresh-label { display: inline; white-space: nowrap; }
+@media (max-width: 1180px) {
+  .hax-head .hax-header-label, .hax-head .hax-refresh-label { display: none; }
+}
+@media (max-width: 600px) {
+  .hax-head .ny-button .hax-header-label { display: none; }
+  .hj3 .hax-head .foryou, .hj3 .hax-head .hax-refresh { min-height: 38px; padding: 0 9px; }
+}
+
+/* Plan 059: the phone header matches the Kimi icon row; the older shell rule kept the For you labels. */
+@media (max-width: 1180px) {
+  .hj3 .hax-head .hax-head-actions .foryou > span:not(.n) { display: none; }
+}

@@ -26,7 +26,10 @@ export function ChangeList({ rows }) {
   return (
     <section className="hj-changes" aria-label="What changed in your search">
       <header>
-        <b>{rows.length === 1 ? '1 thing changed' : `${rows.length} things changed`}</b>
+        <div className="hj-changes-head">
+          <span className="hj-changes-kind">What changed<i aria-hidden="true">·</i>Hax</span>
+          <b className="hj-changes-title">{rows.length === 1 ? '1 thing changed' : `${rows.length} things changed`}</b>
+        </div>
         <span className="hj-changes-head-actions">
           <button type="button" onClick={() => goPlace('hj-desk')}>See all work</button>
           <button type="button" className="hj-changes-close" onClick={() => setClosed(true)} aria-label="Close this change summary"><Icon name="close" size={14} /></button>

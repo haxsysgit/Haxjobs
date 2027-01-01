@@ -2,7 +2,7 @@
 // reads, changes and sends. What is on this card when they press Send is exactly what goes. Nothing on it is sent, and no
 // approval exists, before that press.
 import React, { useEffect, useRef, useState } from 'react'
-import { Icon, Mark } from './icons.jsx'
+import { Icon } from './icons.jsx'
 import { approvalOwner, sendReply } from '../live.js'
 import { homeSession } from '../store.js'
 import { getV3, reloadV3 } from './store.js'
@@ -200,8 +200,11 @@ export function ComposeCard({ request, onLeave, inline = false }) {
       onDrop={(e) => { if (!view.email || busy || !e.dataTransfer?.files?.length) return; e.preventDefault(); setOver(false); setDropped([...e.dataTransfer.files]) }}>
       <style>{CSS}</style>
       <header className="cmp-head">
-        <Mark size={26} />
-        <div><h3 id={`cmp-${request.id}`}>{view.title}</h3><p>{view.why || (view.email ? 'Hax wrote it. Change anything you like.' : `Hax wrote it. It goes on ${view.site}.`)}</p></div>
+        <div className="cmp-heading">
+          <div className="cmp-top"><span>{view.email ? 'Draft email' : 'Draft message'}<i aria-hidden="true">·</i>Hax</span><span className="cmp-status">Draft · not sent</span></div>
+          <h3 id={`cmp-${request.id}`}>{view.title}</h3>
+          <p>{view.why || (view.email ? 'Hax wrote it. Change anything you like.' : `Hax wrote it. It goes on ${view.site}.`)}</p>
+        </div>
         {onLeave ? <button type="button" className="cmp-x" aria-label="Leave it for later" title="Leave it for later" onClick={onLeave}><Icon name="close" size={16} /></button> : null}
       </header>
       {view.problem && !error ? <p className="cmp-say bad" role="alert">{view.problem}</p> : null}

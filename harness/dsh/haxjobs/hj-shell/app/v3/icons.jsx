@@ -3,6 +3,7 @@ import React from 'react'
 // HaxJobs v3 icons: drawn SVG in one 1.5 stroke, adapted from prototype-v3/app.js. No icon fonts, no unicode glyphs.
 export const ICON_PATHS = Object.freeze({
   "today": "<circle cx=\"8\" cy=\"6.2\" r=\"2.4\"/><path d=\"M1.8 12.2h12.4M3.5 9.7h9\"/><path d=\"M8 1.2v1.2M2.7 3l.8.8M13.3 3l-.8.8\"/>",
+  "plan": "<rect x=\"2.5\" y=\"3.5\" width=\"11\" height=\"10\" rx=\"1.5\"/><path d=\"M5.5 2v2.5M10.5 2v2.5M2.5 6.5h11M5.5 9h2M5.5 11.3h4.5\"/>",
   "work": "<path d=\"M1.8 8h2.6l1.5-4 2.9 8 1.5-4h3.9\"/>",
   "team": "<circle cx=\"8\" cy=\"3.5\" r=\"1.7\"/><circle cx=\"3.7\" cy=\"12.2\" r=\"1.7\"/><circle cx=\"12.3\" cy=\"12.2\" r=\"1.7\"/><path d=\"M8 5.2v2.4M6.7 8.5 5 10.5M9.3 8.5l1.7 2\"/>",
   "trackAi": "<path d=\"M8 1.8l1.4 3.8 3.8 1.4-3.8 1.4L8 12.2 6.6 8.4 2.8 7l3.8-1.4z\"/>",

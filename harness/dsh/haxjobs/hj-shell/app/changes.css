@@ -1,7 +1,10 @@
 /* Plan 047: the What changed list. The theme's own tokens, which the app sets on the page. */
 .hj-changes { box-sizing: border-box; width: calc(100% - var(--hj-turn-indent, 38px)); max-width: 700px; margin: 10px 0 2px var(--hj-turn-indent, 38px); border: 1px solid var(--rule); border-radius: 18px; background: var(--card); overflow: hidden; font-family: var(--font-ui, inherit); color: var(--ink); }
-.hj-changes header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
-.hj-changes header b { font-weight: 600; }
+.hj-changes header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 12px; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
+.hj-changes-head { display: grid; gap: 5px; min-width: 0; }
+.hj-changes-kind { color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }
+.hj-changes-kind i { font-style: normal; opacity: .5; }
+.hj-changes-title { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); }
 .hj-changes button { appearance: none; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .hj-changes header button, .hj-changes-more { padding: 0; font-size: 12.5px; color: var(--ink-3); }
 .hj-changes header button:hover, .hj-changes-more:hover { color: var(--ink); }
@@ -20,6 +23,6 @@
 .hj-change-tag.is-good { color: var(--green); font-weight: 600; }
 .hj-change-tag.is-warn { color: var(--amber); font-weight: 600; }
 
-.hj-changes-head-actions { display: inline-flex; align-items: center; gap: 8px; }
+.hj-changes-head-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
 .hj-changes-close { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; }
 .hj-changes-close:hover, .hj-changes-close:focus-visible { color: var(--ink); background: var(--wash); }
