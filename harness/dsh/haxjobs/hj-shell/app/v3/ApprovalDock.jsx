@@ -5,12 +5,13 @@ import CSS_SETTINGS from './settings.css'
 import { useV3, reloadV3 } from './store.js'
 import { approvalOwner } from '../live.js'
 import { showUndo } from './undo.js'
-import { ApprovalCard, approvalView } from './ApprovalCard.jsx'
+import { ApprovalCard, approvalKind, approvalView } from './ApprovalCard.jsx'
 import { ComposeCard } from './ComposeCard.jsx'
 import { isCompose } from './compose.js'
 import { decidedWords } from './NeedsYou.jsx'
 import { takeApprovalFocus } from './approval-focus.js'
 import { clock } from './needs-cards.js'
+import { Icon } from './icons.jsx'
 
 const RECENT = 60 * 60 * 1000
 
@@ -18,7 +19,7 @@ function ExpiredApproval({ request, onAskAgain }) {
   const view = approvalView(request)
   return (
     <section className="hjs-approval hj-approval-expired" role="region" aria-label={`Expired: ${view.title}`}>
-      <div className="hjs-approval-top"><span className="hjs-approval-lead"><span className="hjs-approval-dot" />Hax needs your yes · {view.tag}</span><span className="hjs-approval-status is-expired">Expired</span></div>
+      <div className="hjs-approval-top"><span className="hjs-approval-lead">Your approval<i aria-hidden="true">·</i>{approvalKind(request)}<i aria-hidden="true">·</i>Hax</span><span className="hjs-approval-status is-expired"><Icon name="fail" size={12} />Expired</span></div>
       <div className="hjs-approval-body">
         <h3>{view.title}</h3>
         <p className="hjs-approval-sub">Expired · nothing happened</p>

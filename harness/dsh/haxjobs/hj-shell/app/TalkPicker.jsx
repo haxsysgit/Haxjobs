@@ -1,8 +1,10 @@
 // Plan 047 (owner, 22 December): the name at the top of the conversation is also the way to another one. It lists Hax and
-// the agents, the same list as under Hax in the sidebar.
+// the agents, the same list as under Hax in the sidebar. Plan 059 adds the Kimi menu sections with the real session,
+// appearance and settings.
 import React, { useEffect, useRef, useState } from 'react'
 import { Icon } from './v3/icons.jsx'
-import { useV3 } from './v3/store.js'
+import { useV3, setV3Theme, openSettings } from './v3/store.js'
+import { THEMES } from './v3/themes.js'
 import { agentPlace, agentRows } from './agent-chats.js'
 import { Bot } from './Bot.jsx'
 
@@ -10,6 +12,7 @@ export function TalkPicker({ name, current = null, team = null, list = null, sta
   const [open, setOpen] = useState(false)
   const box = useRef(null)
   const button = useRef(null)
+  const state = useV3()
   const agents = agentRows({ team, list, statuses })
   useEffect(() => {
     if (!open) return undefined
@@ -20,8 +23,6 @@ export function TalkPicker({ name, current = null, team = null, list = null, sta
     globalThis.addEventListener('resize', shut)
     return () => { document.removeEventListener('mousedown', away); globalThis.removeEventListener('resize', shut) }
   }, [open])
-  if (!agents.length) return <h1 className="hax-head-title">{name}</h1>
-
   const rows = [{ id: null, name: 'Hax', says: 'Leads your search' }, ...agents]
   const pick = (id) => { setOpen(false); button.current?.focus(); if (id !== current) select?.(id ? agentPlace(id) : 'hj-hax') }
   const onKey = (event) => {
@@ -37,12 +38,14 @@ export function TalkPicker({ name, current = null, team = null, list = null, sta
   return (
     <div className="hax-talk" ref={box} onKeyDown={onKey}>
       <h1 className="hax-head-title">
-        <button type="button" ref={button} className="hax-talk-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${name}. Talk to someone else`} onClick={() => setOpen(!open)}>
+        <button type="button" ref={button} className="hax-talk-btn" aria-haspopup="menu" aria-expanded={open} aria-label={`${name} menu`} onClick={() => setOpen(!open)}>
           <span>{name}</span><Icon name="chev" size={14} />
         </button>
       </h1>
       {open ? (
-        <div className="hax-talk-menu" role="menu" aria-label="Talk to" style={at ? { top: at.bottom + 6, left: at.left } : undefined}>
+        <div className="hax-talk-menu" role="menu" aria-label={`${name} menu`} style={at ? { top: at.bottom + 6, left: at.left } : undefined}>
+          {agents.length ? <>
+          <div className="hax-talk-label">Talk to</div>
           {rows.map((r) => (
             <button key={r.id ?? 'hax'} type="button" role="menuitemradio" aria-checked={r.id === current} tabIndex={-1} className={r.id === current ? 'on' : ''} onClick={() => pick(r.id)}>
               <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{r.id === current ? <path d="M3 8.5l3.2 3L13 4.5" /> : null}</svg>
@@ -50,6 +53,18 @@ export function TalkPicker({ name, current = null, team = null, list = null, sta
               <span className="who"><span>{r.name}</span><small>{r.role ?? r.says}</small></span>{r.role && r.says ? <small>{r.says}</small> : null}
             </button>
           ))}
+          </> : null}
+          <div className="hax-talk-sep" />
+          <div className="hax-talk-label">This session</div>
+          <button type="button" role="menuitemradio" aria-checked="true" className="on" onClick={() => setOpen(false)}><Icon name="quote" size={15} />This working session<Icon name="check" size={15} /></button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); if (typeof globalThis.__HAXJOBS_REFRESH__ === 'function') globalThis.__HAXJOBS_REFRESH__(current) }}><Icon name="plus" size={15} />Fresh session</button>
+          <div className="hax-talk-sep" />
+          <div className="hax-talk-label">Appearance</div>
+          <div className="hax-talk-themes">
+            {THEMES.map((t) => <button key={t.id} type="button" role="menuitemradio" aria-checked={state.themeId === t.id} className={state.themeId === t.id ? 'on' : ''} onClick={() => setV3Theme(t.id)}>{t.name}</button>)}
+          </div>
+          <div className="hax-talk-sep" />
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); openSettings('appearance') }}><Icon name="sun" size={15} />Appearance and theme settings</button>
         </div>
       ) : null}
     </div>

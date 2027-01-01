@@ -118,6 +118,8 @@ export function PermissionPicker({ select, useProjection }) {
           <Icon name="chev" size={11} />
         </button>
         {error ? <span className="hxp-error" role="alert">{error}</span> : null}
+        <span className="hxp-assurance"><Icon name="lock" size={11} />You approve what leaves the house</span>
+        <span className="hxp-enter-hint">Enter to send · Shift + Enter for a new line</span>
         {open && pos && typeof document !== 'undefined' ? createPortal(
           <div ref={menuRef} className="hxp-menu" role="menu" aria-label="Access for this chat" style={{ left: pos.left, bottom: pos.bottom, width: pos.width }}>
             <div className="hxp-menu-head">Access for this chat</div>

@@ -92,6 +92,12 @@
 .hj3 .hax-talk-menu { position: fixed; z-index: 90; min-width: 270px; max-height: 60vh; overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2, var(--paper)); box-shadow: 0 16px 40px rgba(0, 0, 0, .22); }
 .hj3 .hax-talk-menu button { appearance: none; display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: 500 14px/1.35 var(--font-ui); text-align: left; cursor: pointer; }
 .hj3 .hax-talk-menu button:hover { background: var(--wash); }
+.hj3 .hax-talk-menu button.on > svg:last-child { margin-left: auto; }
+.hax-talk-label { padding: 6px 10px 4px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }
+.hax-talk-sep { height: 1px; margin: 5px 4px; background: var(--rule); }
+.hj3 .hax-talk-menu .hax-talk-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 2px 4px 4px; }
+.hj3 .hax-talk-menu .hax-talk-themes button { justify-content: center; padding: 7px 8px; border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; font-weight: 500; }
+.hj3 .hax-talk-menu .hax-talk-themes button.on { border-color: var(--rule-2); background: var(--wash); font-weight: 650; }
 .hj3 .hax-talk-menu button.on { font-weight: 650; }
 .hj3 .hax-talk-menu svg { flex: none; color: var(--action); }
 .hj3 .hax-talk-menu .who { display: grid; min-width: 0; }

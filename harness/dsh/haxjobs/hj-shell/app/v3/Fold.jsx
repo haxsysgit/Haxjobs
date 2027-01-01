@@ -17,10 +17,11 @@ export function useFold(key, start = true) {
 
 /** The top of a card. A press anywhere on it folds or opens the card, except on the title, which opens the whole thing. */
 export function CardHead({ over, status = null, title, name, onTitle, titleHint, open, onFold, children = null }) {
+  const statusMark = status?.icon ? <Icon name={status.icon} size={12} /> : status?.state === 'running' ? <span className="hjj-status-dot" aria-hidden="true" /> : status?.state === 'pending' ? <Icon name="wait" size={12} /> : status?.state === 'done' ? <Icon name="check" size={12} /> : status?.state === 'failed' ? <Icon name="fail" size={12} /> : null
   return (
     <header className="hjj-head" onClick={(e) => { if (!e.target.closest('button, a')) onFold() }}>
       <div>
-        <p className="hjj-co"><span className="hjj-top">{over}</span>{status ? <span className={`hjj-status is-${status.tone || 'quiet'}`}>{status.label}</span> : null}</p>
+        <p className="hjj-co"><span className="hjj-top">{over}</span>{status ? <span className={`hjj-status is-${status.tone || 'quiet'}`}>{statusMark}{status.label}</span> : null}</p>
         <h3><button type="button" onClick={onTitle} title={titleHint}>{title}</button></h3>
         {children}
       </div>
