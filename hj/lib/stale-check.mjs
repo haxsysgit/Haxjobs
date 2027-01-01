@@ -9,7 +9,7 @@ const SETTLED_STATES = new Set(['closed'])
 export const cleanWords = (v) => String(v ?? '').replace(/\s+/g, ' ').trim()
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10)
 const MONTH_WORDS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const dayWords = (key) => { const [y, m, d] = key.split('-').map(Number); return `${d} ${MONTH_WORDS[m - 1]}${y !== new Date().getUTCFullYear() ? ` ${y}` : ''}` }
+const dayWords = (key, now = new Date()) => { const [y, m, d] = key.split('-').map(Number); return `${d} ${MONTH_WORDS[m - 1]}${y !== new Date(now).getUTCFullYear() ? ` ${y}` : ''}` }
 
 const WEEKDAY = '(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\\s+)?'
 const PROMISE = new RegExp(`\\b(?:by|before|until|till|due|closes?|closing|deadline|expires?|no later than)\\s+(?:the\\s+)?${WEEKDAY}`, 'i')
@@ -78,7 +78,7 @@ export function staleReasons(n, now = new Date()) {
   })
   if (passed.length) {
     const last = passed.sort().at(-1)
-    reasons.push({ kind: 'date_passed', words: `Its deadline, ${dayWords(last)}, has passed.` })
+    reasons.push({ kind: 'date_passed', words: `Its deadline, ${dayWords(last, now)}, has passed.` })
   }
   if (Number.isFinite(dueMs) && nowMs - dueMs > OVERDUE_DAYS * DAY) {
     const days = Math.floor((nowMs - dueMs) / DAY)
