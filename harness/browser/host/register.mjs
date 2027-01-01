@@ -79,9 +79,11 @@ export function plan({
       type: 'stdio',
       allowed_origins: [`chrome-extension://${id}/`],
     }, null, 2) + '\n'
+  // A standalone install may have no system Node and run the helper with its bundled Electron binary as Node.
+  // ELECTRON_RUN_AS_NODE=1 makes that work and is ignored by a plain Node binary.
   const helperText = isWin
-    ? `@echo off\r\n"${node}" "${resolve(HERE, 'host.mjs')}"${browser === 'chrome' ? '' : ` --browser=${browser}`} %*\r\n`
-    : `#!/bin/sh\nexec "${node}" "${resolve(HERE, 'host.mjs')}"${browser === 'chrome' ? '' : ` --browser=${browser}`} "$@"\n`
+    ? `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${node}" "${resolve(HERE, 'host.mjs')}"${browser === 'chrome' ? '' : ` --browser=${browser}`} %*\r\n`
+    : `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec "${node}" "${resolve(HERE, 'host.mjs')}"${browser === 'chrome' ? '' : ` --browser=${browser}`} "$@"\n`
   const files = {
     [manifest]: manifestText,
     [cmd]: helperText,

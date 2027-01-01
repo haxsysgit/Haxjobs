@@ -56,6 +56,7 @@ test('registration: one key per browser in its own folder, each helper told its 
   assert.ok(Object.keys(chrome.files).some((f) => f.endsWith('host.cmd')))
   const cmdOf = (p) => Object.entries(p.files).find(([f]) => f.endsWith('.cmd'))[1]
   const manifestOf = (p) => JSON.parse(Object.entries(p.files).find(([f]) => /com\.haxjobs\.browser.*\.json$/.test(f))[1])
+  assert.match(cmdOf(chrome), /^@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n/)
   assert.doesNotMatch(cmdOf(chrome), /--browser=/, 'Chrome\'s helper is the default one')
   assert.match(cmdOf(edge), /host\.mjs" --browser=edge %\*/)
   assert.match(cmdOf(brave), /host\.mjs" --browser=brave %\*/)
@@ -89,6 +90,7 @@ test('Linux registration: one manifest per browser config folder and one executa
     assert.ok(Object.keys(p.files).includes(m.path), 'the manifest points at this browser\'s helper')
     const script = p.files[m.path]
     assert.match(script, /^#!\/bin\/sh\n/)
+    assert.match(script, /ELECTRON_RUN_AS_NODE=1 exec/)
     assert.match(script, /host\.mjs/)
     if (p.browser === 'chrome') assert.doesNotMatch(script, /--browser=/)
     else assert.match(script, new RegExp(`--browser=${p.browser}`))
