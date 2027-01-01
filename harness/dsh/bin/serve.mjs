@@ -21,6 +21,7 @@ import { readSettings } from '@haxsys/hj/lib/home.mjs'
 import { loadPerson } from '@haxsys/hj/lib/person.mjs'
 import { bringChats, chatStoreFor } from './chat-store.mjs'
 import { checkCopy, dshApp, runtimeHome } from './dsh-app.mjs'
+import { selectedCandidate } from './dsh-candidate.mjs'
 import { ownDshHome } from './dsh-home.mjs'
 import { linkProfile, linksNeeded, profileInUse } from './profile-links.mjs'
 import { linkWorkspacePackages } from './package-links.mjs'
@@ -35,6 +36,15 @@ const REPO = join(import.meta.dirname, '..', '..', '..')
 // haxjobs.json is the workspace, and an empty setup folder under the home when no valid person is open. The rows read
 // these variables.
 const HOME_FOR = { Haxjobs: '.haxjobs', HaxjobsDev: '.haxjobs-dev' }
+
+/** Which DSH a profile starts on: HaxjobsDev may use a selected candidate; the live Haxjobs profile never does. */
+export function dshForProfile(profile, { env = process.env, home = homedir(), app = dshApp } = {}) {
+  if (profile === 'HaxjobsDev') {
+    const candidate = selectedCandidate({ env, home })
+    if (candidate) return { folder: candidate.folder, from: 'candidate', version: candidate.version }
+  }
+  return app()
+}
 const PERSON_ID = /^[a-z0-9][a-z0-9-]*$/
 // A setup workspace is the one non-person workspace a first-run session may use. Nothing secret may live in it.
 const SETUP_FORBIDDEN = new Set(['secrets', '.env', '.secrets.env', 'secrets.env', 'gmail-client.json', 'credentials.json'])
@@ -255,9 +265,9 @@ async function run() {
   // Plan 054: HaxJobs' own copy of the proven DSH, so an update of the desktop app cannot change what the person uses.
   let APP
   try {
-    const dsh = dshApp()
+    const dsh = dshForProfile(profile)
     APP = dsh.folder
-    console.error(`serve: ${profile} runs on DSH in ${APP}${dsh.from === 'installed' ? ' (the desktop app itself; make its own copy with: node harness/dsh/bin/dsh-app.mjs take)' : ''}`)
+    console.error(`serve: ${profile} runs on DSH${dsh.from === 'candidate' ? ` candidate ${dsh.version}` : ''} in ${APP}${dsh.from === 'installed' ? ' (the desktop app itself; make its own copy with: node harness/dsh/bin/dsh-app.mjs take)' : ''}`)
   } catch (error) {
     console.error(`serve: ${error.message}`)
     return leave(1)
@@ -270,6 +280,8 @@ async function run() {
     return leave(1)
   }
   const { env, home: HOME, workspace, valid, reason } = ws
+  // Forks read the DSH beside the running binary; a candidate starts through a Node shim, so name its folder too.
+  env.DSH_APP = APP
   console.error(`serve: ${profile} uses DSH home ${env.DSH_HOME}`)
   // For Settings: which version this is, and whom to tell when the person chooses another. Never taken from outside.
   env.HAXJOBS_PROFILE = profile

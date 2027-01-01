@@ -41,6 +41,7 @@ const requiredFiles = {
     'bin/chat-store.mjs',
     'bin/release.mjs',
     'bin/standalone-update.mjs',
+    'bin/dsh-candidate.mjs',
     'bin/dsh-app.mjs',
     'bin/dsh-home.mjs',
     'bin/serve.mjs',
