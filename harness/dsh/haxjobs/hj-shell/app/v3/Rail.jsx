@@ -165,7 +165,6 @@ export function V3Foot({ wide = true, openYou, usePanelInfo }) {
   const state = useV3()
   const first = state.person.first || 'You'
   const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
-  const inChat = !activePanel || (columnSectionOf(activePanel) ?? 'search') === 'search'
   const on = activePanel === 'hj-you' || (activePanel ? columnSectionOf(activePanel) === 'you' : false)
   const menuRef = useRef(null)
   const personRef = useRef(null)
@@ -230,7 +229,7 @@ export function V3Foot({ wide = true, openYou, usePanelInfo }) {
         ) : null}
       </div>
       <SettingsHost />
-      <ApprovalGate inChat={inChat} />
+      <ApprovalGate />
     </>
   )
 }

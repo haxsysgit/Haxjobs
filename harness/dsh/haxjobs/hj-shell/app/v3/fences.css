@@ -3,7 +3,7 @@
 
 html.hax-conversation .hjf {
   box-sizing: border-box;
-  max-width: 480px;
+  max-width: 700px;
   margin: 2px 0 4px;
   padding: 13px 15px 13px;
   background: var(--card);
@@ -122,10 +122,10 @@ html.hax-conversation .hjf-fallback .hjf-note {
 }
 
 /* A job in the chat (ChatJob.jsx): the job itself, answered where the person is reading. */
-html.hax-conversation .hjj.hjj.hjj.hjj { max-width: 620px; padding: 18px 20px 16px; border-radius: 18px; margin: 6px 0 10px; }
+html.hax-conversation .hjj.hjj.hjj.hjj { max-width: 700px; padding: 18px 20px 16px; border-radius: 18px; margin: 6px 0 10px; }
 html.hax-conversation .hjj.hjj.hjj.hjj p, html.hax-conversation .hjj.hjj.hjj.hjj h3, html.hax-conversation .hjj.hjj.hjj.hjj h4 { margin: 0 !important; max-width: none; }
 html.hax-conversation .hjj.hjj.hjj .hjj-co { display: flex; align-items: center; gap: 10px; font-size: 13px !important; line-height: 1.4; color: var(--ink-2); }
-html.hax-conversation .hjj.hjj.hjj.hjj h3 { font-family: var(--font-display) !important; font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.02em; line-height: 1.18 !important; margin: 3px 0 7px !important; }
+html.hax-conversation .hjj.hjj.hjj.hjj h3 { font-family: var(--font-display) !important; font-size: 19px !important; font-weight: 650 !important; letter-spacing: -.02em; line-height: 1.25 !important; margin: 3px 0 7px !important; }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 button { all: unset; cursor: pointer; border-radius: 4px; }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 button:hover { color: var(--blue-ink); }
 html.hax-conversation .hjj.hjj.hjj.hjj h3 button:focus-visible { outline: 2px solid var(--action); outline-offset: 3px; }

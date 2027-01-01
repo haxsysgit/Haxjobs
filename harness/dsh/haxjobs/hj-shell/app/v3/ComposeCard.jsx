@@ -142,7 +142,7 @@ function TheirEmail({ request, wrote }) {
 
 const QUICK = ['Shorter', 'Warmer', 'More formal', 'More direct']
 
-export function ComposeCard({ request, onLeave }) {
+export function ComposeCard({ request, onLeave, inline = false }) {
   const view = composeView(request)
   const [draft, setDraft] = useState(() => ({ ...startOf(request), ...(kept(request.id) ?? {}) }))
   const [cc, setCc] = useState(() => Boolean(draft.cc?.length))
@@ -153,7 +153,7 @@ export function ComposeCard({ request, onLeave }) {
   const [over, setOver] = useState(false)
   const [dropped, setDropped] = useState(null)
   const card = useRef(null)
-  useEffect(() => { card.current?.focus?.({ preventScroll: true }) }, [])
+  useEffect(() => { if (!inline) card.current?.focus?.({ preventScroll: true }) }, [inline])
   const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere(request, draft), missing = view.email ? forgotten(draft) : null
   const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(request.id, editOf(request, next)); return next })
 
@@ -194,7 +194,7 @@ export function ComposeCard({ request, onLeave }) {
   })
 
   return (
-    <section className={`cmp${over ? ' over' : ''}`} ref={card} tabIndex={-1} role="dialog" aria-labelledby={`cmp-${request.id}`}
+    <section className={`cmp${over ? ' over' : ''}${inline ? ' inline' : ''}`} ref={card} tabIndex={-1} role={inline ? 'region' : 'dialog'} aria-labelledby={`cmp-${request.id}`}
       onDragOver={(e) => { if (view.email && !busy && [...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); setOver(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
       onDrop={(e) => { if (!view.email || busy || !e.dataTransfer?.files?.length) return; e.preventDefault(); setOver(false); setDropped([...e.dataTransfer.files]) }}>

@@ -9,20 +9,19 @@ import { Icon, Mark } from './icons.jsx'
 import { Markdown } from '../markdown.jsx'
 import { useV3, getV3, runV3Op, reloadV3, goPlace, openJob, setJobTab, setYouTab, openPerson } from './store.js'
 import { parseQuestionId, isPrefixReply, updateDestination, replyWithContext, goLabel, doneTitleFor, needStillWaiting } from '../foryou.js'
-import { answerQuestion, sendReply, loadRole, loadHome, approvalOwner } from '../live.js'
+import { answerQuestion, sendReply, loadRole, loadHome } from '../live.js'
 import { homeSession } from '../store.js'
 import { showUndo } from './undo.js'
 import { askAbout, sideChat } from './side.js'
 import { cleanLabel, needRef, refAttrs, sendAskMessage, trimQuestion } from './ask.js'
 import { needActions, needWords } from './need-actions.js'
-import { ApprovalCard } from './ApprovalCard.jsx'
-import { ComposeRow } from './ComposeCard.jsx'
-import { isCompose } from './compose.js'
-import CSS_APPROVAL from './settings.css'
+import { approvalView } from './ApprovalCard.jsx'
+import { composeView, isCompose } from './compose.js'
+import { focusApproval } from './approval-focus.js'
 import CSS_NEEDS from './needs.css'
 import { needsWaitingCount, waitingLeads } from '../places.js'
 import { queueSummary } from './needs-cards.js'
-import { GoneSendCard, WaitingSendCard } from './SendCards.jsx'
+import { GoneSendCard } from './SendCards.jsx'
 import { RecruiterLeads } from './LeadCards.jsx'
 
 const KIND_LABEL = { yes: 'Approve', question: 'Answer', errand: 'Your task', note: 'Note' }
@@ -162,6 +161,27 @@ function useQueueOpen() {
   return open
 }
 
+/** Plan 059: a pending approval is a link to the one inline card in the conversation, never a second decision surface. */
+function ReviewApproval({ request, onOpen }) {
+  const compose = isCompose(request)
+  const view = compose ? composeView(request) : approvalView(request)
+  const why = compose ? [view.subject, view.who].filter(Boolean).join(' · ') || view.why : view.sub
+  const tag = compose ? 'Draft' : view.tag
+  return (
+    <div className="ny-card hot">
+      <div className="ny-card-line">
+        <span className={`ny-card-ic ${compose ? 'blue' : 'amber'}`} aria-hidden="true"><Icon name={compose ? 'mail' : 'lock'} size={14} /></span>
+        <div className="ny-card-main">
+          <span className="ny-card-ask">{view.title}</span>
+          {why ? <span className="ny-card-why">{why}</span> : null}
+        </div>
+        <span className="ny-card-when amber">{tag}</span>
+      </div>
+      <div className="ny-card-body"><div className="ny-card-acts"><button type="button" className="btn small primary" onClick={onOpen}>Review in Hax</button></div></div>
+    </div>
+  )
+}
+
 /** Needs you, beside the Notifications bell on every page. */
 export function NeedsButton() {
   const state = useV3()
@@ -213,11 +233,6 @@ export function NeedsSidebar({ focus = null, embedded = false } = {}) {
   const sends = Array.isArray(state.data.approvals?.sends) ? state.data.approvals.sends : []
   const { count } = needsWaitingCount(state.data)
   const waitingYes = approvalCount + sends.filter((c) => c.state === 'ran_out' || c.state === 'yes_ran_out').length
-  const decideApproval = async (req, decision, extra = null) => {
-    const out = await approvalOwner({ action: 'decide', request_id: req.id, decision, ...(extra || {}) })
-    await reloadV3(['approvals', 'foryou', 'today', 'hub', 'settings'])
-    showUndo({ text: decidedWords(req, decision, out) })
-  }
   const [open, setOpen] = useState(false)
   const sideRef = useRef(null)
   useClickAway(sideRef, open && !embedded ? () => setOpen(false) : null)
@@ -499,16 +514,13 @@ export function NeedsSidebar({ focus = null, embedded = false } = {}) {
   const first = new Set([...board.needsGroups.now, ...board.needsGroups.week, ...board.needsGroups.later].slice(0, 3).map((n) => n.id).concat(openId ?? []))
   const cards = (
     <div className={embedded ? 'tm-needs fy-body' : 'needs-side-body fy-body'} ref={bodyRef}>
-      {approvalCount ? <style>{CSS_APPROVAL}</style> : null}
       <style>{CSS_NEEDS}</style>
       {note ? <p className="fy-note" role="alert">{note}</p> : null}
       {approvalCount || sends.length ? (
         <section className="ny-group ny-approvals" aria-label="Waiting for your yes">
           <h3 className="ny-group-head">Waiting for your yes</h3>
           <div className="ny-approval-list">
-            {approvals.map((req) => req.type === 'submit' ? <WaitingSendCard key={req.id} request={req} />
-              : isCompose(req) ? <ComposeRow key={req.id} request={req} />
-                : <ApprovalCard key={req.id} request={req} onAllow={(r, extra) => decideApproval(r, 'allow', extra)} onDecline={(r) => decideApproval(r, 'decline')} />)}
+            {approvals.map((req) => <ReviewApproval key={req.id} request={req} onOpen={() => { if (!embedded) setOpen(false); focusApproval(req.id) }} />)}
             {sends.map((card) => <GoneSendCard key={card.request_id} card={card} onSay={(c) => toggleAsk(sendItem(c))} sayForm={sayForm} />)}
           </div>
         </section>

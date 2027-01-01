@@ -81,7 +81,7 @@ function browser(t, args, base, { value, label, block, deny, root, now }) {
     const found = ensureActionApproval(root, { ...spec, now: now() })
     if (!found.ok) return deny('permission-signin', found.error || 'the approval record cannot be used')
     if (found.state === 'declined') return deny('permission-signin-declined', 'The owner declined this sign-in prompt. Do not retry.')
-    if (found.state !== 'granted') return deny('permission-signin-pending', `Sign in to ${args.host || 'this site'} needs the owner's yes. The app is showing the approval card${found.request?.id ? ` (${found.request.id})` : ''}; wait for it, then retry.`)
+    if (found.state !== 'granted') return deny('permission-signin-pending', `Sign in to ${args.host || 'this site'} needs the owner's yes. The app shows the approval card${found.request?.id ? ` (${found.request.id})` : ''} inline in the conversation; tell the person what needs their yes and carry on with other work. Do not wait for it, and retry this sign-in only after the app hosts the grant.`)
     let used
     try { used = consumeActionGrant(root, spec, { grant_id: found.grant.grant_id, now: now() }) } catch (err) { return deny('permission-signin', String(err?.message ?? err)) }
     if (!used.ok) return deny('permission-signin-expired', `The sign-in approval is no longer valid (${used.reason || 'expired'}); ask the owner again.`)
@@ -108,7 +108,7 @@ function browser(t, args, base, { value, label, block, deny, root, now }) {
         const found = ensureActionApproval(root, { ...spec, now: now() })
         if (!found.ok) return deny('permission-signin', found.error || 'the approval record cannot be used')
         if (found.state === 'declined') return deny('permission-signin-declined', 'The owner declined this sign-in. Do not retry.')
-        if (found.state !== 'granted') return deny('permission-signin-pending', `Using a saved login on ${host} needs the owner's yes. The app is showing the approval card${found.request?.id ? ` (${found.request.id})` : ''}; wait for it, then retry.`)
+        if (found.state !== 'granted') return deny('permission-signin-pending', `Using a saved login on ${host} needs the owner's yes. The app shows the approval card${found.request?.id ? ` (${found.request.id})` : ''} inline in the conversation; tell the person what needs their yes and carry on with other work. Do not wait for it, and retry this sign-in only after the app hosts the grant.`)
         let used
         try { used = consumeActionGrant(root, spec, { grant_id: found.grant.grant_id, now: now() }) } catch (err) { return deny('permission-signin', String(err?.message ?? err)) }
         if (!used.ok) return deny('permission-signin-expired', `The sign-in approval is no longer valid (${used.reason || 'expired'}); ask the owner again.`)

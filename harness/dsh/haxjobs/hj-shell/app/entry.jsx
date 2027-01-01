@@ -4,6 +4,7 @@ import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { WorkingStep } from './TurnPlan.jsx'
 import { AskBox } from './AskBox.jsx'
+import { ApprovalDock } from './v3/ApprovalDock.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
@@ -362,6 +363,10 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-working', order: 20, locale: NS,
   }, WorkingStep)))
+  // Plan 059: owner approvals and drafts live inline above the composer, never as a modal.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-approvals', order: 35, locale: NS,
+  }, ApprovalDock)))
   // Plan 043: the first conversation's start card sits above the composer until a message exists.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-start', order: 1, locale: NS,

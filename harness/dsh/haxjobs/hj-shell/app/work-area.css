@@ -25,7 +25,7 @@
 .hj-who:hover .hj-who-fold.is-quiet, .hj-who-fold.is-quiet:focus-visible, .hj-who-fold.is-quiet[aria-expanded="true"] { opacity: 1; }
 .hj-who > .hj-work-steps { margin: 6px 0 4px; }
 
-.hj-plan { border: 1px solid var(--hj-w-rule); border-radius: 14px; background: color-mix(in srgb, var(--hj-w-ink) 2.5%, transparent); animation: hj-plan-in .32s cubic-bezier(.2, .8, .3, 1); }
+.hj-plan { max-width: 700px; border: 1px solid var(--hj-w-rule); border-radius: 14px; background: color-mix(in srgb, var(--hj-w-ink) 2.5%, transparent); animation: hj-plan-in .32s cubic-bezier(.2, .8, .3, 1); }
 .hj-plan-head {
   padding: 13px 16px 7px; display: flex; align-items: baseline; gap: 16px; font-size: 14px; line-height: 20px; color: var(--hj-w-ink);
 }
