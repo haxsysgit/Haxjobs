@@ -1,7 +1,7 @@
 /* For you: the live Hax card opens a calm, written brief in the Kimi editorial pattern. Layout, type and spacing
    follow that reference; every word, count, row and action comes from the live HaxJobs reads. Colours are HaxJobs
    theme tokens only. */
-.hj3 .hub-page { max-width: none; margin: 0; padding-bottom: 48px; container-type: inline-size; }
+.hj3 .hub-page { max-width: 1120px; margin: 0 auto; padding-bottom: 48px; container-type: inline-size; }
 .hj3 .hub-page .tone-blue { --tone-color: var(--blue); --tone-wash: var(--blue-wash); --tone-ink: var(--blue-ink); }
 .hj3 .hub-page .tone-green { --tone-color: var(--green); --tone-wash: var(--green-wash); --tone-ink: var(--green); }
 .hj3 .hub-page .tone-amber { --tone-color: var(--amber); --tone-wash: var(--amber-wash); --tone-ink: var(--amber); }

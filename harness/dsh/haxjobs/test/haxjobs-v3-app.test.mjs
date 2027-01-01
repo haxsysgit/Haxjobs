@@ -218,6 +218,14 @@ test('059: Hax carries on while an approval waits, and the app still holds the g
   assert.match(sites, /tell them what needs their yes and carry on with other work/)
 })
 
+test('059: the top bar no longer repeats the rail page title, and For you uses the shared page width', () => {
+  const css = src('v3/v3.css')
+  assert.match(css, /\.hj3 \.top-title h1 \{[^}]*position: absolute;[^}]*clip: rect\(0 0 0 0\);[^}]*\}/s, 'the page title stays for screen readers but is not drawn')
+  const hub = src('v3/hub.css')
+  assert.match(hub, /\.hj3 \.hub-page \{ max-width: 1120px; margin: 0 auto;/, 'For you uses the same page width as every other place')
+  assert.ok(!hub.includes('.hj3 .hub-page { max-width: none'), 'the board no longer spans the whole page')
+})
+
 test('033 S1: the v3 design system is scoped under .hj3, dark by default, with no global element rules', () => {
   const css = src('v3/v3.css')
   assert.ok(css.includes(".hj3[data-theme='dark']"), 'the dark tokens are on the .hj3 root')
