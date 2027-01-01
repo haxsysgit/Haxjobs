@@ -85,9 +85,11 @@ The profile's patch rows resolve the checkout, the active workspace and the tool
 
 ## Browser extension and helper
 
-The HaxJobs browser extension and native helper are in `harness/browser/`. They are loaded manually in Chrome for now;
-the extension is not packaged or in a store. See `harness/browser/README.md`. Signed-in, high-sensitivity sites run in
-human mode and stop on security checks.
+The HaxJobs browser extension and native helper are in `harness/browser/`. The extension is loaded unpacked from
+`harness/browser/extension` (there is no Chrome Web Store listing yet; the direct zip is built for releases). Register
+the native helper once with `node harness/browser/host/register.mjs` (Linux and Windows; `--browser all` covers Chrome,
+Edge and Brave); see `harness/browser/README.md`. Signed-in, high-sensitivity sites run in human mode and stop on
+security checks.
 
 ## Keep the checkout and app updated automatically
 
