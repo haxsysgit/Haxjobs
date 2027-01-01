@@ -285,7 +285,8 @@ test('the real HaxJobs app starts on the copy, with its guard, and the live app 
   const probeRoot = tempHome('haxjobs-copy-real-probe-')
   let dsh = null
   try {
-    dsh = dshApp({ env: { ...process.env, HAXJOBS_RUNTIME: join(probeRoot, 'no-runtime') }, home: probeRoot })
+    // A trial of an npm DSH uses DSH_APP for its own run but has no runtime copy for a creator copy; skip this real-copy check there.
+    dsh = dshApp({ env: { ...process.env, DSH_APP: '', HAXJOBS_RUNTIME: join(probeRoot, 'no-runtime') }, home: probeRoot })
   } catch { dsh = null }
   const havePackages = existsSync(join(CODE, 'hj', 'node_modules'))
   rmSync(probeRoot, { recursive: true, force: true })
