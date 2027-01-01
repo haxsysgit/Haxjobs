@@ -2,6 +2,9 @@
 .hj-changes { box-sizing: border-box; width: calc(100% - var(--hj-turn-indent, 38px)); max-width: 700px; margin: 10px 0 2px var(--hj-turn-indent, 38px); border: 1px solid var(--rule); border-radius: 18px; background: var(--card); overflow: hidden; font-family: var(--font-ui, inherit); color: var(--ink); }
 .hj-changes header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 12px; border-bottom: 1px solid var(--rule); font-size: 13.5px; }
 .hj-changes-head { display: grid; gap: 5px; min-width: 0; }
+.hj-changes-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.hj-changes-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui, inherit); white-space: nowrap; }
+.hj-changes-count { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
 .hj-changes-kind { color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }
 .hj-changes-kind i { font-style: normal; opacity: .5; }
 .hj-changes-title { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; color: var(--ink); }

@@ -1,13 +1,14 @@
 // Plan 041 S3/S4: one shared owner-approval card for every action that needs the person's yes. The card is a pure
 // presentation of a host request (`type`, `summary`, `payload`, bindings, expiry); the host mints the grant on Allow.
-// No approval flag is ever written from here; the app calls its own owner route. Cards are redesigned for HaxJobs, not
-// copied from a coding harness: Submit, Declaration, Sign in, Mail and Standing rule.
+// No approval flag is ever written from here; the app calls its own owner route. Plan 059 brings the card into the Kimi
+// shell with the HaxJobs types: Application, Declaration, Sign in, Mail and Standing rule.
 import React, { useState } from 'react'
 import { Icon } from './icons.jsx'
 import { generatePassword } from './cred.js'
 import { SendSheet } from './SendSheet.jsx'
 import { clock } from './needs-cards.js'
 
+const KIND = { submit: 'Application', declaration: 'Declaration', sign_in: 'Sign in', signup: 'Create account', code_share: 'One-time code', reset: 'Password reset', mail_action: 'Mail action', standing_rule: 'Standing rule' }
 const TYPE_TAG = {
   submit: 'Submit application',
   declaration: 'Binding statement',
@@ -18,6 +19,8 @@ const TYPE_TAG = {
   mail_action: 'Leaves this computer',
   standing_rule: 'Changes how Hax works',
 }
+
+export function approvalKind(request = {}) { return KIND[request.type] || 'Action' }
 
 function cleanExpiry(value) {
   if (!value) return ''
@@ -223,20 +226,32 @@ export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy
       </section>
     )
   }
+  const expiry = view.rows.find(([k]) => /^Expires$/i.test(k))?.[1] || ''
+  const expiryLine = /^(at |in |expires)/i.test(expiry) ? (expiry.startsWith('Expires') ? expiry : `Expires ${expiry}`) : ''
+  const covers = request?.type === 'standing_rule' ? view.rows.find(([k]) => /^Covers$/i.test(k))?.[1] || '' : ''
+  const notCovered = request?.type === 'standing_rule' ? view.rows.find(([k]) => /^Not covered$/i.test(k))?.[1] || '' : ''
+  const consequence = request?.type === 'standing_rule' && (covers || notCovered)
+  const rows = view.rows.filter(([k]) => !(expiryLine && /^Expires$/i.test(k)) && !(consequence && /^(Covers|Not covered)$/i.test(k)))
   if (request?.type === 'submit' && request.sheet) {
     return <SendSheet request={request} busy={busy} error={error} onAsked={onAsked} onAllow={() => act('allow')} onDecline={() => act('decline')} inline={inline} />
   }
   return (
     <section className={`hjs-approval${view.compact ? ' compact' : ''}`} role={inline ? 'region' : 'alertdialog'} aria-labelledby={`apr-title-${request?.id || 'x'}`}>
-      <div className="hjs-approval-top"><span className="hjs-approval-lead"><span className={`hjs-approval-dot${request?.type === 'submit' || request?.type === 'declaration' ? ' red' : ''}`} />Hax needs your yes · {view.tag}</span><span className="hjs-approval-status is-pending">Waiting for you</span></div>
+      <div className="hjs-approval-top"><span className="hjs-approval-lead">Your approval<i aria-hidden="true">·</i>{approvalKind(request)}<i aria-hidden="true">·</i>Hax</span><span className="hjs-approval-status is-pending"><Icon name="wait" size={12} />Waiting for you</span></div>
       <div className="hjs-approval-body">
-        <h3 id={`apr-title-${request?.id || 'x'}`}>{view.title}</h3>
+        <div className="hjs-approval-heading"><h3 id={`apr-title-${request?.id || 'x'}`}>{view.title}</h3>{expiryLine ? <span className="hjs-approval-expiry"><Icon name="clock" size={13} />{expiryLine}</span> : null}</div>
         <p className="hjs-approval-sub">{view.sub}</p>
         {view.quote ? <div className={`hjs-approval-quote${view.neutral ? ' neutral' : ''}`}>{view.quote}</div> : null}
-        {view.rows.length ? (
+        {rows.length ? (
           <dl className="hjs-approval-rows">
-            {view.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+            {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
+        ) : null}
+        {consequence ? (
+          <div className="hjs-approval-consequences">
+            <div><h4>What will happen</h4><ul>{covers ? <li><Icon name="check" size={14} />{covers}</li> : null}</ul></div>
+            <div><h4>What will not happen</h4><ul>{notCovered ? <li><Icon name="close" size={14} />{notCovered}</li> : null}</ul></div>
+          </div>
         ) : null}
         {view.save ? (
           <div className="hjs-approval-cred">

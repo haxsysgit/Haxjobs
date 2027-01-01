@@ -1,5 +1,6 @@
 // Plan 047 (the drawing the owner picked, B): when Hax needs an answer it asks on the message box, where an answer is
-// typed: the question, one or two buttons, and nothing said twice. It replaces the close box under the reply.
+// typed. Plan 059 gives the question the Kimi question card: topline and status, the real question, real choices,
+// answer in the person's own words, and a quiet Not now.
 import React, { useEffect, useState } from 'react'
 import { pageStyle } from './page-style.js'
 import { ASK_STORE, nextAsk } from './ask-store.js'
@@ -43,16 +44,27 @@ export function AskBox({ useProjection, useSession, useSessions, useWorkspaces, 
     inputActions.setDraft(option.reply)
     inputActions.submit()
   }
+  const ownWords = () => {
+    setNote(null)
+    if (typeof inputActions?.focus === 'function') inputActions.focus()
+    else document.querySelector('[contenteditable="true"]')?.focus?.()
+    setNote('Type your answer in the message box.')
+  }
   return (
-    <div className="hj-ask" role="group" aria-label="Hax asks">
-      <p className="hj-ask-q">{show.question}</p>
-      <div className="hj-ask-acts">
-        {show.options.map((option, i) => (
-          <button key={option.label} type="button" className={i === 0 ? 'is-first' : ''} onClick={() => answer(option)}>{option.label}</button>
-        ))}
-        <button type="button" className="hj-ask-close" aria-label="Not now" title="Not now" onClick={() => { setGone(show.key); write(null) }}><Icon name="close" size={13} /></button>
-      </div>
-      {note ? <p className="hj-ask-note" role="alert">{note}</p> : null}
+    <div className="hj-ask-shell">
+      <section className="hj-ask" role="group" aria-label="Hax asks">
+        <div className="hj-ask-top"><span>Hax's question<i aria-hidden="true">·</i>Hax</span><span className="hj-ask-status"><Icon name="wait" size={12} />Waiting for you</span></div>
+        <h3 className="hj-ask-q">{show.question}</h3>
+        <p className="hj-ask-sum">Choose an answer, or tell Hax in your own words.</p>
+        <div className="hj-ask-choices">
+          {show.options.map((option) => (
+            <button key={option.label} type="button" className="hj-ask-choice" onClick={() => answer(option)}><span>{option.label}</span><Icon name="arrow" size={15} /></button>
+          ))}
+          <button type="button" className="hj-ask-own" onClick={ownWords}><Icon name="edit" size={15} />Answer in my own words</button>
+        </div>
+        <div className="hj-ask-foot"><button type="button" className="hj-ask-notnow" onClick={() => { setGone(show.key); write(null) }}>Not now</button></div>
+        {note ? <p className="hj-ask-note" role="alert">{note}</p> : null}
+      </section>
     </div>
   )
 }

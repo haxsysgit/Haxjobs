@@ -75,15 +75,15 @@ export function StartCard({ useChat, useSession, inputActions }) {
     <div className="hax-start-shell">
       <div className="hax-start" role="region" aria-label="Start with what you have">
         <style>{CSS_START}</style>
-        <p className="hax-start-top"><span>Start here<i aria-hidden="true">·</i>Hax</span></p>
+        <div className="hax-start-top"><span>Start here<i aria-hidden="true">·</i>Hax</span><span className="hax-start-status">Active</span></div>
         <div className="hax-start-head">
           <h2>Start with what you have.</h2>
           <p>Upload a CV, paste a profile, or just start talking.</p>
         </div>
-        <div className="hax-start-acts">
-          <button type="button" className="hax-start-btn primary" onClick={openUpload} disabled={busy}><Icon name="file" size={15} />{busy ? 'Uploading…' : 'Upload a CV'}</button>
-          <button type="button" className="hax-start-btn" onClick={paste} disabled={busy}><Icon name="file" size={15} />Paste a profile</button>
-          <button type="button" className="hax-start-btn" onClick={talk} disabled={busy}><Icon name="chat" size={15} />Just talk</button>
+        <div className="hax-start-options">
+          <button type="button" className="hax-start-option" onClick={openUpload} disabled={busy}><Icon name="upload" size={18} /><span><strong>{busy ? 'Uploading…' : 'Upload a CV'}</strong><small>PDF, Word or text · Hax reads it for your profile</small></span></button>
+          <button type="button" className="hax-start-option" onClick={paste} disabled={busy}><Icon name="file" size={18} /><span><strong>Paste a profile</strong><small>A CV, a work history or a few notes</small></span><Icon name="arrow" size={15} /></button>
+          <button type="button" className="hax-start-option" onClick={talk} disabled={busy}><Icon name="edit" size={18} /><span><strong>Just talk</strong><small>Tell Hax what you want next, in your own words</small></span><Icon name="arrow" size={15} /></button>
           <input ref={fileRef} className="hax-start-file" type="file" hidden accept=".txt,.md,.pdf,.docx" onChange={upload} aria-label="Choose a CV file" />
         </div>
         {error ? <p className="hax-start-error" role="alert">{error}</p> : null}

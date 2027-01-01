@@ -25,6 +25,8 @@ export const ICON_PATHS = Object.freeze({
   "fail": "<path d=\"M5 5l6 6M11 5l-6 6\"/>",
   "wait": "<circle cx=\"8\" cy=\"8\" r=\"5\"/><path d=\"M8 5.5V8l1.5 1.5\"/>",
   "minus": "<path d=\"M4.5 8h7\"/>",
+  "upload": "<path d=\"M8 10.5V2.5M5 5l3-3 3 3\"/><path d=\"M2.5 9.8v3.7h11V9.8\"/>",
+  "edit": "<path d=\"M2.5 10.7 2 13.5l2.8-.5 7.9-7.9-2.3-2.3z\"/><path d=\"M8.6 4.6 10.9 6.9\"/>",
   "stop": "<rect x=\"4\" y=\"4\" width=\"8\" height=\"8\" rx=\"1\"/>",
   "clock": "<circle cx=\"8\" cy=\"8\" r=\"5.4\"/><path d=\"M8 5v3.2l2 1.2\"/>",
   "file": "<path d=\"M4 1.8h5l3.2 3.2v9.2H4z\"/><path d=\"M9 1.8v3.2h3.2\"/>",

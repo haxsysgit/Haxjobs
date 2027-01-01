@@ -11,10 +11,16 @@
 .hj-tmail-top i { font-style: normal; opacity: .5; }
 .hj-tmail-state { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2, var(--wash)); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui, inherit); letter-spacing: 0; text-transform: none; white-space: nowrap; }
 .hj-tmail-title { margin: 0; font: 650 19px/1.25 var(--font-display, inherit); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
-.hj-tmail-about { margin-top: 5px !important; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
-.hj-tmail p.hj-tmail-said { margin-top: 11px; white-space: pre-line; overflow-wrap: anywhere; color: var(--ink); }
+.hj-tmail-byline { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; color: var(--ink); }
+.hj-tmail-byline > span { display: grid; gap: 1px; min-width: 0; }
+.hj-tmail-byline strong { font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+.hj-tmail-byline small { color: var(--ink-3); font-size: 12px; line-height: 1.35; }
+.hj-tmail-handover { margin: 10px 0 0; }
+.hj-tmail-handover > div { display: grid; grid-template-columns: 148px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.hj-tmail-handover dt { color: var(--ink-3); font-size: 11px; font-weight: 600; line-height: 1.5; }
+.hj-tmail-handover dd { margin: 0; color: var(--ink); font-size: 13.5px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .hj-tmail-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
-.hj-tmail-acts button { min-height: 38px; padding: 7px 13px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--ink); font: 600 12.5px/1.25 var(--font-ui, inherit); cursor: pointer; }
+.hj-tmail-acts button { min-height: 42px; padding: 9px 13px; border: 1px solid var(--rule); border-radius: 10px; background: transparent; color: var(--ink); font: 600 12.5px/1.25 var(--font-ui, inherit); cursor: pointer; }
 .hj-tmail-acts button:hover { background: var(--wash); }
 .hj-tmail-acts button:focus-visible { outline: 2px solid var(--action, currentColor); outline-offset: 2px; }
 .hj-tmail-acts button.quiet { border-color: transparent; color: var(--ink-2); }
@@ -26,5 +32,8 @@
   .hj-tmail { padding: 15px; border-radius: 15px; }
   .hj-tmail-top { font-size: 9px; gap: 8px; }
   .hj-tmail-title { font-size: 18px; line-height: 1.28; }
+  .hj-tmail-byline { margin-top: 9px; }
+  .hj-tmail-handover > div { grid-template-columns: 1fr; gap: 3px; }
+  .hj-tmail-handover dt { font: 500 9.5px/1.4 var(--font-mono, ui-monospace, monospace); text-transform: uppercase; letter-spacing: .04em; }
   .hj-tmail-acts button { min-height: 44px; }
 }

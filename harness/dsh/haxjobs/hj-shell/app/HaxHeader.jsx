@@ -164,7 +164,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
       <style>{CSS_V3 + CSS_HEADER + CSS_MOBILE + CSS_TOKENS + CSS_INBOX}</style>
       <header className="hax-head" aria-label={name} ref={headRef}>
         <div className="hax-head-id">
-          <span className="hax-head-mark" aria-hidden="true">{agentId ? <Bot agent={saved} size={28} /> : <Mark size={28} />}</span>
+          <span className="hax-head-mark" aria-hidden="true">{agentId ? <Bot agent={saved} size={32} /> : <Mark size={32} />}</span>
           <TalkPicker name={name} current={agentId} team={state.data.team} list={list} statuses={statuses} select={select} />
           {agentId && saved ? <span className="hax-head-role">{saved.name}</span> : null}
         </div>

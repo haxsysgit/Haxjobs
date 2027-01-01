@@ -38,3 +38,14 @@
 @keyframes hxp-menu-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes hxp-confirm-in { from { opacity: 0; transform: translateY(8px) scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .hxp-menu, .hxp-confirm, .hxp-trigger, .hxp-option, .hxp-btn { animation: none; transition: none; } }
+
+/* Plan 059: the composer meta row under the Kimi card. The access picker is the real HaxJobs control. */
+.hxp-assurance { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 9.5px; white-space: nowrap; }
+.hxp-enter-hint { color: var(--ink-3); font-size: 9px; margin-left: auto; white-space: nowrap; }
+@media (max-width: 600px) {
+  .hxp-assurance { font-size: 9px; }
+  .hxp-enter-hint { display: none; }
+}
+@media (max-width: 380px) {
+  .hxp-assurance { display: none; }
+}

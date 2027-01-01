@@ -190,7 +190,7 @@ function ChangeCard({ s }) {
   const read = () => openPlan(s.id)
   return (
     <article className="hjf hjf-card hjj hjp hjp-change" data-hj-live="" aria-label={`Hax wants to change this plan: ${s.title}`}>
-      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: standing(s).words, tone: standing(s).tone }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
+      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: standing(s).words, tone: standing(s).tone, state: standing(s).tone === 'yours' ? 'pending' : undefined }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
         <p className="hjj-facts">Your plan carries on as it is until you agree.</p>
       </CardHead>
       {open ? (
@@ -311,7 +311,7 @@ function RunningCard({ s }) {
   const readAll = <button type="button" className="hjf-btn ghost" onClick={read}>Read it all</button>
   return (
     <article className="hjf hjf-card hjj hjp" data-hj-live="" aria-label={s.title}>
-      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: stands.words, tone: stands.tone }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
+      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: stands.words, tone: stands.tone, state: stands.tone === 'yours' ? 'pending' : undefined }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
         <p className="hjj-facts">{line}</p>
       </CardHead>
       {!open ? null : looking ? <LookBack s={s} /> : (

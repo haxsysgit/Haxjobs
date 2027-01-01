@@ -52,7 +52,7 @@ test('033 S7 header: the Hax header carries Hax identity and For you, not New se
   // Plan 047: the name is Hax, or the agent whose chat this is, and it opens the list of both.
   assert.match(header, /<header className="hax-head" aria-label=\{name\} ref=\{headRef\}>/)
   assert.match(header, /<TalkPicker name=\{name\} current=\{agentId\}/)
-  assert.match(header, /<Mark size=\{28\} \/>/)
+  assert.match(header, /<Mark size=\{32\} \/>/)
   assert.ok(!header.includes('New session'), 'no New session control in the Hax header')
   assert.ok(!header.includes('aria-label="New session"'))
   assert.match(header, /className=\{`foryou notif-bell\$\{notifUnread \? ' has-unread' : ''\}`\}/)

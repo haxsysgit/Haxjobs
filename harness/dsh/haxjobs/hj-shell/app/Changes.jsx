@@ -1,5 +1,5 @@
 // Plan 047: the What changed list under a turn (the drawing the owner picked, A): one row for each thing that really
-// changed, each opening the thing itself.
+// changed, each opening the thing itself. Plan 059 puts it in the Kimi record card with the real outcome and Recorded chip.
 import React, { useState } from 'react'
 import { pageStyle } from './page-style.js'
 import { Icon } from './v3/icons.jsx'
@@ -27,8 +27,9 @@ export function ChangeList({ rows }) {
     <section className="hj-changes" aria-label="What changed in your search">
       <header>
         <div className="hj-changes-head">
-          <span className="hj-changes-kind">What changed<i aria-hidden="true">·</i>Hax</span>
-          <b className="hj-changes-title">{rows.length === 1 ? '1 thing changed' : `${rows.length} things changed`}</b>
+          <div className="hj-changes-top"><span className="hj-changes-kind">Record<i aria-hidden="true">·</i>Hax</span><span className="hj-changes-status"><Icon name="check" size={12} />Recorded</span></div>
+          <b className="hj-changes-title">{rows.length === 1 ? rows[0].title : 'What changed'}</b>
+          {rows.length > 1 ? <span className="hj-changes-count">{rows.length} things changed</span> : null}
         </div>
         <span className="hj-changes-head-actions">
           <button type="button" onClick={() => goPlace('hj-desk')}>See all work</button>

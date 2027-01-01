@@ -55,14 +55,17 @@ export function useElapsed(startedAt, running) {
 /** The plan of the turn in hand, at the foot of the chat above the moving line: always open, gone when the turn ends. */
 export function PlanCard({ plan }) {
   const { steps, intro } = planForTurn(plan, planTurnOf(plan))
+  const elapsed = useElapsed(plan?.startedAt ?? null, true)
   if (!steps.length) return null
   ensureStyle()
   const view = workAreaView({ steps, intro })
   const current = steps.find((s) => s.status === 'in_progress')?.content ?? ''
+  const took = elapsed ? `${Math.floor(elapsed / 60000)}:${String(Math.floor(elapsed / 1000) % 60).padStart(2, '0')}` : null
   return (
     <section className="hj-plan" aria-label="What Hax is doing">
       <span className="hj-sr" role="status" aria-live="polite">{`Hax is working on ${current || view.title}`}</span>
-      <header className="hj-plan-head"><span className="hj-plan-title">{view.title}</span><span className="hj-work-meta">{view.meta}</span></header>
+      <div className="hj-plan-top"><span className="hj-plan-topline"><span>Live work</span><i aria-hidden="true">·</i><span>Hax</span></span><span className="hj-plan-status"><span className="hj-plan-dot" aria-hidden="true" />Working</span></div>
+      <header className="hj-plan-head"><h3 className="hj-plan-title">{view.title}</h3><span className="hj-work-meta">{view.meta}{took ? ` · ${took}` : ''}</span></header>
       <Steps steps={steps} closed={false} />
     </section>
   )
