@@ -45,9 +45,9 @@ test('Plan 045: the helper socket and token live in an owner-only runtime folder
 
 test('registration: one key per browser in its own folder, each helper told its browser', () => {
   const out = join(tmpdir(), 'hax-reg-plan')
-  const chrome = plan({ root: DEMO, out, browser: 'chrome' })
-  const edge = plan({ root: DEMO, out, browser: 'edge' })
-  const brave = plan({ root: DEMO, out, browser: 'brave' })
+  const chrome = plan({ root: DEMO, out, browser: 'chrome', platform: 'win32' })
+  const edge = plan({ root: DEMO, out, browser: 'edge', platform: 'win32' })
+  const brave = plan({ root: DEMO, out, browser: 'brave', platform: 'win32' })
   assert.equal(chrome.reg[1], 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.haxjobs.browser')
   assert.equal(edge.reg[1], 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts\\com.haxjobs.browser')
   assert.equal(brave.reg[1], 'HKCU\\Software\\BraveSoftware\\Brave-Browser\\NativeMessagingHosts\\com.haxjobs.browser')
@@ -66,7 +66,39 @@ test('registration: one key per browser in its own folder, each helper told its 
     assert.ok(Object.keys(p.files).includes(m.path), 'the manifest points at this browser\'s own helper')
   }
   assert.notEqual(manifestOf(edge).path, manifestOf(chrome).path)
-  assert.throws(() => plan({ root: DEMO, out, browser: 'opera' }), /unknown browser opera/)
+  assert.throws(() => plan({ root: DEMO, out, browser: 'opera', platform: 'win32' }), /unknown browser opera/)
+})
+
+test('Linux registration: one manifest per browser config folder and one executable shell helper per browser', () => {
+  const out = join(tmpdir(), 'hax-linux-plan')
+  const home = join(tmpdir(), 'hax-linux-home')
+  const env = { XDG_CONFIG_HOME: join(home, '.config') }
+  const config = (browser) => plan({ root: DEMO, out, browser, platform: 'linux', home, env })
+  const chrome = config('chrome'), edge = config('edge'), brave = config('brave')
+  const dirs = { chrome: 'google-chrome', edge: 'microsoft-edge', brave: 'BraveSoftware/Brave-Browser' }
+  const expected = (browser) => join(env.XDG_CONFIG_HOME, dirs[browser], 'NativeMessagingHosts', browser === 'chrome' ? 'com.haxjobs.browser.json' : `com.haxjobs.browser.${browser}.json`)
+  const manifestOf = (p) => JSON.parse(p.files[expected(p.browser)])
+  for (const p of [chrome, edge, brave]) {
+    assert.equal(p.platform, 'linux')
+    assert.equal(p.reg, null)
+    const m = manifestOf(p)
+    assert.equal(m.name, 'com.haxjobs.browser')
+    assert.equal(m.type, 'stdio')
+    assert.deepEqual(m.allowed_origins, [`chrome-extension://${chrome.id}/`])
+    assert.equal(m.path, join(out, p.browser === 'chrome' ? 'host.sh' : `host-${p.browser}.sh`))
+    assert.ok(Object.keys(p.files).includes(m.path), 'the manifest points at this browser\'s helper')
+    const script = p.files[m.path]
+    assert.match(script, /^#!\/bin\/sh\n/)
+    assert.match(script, /host\.mjs/)
+    if (p.browser === 'chrome') assert.doesNotMatch(script, /--browser=/)
+    else assert.match(script, new RegExp(`--browser=${p.browser}`))
+    assert.deepEqual(p.executables, [m.path])
+  }
+  assert.notEqual(manifestOf(edge).path, manifestOf(chrome).path)
+  const own = plan({ root: DEMO, out, browser: 'chrome', platform: 'linux', home, env, extensionId: 'a'.repeat(32) })
+  assert.deepEqual(manifestOf(own).allowed_origins, [`chrome-extension://${'a'.repeat(32)}/`])
+  assert.throws(() => plan({ root: DEMO, out, browser: 'chrome', platform: 'linux', home, env, extensionId: 'store-id' }), /32 lowercase letters a to p/)
+  assert.throws(() => plan({ root: DEMO, out, browser: 'chrome', platform: 'darwin' }), /supports Windows and Linux/)
 })
 
 test('helpers for two browsers run side by side, each on its own pipe, and log their browser', async () => {

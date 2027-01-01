@@ -26,7 +26,7 @@ never a value.
 | Folder | What |
 |---|---|
 | `extension/` | load unpacked in `chrome://extensions`; its id is fixed by the manifest key |
-| `host/` | the helper, and `register.mjs` (writes `host/local/`, gitignored, and one per-user registry key) |
+| `host/` | the helper, and `register.mjs` (writes `host/local/`, gitignored, plus a per-browser manifest and, on Windows, one registry key) |
 | `test/` | `node --test test/*.test.mjs`; `core.chrome.test.mjs` runs a throwaway headless Chrome over a pipe, no port |
 
 On Linux the socket and its token live in an owner-only runtime folder (`$XDG_RUNTIME_DIR/haxjobs` when the desktop
@@ -35,9 +35,24 @@ its kernel name and the token sits in the same runtime folder. `HJ_BROWSER_RUNTI
 `HJ_BROWSER_PIPE`/`HJ_BROWSER_TOKEN_FILE` override the paths, and the driver reads the token at each connect. A new
 helper removes a stale socket nothing answers on and listens; a helper removes its own socket and token when it exits.
 
-On Linux, `register.mjs` has no Linux branch yet (queued in `plans/README.md`): the helper was
-registered by hand on 2026-11-17, with `~/.config/google-chrome/NativeMessagingHosts/com.haxjobs.browser.json`
-pointing at `host/local/host.sh`. What follows is the Windows set-up.
+On Linux, `register.mjs` writes the native messaging manifest into each browser's own config folder
+(`$XDG_CONFIG_HOME/google-chrome/NativeMessagingHosts/com.haxjobs.browser.json`, and the matching `microsoft-edge`
+and `BraveSoftware/Brave-Browser` folders) and an executable `host/local/host.sh` for each browser. No registry key
+or admin rights are needed. On Windows it writes the manifest and `host.cmd` files into `host/local/` and one
+per-user registry key.
+
+Set up once on Linux from your own terminal:
+
+```bash
+node harness/browser/host/register.mjs --dry-run
+```
+
+```bash
+node harness/browser/host/register.mjs
+```
+
+Use `--browser all` (or `--browser edge`, `--browser brave`) for the other browsers. `--extension-id <id>` allows a
+different fixed extension id later, such as a store copy; by default it is the id from the manifest key.
 
 Set up once on Windows (owner's yes needed for the registry key). Run it in your own terminal (the Claude
 desktop app's Terminal panel is fine), not from an agent's shell inside the desktop app: that app is

@@ -247,7 +247,7 @@ test('registration: the files name the extension by its fixed id, the upload fol
   const id = extensionId()
   assert.match(id, /^[a-p]{32}$/)
   const out = join(work, 'local')
-  const p = plan({ root: DEMO, out })
+  const p = plan({ root: DEMO, out, platform: 'win32' })
   const manifest = JSON.parse(p.files[join(out, 'com.haxjobs.browser.json')])
   assert.equal(manifest.name, 'com.haxjobs.browser')
   assert.equal(manifest.type, 'stdio')
@@ -262,10 +262,44 @@ test('registration: the files name the extension by its fixed id, the upload fol
   assert.equal(REG_KEY, 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts\\com.haxjobs.browser')
   // The dry run writes nothing and touches no registry.
   const outDry = join(work, 'dry')
-  const said = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--dry-run', '--out', outDry], { encoding: 'utf8', env: { ...process.env, HJ_ROOT: DEMO } })
+  const dryConfig = join(work, 'dry-config')
+  const said = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--dry-run', '--out', outDry], { encoding: 'utf8', env: { ...process.env, HJ_ROOT: DEMO, XDG_CONFIG_HOME: dryConfig } })
   assert.match(said, /Would write/)
-  assert.match(said, /Would run: reg add/)
+  if (process.platform === 'win32') assert.match(said, /Would run: reg add/)
+  else assert.match(said, /Would register the helper in/)
   assert.equal(existsSync(outDry), false)
+  assert.equal(existsSync(dryConfig), false)
+})
+
+test('Linux registration writes per-browser manifests and executable helpers, and removes them on unregister', { skip: process.platform !== 'linux' ? 'Linux only' : false }, () => {
+  const home = join(work, 'linux-home')
+  const config = join(home, '.config')
+  const out = join(work, 'linux-local')
+  const env = { ...process.env, HJ_ROOT: DEMO, HOME: home, XDG_CONFIG_HOME: config }
+  const id = extensionId()
+  const said = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--out', out, '--browser', 'all'], { encoding: 'utf8', env })
+  assert.match(said, new RegExp(`extension id ${id}`))
+  const dirs = { chrome: 'google-chrome', edge: 'microsoft-edge', brave: 'BraveSoftware/Brave-Browser' }
+  for (const [browser, dir] of Object.entries(dirs)) {
+    const manifestPath = join(config, dir, 'NativeMessagingHosts', browser === 'chrome' ? 'com.haxjobs.browser.json' : `com.haxjobs.browser.${browser}.json`)
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    const helper = join(out, browser === 'chrome' ? 'host.sh' : `host-${browser}.sh`)
+    assert.equal(manifest.name, 'com.haxjobs.browser')
+    assert.equal(manifest.type, 'stdio')
+    assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${id}/`])
+    assert.equal(manifest.path, helper)
+    const script = readFileSync(helper, 'utf8')
+    assert.match(script, /^#!\/bin\/sh\n/)
+    assert.match(script, /host\.mjs/)
+    if (browser !== 'chrome') assert.match(script, new RegExp(`--browser=${browser}`))
+    assert.ok(statSync(helper).mode & 0o111, 'the helper script is executable')
+  }
+  assert.ok(existsSync(join(out, 'host.config.json')))
+  const removed = execFileSync(process.execPath, [join(HERE, '..', 'host', 'register.mjs'), '--unregister', '--out', out, '--browser', 'all'], { encoding: 'utf8', env })
+  assert.match(removed, /removed the native host manifest/)
+  for (const [browser, dir] of Object.entries(dirs)) assert.equal(existsSync(join(config, dir, 'NativeMessagingHosts', browser === 'chrome' ? 'com.haxjobs.browser.json' : `com.haxjobs.browser.${browser}.json`)), false)
+  for (const browser of Object.keys(dirs)) assert.equal(existsSync(join(out, browser === 'chrome' ? 'host.sh' : `host-${browser}.sh`)), false)
+  assert.equal(existsSync(join(out, 'host.config.json')), true, 'the shared config stays')
 })
 
 test('the extension asks for the plan\'s permissions and nothing more', () => {
