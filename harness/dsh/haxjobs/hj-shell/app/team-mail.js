@@ -6,7 +6,8 @@ const LINES = { retry: 'Carrying on', 'tool-jobs': 'Something running in the bac
 export function triggerView(data) {
   const source = data?.source && typeof data.source === 'object' ? data.source : {}
   if (source.kind === 'haxjobs-team' && source.said) {
-    return { card: true, head: (HEAD[source.what] ?? HEAD.message)(String(source.from || 'the team')), about: source.about ? String(source.about) : '', said: String(source.said) }
+    const from = String(source.from || 'the team')
+    return { card: true, head: (HEAD[source.what] ?? HEAD.message)(from), about: source.about ? String(source.about) : '', said: String(source.said), from, what: source.what ?? 'message' }
   }
   // Plan 059: the card or the message already shows these choices, plan steps and side questions; no repeated line.
   if (source.kind === 'haxjobs-press' || source.kind === 'haxjobs-side' || source.kind === 'haxjobs-step') return null

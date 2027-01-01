@@ -97,7 +97,7 @@ export function SheetBody({ sheet, requestId, onChange = null, busy = false }) {
 }
 
 /** The wide card that asks before an application goes. */
-export function SendSheet({ request, onAllow, onDecline, onAsked = null, busy = false, error = null }) {
+export function SendSheet({ request, onAllow, onDecline, onAsked = null, busy = false, error = null, inline = false }) {
   const p = request.payload ?? {}
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
@@ -113,7 +113,7 @@ export function SendSheet({ request, onAllow, onDecline, onAsked = null, busy = 
   }
   const tech = [['Site', p.site || request.site], ['Files', p.pack], ['Fingerprint', p.pack_hash || request.pack_hash]].filter(([, v]) => v)
   return (
-    <section className="ny-sheet" role="alertdialog" aria-labelledby={`ny-sheet-${request.id}`}>
+    <section className="ny-sheet" role={inline ? 'region' : 'alertdialog'} aria-labelledby={`ny-sheet-${request.id}`}>
       <style>{CSS}</style>
       <div className="ny-sheet-head">
         <div className="ny-sheet-kind"><i />Hax needs your yes · Send application<span className={wait.soon ? 'amber' : ''}>{wait.soon ? wait.when : `Waits until ${clock(request.expires_at)}`}</span></div>

@@ -66,6 +66,9 @@ test('Workshop browser: real Hax routes, Creator Hax builds, the card is approve
     await page.getByText('Hax has it.').waitFor({ timeout: 12000 })
     await page.getByText('Waiting for your yes').first().waitFor({ timeout: 90000 })
     await page.getByRole('button', { name: 'Open Needs you' }).click()
+    // Plan 059: the approval is inline in Hax; Needs you links to it and no longer holds a second card.
+    await page.getByRole('button', { name: 'Review in Hax' }).first().waitFor({ timeout: 15000 })
+    await page.getByRole('button', { name: 'Review in Hax' }).first().click()
     await page.getByRole('button', { name: 'Yes, add it' }).first().waitFor({ timeout: 15000 })
     await page.getByRole('button', { name: 'Yes, add it' }).first().click()
     const person = join(copy.home, 'people', 'ada')

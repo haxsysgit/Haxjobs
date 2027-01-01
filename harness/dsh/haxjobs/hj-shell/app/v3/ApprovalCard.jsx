@@ -186,7 +186,7 @@ export function approvalView(request = {}) {
   }
 }
 
-export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy = false, result = null }) {
+export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy = false, result = null, inline = false }) {
   const view = approvalView(request)
   const [done, setDone] = useState(null)
   const [error, setError] = useState(null)
@@ -224,10 +224,10 @@ export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy
     )
   }
   if (request?.type === 'submit' && request.sheet) {
-    return <SendSheet request={request} busy={busy} error={error} onAsked={onAsked} onAllow={() => act('allow')} onDecline={() => act('decline')} />
+    return <SendSheet request={request} busy={busy} error={error} onAsked={onAsked} onAllow={() => act('allow')} onDecline={() => act('decline')} inline={inline} />
   }
   return (
-    <section className={`hjs-approval${view.compact ? ' compact' : ''}`} role="alertdialog" aria-labelledby={`apr-title-${request?.id || 'x'}`}>
+    <section className={`hjs-approval${view.compact ? ' compact' : ''}`} role={inline ? 'region' : 'alertdialog'} aria-labelledby={`apr-title-${request?.id || 'x'}`}>
       <div className="hjs-approval-top"><span className={`hjs-approval-dot${request?.type === 'submit' || request?.type === 'declaration' ? ' red' : ''}`} />Hax needs your yes · {view.tag}</div>
       <div className="hjs-approval-body">
         <h3 id={`apr-title-${request?.id || 'x'}`}>{view.title}</h3>

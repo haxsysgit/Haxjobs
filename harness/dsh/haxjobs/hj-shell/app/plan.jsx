@@ -225,9 +225,12 @@ function LookDecide({ s }) {
   return (
     <>
       <p className="hjp-suggests">Hax suggests: <b>{look.proposal_words.toLowerCase()}</b>.</p>
-      <label className="hjp-tick"><input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} /><span>Add this to my record, for me only: {look.learnt}</span></label>
-      <small>The plan keeps its own note of this look back either way, and Hax can read it.</small>
-      <label className="hjp-field is-row">Hours you put in, if you know<input type="number" min="0" max="1000" step="0.5" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} /></label>
+      <details className="hjp-more">
+        <summary>Record this look back</summary>
+        <label className="hjp-tick"><input type="checkbox" checked={record} onChange={(e) => setRecord(e.target.checked)} /><span>Add this to my record, for me only: {look.learnt}</span></label>
+        <small>The plan keeps its own note of this look back either way, and Hax can read it.</small>
+        <label className="hjp-field is-row">Hours you put in, if you know<input type="number" min="0" max="1000" step="0.5" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} /></label>
+      </details>
       <div className="hjf-acts">{look.choices.map(([choice, words], i) => <button type="button" key={choice} className={`hjf-btn ${i === 0 ? 'primary' : i === 1 ? 'ghost' : 'quiet'}`} disabled={busy} onClick={() => decide(choice)}>{words}</button>)}</div>
       <Problem text={error} />
     </>

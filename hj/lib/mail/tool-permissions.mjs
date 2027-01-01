@@ -184,7 +184,7 @@ export function requireMailTool(root, tool, { payload = null, now = new Date() }
     const found = ensureActionApproval(root, { ...spec, now })
     if (!found.ok) throw new Error(`${tool}: Needs approval, and the owner approval record cannot be used (${found.error}); nothing was done.`)
     if (found.state === 'declined') throw new Error(`${tool}: Needs approval; the owner declined this mail action. It is off and must not be retried. Nothing was done.`)
-    if (found.state === 'pending') throw new Error(`${tool}: Needs approval, so it is off until the owner approves. The app is showing the approval card${found.request?.id ? ` (${found.request.id})` : ''}; wait for it, then retry the same action. Nothing was done.`)
+    if (found.state === 'pending') throw new Error(`${tool}: Needs approval, so it is off until the owner approves. The app shows the approval card${found.request?.id ? ` (${found.request.id})` : ''} inline in the conversation; tell the person what needs their yes and carry on with other work. Do not wait for it, and do not retry this action until the app hosts the grant. Nothing was done.`)
     const used = consumeActionGrant(root, spec, { grant_id: found.grant.grant_id, now })
     if (!used.ok) throw new Error(`${tool}: Needs approval, but that approval is no longer usable (${used.reason || 'expired or revoked'}); ask the owner again. Nothing was done.`)
     return { tool, value, grant_id: found.grant.grant_id }
@@ -202,7 +202,7 @@ export function mailApprovalPreflight(root, tool, input = {}, { now = new Date()
   const found = ensureActionApproval(root, { ...spec, now })
   if (!found.ok) return { ok: false, stopped: 'approval', tool, error: `The owner approval record cannot be used (${found.error}); nothing was done.` }
   if (found.state === 'declined') return { ok: false, stopped: 'approval_declined', tool, approval_request: found.request?.id ?? null, error: 'The owner declined this mail action. Do not retry it. Nothing was done.' }
-  if (found.state !== 'granted') return { ok: false, stopped: 'approval_required', tool, approval_request: found.request?.id ?? null, message: 'This mail action needs the owner\'s yes. The app is showing the approval card; wait for it, then retry the same call. Nothing was done.' }
+  if (found.state !== 'granted') return { ok: false, stopped: 'approval_required', tool, approval_request: found.request?.id ?? null, message: 'This mail action needs the owner\'s yes. The app shows the approval card inline in the conversation; tell the person what needs their yes and carry on with other work. Do not wait for it, and do not retry this call until the app hosts the grant. Nothing was done.' }
   return null
 }
 

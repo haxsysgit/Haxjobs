@@ -1,45 +1,22 @@
-// Plan 047 (owner, 24 December: "considering how we are building the app where those cards, interactive artifacts in chat,
-// are you building the right thing"): a job in the chat is the job itself, not a link to it. What it is, what decides it,
-// the papers that would go, and the buttons, all answered where the person is reading. The words come from the job's own
-// record through the same reads and rules as Jobs and A job; every press is the same app op as the button there. A card
-// from an earlier day still works, because it shows the job as it is now, not as it was then.
+// Plan 047, tightened by Plan 059: a job in the chat shows the role, employer, where, pay, the one honest gap and the
+// real buttons. The papers, fit list and full case stay on A job. The words come from the job's own record through the
+// same reads and rules as Jobs and A job; every press is the same app op as the button there. A card from an earlier
+// day still works, because it shows the job as it is now, not as it was then.
 import React, { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Icon } from './icons.jsx'
 import { CardHead, useFold } from './Fold.jsx'
 import { Who } from '../Bot.jsx'
 import { whoHas } from '../agent-chats.js'
-import { Markdown } from '../markdown.jsx'
 import { getV3, markJobTask, openDeskRun, openJob, useV3 } from './store.js'
 import { FitReasons, useRole } from './JobDeck.jsx'
 import { LATER, runJobAction } from './job-actions.js'
-import { PaperSheet, paperTitle } from './PaperSheet.jsx'
-import { chatJob, paperFor } from './chat-job.js'
+import { chatJob } from './chat-job.js'
 
-const paperText = (p) => String(p?.text || '').replace(/<!--[\s\S]*?-->/g, '').trim()
-
-/** A paper opens over the whole window; the chat's own column would cut it off. */
-function Sheet({ paper, onClose }) {
-  if (!paper || typeof document === 'undefined') return null
-  return createPortal(<div className="hj3 hjj-sheet"><PaperSheet paper={paper} onClose={onClose} /></div>, document.body)
-}
-
-/** The start of a paper, readable in the card; pressing it opens the whole of it. */
-function PaperPeek({ paper, onOpen }) {
-  return (
-    <button type="button" className="hjj-peek" onClick={() => onOpen(paper)} aria-label={`Read ${paperTitle(paper)}`}>
-      <span className="hjj-peek-head"><Icon name="file" size={13} />{paperTitle(paper)}<em>Read it all</em></span>
-      <span className="hjj-peek-body" aria-hidden="true"><Markdown text={paperText(paper).slice(0, 1200)} /></span>
-    </button>
-  )
-}
-
-/** What decides the job, the papers and the buttons. Shared by the card and an opened row of a list. */
-function Body({ id, view, again, group = '' }) {
+/** What decides the job and the buttons. Shared by the card and an opened row of a list. */
+function Body({ id, view, again }) {
   const task = useV3().jobTasks?.[id] ?? null
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
-  const [paper, setPaper] = useState(null)
   const job = chatJob(view)
   const was = useRef(null)
   // While Hax works on it the card reads the job again, and lets go of the task once the job has moved.
@@ -57,16 +34,10 @@ function Body({ id, view, again, group = '' }) {
     setBusy(action.id); setError(null)
     try { await runJobAction(action, id, { after: again }) } catch (e) { console.warn('haxjobs: job action failed', e); setError('That did not finish. Try again when you can.') } finally { setBusy(null) }
   }
-  const shown = group ? paperFor(view.papers, group) : null
-  // How Hax would send it is Hax's own note; the person reads what the employer would.
-  const papers = view.papers.filter((p) => p !== shown && p.name !== 'SEND.md')
   const { yes, no, later } = job
   return (
     <>
-      {job.reasons ? <FitReasons fit={job.reasons} /> : null}
-      {job.story.length ? <ol className="hjj-story">{job.story.map((s) => <li key={s.key}><time>{s.when}</time><span>{s.text}</span></li>)}</ol> : null}
-      {shown ? <PaperPeek paper={shown} onOpen={(p) => setPaper({ ...p, title: paperTitle(p) })} /> : null}
-      {papers.length ? <div className="hjj-papers">{papers.map((p) => <button key={p.name} type="button" onClick={() => setPaper({ ...p, title: paperTitle(p) })}><Icon name="file" size={13} />{paperTitle(p)}</button>)}</div> : null}
+      {job.reasons?.worry?.length ? <FitReasons fit={{ good: [], worry: job.reasons.worry, unknown: [] }} /> : null}
       {error ? <p className="hjf-alert" role="alert">{error}</p> : null}
       <footer className="hjj-foot">
         {task ? <button type="button" className="hjj-run" onClick={() => openDeskRun(task.sessionId)} title="Watch it work"><span className="hjj-dot" aria-hidden="true" />{task.label}…</button> : <p>{job.ask || job.stands}</p>}
@@ -77,7 +48,6 @@ function Body({ id, view, again, group = '' }) {
           {!yes ? <button type="button" className="hjf-btn ghost" onClick={() => openJob(id)}>Open the job</button> : null}
         </span>
       </footer>
-      <Sheet paper={paper} onClose={() => setPaper(null)} />
     </>
   )
 }
@@ -85,8 +55,8 @@ function Body({ id, view, again, group = '' }) {
 const Facts = ({ facts }) => facts.length ? <p className="hjj-facts">{facts.map((f) => <span key={f.text} className={f.soon ? 'is-soon' : undefined}>{f.text}</span>)}</p> : null
 const Waiting = () => <div className="hjj-wait" aria-label="Reading the job"><i /><i /></div>
 
-/** One job. `group` is the paper Hax wants read first: cv, answers or message. */
-export function ChatJob({ id, kind = 'role', group = '' }) {
+/** One job in the chat: the bare minimum and the real buttons. */
+export function ChatJob({ id, kind = 'role' }) {
   const [view, again] = useRole(id)
   const [open, fold] = useFold(`job:${id}`)
   const has = whoHas(getV3().data, id)
@@ -98,7 +68,7 @@ export function ChatJob({ id, kind = 'role', group = '' }) {
           <CardHead over={<>{view.company}{has ? <Who agent={has} named /> : null}</>} title={view.role} name={`${view.role} at ${view.company}`} onTitle={() => openJob(id)} titleHint="Open the job" open={open} onFold={fold}>
             <Facts facts={chatJob(view).facts} />
           </CardHead>
-          {open ? <Body id={id} view={view} again={again} group={group} /> : null}
+          {open ? <Body id={id} view={view} again={again} /> : null}
         </>
       ) : <Waiting />}
     </article>
