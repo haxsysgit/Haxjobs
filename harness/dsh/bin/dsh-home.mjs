@@ -21,7 +21,8 @@ import { runtimeHome } from './dsh-app.mjs'
 
 export const HOME_NAME = 'dsh-home'
 export const MANIFEST = 'haxjobs-dsh-home.json'
-export const PROFILES = ['Haxjobs', 'HaxjobsDev', 'HaxjobsCopy']
+/** The permanent app profiles. live-copy.mjs makes a temporary HaxjobsCopy profile only for a named rehearsal. */
+export const PROFILES = ['Haxjobs', 'HaxjobsDev']
 const STORAGE_FILES = ['workspace.json', 'schedule.json']
 const STORAGE_DIRS = ['session_projcache']
 

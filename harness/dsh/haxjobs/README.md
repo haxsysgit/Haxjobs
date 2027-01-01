@@ -106,8 +106,10 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
 | Profile | Port | Launch entry | For |
 |---|---|---|---|
 | `Haxjobs` | 3184 | `haxjobs` | The owner's app: a numbered, locked version of the code, on the real search. |
-| `HaxjobsCopy` | 3186 | `haxjobs-copy` | The live app's twin, for testing: the version in use on a fresh copy of the person's folder and chats (`live-copy.mjs make`). It has no mail, passwords, approvals or browser, and says it is a copy. |
 | `HaxjobsDev` | 3182 | `haxjobs-dev` | Building: this checkout's code on the sandbox copy (`--patch dev.patch.yml`). Restart it as often as needed. |
+
+`HaxjobsCopy` is no longer a permanent profile or launch entry (Plan 055). `live-copy.mjs make` makes a named
+rehearsal copy and its temporary profile on demand, and `live-copy.mjs remove` deletes the copy after the check.
 
 ### The two profiles (one working copy since 2026-12-09)
 
