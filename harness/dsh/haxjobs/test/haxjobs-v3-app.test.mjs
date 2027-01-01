@@ -167,6 +167,12 @@ test('059: the Kimi pass covers the composer, session intro, start, question, li
   assert.match(earlier, /hj-session-intro/)
   assert.match(earlier, /Under the desk/)
   assert.match(src('v3/Fold.jsx'), /statusMark/)
+  const plan = src('plan.jsx')
+  assert.match(plan, /PlanAnatomy/)
+  assert.ok(plan.includes('hjk-next') && plan.includes('hjk-open') && plan.includes('Open the plan'))
+  assert.match(src('plan.css'), /hjk-plan/)
+  const earlierSource = src('EarlierDays.jsx')
+  assert.ok(earlierSource.indexOf('hj-session-intro') > earlierSource.indexOf('ordered.map'), 'the session intro sits at the current session, not above all history')
 })
 
 test('059: owner approvals live inline in the conversation; Needs you links to the one card', () => {
