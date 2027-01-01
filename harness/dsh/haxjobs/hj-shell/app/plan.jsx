@@ -293,6 +293,36 @@ export function PlanCard({ s }) {
   return changeStage(s) === 'ready' ? <ChangeCard s={s} /> : <RunningCard s={s} />
 }
 
+/** The Kimi plan shape: the real goal, the next real step, three real steps and the real plan link. */
+function PlanAnatomy({ s, mine, read }) {
+  const groups = stepGroups(s)
+  const all = [...groups.you, ...groups.hax, ...groups.yes]
+  const steps = all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i).slice(0, 3)
+  const next = mine || steps.find((x) => !x.done?.count) || null
+  if (!s.goal && !steps.length) return null
+  return (
+    <div className="hjk-plan">
+      {s.goal ? <p className="hjk-plan-sum">{endDot(s.goal)}</p> : null}
+      {next ? <div className="hjk-next"><span>Next</span><strong>{next.label}</strong></div> : null}
+      {steps.length > 1 ? (
+        <ol className="hjk-steps">
+          {steps.map((x) => {
+            const done = Boolean(x.done?.count)
+            const now = x === mine
+            return (
+              <li key={x.id} className={done ? 'is-done' : now ? 'is-current' : 'is-waiting'}>
+                <span className="hjk-step-mark" aria-hidden="true">{done ? <Icon name="check" size={12} /> : now ? <span className="hjk-step-dot" /> : <Icon name="clock" size={12} />}</span>
+                <span><strong>{x.label}</strong><small>{x.who === 'you' ? 'You' : 'Hax'}</small></span>
+              </li>
+            )
+          })}
+        </ol>
+      ) : null}
+      <button type="button" className="hjk-open" onClick={read}>Open the plan<Icon name="arrow" size={14} /></button>
+    </div>
+  )
+}
+
 function RunningCard({ s }) {
   const { busy, error, press } = usePress()
   const changed = Object.keys(useChanged(s)).length
@@ -307,12 +337,11 @@ function RunningCard({ s }) {
   const mine = yoursNow(s)
   // Once it runs, "when you agree" is behind them.
   const once = (x) => (x.once && s.status !== 'draft' ? { ...x, when: x.chose ? `You chose: ${x.chose}` : x.done?.count ? 'Done' : 'Once' } : x)
-  const line = mine && !open ? `Yours to do: ${mine.label}` : endDot(s.goal)
   const readAll = <button type="button" className="hjf-btn ghost" onClick={read}>Read it all</button>
   return (
     <article className="hjf hjf-card hjj hjp" data-hj-live="" aria-label={s.title}>
       <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: stands.words, tone: stands.tone, state: stands.tone === 'yours' ? 'pending' : undefined }} title={s.title} name={s.title} onTitle={read} titleHint="Read the whole plan" open={open} onFold={fold}>
-        <p className="hjj-facts">{line}</p>
+        <PlanAnatomy s={s} mine={mine} read={read} />
       </CardHead>
       {!open ? null : looking ? <LookBack s={s} /> : (
         <>

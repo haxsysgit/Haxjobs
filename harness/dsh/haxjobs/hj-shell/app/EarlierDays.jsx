@@ -204,10 +204,6 @@ export function EarlierDays({
   const remaining = ordered.length < allIds.length
   return (
     <div className="hj-history" ref={rootRef} data-hj-history="" aria-label="Earlier days" aria-busy={loading ? 'true' : undefined}>
-      <div className="hj-session-intro">
-        <span>Your working session</span>
-        <button type="button" onClick={() => goPlace('hj-desk')}><Icon name="guide" size={14} />Under the desk</button>
-      </div>
       {remaining ? <div className="hj-history-sentinel" aria-hidden="true" data-hj-history-sentinel="" /> : null}
       {ordered.map(({ id, ref, plan }) => (
         <section className="hj-earlier-day" data-hj-earlier-day={id} key={id} aria-label="Earlier days">
@@ -220,6 +216,10 @@ export function EarlierDays({
           </HistoryReadOnlyContext.Provider>
         </section>
       ))}
+      <div className="hj-session-intro">
+        <span>Your working session</span>
+        <button type="button" onClick={() => goPlace('hj-desk')}><Icon name="guide" size={14} />Under the desk</button>
+      </div>
     </div>
   )
 }
