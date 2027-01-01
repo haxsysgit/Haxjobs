@@ -2,7 +2,7 @@
 // digest refusal. It runs entirely in a temporary folder and touches no real install.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -53,9 +53,24 @@ test('standalone updater checks, verifies, updates, keeps the previous version a
       schema: 'haxjobs.update/1', version, released: '2027-01-01', says,
       artifacts: { 'linux-x64': { url: artifact.archive.replace(serverDir + '/', ''), sha256: artifact.sha256, size: artifact.size } },
     })
+    const keys = generateKeyPairSync('ed25519')
+    const otherKeys = generateKeyPairSync('ed25519')
+    const publicKeyPath = join(root, 'update-public.pem')
+    const otherKeyPath = join(root, 'other-public.pem')
+    writeFileSync(publicKeyPath, keys.publicKey.export({ type: 'spki', format: 'pem' }))
+    writeFileSync(otherKeyPath, otherKeys.publicKey.export({ type: 'spki', format: 'pem' }))
+    const signing = (text) => sign(null, Buffer.from(text), keys.privateKey).toString('base64') + '\n'
+    const goodFeed = feed('0.2.1', r211, ['A calmer update', 'A second line'])
+    const badFeed = feed('0.2.1', { ...r211, sha256: '0'.repeat(64) }, ['Broken digest'])
+    const tamperedFeed = feed('0.2.1', r211, ['Tampered words'])
     const pages = {
-      '/feed-0.2.1.json': feed('0.2.1', r211, ['A calmer update', 'A second line']),
-      '/feed-bad.json': feed('0.2.1', { ...r211, sha256: '0'.repeat(64) }, ['Broken digest']),
+      '/feed-0.2.1.json': goodFeed,
+      '/feed-0.2.1.json.sig': signing(goodFeed),
+      '/feed-nosig.json': goodFeed,
+      '/feed-bad.json': badFeed,
+      '/feed-bad.json.sig': signing(badFeed),
+      '/feed-tampered.json': tamperedFeed,
+      '/feed-tampered.json.sig': signing(goodFeed),
       '/haxjobs-linux-x64-0.2.1.tar.gz': readFileSync(r211.archive),
     }
     server = createServer((req, res) => {
@@ -82,6 +97,7 @@ test('standalone updater checks, verifies, updates, keeps the previous version a
     }
     const current = () => readlinkSync(join(data, 'current'))
     const launcher = async () => (await runProcess(join(data, 'current', 'haxjobs'), [], { encoding: 'utf8' })).stdout.trim()
+    const signed = ['--allow-local', '--public-key', publicKeyPath]
 
     const status = await run('status', '--json')
     assert.equal(status.status, 0, status.stderr)
@@ -89,20 +105,30 @@ test('standalone updater checks, verifies, updates, keeps the previous version a
     assert.deepEqual(status.body.versions, ['0.2.0'])
     assert.equal(await launcher(), 'HaxJobs 0.2.0')
 
-    const check = await run('check', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--json')
+    const check = await run('check', '--feed', `${base}/feed-0.2.1.json`, ...signed, '--json')
     assert.equal(check.status, 0, check.stderr)
     assert.equal(check.body.update, true)
-    assert.equal(check.body.latest, '0.2.1')
-    assert.deepEqual(check.body.says, ['A calmer update', 'A second line'])
+      assert.equal(check.body.latest, '0.2.1')
+      assert.deepEqual(check.body.says, ['A calmer update', 'A second line'])
+
+    const tampered = await run('check', '--feed', `${base}/feed-tampered.json`, ...signed, '--json')
+    assert.notEqual(tampered.status, 0)
+    assert.match(tampered.stderr, /feed signature is invalid/)
+    const wrongKey = await run('check', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--public-key', otherKeyPath, '--json')
+    assert.notEqual(wrongKey.status, 0)
+    assert.match(wrongKey.stderr, /feed signature is invalid/)
+    const missingSig = await run('check', '--feed', `${base}/feed-nosig.json`, ...signed, '--json')
+    assert.notEqual(missingSig.status, 0)
+    assert.match(missingSig.stderr, /feed signature is missing/)
 
     writeFileSync(marker, 'running\n')
-    const blocked = await run('apply', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--json')
+    const blocked = await run('apply', '--feed', `${base}/feed-0.2.1.json`, ...signed, '--json')
     assert.notEqual(blocked.status, 0)
     assert.match(blocked.stderr, /is open/)
     assert.equal(current(), 'versions/0.2.0')
 
     rmSync(marker)
-    const applied = await run('apply', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--json')
+    const applied = await run('apply', '--feed', `${base}/feed-0.2.1.json`, ...signed, '--json')
     assert.equal(applied.status, 0, applied.stderr)
     assert.deepEqual(applied.body, { status: 'updated', from: '0.2.0', to: '0.2.1' })
     assert.equal(current(), 'versions/0.2.1')
@@ -113,9 +139,9 @@ test('standalone updater checks, verifies, updates, keeps the previous version a
     const history = readFileSync(join(data, 'history.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
     assert.deepEqual(history.map((entry) => [entry.how, entry.from, entry.to]), [['update', '0.2.0', '0.2.1']])
 
-    const upToDate = await run('check', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--json')
+    const upToDate = await run('check', '--feed', `${base}/feed-0.2.1.json`, ...signed, '--json')
     assert.equal(upToDate.body.update, false)
-    const again = await run('apply', '--feed', `${base}/feed-0.2.1.json`, '--allow-local', '--json')
+    const again = await run('apply', '--feed', `${base}/feed-0.2.1.json`, ...signed, '--json')
     assert.equal(again.status, 0, again.stderr)
     assert.deepEqual(again.body, { status: 'up-to-date', current: '0.2.1' })
 
@@ -126,7 +152,7 @@ test('standalone updater checks, verifies, updates, keeps the previous version a
     assert.equal(await launcher(), 'HaxJobs 0.2.0')
     assert.equal((await run('status', '--json')).body.previous, '0.2.1')
 
-    const bad = await run('apply', '--feed', `${base}/feed-bad.json`, '--allow-local', '--json')
+    const bad = await run('apply', '--feed', `${base}/feed-bad.json`, ...signed, '--json')
     assert.notEqual(bad.status, 0)
     assert.match(bad.stderr, /sha256 mismatch/)
     assert.equal(current(), 'versions/0.2.0')

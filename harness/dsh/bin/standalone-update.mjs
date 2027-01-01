@@ -2,8 +2,8 @@
 // Standalone updater for a packaged HaxJobs install (Plan 044). It works on a data folder that holds version
 // folders and a current link, using a haxjobs.update/1 release feed and a digest-checked release archive.
 //
-//   node standalone-update.mjs check --feed <url> --data <folder> [--allow-local] [--json]
-//   node standalone-update.mjs apply --feed <url> --data <folder> [--allow-local] [--force] [--json]
+//   node standalone-update.mjs check --feed <url> --data <folder> [--allow-local] [--public-key <file>] [--json]
+//   node standalone-update.mjs apply --feed <url> --data <folder> [--allow-local] [--public-key <file>] [--force] [--json]
 //   node standalone-update.mjs rollback --data <folder> [--force] [--json]
 //   node standalone-update.mjs status --data <folder> [--json]
 //
@@ -11,7 +11,11 @@
 // has a VERSION file and a haxjobs launcher. A running app leaves <data>/open.json (or HAXJOBS_OPEN_MARKER); apply
 // and rollback refuse while it exists, unless --force. Feeds and archives must use https; plain http is allowed only
 // for 127.0.0.1 or localhost with --allow-local, for tests and local rehearsals.
-import { createHash } from 'node:crypto'
+//
+// With --public-key <pem file> the updater also requires a valid Ed25519 signature of the exact feed response bytes at
+// <feed-url>.sig (base64). Without the option the feed is trusted over HTTPS alone, which is useful only for a local
+// trial; a production feed should ship with a public key.
+import { createHash, createPublicKey, verify } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import {
   appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, renameSync,
@@ -35,6 +39,7 @@ const allowLocal = has('--allow-local')
 const force = has('--force')
 const rawData = flag('--data')
 const data = rawData ? resolve(rawData) : ''
+const publicKeyFile = flag('--public-key')
 const versionsDir = data ? join(data, 'versions') : ''
 const currentLink = data ? join(data, 'current') : ''
 const previousFile = data ? join(data, 'previous') : ''
@@ -97,13 +102,28 @@ function safeToChange() {
     throw new Error(`HaxJobs is open (${marker} exists); close it or use --force`)
   }
 }
-async function fetchFeed(feedUrl) {
+async function fetchFeed(feedUrl, { publicKey = null } = {}) {
   let url
   try { url = new URL(feedUrl) } catch { throw new Error(`the feed URL is not valid: ${feedUrl}`) }
   localUrl(url, 'feed')
   const response = await fetch(url)
   if (!response.ok) throw new Error(`the feed returned HTTP ${response.status}`)
-  const feed = await response.json()
+  const bytes = Buffer.from(await response.arrayBuffer())
+  if (publicKey) {
+    const signatureUrl = new URL(url.href)
+    signatureUrl.pathname += '.sig'
+    localUrl(signatureUrl, 'signature')
+    const signatureResponse = await fetch(signatureUrl)
+    if (!signatureResponse.ok) throw new Error(`the feed signature is missing (HTTP ${signatureResponse.status})`)
+    const encoded = (await signatureResponse.text()).trim()
+    let signature
+    try { signature = Buffer.from(encoded, 'base64') } catch { throw new Error('the feed signature is not valid base64') }
+    let valid = false
+    try { valid = verify(null, bytes, publicKey, signature) } catch { valid = false }
+    if (!valid) throw new Error('the feed signature is invalid for the public key')
+  }
+  let feed
+  try { feed = JSON.parse(bytes.toString('utf8')) } catch { throw new Error('the feed is not valid JSON') }
   if (feed.schema !== 'haxjobs.update/1' || typeof feed.version !== 'string' || !VERSION.test(feed.version) || !feed.artifacts?.[PLATFORM]) {
     throw new Error('the feed is not a haxjobs.update/1 feed with a linux-x64 artifact')
   }
@@ -137,7 +157,15 @@ async function main() {
     needData()
     const feedUrl = flag('--feed')
     if (!feedUrl) fail('use --feed <url>')
-    const { feed, feedUrl: resolved } = await fetchFeed(feedUrl)
+    let publicKey = null
+    if (publicKeyFile) {
+      try {
+        publicKey = createPublicKey(readFileSync(resolve(publicKeyFile), 'utf8'))
+      } catch (error) {
+        fail(`the public key could not be read: ${error.message}`)
+      }
+    }
+    const { feed, feedUrl: resolved } = await fetchFeed(feedUrl, { publicKey })
     const current = readCurrent()
     const update = !current || compareVersions(feed.version, current) > 0
     if (command === 'check') {
