@@ -72188,13 +72188,18 @@ var SETTINGS_INDEX = Object.freeze([
 var SETTINGS_SECTION_IDS = Object.freeze(SETTINGS_SECTIONS.map((s) => s.id));
 var settingsSection = (id) => SETTINGS_SECTIONS.find((s) => s.id === id) || SETTINGS_SECTIONS[0];
 var settingsNavGroups = () => SETTINGS_GROUPS.map((g) => ({ ...g, sections: g.sections.map(settingsSection).filter(Boolean) }));
-function harnessWords({ tried = [] } = {}) {
+function harnessWords({ version = "", tried = [], candidate = null } = {}) {
   const own2 = "What HaxJobs is built on. It keeps its own copy, so an update of the DeepSeek app does not change it.";
   const ready = tried.filter((t) => t.ready).at(-1);
   const newest = tried.at(-1);
-  if (!newest) return own2;
-  if (!ready) return `${own2} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.`;
-  return `${own2} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? "" : ` ${newest.version} is not ready yet.`}`;
+  let words6 = own2;
+  if (newest) {
+    words6 = !ready ? `${own2} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.` : `${own2} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? "" : ` ${newest.version} is not ready yet.`}`;
+  }
+  if (candidate?.selected) {
+    words6 += ` DSH ${candidate.selected} is a candidate for development and is selected for HaxjobsDev. The live app stays on DSH ${version || "the proven release"}.`;
+  }
+  return words6;
 }
 function searchSettings(query) {
   const words6 = String(query ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -76349,7 +76354,7 @@ function VersionRows({ version }) {
 }
 function DesktopSection({ state: state4, navigate: navigate2 }) {
   const about = state4.data.about;
-  return /* @__PURE__ */ import_react46.default.createElement(import_react46.default.Fragment, null, about?.version ? /* @__PURE__ */ import_react46.default.createElement(VersionRows, { version: about.version }) : /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-app", title: "HaxJobs app", desc: "This is the working copy. It has no version number, and it changes as the code is edited.", badge: "Working copy" }), about?.harness?.version ? /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-harness", title: `DeepSeek Harness ${about.harness.version}`, desc: harnessWords(about.harness) }) : null, /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-runtime", title: "Runtime access", desc: "What Hax's own tools can reach." }, /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Runtime access")), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-updates", title: "Updates and restarts", desc: about?.version ? "A new version waits here until you choose it. Nothing changes on its own." : about?.updates || "Changes apply on next start; never mid-application." }), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-storage", title: "Storage", desc: about ? `Person folder: ${about.storage.person}. Backups: ${about.storage.backups}.` : "Your person folder and backups stay on this computer." }), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-logs", title: "Under the desk", desc: "Runs and raw events, in one place." }, /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openPlace("hj-desk") }, "Open Under the desk")));
+  return /* @__PURE__ */ import_react46.default.createElement(import_react46.default.Fragment, null, about?.version ? /* @__PURE__ */ import_react46.default.createElement(VersionRows, { version: about.version }) : /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-app", title: "HaxJobs app", desc: "This is the working copy. It has no version number, and it changes as the code is edited.", badge: "Working copy" }), about?.harness?.version ? /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-harness", title: `DeepSeek Harness ${about.harness.version}`, desc: harnessWords(about.harness) }, about.harness.candidate?.selected && about.harness.candidate.candidates?.some((c) => c.version === about.harness.candidate.selected && c.report) ? /* @__PURE__ */ import_react46.default.createElement("a", { className: "hjs-btn", href: `/haxjobs/dsh-report?version=${encodeURIComponent(about.harness.candidate.selected)}`, target: "_blank", rel: "noreferrer" }, "Open DSH review") : null) : null, /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-runtime", title: "Runtime access", desc: "What Hax's own tools can reach." }, /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => navigate2("permissions") }, "Runtime access")), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-updates", title: "Updates and restarts", desc: about?.version ? "A new version waits here until you choose it. Nothing changes on its own." : about?.updates || "Changes apply on next start; never mid-application." }), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-storage", title: "Storage", desc: about ? `Person folder: ${about.storage.person}. Backups: ${about.storage.backups}.` : "Your person folder and backups stay on this computer." }), /* @__PURE__ */ import_react46.default.createElement(Row3, { id: "desktop-logs", title: "Under the desk", desc: "Runs and raw events, in one place." }, /* @__PURE__ */ import_react46.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => openPlace("hj-desk") }, "Open Under the desk")));
 }
 function AboutSection({ state: state4 }) {
   const about = state4.data.about;
