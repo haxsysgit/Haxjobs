@@ -19,13 +19,17 @@ test('artifact host: one shelf entry and one detail sheet registered in the exis
   assert.equal((entry.match(/ArtifactShelf/g) ?? []).length, 2, 'one import and one shelf registration')
   assert.equal((entry.match(/ArtifactSheet/g) ?? []).length, 2, 'one import and one sheet registration')
   const host = src('artifact-host.jsx')
-  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*\}\)/)
+  assert.match(host, /import \{ ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle \} from '\.\/v3\/ApprovalArtifact\.jsx'/)
+  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*approval: \{ Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet \},\s*\}\)/)
+  assert.ok(!host.includes('question: {'), 'questions own the composer, not the shelf')
   assert.match(host, /export function ArtifactShelf/)
   assert.match(host, /export function ArtifactSheet/)
   assert.match(host, /if \(!mine\) return null/)
   assert.match(host, /if \(!visible\.length && !trace && !state\.error\) return null/)
   assert.match(host, /role="dialog" aria-modal="true" aria-labelledby=\{titleId\}/)
   assert.match(host, /onKey[\s\S]*?Escape/)
+  assert.match(host, /if \(!state\.loaded \|\| state\.loading\) return/, 'a link to an artifact waits for the first read')
+  assert.match(host, /probed\.current = state\.openId[\s\S]*?refreshArtifacts\(\)/, 'a missing artifact is probed once before closing')
   assert.ok(!host.includes('iframe'), 'no iframe')
   assert.ok(!host.includes('createPortal'), 'the sheet mounts in shell.overlay, not a second root')
   assert.ok(!emDash.test(host), 'no em dash in the artifact host')
@@ -56,14 +60,17 @@ test('artifact host CSS: tokens only, 430px sheet on the right and a bottom shee
 })
 
 test('artifact format: only active artifacts with a renderer reach the shelf', () => {
-  const renderers = { plan: { Card: () => null, Sheet: () => null } }
+  const renderers = { plan: { Card: () => null, Sheet: () => null }, approval: { Card: () => null, Sheet: () => null } }
   const artifacts = [
     { id: 'plan:a', kind: 'plan', active: true },
     { id: 'plan:b', kind: 'plan', active: false },
     { id: 'draft:c', kind: 'draft', active: true },
+    { id: 'approval:apr-1', kind: 'approval', active: true },
+    { id: 'question:q-1', kind: 'question', active: true },
+    { id: 'approval:apr-2', kind: 'approval', active: false },
     null,
   ]
-  assert.deepEqual(shelfArtifacts(artifacts, renderers).map((a) => a.id), ['plan:a'])
+  assert.deepEqual(shelfArtifacts(artifacts, renderers).map((a) => a.id), ['plan:a', 'approval:apr-1'])
   assert.equal(artifactKindLabel('plan'), 'Plan')
   assert.equal(artifactKindLabel('draft'), 'Draft email')
   assert.equal(artifactKindLabel('mystery'), 'mystery')

@@ -109,7 +109,6 @@ html.hax-conversation [class*="InputBar_modes"] .hxp-trigger { min-height: 30px;
 html.hax-conversation [class*="InputBar_card"] { max-width: var(--dsh-chat-content-width) !important; border-radius: 18px !important; }
 html.hax-conversation [class*="InputBar_add"],
 html.hax-conversation [class*="InputBar_primary"] { width: 42px !important; height: 42px !important; border-radius: 12px !important; }
-html.hax-conversation .hj-ask { max-width: var(--dsh-chat-content-width) !important; }
 
 /* Message column and vertical rhythm. */
 html.hax-conversation [data-slot="conversation.chat.flow"] {
@@ -497,10 +496,6 @@ html.hax-conversation [data-chat-flow-kind] { text-wrap: pretty; }
   html.hax-conversation .hjj-acts .hjf-btn.primary { flex: 1 1 100%; order: -1; min-height: 44px; }
   html.hax-conversation .hjf-acts .hjf-btn.ghost,
   html.hax-conversation .hjj-acts .hjf-btn.ghost { flex: 1 1 auto; min-height: 44px; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot { flex-wrap: wrap; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn.pri { flex: 1 1 100%; order: -1; min-height: 44px; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-approval-sp { display: none; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn:not(.pri) { flex: 1 1 auto; min-height: 44px; }
   /* Plan 059: the session intro above the thread, in the Kimi shape, with the real desk link. */
 html.hax-conversation .hj-session-intro {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px;
@@ -523,7 +518,6 @@ html.hax-conversation .hj-day-divider { margin: 16px 0 21px !important; gap: 10p
   /* The phone thread follows the Kimi gutters: no Hax avatar, 12px sides, full-width cards and composer. */
   html.hax-conversation [data-conversation-scroll] [class*="_root"] > [class*="_scroll"] { padding-left: 12px !important; padding-right: 12px !important; }
   html.hax-conversation [class*="InputBar_root"] { padding-left: 12px !important; padding-right: 12px !important; }
-  html.hax-conversation .hj-approval-dock { width: calc(100% - 24px); padding-left: 0; }
   html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
     padding-left: 0;
     padding-top: 18px;
@@ -571,28 +565,6 @@ html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-
 html.hax-conversation[data-hj-talk] [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child::before { content: 'What it did'; }
 html[data-hj-talk] .hj-hero-mark { display: inline-block; width: 40px; height: 40px; background: var(--hj-talk-avatar) center / 40px 40px no-repeat; }
 html[data-hj-talk] .hj-hero-mark > * { visibility: hidden; }
-
-/* Plan 059: the one place for a pending owner approval or draft, inline above the message box.
-   The same measure and card shell as the Kimi conversation cards; the host still mints any grant. */
-html.hax-conversation .hj-approval-dock {
-  box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%;
-  margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px);
-}
-html.hax-conversation .hj-approval-dock > .hjs-approval,
-html.hax-conversation .hj-approval-dock > .cmp,
-html.hax-conversation .hj-approval-dock > .ny-sheet { max-width: 700px; }
-html.hax-conversation .hj-approval-count { margin: 0 0 6px; color: var(--ink-3); font: 400 12px/1.4 var(--font-ui); text-align: right; }
-html.hax-conversation .hj-approval-dock .hjs-approval { border-color: var(--rule); border-radius: 18px; box-shadow: none; }
-html.hax-conversation .hj-approval-dock .hjs-approval-top {
-  padding: 18px 18px 0; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase;
-}
-html.hax-conversation .hj-approval-dock .hjs-approval-body { padding: 5px 18px 6px; }
-html.hax-conversation .hj-approval-dock .hjs-approval-body h3 { margin: 5px 0 4px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
-html.hax-conversation .hj-approval-dock .hjs-approval-sub { font-size: 13.5px; line-height: 1.55; }
-html.hax-conversation .hj-approval-dock .hjs-approval-foot { padding: 12px 18px 16px; }
-html.hax-conversation .hj-approval-dock .hjs-approval .hjs-btn { min-height: 42px; padding: 9px 13px; border-radius: 10px; font-weight: 620; }
-html.hax-conversation .hj-approval-dock .cmp { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); overflow-y: auto; animation: none; }
-html.hax-conversation .hj-approval-dock .ny-sheet { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); }
 
 /* Plan 059: the live work card at the foot of the working turn, in the Kimi card shell. */
 html.hax-conversation .hj-plan {

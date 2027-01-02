@@ -4,7 +4,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useV3, reloadV3 } from './v3/store.js'
 import { useArtifacts, loadArtifacts, refreshArtifacts, closeArtifact, openArtifact } from './artifact-store.js'
-import { artifactKindLabel, recentTrace, shelfArtifacts } from './artifact-format.js'
+import { artifactLabelOf, recentTrace, shelfArtifacts } from './artifact-format.js'
 import { ownSession } from './sessions.js'
 import { personFolder } from './carry.js'
 import { isHaxConversation } from './hax-header.js'
@@ -12,15 +12,18 @@ import { homeSession } from './store.js'
 import { agentOfSession } from './agent-chats.js'
 import { Icon } from './v3/icons.jsx'
 import { PlanShelfCard, PlanArtifactSheet } from './plan.jsx'
+import { ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle } from './v3/ApprovalArtifact.jsx'
 import CSS_HOST from './artifact-host.css'
 import CSS_TOKENS from './hax-tokens.css'
 
 /**
- * One map from artifact kind to its real HaxJobs renderers. Later slices add plan, question, approval, draft and live
- * entries here; a kind with no entry is never shown, so a fake or unfinished card can never reach the conversation.
+ * One map from artifact kind to its real HaxJobs renderers. Later slices add draft and live entries here. Questions own
+ * the composer above the message box rather than the shelf, so they are deliberately not in this map; a kind with no
+ * entry is never shown on the shelf, so a fake or unfinished card can never reach the conversation.
  */
 export const ARTIFACT_RENDERERS = Object.freeze({
   plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
+  approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet },
 })
 
 const refreshAfterTurn = () => {
@@ -94,10 +97,18 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
   const onConversation = activePanel === null
   const closeRef = useRef(null)
   const wasOpen = useRef(false)
+  const probed = useRef(null)
   useEffect(() => {
-    if (!state.openId) return
-    if (!record || record.active !== true) closeArtifact()
-  }, [state.openId, record?.id, record?.active])
+    if (!state.openId) { probed.current = null; return }
+    if (record && record.active === true) { probed.current = null; return }
+    if (record && record.active !== true) { closeArtifact(); return }
+    // A link can open an artifact before its first read lands (Review in Hax from Needs you). Wait for the read, probe
+    // once when it is missing, and close only after a fresh read still has no live record.
+    if (!state.loaded || state.loading) return
+    if (probed.current === state.openId) { closeArtifact(); return }
+    probed.current = state.openId
+    refreshArtifacts().catch(() => { closeArtifact() })
+  }, [state.openId, record?.id, record?.active, state.loaded, state.loading])
   useEffect(() => {
     if (!record || !record.active || !onConversation) return undefined
     const before = globalThis.document?.activeElement ?? null
@@ -121,6 +132,7 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
   const Sheet = ARTIFACT_RENDERERS[record.kind]?.Sheet
   if (typeof Sheet !== 'function') return null
   const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, '-')}`
+  const title = record.kind === 'approval' ? approvalArtifactTitle(record) || record.title : record.title
   return (
     <div className="hj3 hja-overlay" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifact={record.id}>
       <style>{CSS_HOST + CSS_TOKENS}</style>
@@ -128,8 +140,8 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
       <aside className="hja-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="hja-sheet-head">
           <div className="hja-sheet-title">
-            <p className="hja-sheet-kind">{artifactKindLabel(record.kind)}<i aria-hidden="true">·</i>Hax</p>
-            <h2 id={titleId}>{record.title}</h2>
+            <p className="hja-sheet-kind">{artifactLabelOf(record)}<i aria-hidden="true">·</i>Hax</p>
+            <h2 id={titleId}>{title}</h2>
           </div>
           <button ref={closeRef} type="button" className="hja-close" onClick={closeArtifact} aria-label="Close artifact">
             <Icon name="close" size={15} />

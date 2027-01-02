@@ -1,10 +1,13 @@
-// hj-artifacts: HaxJobs' artifact records, versions, trigger gate and read/action route (Plan 059 slice 3).
-//
-// One internal host plugin, no UI pixels. Hax chooses what to show through the `artifact` tool; HaxJobs checks the
-// real object, the reason, duplicates and outcomes, then stores a record in the person's own `artifacts/` folder.
-// The window reads the shelf, the detail sheet and (from slice 3C) the HaxJobs question card through this route.
-// Domain stores stay authoritative: plan actions go through /haxjobs/plan, approvals through /haxjobs/approval.
-import { artifactState, cancelArtifact, presentArtifact, restoreArtifact } from '@haxsys/hj/lib/artifacts.mjs'
+// hj-artifacts: HaxJobs' artifact records, versions, trigger gate, HaxJobs question tool and read/action route
+// (Plan 059 slice 3). One internal host plugin, no UI pixels. Hax chooses what to show through the `artifact` tool
+// and asks the person through the `ask` tool; HaxJobs checks the real object, the reason, duplicates and outcomes,
+// then stores records in the person's own `artifacts/` folder. The window reads the shelf, the detail sheet, the
+// HaxJobs question card and host-owned approval artifacts through this route. Domain stores stay authoritative:
+// plan actions go through /haxjobs/plan, approvals through /haxjobs/approval.
+import {
+  answerQuestion, artifactState, cancelArtifact, cancelQuestion, createQuestionRecord, parseAskRequest,
+  presentArtifact, questionResult, restoreArtifact, skipQuestion,
+} from '@haxsys/hj/lib/artifacts.mjs'
 
 export const name = 'hj-artifacts'
 export const inject = ['tools', 'webServer']
@@ -50,6 +53,196 @@ function readBody(req, max) {
 }
 
 const clockOf = (now) => (typeof now === 'function' ? now() : now instanceof Date ? now : new Date(now ?? Date.now()))
+const cleanText = (value) => String(value ?? '').replace(/\s+/g, ' ').trim()
+
+const askRefused = (code, reason) => ({ ok: false, refused: true, code, reason, message: `No question was shown: ${reason}` })
+const abortError = (message = 'the question was stopped before the person answered') => {
+  const error = new Error(message)
+  error.name = 'AbortError'
+  return error
+}
+
+/**
+ * In-memory waits for open question records. One `ask` tool call registers a wait on its record; the route resolves
+ * it when the last question in that record is answered, skipped or cancelled. There is no timeout and no
+ * auto-continue. A server restart leaves the record open and the wait gone, which is why reads carry `waiting`.
+ */
+export function createQuestionWaiters() {
+  const byRecord = new Map()
+  const detach = (recordId, entry) => {
+    const set = byRecord.get(recordId)
+    if (set) { set.delete(entry); if (!set.size) byRecord.delete(recordId) }
+    if (entry.signal && entry.onAbort) entry.signal.removeEventListener('abort', entry.onAbort)
+  }
+  return {
+    wait(recordId, { signal = null } = {}) {
+      return new Promise((resolve, reject) => {
+        const entry = { resolve, reject, signal, onAbort: null }
+        if (signal?.aborted) { reject(abortError()); return }
+        if (signal && typeof signal.addEventListener === 'function') {
+          entry.onAbort = () => { detach(recordId, entry); reject(abortError()) }
+          signal.addEventListener('abort', entry.onAbort, { once: true })
+        }
+        let set = byRecord.get(recordId)
+        if (!set) { set = new Set(); byRecord.set(recordId, set) }
+        set.add(entry)
+      })
+    },
+    notify(record) {
+      if (!record || record.kind !== 'question' || record.state === 'open') return 0
+      const set = byRecord.get(record.id)
+      if (!set || !set.size) return 0
+      const entries = [...set]
+      const result = questionResult(record)
+      for (const entry of entries) { detach(record.id, entry); entry.resolve(result) }
+      return entries.length
+    },
+    pending(recordId) { return byRecord.get(recordId)?.size ?? 0 },
+    closeAll(error = null) {
+      const reason = error ?? abortError('hj-artifacts unloaded while the question was open')
+      for (const [recordId, set] of [...byRecord.entries()]) {
+        for (const entry of [...set]) { detach(recordId, entry); entry.reject(reason) }
+      }
+      byRecord.clear()
+    },
+  }
+}
+
+const SHARED_WAITERS = new Map()
+
+/** The waits shared by a tool and route built separately for the same person folder. */
+export function questionWaiters(root) {
+  const key = String(root ?? '')
+  let waiters = SHARED_WAITERS.get(key)
+  if (!waiters) { waiters = createQuestionWaiters(); SHARED_WAITERS.set(key, waiters) }
+  return waiters
+}
+
+function sessionIdOf(exec) {
+  const session = exec?.agent?.session
+  const raw = session?.header?.id ?? session?.id ?? exec?.session?.id ?? exec?.agent?.id ?? ''
+  const id = typeof raw === 'string' ? raw.trim() : ''
+  if (!id || id.length > 200 || /[\u0000-\u001f\u007f]/.test(id)) return ''
+  return id
+}
+
+function askWords(args, value) {
+  if (!value?.ok) return value?.message || `No question was shown: ${value?.reason ?? 'the request was refused'}`
+  const asked = Array.isArray(args?.questions) ? args.questions : null
+  const textFor = (answer, index) => {
+    if (asked) {
+      const found = asked.find((item) => item?.id && item.id === answer.id) ?? asked[index]
+      return cleanText(found?.question)
+    }
+    return index === 0 && typeof args?.question === 'string' ? cleanText(args.question) : ''
+  }
+  const answers = Array.isArray(value.answers) ? value.answers : []
+  const parts = answers.map((answer, index) => {
+    const text = textFor(answer, index)
+    const lead = text ? `Question "${text}"` : 'A question'
+    if (answer.state === 'skipped') return `${lead} was skipped, so no answer was given.`
+    if (answer.state === 'cancelled') return `${lead} was cancelled, so no answer was given.`
+    const picked = Array.isArray(answer.selected) && answer.selected.length ? `picked "${answer.selected.join(', ')}"` : ''
+    const words = typeof answer.words === 'string' && answer.words.trim() ? `own words: "${answer.words.trim()}"` : ''
+    const how = [picked, words].filter(Boolean).join('; ')
+    return how ? `${lead} was answered: ${how}.` : `${lead} was answered.`
+  })
+  return parts.length ? parts.join(' ') : 'The person answered, but no answers were recorded.'
+}
+
+/**
+ * Hax's one HaxJobs question tool. It creates one open question record, shows the HaxJobs question card above the
+ * composer and blocks until the person answers, skips or cancels every question in the call. No timeout, no fake
+ * answer and no auto-continue. The answer, skip or cancel is returned to Hax as plain tool output.
+ */
+export function askTool({ root, now = () => new Date(), waiters = questionWaiters(root) } = {}) {
+  return {
+    name: 'ask',
+    description: [
+      'Ask the person a real question in the HaxJobs question card above the composer, and wait for their answer.',
+      'Use it only when the answer is needed to proceed or will materially change the plan, record or next action, and real options exist.',
+      'Do not ask when the answer is known or not needed, when it was already asked, or when a card action already asks the same thing.',
+      'Pass `questions` with one to three questions, each with two to eight options (a short `label`, optional one-line `description`),',
+      'or a single `question` with `options`. Question ids are optional and unique; missing ones become q1, q2 and q3.',
+      'The person can pick an option, write their own words, skip or cancel. The call waits until every question in it is',
+      'answered, skipped or cancelled, then returns those answers. There is no timeout and no auto-continue.',
+      'A skipped or cancelled question has no answer: proceed with what you have, never invent an answer, and you may ask again later.',
+      'While the card is open the conversation is waiting for the person; do not send unrelated messages or rely on the answer before it returns.',
+    ].join(' '),
+    parameters: {
+      type: 'object',
+      properties: {
+        questions: {
+          type: 'array',
+          description: 'One to three questions to ask the person.',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string', description: 'Optional short id for this question, unique in the call.' },
+              question: { type: 'string', description: 'The real question, in plain words.' },
+              options: {
+                type: 'array',
+                description: 'Two to eight real options.',
+                items: {
+                  type: 'object',
+                  properties: {
+                    label: { type: 'string', description: 'Short option text.' },
+                    description: { type: 'string', description: 'Optional one-line explanation.' },
+                  },
+                  required: ['label'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['question', 'options'],
+            additionalProperties: false,
+          },
+        },
+        question: { type: 'string', description: 'Single question text; use instead of questions.' },
+        options: {
+          type: 'array',
+          description: 'Two to eight real options.',
+          items: {
+            type: 'object',
+            properties: {
+              label: { type: 'string', description: 'Short option text.' },
+              description: { type: 'string', description: 'Optional one-line explanation.' },
+            },
+            required: ['label'],
+            additionalProperties: false,
+          },
+        },
+        id: { type: 'string', description: 'Optional short id for the single question.' },
+      },
+      additionalProperties: false,
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (args, value) => [{ type: 'text', text: askWords(args, value) }],
+    },
+    async execute(rawArgs, exec) {
+      const checked = parseAskRequest(rawArgs)
+      if (!checked.ok) return checked
+      const sessionId = sessionIdOf(exec)
+      if (!sessionId) return askRefused('session', 'A question needs a live Hax conversation session, so no card was shown.')
+      const created = createQuestionRecord(root, checked.questions, { now: clockOf(now), sessionId })
+      if (!created.ok) return created
+      if (created.record?.state !== 'open') return questionResult(created.record)
+      return waiters.wait(created.id, { signal: exec?.signal ?? null })
+    },
+    presentCall: (args) => ({ card: 'generic', title: 'Ask the person a question', kind: 'other', rawInput: args }),
+  }
+}
+
+const withWaiting = (view, waiters) => {
+  if (!view || view.ok === false || !Array.isArray(view.artifacts)) return view
+  return {
+    ...view,
+    artifacts: view.artifacts.map((artifact) => artifact?.kind === 'question'
+      ? { ...artifact, waiting: artifact.state === 'open' && waiters.pending(artifact.id) > 0 }
+      : artifact),
+  }
+}
 
 /** Hax's one artifact tool. It asks; HaxJobs decides from real state. A refusal returns a short reason and no card. */
 export function artifactTool({ root, now = () => new Date(), present = presentArtifact } = {}) {
@@ -105,14 +298,18 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
   }
 }
 
-/** GET reads the shelf and history; POST cancels or restores a non-binding artifact. Same-origin only. */
-export function makeArtifactsRoute({ port, root, now = () => new Date(), state = artifactState } = {}) {
+/**
+ * GET reads the shelf, history and host approvals; POST answers, skips or cancels a question, or cancels or restores
+ * a non-binding artifact. Same-origin only. A question record carries a transient `waiting` flag while its `ask`
+ * tool call is still blocked in this server.
+ */
+export function makeArtifactsRoute({ port, root, now = () => new Date(), state = artifactState, waiters = questionWaiters(root) } = {}) {
   return async (req, res) => {
     const why = guard({ headers: headerGetter(req) }, { port: typeof port === 'function' ? port() : port })
     if (why) return sendNode(res, 403, { ok: false, error: why })
     const at = clockOf(now)
     if (req.method === 'GET') {
-      const view = state(root, { now: at })
+      const view = withWaiting(state(root, { now: at }), waiters)
       if (view?.ok === false) return sendNode(res, 500, { ok: false, error: view.error || 'the artifacts could not be read' })
       return sendNode(res, 200, { ok: true, ...view, at: at.toISOString() })
     }
@@ -126,15 +323,21 @@ export function makeArtifactsRoute({ port, root, now = () => new Date(), state =
     if (!id) return sendNode(res, 400, { ok: false, error: 'say which artifact by id' })
     try {
       let out
-      if (body.action === 'cancel') out = cancelArtifact(root, id, { now: at, by: 'person' })
+      if (body.action === 'answer_question') out = answerQuestion(root, id, { question_id: body.question_id, selected: body.selected, words: body.words }, { now: at, by: 'person' })
+      else if (body.action === 'skip_question') out = skipQuestion(root, id, { question_id: body.question_id }, { now: at, by: 'person' })
+      else if (body.action === 'cancel_question') out = cancelQuestion(root, id, { now: at, by: 'person' })
+      else if (body.action === 'cancel') out = cancelArtifact(root, id, { now: at, by: 'person' })
       else if (body.action === 'restore') out = restoreArtifact(root, id, { now: at, by: 'person' })
-      else return sendNode(res, 400, { ok: false, error: 'action must be cancel or restore' })
+      else return sendNode(res, 400, { ok: false, error: 'action must be answer_question, skip_question, cancel_question, cancel or restore' })
       if (!out?.ok) {
-        const status = out?.code === 'missing' ? 404 : ['not-cancellable', 'active', 'not-restorable', 'inactive'].includes(out?.code) ? 409 : 400
+        const status = ['missing', 'missing-question'].includes(out?.code) ? 404
+          : ['not-cancellable', 'active', 'not-restorable', 'inactive', 'resolved', 'closed'].includes(out?.code) ? 409 : 400
         return sendNode(res, status, { ok: false, code: out?.code ?? 'refused', error: out?.reason ?? 'that did not go through' })
       }
-      const view = state(root, { now: at })
-      return sendNode(res, 200, { ok: true, action: body.action, result: out, ...(view?.ok ? view : {}), at: at.toISOString() })
+      const { record: changed, ...shown } = out
+      if (changed?.kind === 'question' && changed.state !== 'open') waiters.notify(changed)
+      const view = withWaiting(state(root, { now: at }), waiters)
+      return sendNode(res, 200, { ok: true, action: body.action, result: shown, ...(view?.ok ? view : {}), at: at.toISOString() })
     } catch (error) {
       console.error('hj-artifacts: action failed', error)
       return sendNode(res, 500, { ok: false, error: String(error?.message ?? error).slice(0, 400) })
@@ -146,15 +349,24 @@ export function apply(ctx, config = {}) {
   try {
     const root = config.root
     if (!root) throw new Error('hj-artifacts: config.root is required (the person folder)')
-    const now = config.now ? () => new Date(config.now) : () => new Date()
-    ctx.effect(() => ctx.tools.register(artifactTool({ root, now })))
-    const route = makeArtifactsRoute({ port: () => ctx.webServer.port, root, now })
+    const now = typeof config.now === 'function' ? config.now : config.now ? () => new Date(config.now) : () => new Date()
+    const waiters = config.waiters ?? questionWaiters(root)
+    ctx.effect(() => {
+      const offArtifact = ctx.tools.register(artifactTool({ root, now }))
+      const offAsk = ctx.tools.register(askTool({ root, now, waiters }))
+      return () => {
+        try { offAsk?.() } catch { /* already gone */ }
+        try { offArtifact?.() } catch { /* already gone */ }
+        waiters.closeAll()
+      }
+    })
+    const route = makeArtifactsRoute({ port: () => ctx.webServer.port, root, now, waiters })
     ctx.effect(() => ctx.webServer.register({ kind: 'exact', path: ROUTE, handler: route }))
-    ctx.logger?.info?.(`hj-artifacts: artifact tool and ${ROUTE} from ${root}`)
+    ctx.logger?.info?.(`hj-artifacts: artifact and ask tools and ${ROUTE} from ${root}`)
   } catch (error) {
     console.error('hj-artifacts: apply failed', error)
     throw error
   }
 }
 
-export default { name, inject, apply, artifactTool, makeArtifactsRoute, ROUTE, guard }
+export default { name, inject, apply, artifactTool, askTool, makeArtifactsRoute, createQuestionWaiters, questionWaiters, ROUTE, guard }

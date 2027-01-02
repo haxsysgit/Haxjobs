@@ -586,6 +586,8 @@ export function browserSay(wireName, args) {
 /** The line a tool row shows for any wire name: an hj tool, a browser tool, or its own bare name. */
 export function toolSay(wireName, args, opts = {}) {
   const name = typeof wireName === 'string' ? wireName : ''
+  // Plan 059 slice 3C: Hax's own question tool. The card is the surface; the row stays one quiet line.
+  if (name === 'ask') return { say: 'Asked you a question', write: false, kind: null }
   if (name.startsWith('mcp__hj__')) {
     const out = hjSay(name, args, opts)
     return { say: out.say, write: out.write, kind: 'hj' }
@@ -597,11 +599,12 @@ export function toolSay(wireName, args, opts = {}) {
   return { say: humaniseBare(bareName(name)), write: false, kind: null }
 }
 
-/** Every wire name for tool.call.toolview: all hj and browser tools, never DSH's own ask_user_question. */
+/** Every wire name for tool.call.toolview: all hj and browser tools and the HaxJobs ask tool, never DSH's ask_user_question. */
 export function toolTools() {
   const names = new Set()
   for (const tool of hjTools()) names.add(`mcp__hj__${tool}`)
   for (const tool of browserTools()) names.add(`mcp__browser__${tool}`)
+  names.add('ask')
   names.delete('ask_user_question')
   names.delete('mcp__ask_user_question')
   return [...names]

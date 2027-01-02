@@ -10379,10 +10379,45 @@ var require_changes = __commonJS({
   }
 });
 
-// app/ask-box.css
-var require_ask_box = __commonJS({
-  "app/ask-box.css"(exports, module2) {
-    module2.exports = "/* Plan 047, restyled by Plan 059: Hax's question sits above the message box in the Kimi question card. */\n.hj-ask-shell { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hj-ask {\n  box-sizing: border-box; width: 700px; max-width: 100%; margin: 0; padding: 18px;\n  border: 1px solid var(--rule); border-left: 3px solid var(--blue); border-radius: 18px; background: var(--card);\n  color: var(--ink); font-family: var(--font-ui, inherit); animation: hj-ask-in .22s ease-out;\n}\n.hj-ask-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.hj-ask-top > span:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }\n.hj-ask-top i { font-style: normal; opacity: .5; }\n.hj-ask-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui, inherit); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.hj-ask-q { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: 19px; font-weight: 650; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hj-ask-sum { margin: 9px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.58; }\n.hj-ask-choices { display: grid; gap: 8px; margin-top: 16px; }\n.hj-ask-choice { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper-2); color: var(--ink); font: 600 12.5px/1.4 var(--font-ui, inherit); text-align: left; cursor: pointer; }\n.hj-ask-choice:hover { border-color: var(--action); background: var(--wash); }\n.hj-ask-choice:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hj-ask-choice svg { flex: none; color: var(--ink-3); }\n.hj-ask-own { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--card); color: var(--ink-2); font: 600 12.5px/1.4 var(--font-ui, inherit); text-align: left; cursor: pointer; }\n.hj-ask-own:hover { background: var(--wash); color: var(--ink); }\n.hj-ask-own:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hj-ask-foot { display: flex; justify-content: flex-end; margin-top: 15px; }\n.hj-ask-notnow { appearance: none; border: 0; background: transparent; color: var(--ink-3); font: 600 12px/1.4 var(--font-ui, inherit); padding: 8px 4px; min-height: 36px; cursor: pointer; }\n.hj-ask-notnow:hover { color: var(--ink); }\n.hj-ask-notnow:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }\n.hj-ask-note { margin: 10px 0 0; color: var(--ink-3); font-size: 12px; line-height: 1.45; }\n@keyframes hj-ask-in { from { translate: 0 6px; } to { translate: 0 0; } }\n@media (max-width: 600px) {\n  .hj-ask-shell { width: calc(100% - 24px); padding-left: 0; }\n  .hj-ask { padding: 15px; border-radius: 15px; }\n  .hj-ask-q { font-size: 18px; }\n  .hj-ask-sum { font-size: 13px; }\n}\n@media (prefers-reduced-motion: reduce) { .hj-ask { animation: none; } }\n";
+// app/work-area.css
+var require_work_area = __commonJS({
+  "app/work-area.css"(exports, module2) {
+    module2.exports = '/* Plan 047: who is speaking and how long it took, the plan at the foot, and the steps both of them show. */\n.hj-who, .hj-plan {\n  --hj-w-ink: var(--dsw-alias-label-primary);\n  --hj-w-ink-2: var(--dsw-alias-label-secondary);\n  --hj-w-ink-3: var(--dsw-alias-label-tertiary);\n  --hj-w-rule: var(--dsw-alias-border-l1);\n  --hj-w-blue: var(--dsw-alias-state-business-primary);\n  color: var(--hj-w-ink-2);\n}\n.hj-who { position: relative; margin: 0; }\n.hj-who-line { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; line-height: 18px; }\n.hj-who-mark { position: absolute; left: -38px; top: 0; width: 28px; height: 28px; line-height: 0; }\n.hj-who-line b { font-weight: 600; color: var(--hj-w-ink); }\n.hj-who-line time, .hj-who-said { color: var(--hj-w-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }\n.hj-who-fold {\n  appearance: none; border: 0; background: none; margin: 0 0 0 2px; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px;\n  font: inherit; font-size: 12px; color: var(--hj-w-ink-3); cursor: pointer; transition: background .15s ease, color .15s ease;\n}\n.hj-who-fold:hover, .hj-who-fold[aria-expanded="true"] { color: var(--hj-w-ink); background: color-mix(in srgb, var(--hj-w-ink) 7%, transparent); }\n.hj-who-fold:focus-visible { outline: 2px solid var(--hj-w-blue); outline-offset: 2px; }\n.hj-who-fold svg { flex: none; transition: transform .22s ease; }\n.hj-who-fold svg.is-up { transform: rotate(180deg); }\n/* A quick reply has nothing worth opening: how long it took shows when looked for. */\n.hj-who-fold.is-quiet { opacity: 0; transition: opacity .15s ease; }\n.hj-who:hover .hj-who-fold.is-quiet, .hj-who-fold.is-quiet:focus-visible, .hj-who-fold.is-quiet[aria-expanded="true"] { opacity: 1; }\n.hj-who > .hj-work-steps { margin: 6px 0 4px; }\n\n.hj-plan { max-width: 700px; border: 1px solid var(--hj-w-rule); border-radius: 14px; background: color-mix(in srgb, var(--hj-w-ink) 2.5%, transparent); animation: hj-plan-in .32s cubic-bezier(.2, .8, .3, 1); }\n.hj-plan-head {\n  padding: 13px 16px 7px; display: flex; align-items: baseline; gap: 16px; font-size: 14px; line-height: 20px; color: var(--hj-w-ink);\n}\n.hj-plan-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }\n.hj-work-meta { flex: none; color: var(--hj-w-ink-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }\n.hj-plan .hj-work-steps { margin: 0; padding: 0 16px 12px; }\n.hj-plan .hj-work-steps li { transition: color .3s ease; }\n.hj-plan .is-completed .hj-work-dot svg { animation: hj-tick .3s cubic-bezier(.3, 1.5, .5, 1); }\n@keyframes hj-plan-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }\n@keyframes hj-tick { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }\n\n/* The steps: one column of marks, one of words. Done is a filled disc, to come a dashed ring, in hand the turning Hax. */\n.hj-work-steps { list-style: none; margin: 2px 0 6px; padding: 0; }\n.hj-work-steps li { display: flex; align-items: flex-start; gap: 11px; padding: 5px 0; font-size: 14px; line-height: 20px; color: var(--hj-w-ink-3); }\n.hj-work-steps li.is-completed { color: var(--hj-w-ink-2); }\n.hj-work-steps li.is-in_progress { color: var(--hj-w-ink); font-weight: 500; }\n.hj-work-text { min-width: 0; overflow-wrap: anywhere; }\n.hj-work-left { margin-left: auto; padding-left: 8px; font-size: 12px; white-space: nowrap; }\n.hj-work-dot {\n  display: inline-grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin: 2px 1px; flex: none;\n  border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--hj-w-ink-3) 70%, transparent);\n}\n.hj-work-steps li.is-completed .hj-work-dot { border: 0; background: color-mix(in srgb, var(--hj-w-ink-3) 26%, transparent); color: var(--hj-w-ink); }\n/* The turning Hax is an icon like the marks beside it, no bigger. */\n.hj-work-steps .hj-spin { margin: 2px 1px; width: 16px; height: 16px; }\n@media (prefers-reduced-motion: reduce) { .hj-plan, .hj-plan .is-completed .hj-work-dot svg { animation: none; } .hj-who-fold, .hj-who-fold svg { transition: none; } }\n.hj-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }\n';
+  }
+});
+
+// app/hax-spin.css
+var require_hax_spin = __commonJS({
+  "app/hax-spin.css"(exports, module2) {
+    module2.exports = '/* Generated by brand/hax3d/render_spin.py from hax-mascot.blend; never edit by hand. One turn of Hax in 24 frames. */\n.hj-spin {\n  display: inline-block; flex: none; width: 18px; height: 18px;\n  background: url("data:image/webp;base64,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") 0 0 / 2400% 100% no-repeat;\n  filter: drop-shadow(0 0 .6px var(--mark-glow));\n  animation: hj-hax-spin 2s step-end infinite;\n}\n@keyframes hj-hax-spin { 0.00% { background-position: 0.000% 0; } 7.39% { background-position: 4.348% 0; } 14.89% { background-position: 8.696% 0; } 22.27% { background-position: 13.043% 0; } 29.33% { background-position: 17.391% 0; } 35.85% { background-position: 21.739% 0; } 41.68% { background-position: 26.087% 0; } 46.71% { background-position: 30.435% 0; } 50.88% { background-position: 34.783% 0; } 54.18% { background-position: 39.130% 0; } 56.68% { background-position: 43.478% 0; } 58.49% { background-position: 47.826% 0; } 59.77% { background-position: 52.174% 0; } 60.72% { background-position: 56.522% 0; } 61.55% { background-position: 60.870% 0; } 62.50% { background-position: 65.217% 0; } 63.78% { background-position: 69.565% 0; } 65.59% { background-position: 73.913% 0; } 68.09% { background-position: 78.261% 0; } 71.39% { background-position: 82.609% 0; } 75.56% { background-position: 86.957% 0; } 80.59% { background-position: 91.304% 0; } 86.42% { background-position: 95.652% 0; } 92.95% { background-position: 100.000% 0; } }\n@media (prefers-reduced-motion: reduce) { .hj-spin { animation: none; } }\n';
+  }
+});
+
+// app/live-line.css
+var require_live_line = __commonJS({
+  "app/live-line.css"(exports, module2) {
+    module2.exports = "/* Plan 047: the live line while Hax works, in DSH's own running seat, and the words on finished runs of steps. */\nhtml.hax-conversation [data-chat-running]:has(.hj-foot) { display: block !important; margin: 14px 0 14px !important; padding: 0 0 0 38px !important; min-height: 0 !important; }\nhtml.hax-conversation [data-chat-running] > :not(.hj-foot) { display: none !important; }\nhtml.hax-conversation [data-chat-running][data-holding] { display: none !important; }\nhtml.hax-conversation [data-step-process][data-hj-live] > div:first-child { display: none !important; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { content: attr(data-hj-label) !important; font-size: 13px !important; letter-spacing: 0 !important; text-align: left; }\n.hj-foot { display: grid; gap: 8px; justify-items: start; }\n.hj-foot > .hj-plan { width: 100%; box-sizing: border-box; }\n.hj-live {\n  appearance: none; border: 0; background: none; padding: 5px 8px 5px 0; margin: 0; display: inline-flex; align-items: center; gap: 10px; letter-spacing: normal;\n  max-width: 100%; font: 400 14px/20px var(--font-ui, inherit); color: var(--ink-3); cursor: pointer; border-radius: 8px; text-align: left;\n}\n.hj-live:hover, .hj-live:focus-visible { color: var(--ink-2); outline: none; }\n.hj-live > svg { flex: none; opacity: .7; }\n.hj-live-words {\n  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  background: linear-gradient(100deg, var(--ink-3) 38%, var(--ink) 50%, var(--ink-3) 62%) 100% 0 / 300% 100% repeat-x;\n  -webkit-background-clip: text; background-clip: text; color: transparent;\n  animation: hj-live-sheen 2.4s linear infinite, hj-live-in .28s ease-out;\n}\n.hj-live-time { flex: none; font-variant-numeric: tabular-nums; }\n.hj-live-dots { flex: none; display: inline-flex; gap: 4px; width: 36px; justify-content: center; align-items: center; }\n.hj-live-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); animation: hj-live-dot 1.2s ease-in-out infinite; }\n.hj-live-dots i:nth-child(2) { animation-delay: .16s; }\n.hj-live-dots i:nth-child(3) { animation-delay: .32s; }\n@keyframes hj-live-dot { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }\n@keyframes hj-live-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }\n@keyframes hj-live-in { from { translate: 0 4px; } to { translate: 0 0; } }\n@media (prefers-reduced-motion: reduce) {\n  .hj-live-words { background: none; color: inherit; animation: none; }\n  .hj-live-dots i { animation: none; opacity: .8; }\n}\nhtml.hax-conversation [data-step-process] > div:first-child, html.hax-conversation [data-step-process] > div > button { max-width: 100%; min-width: 0; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child { min-width: 0; overflow: hidden; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\nhtml.hax-conversation [data-step-process]:not([data-hj-live]) { margin-top: 8px !important; }\n";
+  }
+});
+
+// app/v3/needs.css
+var require_needs = __commonJS({
+  "app/v3/needs.css"(exports, module2) {
+    module2.exports = "/* Plan 047 S3: the send card, the queue's cards and the Needs you button. Theme names only. */\n\n/* The button beside the bell */\n.hj3 .ny-button, .hax-shell .ny-button { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 12.5px var(--font-ui); white-space: nowrap; cursor: pointer; }\n.hj3 .ny-button:hover { background: var(--wash); }\n.hj3 .ny-button.on { border-color: var(--action); box-shadow: 0 0 0 2px color-mix(in srgb, var(--action) 25%, transparent); }\n.hj3 .ny-button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hj3 .ny-button b { display: inline; min-width: 0; height: auto; padding: 0; margin-right: -2px; border-radius: 0; background: none; color: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }\n\n/* A card in the queue */\n.hj3 .ny-card { border: 1px solid var(--rule); border-radius: 12px; background: var(--card); overflow: hidden; }\n.hj3 .ny-card + .ny-card { margin-top: 8px; }\n.hj3 .ny-card.hot { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }\n.hj3 .ny-card.dashed { border-style: dashed; border-color: var(--rule-2); }\n.hj3 .ny-card-line { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; }\n.hj3 .ny-card-ic { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--wash); color: var(--ink-2); }\n.hj3 .ny-card-ic.amber { background: var(--amber-wash); color: var(--amber); }\n.hj3 .ny-card-ic.red { background: var(--red-wash); color: var(--red); }\n.hj3 .ny-card-ic.good { background: var(--green-wash); color: var(--green); }\n.hj3 .ny-card-ic.blue { background: var(--blue-wash); color: var(--blue-ink); }\n.hj3 .ny-card-main { flex: 1; min-width: 0; }\n.hj3 .ny-card-ask { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }\n.hj3 .ny-card-why { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }\n.hj3 .ny-card-when { flex: none; padding-left: 6px; font-size: 11px; color: var(--ink-3); white-space: nowrap; }\n.hj3 .ny-card-when.amber { color: var(--amber); font-weight: 600; }\n.hj3 .ny-card-body { padding: 0 12px 12px 48px; }\n.hj3 .ny-card-say { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }\n.hj3 .ny-card-acts { display: flex; flex-wrap: wrap; gap: 6px; }\n.hj3 .ny-card-foot { display: flex; justify-content: space-between; margin-top: 10px; }\n.hj3 .ny-card-working { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); }\n.hj3 .ny-spin { width: 12px; height: 12px; border: 2px solid var(--rule-2); border-top-color: var(--action); border-radius: 50%; animation: ny-spin .8s linear infinite; }\n@keyframes ny-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .hj3 .ny-spin { animation: none; } }\n.hj3 .ny-nothing { margin: 24px 4px; padding: 28px 18px; border: 1px dashed var(--rule-2); border-radius: 12px; text-align: center; }\n.hj3 .ny-nothing h3 { margin: 0 0 6px; font: 650 15px var(--font-display); }\n.hj3 .ny-nothing p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }\n\n/* The send card */\n.hj3 .hjs-gate-box.sheet-wide, .hjs-scrim.hj3 .hjs-gate-box.sheet-wide { width: min(800px, 100%); }\n.hj3 .ny-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 110px); border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; text-align: left; }\n.hj3 .ny-sheet-head { flex: none; padding: 14px 22px 12px; border-bottom: 1px solid var(--rule); }\n.hj3 .ny-sheet-kind { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }\n.hj3 .ny-sheet-kind i { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }\n.hj3 .ny-sheet-kind span { margin-left: auto; font-weight: 600; color: var(--ink-2); }\n.hj3 .ny-sheet-kind span.amber { color: var(--amber); }\n.hj3 .ny-sheet-head h2 { margin: 6px 0 2px; font: 700 21px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hj3 .ny-sheet-head p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }\n.hj3 .ny-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 22px 16px; background: var(--paper-2); }\n.hj3 .ny-sheet-body h3 { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 7px; font-size: 12px; font-weight: 700; color: var(--ink-2); }\n.hj3 .ny-sheet-body h3 small { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }\n.hj3 .ny-sheet-body h3.check { color: var(--amber); }\n.hj3 .ny-box { border: 1px solid var(--rule); border-radius: 10px; background: var(--card); overflow: hidden; }\n.hj3 .ny-box.check { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }\n.hj3 .ny-qa { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr) 56px; gap: 4px 14px; align-items: start; padding: 8px 12px; font-size: 12.5px; line-height: 1.45; }\n.hj3 .ny-qa + .ny-qa { border-top: 1px solid var(--rule); }\n.hj3 .ny-qa-q { color: var(--ink-3); overflow-wrap: anywhere; }\n.hj3 .ny-qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }\n.hj3 .ny-qa-a small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--amber); }\n.hj3 .ny-qa > .link { justify-self: end; }\n.hj3 .ny-qa.long { grid-template-columns: minmax(0, 1fr) 56px; }\n.hj3 .ny-qa.long .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }\n.hj3 .ny-change { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }\n.hj3 .ny-change input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: 400 12.5px var(--font-ui); }\n.hj3 .ny-file { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 12.5px; overflow-wrap: anywhere; }\n.hj3 .ny-file + .ny-file { border-top: 1px solid var(--rule); }\n.hj3 .ny-file small { color: var(--ink-3); }\n.hj3 .ny-file .link { margin-left: auto; }\n.hj3 .ny-tech { margin-top: 14px; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }\n.hj3 .ny-tech summary { cursor: pointer; }\n.hj3 .ny-tech dl { margin: 6px 0 0; }\n.hj3 .ny-tech div { display: flex; gap: 10px; padding: 2px 0; }\n.hj3 .ny-tech dt { width: 90px; flex: none; }\n.hj3 .ny-tech dd { margin: 0; min-width: 0; }\n.hj3 .ny-sheet-note { margin: 0; padding: 8px 22px 0; font-size: 12px; color: var(--ink-2); }\n.hj3 .ny-sheet-note.bad { color: var(--red); }\n.hj3 .ny-sheet-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--rule); }\n.hj3 .ny-sheet-foot p { margin: 0 auto 0 0; max-width: 420px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }\n";
+  }
+});
+
+// app/v3/compose.css
+var require_compose = __commonJS({
+  "app/v3/compose.css"(exports, module2) {
+    module2.exports = "/* The compose card: one sheet of paper with the person's words on it. Everything around the words stays quiet. */\n.hjs-gate-box.wide { width: min(700px, 100%); }\n.cmp { display: flex; flex-direction: column; max-height: min(820px, calc(100vh - 96px)); border: 1px solid var(--rule-2); border-radius: 16px; background: var(--card); color: var(--ink); overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, .34); animation: cmp-in .22s cubic-bezier(.2, .8, .3, 1); }\n.cmp:focus, .cmp:focus-visible { outline: none; }\n@keyframes cmp-in { from { opacity: 0; transform: translateY(10px); } }\n.cmp .cmp-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 14px; }\n.cmp .cmp-heading { flex: 1; min-width: 0; }\n.cmp .cmp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.cmp .cmp-top > span:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }\n.cmp .cmp-top i { font-style: normal; opacity: .5; }\n.cmp .cmp-status { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.cmp .cmp-head h3 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }\n.cmp .cmp-head p { margin: 5px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }\n.cmp .cmp-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); }\n.cmp .cmp-x:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-lines { flex: none; margin: 0 22px; border-top: 1px solid var(--rule); }\n.cmp .cmp-first { display: flex; align-items: flex-start; }\n.cmp .cmp-first .cmp-line { flex: 1; min-width: 0; border-bottom: 0; }\n.cmp .cmp-first { border-bottom: 1px solid var(--rule); }\n.cmp .cmp-line { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 0; border-bottom: 1px solid var(--rule); }\n.cmp .cmp-label { flex: none; width: 54px; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-line input { flex: 1; min-width: 90px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; }\n.cmp .cmp-people input:focus-visible, .cmp .cmp-line .cmp-subject:focus-visible { outline: none; }\n.cmp .cmp-line:focus-within { border-bottom-color: var(--action); }\n.cmp .cmp-line input[aria-invalid] { color: var(--red); }\n.cmp .cmp-subject { font-weight: 600; }\n.cmp .cmp-people { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }\n.cmp .cmp-person { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 8px; background: var(--blue-wash); color: var(--blue-ink); font-size: 13px; overflow-wrap: anywhere; }\n.cmp .cmp-person button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; opacity: .7; }\n.cmp .cmp-person button:hover { background: var(--wash); opacity: 1; }\n.cmp .cmp-cc { flex: none; height: 42px; padding: 0 4px; border: 0; background: transparent; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-cc:hover { color: var(--ink); }\n.cmp .cmp-files > .cmp-line { align-items: flex-start; }\n.cmp .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }\n.cmp .cmp-file { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper); }\n.cmp .cmp-file button { display: grid; place-items: center; width: 24px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); }\n.cmp .cmp-file .cmp-file-open { display: flex; align-items: center; gap: 7px; width: auto; min-width: 0; padding: 0 4px 0 9px; font-size: 13px; }\n.cmp .cmp-file b { min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-file i { flex: none; color: var(--ink-3); font-size: 12px; font-style: normal; }\n.cmp .cmp-file-open:hover b { text-decoration: underline; text-underline-offset: 2px; }\n.cmp .cmp-file button:hover { color: var(--ink); }\n.cmp .cmp-attach { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-file + .cmp-attach { padding-left: 6px; }\n.cmp .cmp-attach:hover, .cmp .cmp-attach[aria-expanded='true'] { color: var(--blue-ink); }\n.cmp .cmp-pick { max-height: 230px; margin: 8px 0 6px 64px; padding: 6px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper); }\n.cmp .cmp-pick h4 { margin: 0; padding: 7px 8px 3px; color: var(--ink-3); font-size: 12px; font-weight: 500; }\n.cmp .cmp-pick button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); font-size: 13px; text-align: left; }\n.cmp .cmp-pick button:hover:not(:disabled) { background: var(--wash); }\n.cmp .cmp-pick b { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-pick i { flex: none; max-width: 46%; overflow: hidden; color: var(--ink-3); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-pick .cmp-computer { position: sticky; bottom: -6px; margin-top: 4px; border-top: 1px solid var(--rule); border-radius: 0 0 7px 7px; background: var(--paper); }\n.cmp .cmp-pick .cmp-computer b { color: var(--blue-ink); }\n.cmp .cmp-say.flat { margin: 4px 0 8px; }\n.cmp.over { border-color: var(--action); box-shadow: 0 0 0 3px var(--blue-wash), 0 24px 70px rgba(0, 0, 0, .34); }\n.cmp .cmp-who { flex: 1; font-size: 14px; font-weight: 600; }\n.cmp .cmp-link { display: inline-flex; align-items: center; gap: 5px; color: var(--blue-ink); font-size: 13px; text-decoration: none; }\n.cmp .cmp-link:hover { text-decoration: underline; }\n.cmp .cmp-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 22px 14px; }\n.cmp .cmp-text { display: block; field-sizing: content; width: 100%; min-height: 150px; padding: 16px 0 10px; border: 0; background: transparent; color: var(--ink); resize: none; font-size: 15px; line-height: 1.65; }\n.cmp .cmp-text:focus, .cmp .cmp-text:focus-visible { outline: none; }\n.cmp .cmp-say { flex: none; margin: 10px 22px 0; padding: 9px 12px; border-radius: 9px; background: var(--wash); color: var(--amber); font-size: 13px; line-height: 1.45; }\n.cmp .cmp-say.bad { margin-bottom: 10px; color: var(--red); }\n.cmp .cmp-theirs { border-top: 1px solid var(--rule); }\n.cmp .cmp-theirs-head { display: flex; align-items: center; gap: 7px; width: 100%; padding: 11px 0; border: 0; background: transparent; color: var(--ink-2); font-size: 13px; text-align: left; }\n.cmp .cmp-theirs-head svg { transition: transform .16s ease; }\n.cmp .cmp-theirs-head[aria-expanded='true'] svg { transform: rotate(90deg); }\n.cmp .cmp-theirs-head em { margin-left: auto; color: var(--ink-3); font-style: normal; }\n.cmp .cmp-theirs-head:hover { color: var(--ink); }\n.cmp .cmp-theirs-text { margin: 0 0 6px 20px; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }\n.cmp .cmp-foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 12px 14px 14px 14px; border-top: 1px solid var(--rule); }\n.cmp .cmp-quiet { height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 13px; white-space: nowrap; }\n.cmp .cmp-quiet:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-state { flex: 1; min-width: 0; padding: 0 10px; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; text-align: right; overflow-wrap: anywhere; }\n.cmp .cmp-undo { padding: 0; border: 0; background: transparent; color: var(--blue-ink); text-decoration: underline; text-underline-offset: 2px; }\n.cmp .cmp-send { flex: none; display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 17px; border: 0; border-radius: 11px; background: var(--action); color: var(--on-action); font-size: 14px; font-weight: 600; transition: background-color .16s ease, transform .12s ease; }\n.cmp .cmp-send:hover:not(:disabled) { background: var(--action-hover); }\n.cmp .cmp-send:active:not(:disabled) { transform: scale(.98); }\n.cmp .cmp-send svg { transition: transform .18s ease; }\n.cmp .cmp-send:hover:not(:disabled) svg { transform: translateX(3px); }\n.cmp button:disabled { opacity: .5; cursor: default; }\n.cmp .cmp-ask { flex: none; padding: 12px 14px 14px 22px; border-top: 1px solid var(--rule); }\n.cmp .cmp-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }\n.cmp .cmp-quick button { height: 29px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 12.5px; }\n.cmp .cmp-quick button:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-ask-row { display: flex; gap: 7px; align-items: center; }\n.cmp .cmp-ask-row input { flex: 1; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 13.5px; }\n.cmp-row { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }\n.cmp-row:hover { border-color: var(--action); }\n.cmp-row > svg { flex: none; margin-top: 1px; color: var(--ink-3); }\n.cmp-row > span { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.45; }\n.cmp-row b { font-weight: 600; overflow-wrap: anywhere; }\n.cmp-row i { font-style: normal; color: var(--ink-2); }\n.cmp-row-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-3); }\n.cmp-row-files { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--ink-2); overflow-wrap: anywhere; }\n.cmp-row em { margin-top: 4px; color: var(--blue-ink); font-style: normal; font-weight: 500; }\n.cmp-row em.bad { color: var(--red); }\n@media (max-width: 640px) { .cmp .cmp-foot { flex-wrap: wrap; } .cmp .cmp-state { order: -1; flex-basis: 100%; text-align: left; } }\n@media (prefers-reduced-motion: reduce) { .cmp { animation: none; } .cmp .cmp-send, .cmp .cmp-send svg, .cmp .cmp-theirs-head svg, .cmp-row { transition: none; } }\n";
+  }
+});
+
+// app/v3/leads.css
+var require_leads = __commonJS({
+  "app/v3/leads.css"(exports, module2) {
+    module2.exports = "/* Recruiter leads in Needs you: one real lead per row, with its own real actions. Theme tokens only. */\n.hj3 .ny-lead-list { margin-top: 8px; }\n.hj3 .ny-lead { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 10px 14px; padding: 16px 0; border-top: 1px solid var(--rule); }\n.hj3 .ny-lead:first-child { border-top: 0; padding-top: 4px; }\n.hj3 .ny-lead-avatar { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--wash); color: var(--ink-2); font-family: var(--font-mono); font-size: 10px; }\n.hj3 .ny-lead-copy { min-width: 0; }\n.hj3 .ny-lead-title { display: block; margin: 0; color: var(--ink); font-family: var(--font-ui); font-size: 15px; font-weight: 570; line-height: 1.35; letter-spacing: -.01em; }\n.hj3 .ny-lead-role { margin: 2px 0 0; color: var(--blue); font-size: 12px; line-height: 1.4; }\n.hj3 .ny-lead-state { margin: 6px 0 0; color: var(--green); font-size: 11px; font-weight: 500; }\n.hj3 .ny-lead-note { margin: 7px 0 0; color: var(--ink-3); font-size: 11px; line-height: 1.55; }\n.hj3 .ny-lead-error { margin: 6px 0 0; color: var(--red); font-size: 12px; line-height: 1.5; }\n.hj3 .ny-lead-acts { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }\n.hj3 .ny-lead-acts .link.quiet { font-size: 12px; color: var(--ink-2); }\n.hj3 .ny-lead-acts .link.quiet:hover { color: var(--ink); }\n";
   }
 });
 
@@ -10783,52 +10818,10 @@ var require_settings = __commonJS({
   }
 });
 
-// app/v3/needs.css
-var require_needs = __commonJS({
-  "app/v3/needs.css"(exports, module2) {
-    module2.exports = "/* Plan 047 S3: the send card, the queue's cards and the Needs you button. Theme names only. */\n\n/* The button beside the bell */\n.hj3 .ny-button, .hax-shell .ny-button { display: inline-flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 12.5px var(--font-ui); white-space: nowrap; cursor: pointer; }\n.hj3 .ny-button:hover { background: var(--wash); }\n.hj3 .ny-button.on { border-color: var(--action); box-shadow: 0 0 0 2px color-mix(in srgb, var(--action) 25%, transparent); }\n.hj3 .ny-button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hj3 .ny-button b { display: inline; min-width: 0; height: auto; padding: 0; margin-right: -2px; border-radius: 0; background: none; color: var(--ink); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }\n\n/* A card in the queue */\n.hj3 .ny-card { border: 1px solid var(--rule); border-radius: 12px; background: var(--card); overflow: hidden; }\n.hj3 .ny-card + .ny-card { margin-top: 8px; }\n.hj3 .ny-card.hot { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }\n.hj3 .ny-card.dashed { border-style: dashed; border-color: var(--rule-2); }\n.hj3 .ny-card-line { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; }\n.hj3 .ny-card-ic { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--wash); color: var(--ink-2); }\n.hj3 .ny-card-ic.amber { background: var(--amber-wash); color: var(--amber); }\n.hj3 .ny-card-ic.red { background: var(--red-wash); color: var(--red); }\n.hj3 .ny-card-ic.good { background: var(--green-wash); color: var(--green); }\n.hj3 .ny-card-ic.blue { background: var(--blue-wash); color: var(--blue-ink); }\n.hj3 .ny-card-main { flex: 1; min-width: 0; }\n.hj3 .ny-card-ask { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }\n.hj3 .ny-card-why { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--ink-3); }\n.hj3 .ny-card-when { flex: none; padding-left: 6px; font-size: 11px; color: var(--ink-3); white-space: nowrap; }\n.hj3 .ny-card-when.amber { color: var(--amber); font-weight: 600; }\n.hj3 .ny-card-body { padding: 0 12px 12px 48px; }\n.hj3 .ny-card-say { margin: 0 0 10px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }\n.hj3 .ny-card-acts { display: flex; flex-wrap: wrap; gap: 6px; }\n.hj3 .ny-card-foot { display: flex; justify-content: space-between; margin-top: 10px; }\n.hj3 .ny-card-working { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); }\n.hj3 .ny-spin { width: 12px; height: 12px; border: 2px solid var(--rule-2); border-top-color: var(--action); border-radius: 50%; animation: ny-spin .8s linear infinite; }\n@keyframes ny-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .hj3 .ny-spin { animation: none; } }\n.hj3 .ny-nothing { margin: 24px 4px; padding: 28px 18px; border: 1px dashed var(--rule-2); border-radius: 12px; text-align: center; }\n.hj3 .ny-nothing h3 { margin: 0 0 6px; font: 650 15px var(--font-display); }\n.hj3 .ny-nothing p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }\n\n/* The send card */\n.hj3 .hjs-gate-box.sheet-wide, .hjs-scrim.hj3 .hjs-gate-box.sheet-wide { width: min(800px, 100%); }\n.hj3 .ny-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 110px); border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; text-align: left; }\n.hj3 .ny-sheet-head { flex: none; padding: 14px 22px 12px; border-bottom: 1px solid var(--rule); }\n.hj3 .ny-sheet-kind { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }\n.hj3 .ny-sheet-kind i { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }\n.hj3 .ny-sheet-kind span { margin-left: auto; font-weight: 600; color: var(--ink-2); }\n.hj3 .ny-sheet-kind span.amber { color: var(--amber); }\n.hj3 .ny-sheet-head h2 { margin: 6px 0 2px; font: 700 21px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hj3 .ny-sheet-head p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }\n.hj3 .ny-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 22px 16px; background: var(--paper-2); }\n.hj3 .ny-sheet-body h3 { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 7px; font-size: 12px; font-weight: 700; color: var(--ink-2); }\n.hj3 .ny-sheet-body h3 small { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }\n.hj3 .ny-sheet-body h3.check { color: var(--amber); }\n.hj3 .ny-box { border: 1px solid var(--rule); border-radius: 10px; background: var(--card); overflow: hidden; }\n.hj3 .ny-box.check { border-color: color-mix(in srgb, var(--amber) 45%, var(--rule)); }\n.hj3 .ny-qa { display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr) 56px; gap: 4px 14px; align-items: start; padding: 8px 12px; font-size: 12.5px; line-height: 1.45; }\n.hj3 .ny-qa + .ny-qa { border-top: 1px solid var(--rule); }\n.hj3 .ny-qa-q { color: var(--ink-3); overflow-wrap: anywhere; }\n.hj3 .ny-qa-a { white-space: pre-wrap; overflow-wrap: anywhere; }\n.hj3 .ny-qa-a small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; color: var(--amber); }\n.hj3 .ny-qa > .link { justify-self: end; }\n.hj3 .ny-qa.long { grid-template-columns: minmax(0, 1fr) 56px; }\n.hj3 .ny-qa.long .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }\n.hj3 .ny-change { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 4px; }\n.hj3 .ny-change input { flex: 1; min-width: 0; height: 30px; padding: 0 9px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: 400 12.5px var(--font-ui); }\n.hj3 .ny-file { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 12.5px; overflow-wrap: anywhere; }\n.hj3 .ny-file + .ny-file { border-top: 1px solid var(--rule); }\n.hj3 .ny-file small { color: var(--ink-3); }\n.hj3 .ny-file .link { margin-left: auto; }\n.hj3 .ny-tech { margin-top: 14px; font-size: 12px; color: var(--ink-3); overflow-wrap: anywhere; }\n.hj3 .ny-tech summary { cursor: pointer; }\n.hj3 .ny-tech dl { margin: 6px 0 0; }\n.hj3 .ny-tech div { display: flex; gap: 10px; padding: 2px 0; }\n.hj3 .ny-tech dt { width: 90px; flex: none; }\n.hj3 .ny-tech dd { margin: 0; min-width: 0; }\n.hj3 .ny-sheet-note { margin: 0; padding: 8px 22px 0; font-size: 12px; color: var(--ink-2); }\n.hj3 .ny-sheet-note.bad { color: var(--red); }\n.hj3 .ny-sheet-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--rule); }\n.hj3 .ny-sheet-foot p { margin: 0 auto 0 0; max-width: 420px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }\n";
-  }
-});
-
-// app/v3/compose.css
-var require_compose = __commonJS({
-  "app/v3/compose.css"(exports, module2) {
-    module2.exports = "/* The compose card: one sheet of paper with the person's words on it. Everything around the words stays quiet. */\n.hjs-gate-box.wide { width: min(700px, 100%); }\n.cmp { display: flex; flex-direction: column; max-height: min(820px, calc(100vh - 96px)); border: 1px solid var(--rule-2); border-radius: 16px; background: var(--card); color: var(--ink); overflow: hidden; box-shadow: 0 24px 70px rgba(0, 0, 0, .34); animation: cmp-in .22s cubic-bezier(.2, .8, .3, 1); }\n.cmp:focus, .cmp:focus-visible { outline: none; }\n@keyframes cmp-in { from { opacity: 0; transform: translateY(10px); } }\n.cmp .cmp-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 18px 18px 14px; }\n.cmp .cmp-heading { flex: 1; min-width: 0; }\n.cmp .cmp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 9px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.cmp .cmp-top > span:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }\n.cmp .cmp-top i { font-style: normal; opacity: .5; }\n.cmp .cmp-status { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.cmp .cmp-head h3 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }\n.cmp .cmp-head p { margin: 5px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }\n.cmp .cmp-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); }\n.cmp .cmp-x:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-lines { flex: none; margin: 0 22px; border-top: 1px solid var(--rule); }\n.cmp .cmp-first { display: flex; align-items: flex-start; }\n.cmp .cmp-first .cmp-line { flex: 1; min-width: 0; border-bottom: 0; }\n.cmp .cmp-first { border-bottom: 1px solid var(--rule); }\n.cmp .cmp-line { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 0; border-bottom: 1px solid var(--rule); }\n.cmp .cmp-label { flex: none; width: 54px; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-line input { flex: 1; min-width: 90px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; }\n.cmp .cmp-people input:focus-visible, .cmp .cmp-line .cmp-subject:focus-visible { outline: none; }\n.cmp .cmp-line:focus-within { border-bottom-color: var(--action); }\n.cmp .cmp-line input[aria-invalid] { color: var(--red); }\n.cmp .cmp-subject { font-weight: 600; }\n.cmp .cmp-people { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }\n.cmp .cmp-person { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: 8px; background: var(--blue-wash); color: var(--blue-ink); font-size: 13px; overflow-wrap: anywhere; }\n.cmp .cmp-person button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; opacity: .7; }\n.cmp .cmp-person button:hover { background: var(--wash); opacity: 1; }\n.cmp .cmp-cc { flex: none; height: 42px; padding: 0 4px; border: 0; background: transparent; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-cc:hover { color: var(--ink); }\n.cmp .cmp-files > .cmp-line { align-items: flex-start; }\n.cmp .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }\n.cmp .cmp-file { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper); }\n.cmp .cmp-file button { display: grid; place-items: center; width: 24px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); }\n.cmp .cmp-file .cmp-file-open { display: flex; align-items: center; gap: 7px; width: auto; min-width: 0; padding: 0 4px 0 9px; font-size: 13px; }\n.cmp .cmp-file b { min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-file i { flex: none; color: var(--ink-3); font-size: 12px; font-style: normal; }\n.cmp .cmp-file-open:hover b { text-decoration: underline; text-underline-offset: 2px; }\n.cmp .cmp-file button:hover { color: var(--ink); }\n.cmp .cmp-attach { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 0; border: 0; border-radius: 8px; background: transparent; color: var(--ink-3); font-size: 13px; }\n.cmp .cmp-file + .cmp-attach { padding-left: 6px; }\n.cmp .cmp-attach:hover, .cmp .cmp-attach[aria-expanded='true'] { color: var(--blue-ink); }\n.cmp .cmp-pick { max-height: 230px; margin: 8px 0 6px 64px; padding: 6px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper); }\n.cmp .cmp-pick h4 { margin: 0; padding: 7px 8px 3px; color: var(--ink-3); font-size: 12px; font-weight: 500; }\n.cmp .cmp-pick button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-3); font-size: 13px; text-align: left; }\n.cmp .cmp-pick button:hover:not(:disabled) { background: var(--wash); }\n.cmp .cmp-pick b { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-pick i { flex: none; max-width: 46%; overflow: hidden; color: var(--ink-3); font-size: 12px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }\n.cmp .cmp-pick .cmp-computer { position: sticky; bottom: -6px; margin-top: 4px; border-top: 1px solid var(--rule); border-radius: 0 0 7px 7px; background: var(--paper); }\n.cmp .cmp-pick .cmp-computer b { color: var(--blue-ink); }\n.cmp .cmp-say.flat { margin: 4px 0 8px; }\n.cmp.over { border-color: var(--action); box-shadow: 0 0 0 3px var(--blue-wash), 0 24px 70px rgba(0, 0, 0, .34); }\n.cmp .cmp-who { flex: 1; font-size: 14px; font-weight: 600; }\n.cmp .cmp-link { display: inline-flex; align-items: center; gap: 5px; color: var(--blue-ink); font-size: 13px; text-decoration: none; }\n.cmp .cmp-link:hover { text-decoration: underline; }\n.cmp .cmp-sheet { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 4px 22px 14px; }\n.cmp .cmp-text { display: block; field-sizing: content; width: 100%; min-height: 150px; padding: 16px 0 10px; border: 0; background: transparent; color: var(--ink); resize: none; font-size: 15px; line-height: 1.65; }\n.cmp .cmp-text:focus, .cmp .cmp-text:focus-visible { outline: none; }\n.cmp .cmp-say { flex: none; margin: 10px 22px 0; padding: 9px 12px; border-radius: 9px; background: var(--wash); color: var(--amber); font-size: 13px; line-height: 1.45; }\n.cmp .cmp-say.bad { margin-bottom: 10px; color: var(--red); }\n.cmp .cmp-theirs { border-top: 1px solid var(--rule); }\n.cmp .cmp-theirs-head { display: flex; align-items: center; gap: 7px; width: 100%; padding: 11px 0; border: 0; background: transparent; color: var(--ink-2); font-size: 13px; text-align: left; }\n.cmp .cmp-theirs-head svg { transition: transform .16s ease; }\n.cmp .cmp-theirs-head[aria-expanded='true'] svg { transform: rotate(90deg); }\n.cmp .cmp-theirs-head em { margin-left: auto; color: var(--ink-3); font-style: normal; }\n.cmp .cmp-theirs-head:hover { color: var(--ink); }\n.cmp .cmp-theirs-text { margin: 0 0 6px 20px; color: var(--ink-2); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }\n.cmp .cmp-foot { flex: none; display: flex; align-items: center; gap: 4px; padding: 12px 14px 14px 14px; border-top: 1px solid var(--rule); }\n.cmp .cmp-quiet { height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-size: 13px; white-space: nowrap; }\n.cmp .cmp-quiet:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-state { flex: 1; min-width: 0; padding: 0 10px; color: var(--ink-3); font-size: 12.5px; line-height: 1.35; text-align: right; overflow-wrap: anywhere; }\n.cmp .cmp-undo { padding: 0; border: 0; background: transparent; color: var(--blue-ink); text-decoration: underline; text-underline-offset: 2px; }\n.cmp .cmp-send { flex: none; display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 17px; border: 0; border-radius: 11px; background: var(--action); color: var(--on-action); font-size: 14px; font-weight: 600; transition: background-color .16s ease, transform .12s ease; }\n.cmp .cmp-send:hover:not(:disabled) { background: var(--action-hover); }\n.cmp .cmp-send:active:not(:disabled) { transform: scale(.98); }\n.cmp .cmp-send svg { transition: transform .18s ease; }\n.cmp .cmp-send:hover:not(:disabled) svg { transform: translateX(3px); }\n.cmp button:disabled { opacity: .5; cursor: default; }\n.cmp .cmp-ask { flex: none; padding: 12px 14px 14px 22px; border-top: 1px solid var(--rule); }\n.cmp .cmp-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 9px; }\n.cmp .cmp-quick button { height: 29px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 999px; background: transparent; color: var(--ink-2); font-size: 12.5px; }\n.cmp .cmp-quick button:hover { background: var(--wash); color: var(--ink); }\n.cmp .cmp-ask-row { display: flex; gap: 7px; align-items: center; }\n.cmp .cmp-ask-row input { flex: 1; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 13.5px; }\n.cmp-row { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }\n.cmp-row:hover { border-color: var(--action); }\n.cmp-row > svg { flex: none; margin-top: 1px; color: var(--ink-3); }\n.cmp-row > span { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.45; }\n.cmp-row b { font-weight: 600; overflow-wrap: anywhere; }\n.cmp-row i { font-style: normal; color: var(--ink-2); }\n.cmp-row-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-3); }\n.cmp-row-files { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--ink-2); overflow-wrap: anywhere; }\n.cmp-row em { margin-top: 4px; color: var(--blue-ink); font-style: normal; font-weight: 500; }\n.cmp-row em.bad { color: var(--red); }\n@media (max-width: 640px) { .cmp .cmp-foot { flex-wrap: wrap; } .cmp .cmp-state { order: -1; flex-basis: 100%; text-align: left; } }\n@media (prefers-reduced-motion: reduce) { .cmp { animation: none; } .cmp .cmp-send, .cmp .cmp-send svg, .cmp .cmp-theirs-head svg, .cmp-row { transition: none; } }\n";
-  }
-});
-
-// app/v3/leads.css
-var require_leads = __commonJS({
-  "app/v3/leads.css"(exports, module2) {
-    module2.exports = "/* Recruiter leads in Needs you: one real lead per row, with its own real actions. Theme tokens only. */\n.hj3 .ny-lead-list { margin-top: 8px; }\n.hj3 .ny-lead { display: grid; grid-template-columns: 39px minmax(0, 1fr); gap: 10px 14px; padding: 16px 0; border-top: 1px solid var(--rule); }\n.hj3 .ny-lead:first-child { border-top: 0; padding-top: 4px; }\n.hj3 .ny-lead-avatar { width: 39px; height: 39px; display: grid; place-items: center; border: 1px solid var(--rule-2); border-radius: 50%; background: var(--wash); color: var(--ink-2); font-family: var(--font-mono); font-size: 10px; }\n.hj3 .ny-lead-copy { min-width: 0; }\n.hj3 .ny-lead-title { display: block; margin: 0; color: var(--ink); font-family: var(--font-ui); font-size: 15px; font-weight: 570; line-height: 1.35; letter-spacing: -.01em; }\n.hj3 .ny-lead-role { margin: 2px 0 0; color: var(--blue); font-size: 12px; line-height: 1.4; }\n.hj3 .ny-lead-state { margin: 6px 0 0; color: var(--green); font-size: 11px; font-weight: 500; }\n.hj3 .ny-lead-note { margin: 7px 0 0; color: var(--ink-3); font-size: 11px; line-height: 1.55; }\n.hj3 .ny-lead-error { margin: 6px 0 0; color: var(--red); font-size: 12px; line-height: 1.5; }\n.hj3 .ny-lead-acts { grid-column: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; }\n.hj3 .ny-lead-acts .link.quiet { font-size: 12px; color: var(--ink-2); }\n.hj3 .ny-lead-acts .link.quiet:hover { color: var(--ink); }\n";
-  }
-});
-
-// app/work-area.css
-var require_work_area = __commonJS({
-  "app/work-area.css"(exports, module2) {
-    module2.exports = '/* Plan 047: who is speaking and how long it took, the plan at the foot, and the steps both of them show. */\n.hj-who, .hj-plan {\n  --hj-w-ink: var(--dsw-alias-label-primary);\n  --hj-w-ink-2: var(--dsw-alias-label-secondary);\n  --hj-w-ink-3: var(--dsw-alias-label-tertiary);\n  --hj-w-rule: var(--dsw-alias-border-l1);\n  --hj-w-blue: var(--dsw-alias-state-business-primary);\n  color: var(--hj-w-ink-2);\n}\n.hj-who { position: relative; margin: 0; }\n.hj-who-line { display: flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; line-height: 18px; }\n.hj-who-mark { position: absolute; left: -38px; top: 0; width: 28px; height: 28px; line-height: 0; }\n.hj-who-line b { font-weight: 600; color: var(--hj-w-ink); }\n.hj-who-line time, .hj-who-said { color: var(--hj-w-ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }\n.hj-who-fold {\n  appearance: none; border: 0; background: none; margin: 0 0 0 2px; padding: 3px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px;\n  font: inherit; font-size: 12px; color: var(--hj-w-ink-3); cursor: pointer; transition: background .15s ease, color .15s ease;\n}\n.hj-who-fold:hover, .hj-who-fold[aria-expanded="true"] { color: var(--hj-w-ink); background: color-mix(in srgb, var(--hj-w-ink) 7%, transparent); }\n.hj-who-fold:focus-visible { outline: 2px solid var(--hj-w-blue); outline-offset: 2px; }\n.hj-who-fold svg { flex: none; transition: transform .22s ease; }\n.hj-who-fold svg.is-up { transform: rotate(180deg); }\n/* A quick reply has nothing worth opening: how long it took shows when looked for. */\n.hj-who-fold.is-quiet { opacity: 0; transition: opacity .15s ease; }\n.hj-who:hover .hj-who-fold.is-quiet, .hj-who-fold.is-quiet:focus-visible, .hj-who-fold.is-quiet[aria-expanded="true"] { opacity: 1; }\n.hj-who > .hj-work-steps { margin: 6px 0 4px; }\n\n.hj-plan { max-width: 700px; border: 1px solid var(--hj-w-rule); border-radius: 14px; background: color-mix(in srgb, var(--hj-w-ink) 2.5%, transparent); animation: hj-plan-in .32s cubic-bezier(.2, .8, .3, 1); }\n.hj-plan-head {\n  padding: 13px 16px 7px; display: flex; align-items: baseline; gap: 16px; font-size: 14px; line-height: 20px; color: var(--hj-w-ink);\n}\n.hj-plan-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }\n.hj-work-meta { flex: none; color: var(--hj-w-ink-3); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }\n.hj-plan .hj-work-steps { margin: 0; padding: 0 16px 12px; }\n.hj-plan .hj-work-steps li { transition: color .3s ease; }\n.hj-plan .is-completed .hj-work-dot svg { animation: hj-tick .3s cubic-bezier(.3, 1.5, .5, 1); }\n@keyframes hj-plan-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }\n@keyframes hj-tick { from { scale: .2; opacity: 0; } to { scale: 1; opacity: 1; } }\n\n/* The steps: one column of marks, one of words. Done is a filled disc, to come a dashed ring, in hand the turning Hax. */\n.hj-work-steps { list-style: none; margin: 2px 0 6px; padding: 0; }\n.hj-work-steps li { display: flex; align-items: flex-start; gap: 11px; padding: 5px 0; font-size: 14px; line-height: 20px; color: var(--hj-w-ink-3); }\n.hj-work-steps li.is-completed { color: var(--hj-w-ink-2); }\n.hj-work-steps li.is-in_progress { color: var(--hj-w-ink); font-weight: 500; }\n.hj-work-text { min-width: 0; overflow-wrap: anywhere; }\n.hj-work-left { margin-left: auto; padding-left: 8px; font-size: 12px; white-space: nowrap; }\n.hj-work-dot {\n  display: inline-grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin: 2px 1px; flex: none;\n  border-radius: 50%; border: 1.5px dashed color-mix(in srgb, var(--hj-w-ink-3) 70%, transparent);\n}\n.hj-work-steps li.is-completed .hj-work-dot { border: 0; background: color-mix(in srgb, var(--hj-w-ink-3) 26%, transparent); color: var(--hj-w-ink); }\n/* The turning Hax is an icon like the marks beside it, no bigger. */\n.hj-work-steps .hj-spin { margin: 2px 1px; width: 16px; height: 16px; }\n@media (prefers-reduced-motion: reduce) { .hj-plan, .hj-plan .is-completed .hj-work-dot svg { animation: none; } .hj-who-fold, .hj-who-fold svg { transition: none; } }\n.hj-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }\n';
-  }
-});
-
-// app/hax-spin.css
-var require_hax_spin = __commonJS({
-  "app/hax-spin.css"(exports, module2) {
-    module2.exports = '/* Generated by brand/hax3d/render_spin.py from hax-mascot.blend; never edit by hand. One turn of Hax in 24 frames. */\n.hj-spin {\n  display: inline-block; flex: none; width: 18px; height: 18px;\n  background: url("data:image/webp;base64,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") 0 0 / 2400% 100% no-repeat;\n  filter: drop-shadow(0 0 .6px var(--mark-glow));\n  animation: hj-hax-spin 2s step-end infinite;\n}\n@keyframes hj-hax-spin { 0.00% { background-position: 0.000% 0; } 7.39% { background-position: 4.348% 0; } 14.89% { background-position: 8.696% 0; } 22.27% { background-position: 13.043% 0; } 29.33% { background-position: 17.391% 0; } 35.85% { background-position: 21.739% 0; } 41.68% { background-position: 26.087% 0; } 46.71% { background-position: 30.435% 0; } 50.88% { background-position: 34.783% 0; } 54.18% { background-position: 39.130% 0; } 56.68% { background-position: 43.478% 0; } 58.49% { background-position: 47.826% 0; } 59.77% { background-position: 52.174% 0; } 60.72% { background-position: 56.522% 0; } 61.55% { background-position: 60.870% 0; } 62.50% { background-position: 65.217% 0; } 63.78% { background-position: 69.565% 0; } 65.59% { background-position: 73.913% 0; } 68.09% { background-position: 78.261% 0; } 71.39% { background-position: 82.609% 0; } 75.56% { background-position: 86.957% 0; } 80.59% { background-position: 91.304% 0; } 86.42% { background-position: 95.652% 0; } 92.95% { background-position: 100.000% 0; } }\n@media (prefers-reduced-motion: reduce) { .hj-spin { animation: none; } }\n';
-  }
-});
-
-// app/live-line.css
-var require_live_line = __commonJS({
-  "app/live-line.css"(exports, module2) {
-    module2.exports = "/* Plan 047: the live line while Hax works, in DSH's own running seat, and the words on finished runs of steps. */\nhtml.hax-conversation [data-chat-running]:has(.hj-foot) { display: block !important; margin: 14px 0 14px !important; padding: 0 0 0 38px !important; min-height: 0 !important; }\nhtml.hax-conversation [data-chat-running] > :not(.hj-foot) { display: none !important; }\nhtml.hax-conversation [data-chat-running][data-holding] { display: none !important; }\nhtml.hax-conversation [data-step-process][data-hj-live] > div:first-child { display: none !important; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { content: attr(data-hj-label) !important; font-size: 13px !important; letter-spacing: 0 !important; text-align: left; }\n.hj-foot { display: grid; gap: 8px; justify-items: start; }\n.hj-foot > .hj-plan { width: 100%; box-sizing: border-box; }\n.hj-live {\n  appearance: none; border: 0; background: none; padding: 5px 8px 5px 0; margin: 0; display: inline-flex; align-items: center; gap: 10px; letter-spacing: normal;\n  max-width: 100%; font: 400 14px/20px var(--font-ui, inherit); color: var(--ink-3); cursor: pointer; border-radius: 8px; text-align: left;\n}\n.hj-live:hover, .hj-live:focus-visible { color: var(--ink-2); outline: none; }\n.hj-live > svg { flex: none; opacity: .7; }\n.hj-live-words {\n  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;\n  background: linear-gradient(100deg, var(--ink-3) 38%, var(--ink) 50%, var(--ink-3) 62%) 100% 0 / 300% 100% repeat-x;\n  -webkit-background-clip: text; background-clip: text; color: transparent;\n  animation: hj-live-sheen 2.4s linear infinite, hj-live-in .28s ease-out;\n}\n.hj-live-time { flex: none; font-variant-numeric: tabular-nums; }\n.hj-live-dots { flex: none; display: inline-flex; gap: 4px; width: 36px; justify-content: center; align-items: center; }\n.hj-live-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--action); animation: hj-live-dot 1.2s ease-in-out infinite; }\n.hj-live-dots i:nth-child(2) { animation-delay: .16s; }\n.hj-live-dots i:nth-child(3) { animation-delay: .32s; }\n@keyframes hj-live-dot { 0%, 70%, 100% { opacity: .3; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }\n@keyframes hj-live-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }\n@keyframes hj-live-in { from { translate: 0 4px; } to { translate: 0 0; } }\n@media (prefers-reduced-motion: reduce) {\n  .hj-live-words { background: none; color: inherit; animation: none; }\n  .hj-live-dots i { animation: none; opacity: .8; }\n}\nhtml.hax-conversation [data-step-process] > div:first-child, html.hax-conversation [data-step-process] > div > button { max-width: 100%; min-width: 0; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child { min-width: 0; overflow: hidden; }\nhtml.hax-conversation [data-step-process] > div > button > span[data-hj-label]:last-child::before { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\nhtml.hax-conversation [data-step-process]:not([data-hj-live]) { margin-top: 8px !important; }\n";
-  }
-});
-
 // app/artifact-host.css
 var require_artifact_host = __commonJS({
   "app/artifact-host.css"(exports, module2) {
-    module2.exports = "/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell\n   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */\n.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-shelf:empty { display: none; }\n.hja-shelf > * { max-width: 700px; }\n.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }\n.hja-trace-bad { color: var(--ink-2); }\n.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }\n.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }\n.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }\n.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }\n.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }\n.hja-sheet-title { min-width: 0; }\n.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }\n.hja-sheet-kind i { font-style: normal; opacity: .55; }\n.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }\n.hja-close:hover { background: var(--wash); color: var(--ink); }\n.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }\n@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }\n@media (max-width: 900px) {\n  /* The phone places bar is fixed above the overlay layer; leave its 58px clear so the sheet's footer stays usable. */\n  .hja-sheet { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }\n}\n@media (max-width: 700px) {\n  .hja-sheet { top: auto; left: 0; right: 0; width: 100%; max-height: min(calc(100vh - 70px - env(safe-area-inset-bottom, 0px)), 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }\n  .hja-sheet-head { padding: 16px 14px 12px 18px; }\n  .hja-sheet-body { padding: 14px 18px 24px; }\n}\n@media (max-width: 600px) {\n  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-sheet { animation: none; }\n}\n";
+    module2.exports = "/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell\n   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */\n.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-shelf:empty { display: none; }\n.hja-shelf > * { max-width: 700px; }\n.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }\n.hja-trace-bad { color: var(--ink-2); }\n.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }\n.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n/* Plan 059 slice 3C: a host approval on the shelf and in the detail sheet. Real pending approvals only. */\n.hja-approval-card-body { margin-top: 2px; cursor: pointer; }\n.hja-approval-card-say { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.hja-approval-card-meta { margin: 8px 0 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }\n.hja-approval-sheet { display: grid; gap: 12px; }\n.hja-approval-sheet .hjs-approval { border-color: var(--rule); border-radius: 14px; box-shadow: none; }\n.hja-approval-sheet .hjs-approval .hjs-approval-foot { flex-wrap: wrap; }\n.hja-approval-sheet .hjs-approval .hjs-btn { min-height: 40px; }\n.hja-approval-sheet .cmp { border-color: var(--rule); border-radius: 14px; box-shadow: none; max-height: none; animation: none; }\n.hja-approval-sheet .cmp .cmp-head { padding: 14px 14px 10px; }\n.hja-approval-sheet .cmp .cmp-lines { margin: 0 14px; }\n.hja-approval-sheet .cmp .cmp-sheet { padding: 4px 14px 12px; }\n.hja-approval-sheet .cmp .cmp-foot { flex-wrap: wrap; }\n.hja-approval-sheet .ny-sheet { border-color: var(--rule); border-radius: 14px; box-shadow: none; }\n.hja-approval-sheet .ny-sheet-head,\n.hja-approval-sheet .ny-sheet-foot { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-body { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-note { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-foot { flex-wrap: wrap; }\n.hja-approval-sheet .ny-sheet-foot p { flex: 1 1 100%; max-width: none; margin: 0 0 4px; }\n.hja-approval-sheet .ny-sheet-foot .hjs-btn { min-height: 42px; }\n.hja-approval-sheet .ny-qa { grid-template-columns: minmax(0, 1fr) 56px; }\n.hja-approval-sheet .ny-qa-q { grid-column: 1; grid-row: 1; }\n.hja-approval-sheet .ny-qa > .link { grid-column: 2; grid-row: 1; justify-self: end; }\n.hja-approval-sheet .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }\n.hja-approval-lapsed { padding: 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }\n.hja-approval-lapsed h3 { margin: 0 0 4px; color: var(--ink); font: 650 17px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }\n.hja-approval-lapsed p { margin: 0 0 10px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }\n.hja-approval-lapsed button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--card); color: var(--ink); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }\n.hja-approval-lapsed button:hover:not(:disabled) { background: var(--wash); }\n.hja-approval-lapsed button:disabled { opacity: .55; cursor: default; }\n.hja-approval-lapsed button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-approval-note { margin: 0; color: var(--ink-3); font: 400 11.5px/1.5 var(--font-ui); }\n\n.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }\n.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }\n.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }\n.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }\n.hja-sheet-title { min-width: 0; }\n.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }\n.hja-sheet-kind i { font-style: normal; opacity: .55; }\n.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }\n.hja-close:hover { background: var(--wash); color: var(--ink); }\n.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }\n@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }\n@media (max-width: 900px) {\n  /* The phone places bar is fixed above the overlay layer; leave its 58px clear so the sheet's footer stays usable. */\n  .hja-sheet { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }\n}\n@media (max-width: 700px) {\n  .hja-sheet { top: auto; left: 0; right: 0; width: 100%; max-height: min(calc(100vh - 70px - env(safe-area-inset-bottom, 0px)), 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }\n  .hja-sheet-head { padding: 16px 14px 12px 18px; }\n  .hja-sheet-body { padding: 14px 18px 24px; }\n}\n@media (max-width: 600px) {\n  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-sheet { animation: none; }\n}\n";
   }
 });
 
@@ -10910,6 +10903,13 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
   color: inherit;
 }
 `;
+  }
+});
+
+// app/v3/hax-question.css
+var require_hax_question = __commonJS({
+  "app/v3/hax-question.css"(exports, module2) {
+    module2.exports = "/* Plan 059 slice 3C: the HaxJobs question card in the composer seat and the non-blocking notice for an old ask.\n   Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. The seat sets the font\n   tokens so the card reads the same in Hax's chat and in an agent's chat. */\n.hjq-seat,\n.hjq-stale-host {\n  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;\n  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;\n  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--ink);\n}\n.hjq-seat,\n.hjq-seat *,\n.hjq-seat *::before,\n.hjq-seat *::after,\n.hjq-stale-host,\n.hjq-stale-host *,\n.hjq-stale-host *::before,\n.hjq-stale-host *::after { box-sizing: border-box; }\n\n.hjq-seat { width: 100%; max-width: var(--dsh-chat-content-width, 760px); margin: 0 auto; padding: 8px 16px 12px; }\n.hjq-stale-host { width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n\n.hjq-card {\n  display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: min(64vh, 560px);\n  border: 1px solid var(--rule); border-left: 3px solid var(--blue-ink, var(--action)); border-radius: 18px;\n  background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden;\n  animation: hjq-in .2s ease-out;\n}\n.hjq-stale-host .hjq-card { max-width: 700px; max-height: min(58vh, 460px); }\n.hjq-card-stale { border-left-color: var(--amber); }\n\n.hjq-head { flex: none; padding: 14px 18px 2px; }\n.hjq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.hjq-topline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }\n.hjq-topline i { font-style: normal; opacity: .5; }\n.hjq-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.hjq-status.is-stale { border-color: var(--rule-2); color: var(--amber); }\n\n.hjq-body { min-height: 0; overflow-y: auto; padding: 6px 18px 12px; }\n.hjq-q { margin: 0; color: var(--ink); font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n\n.hjq-options { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }\n.hjq-options li { margin: 0; }\n.hjq-option { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 50px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 500 13px/1.4 var(--font-ui); text-align: left; cursor: pointer; }\n.hjq-option:hover { border-color: var(--action); background: var(--wash); }\n.hjq-option:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-option.is-on { border-color: var(--action); background: var(--wash); box-shadow: inset 0 0 0 1px var(--action); }\n.hjq-option:disabled { opacity: .6; cursor: default; }\n.hjq-option.is-readonly { cursor: default; }\n.hjq-option.is-readonly:hover { border-color: var(--rule); background: var(--paper-2); }\n.hjq-num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink-2); font: 600 11px/1 var(--font-mono); }\n.hjq-option.is-on .hjq-num { border-color: var(--action); color: var(--action); }\n.hjq-opt-main { flex: 1; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }\n.hjq-opt-label { font-weight: 600; overflow-wrap: anywhere; }\n.hjq-opt-desc { color: var(--ink-2); font: 400 12.5px/1.45 var(--font-ui); overflow-wrap: anywhere; }\n.hjq-tick { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--action); }\n\n.hjq-own { display: grid; gap: 6px; margin-top: 14px; color: var(--ink-2); font: 500 11.5px/1.4 var(--font-ui); }\n.hjq-own-text { width: 100%; min-height: 58px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 11px; background: var(--paper); color: var(--ink); font: 400 14px/1.45 var(--font-ui); resize: vertical; }\n.hjq-own-text::placeholder { color: var(--ink-3); }\n.hjq-own-text:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hjq-stale-say { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper-2); color: var(--ink-2); font: 400 13px/1.5 var(--font-ui); }\n\n.hjq-error { flex: none; margin: 0; padding: 0 18px 8px; color: var(--red); font: 500 12px/1.45 var(--font-ui); }\n\n.hjq-foot { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 11px 18px 14px; border-top: 1px solid var(--rule); }\n.hjq-pager { display: inline-flex; align-items: center; gap: 4px; }\n.hjq-page { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-page:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-page:disabled { opacity: .42; cursor: default; }\n.hjq-page:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-count { color: var(--ink-3); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hjq-acts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n.hjq-quiet { appearance: none; min-height: 36px; padding: 7px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); font: 600 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-quiet:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-quiet:disabled { opacity: .55; cursor: default; }\n.hjq-quiet:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-send { min-height: 38px; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--action); color: var(--on-action); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-send:hover:not(:disabled) { background: var(--action-hover, var(--action)); }\n.hjq-send:disabled { opacity: .5; cursor: default; }\n.hjq-send:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hjq-earlier { margin: 8px 0 0; max-width: 760px; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }\n.hjq-stale-host .hjq-earlier { max-width: 700px; }\n.hjq-earlier > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-weight: 600; list-style: none; }\n.hjq-earlier > summary::-webkit-details-marker { display: none; }\n.hjq-earlier > summary::before { content: '\\203A'; display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s ease; }\n.hjq-earlier[open] > summary::before { transform: rotate(90deg); }\n.hjq-earlier > summary:hover { color: var(--ink-2); }\n.hjq-earlier > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-earlier ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0 0 0 8px; list-style: none; }\n.hjq-earlier li { padding-left: 10px; border-left: 2px solid var(--rule); }\n.hjq-earlier-q { margin: 0; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }\n.hjq-earlier-a { margin: 2px 0 0; color: var(--ink-3); overflow-wrap: anywhere; }\n.hjq-earlier-a b { color: var(--ink-2); font-weight: 600; }\n\n@keyframes hjq-in { from { opacity: .6; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }\n\n@media (max-width: 600px) {\n  .hjq-seat { padding: 8px 10px 10px; }\n  .hjq-stale-host { width: calc(100% - 24px); padding-left: 0; }\n  .hjq-card { border-radius: 16px; max-height: min(70vh, 600px); }\n  .hjq-head { padding: 13px 14px 2px; }\n  .hjq-body { padding: 6px 14px 10px; }\n  .hjq-error { padding: 0 14px 8px; }\n  .hjq-foot { padding: 10px 14px 12px; }\n  .hjq-acts { width: 100%; }\n  .hjq-send { flex: 1 1 100%; order: -1; min-height: 44px; }\n  .hjq-quiet { flex: 1 1 auto; min-height: 42px; }\n  .hjq-page { min-height: 40px; }\n  .hjq-option { min-height: 52px; }\n  .hjq-stale-host .hjq-quiet { flex: 0 1 auto; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .hjq-card { animation: none; }\n  .hjq-earlier > summary::before { transition: none; }\n}\n";
   }
 });
 
@@ -11027,7 +11027,6 @@ html.hax-conversation [class*="InputBar_modes"] .hxp-trigger { min-height: 30px;
 html.hax-conversation [class*="InputBar_card"] { max-width: var(--dsh-chat-content-width) !important; border-radius: 18px !important; }
 html.hax-conversation [class*="InputBar_add"],
 html.hax-conversation [class*="InputBar_primary"] { width: 42px !important; height: 42px !important; border-radius: 12px !important; }
-html.hax-conversation .hj-ask { max-width: var(--dsh-chat-content-width) !important; }
 
 /* Message column and vertical rhythm. */
 html.hax-conversation [data-slot="conversation.chat.flow"] {
@@ -11415,10 +11414,6 @@ html.hax-conversation [data-chat-flow-kind] { text-wrap: pretty; }
   html.hax-conversation .hjj-acts .hjf-btn.primary { flex: 1 1 100%; order: -1; min-height: 44px; }
   html.hax-conversation .hjf-acts .hjf-btn.ghost,
   html.hax-conversation .hjj-acts .hjf-btn.ghost { flex: 1 1 auto; min-height: 44px; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot { flex-wrap: wrap; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn.pri { flex: 1 1 100%; order: -1; min-height: 44px; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-approval-sp { display: none; }
-  html.hax-conversation .hj-approval-dock .hjs-approval-foot .hjs-btn:not(.pri) { flex: 1 1 auto; min-height: 44px; }
   /* Plan 059: the session intro above the thread, in the Kimi shape, with the real desk link. */
 html.hax-conversation .hj-session-intro {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px;
@@ -11441,7 +11436,6 @@ html.hax-conversation .hj-day-divider { margin: 16px 0 21px !important; gap: 10p
   /* The phone thread follows the Kimi gutters: no Hax avatar, 12px sides, full-width cards and composer. */
   html.hax-conversation [data-conversation-scroll] [class*="_root"] > [class*="_scroll"] { padding-left: 12px !important; padding-right: 12px !important; }
   html.hax-conversation [class*="InputBar_root"] { padding-left: 12px !important; padding-right: 12px !important; }
-  html.hax-conversation .hj-approval-dock { width: calc(100% - 24px); padding-left: 0; }
   html.hax-conversation [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"] {
     padding-left: 0;
     padding-top: 18px;
@@ -11489,28 +11483,6 @@ html.hax-conversation[data-hj-talk] [data-chat-flow-kind="assistant-step"][data-
 html.hax-conversation[data-hj-talk] [data-chat-flow-kind="turn-process"] button[data-turn-process] > span:first-child::before { content: 'What it did'; }
 html[data-hj-talk] .hj-hero-mark { display: inline-block; width: 40px; height: 40px; background: var(--hj-talk-avatar) center / 40px 40px no-repeat; }
 html[data-hj-talk] .hj-hero-mark > * { visibility: hidden; }
-
-/* Plan 059: the one place for a pending owner approval or draft, inline above the message box.
-   The same measure and card shell as the Kimi conversation cards; the host still mints any grant. */
-html.hax-conversation .hj-approval-dock {
-  box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%;
-  margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px);
-}
-html.hax-conversation .hj-approval-dock > .hjs-approval,
-html.hax-conversation .hj-approval-dock > .cmp,
-html.hax-conversation .hj-approval-dock > .ny-sheet { max-width: 700px; }
-html.hax-conversation .hj-approval-count { margin: 0 0 6px; color: var(--ink-3); font: 400 12px/1.4 var(--font-ui); text-align: right; }
-html.hax-conversation .hj-approval-dock .hjs-approval { border-color: var(--rule); border-radius: 18px; box-shadow: none; }
-html.hax-conversation .hj-approval-dock .hjs-approval-top {
-  padding: 18px 18px 0; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase;
-}
-html.hax-conversation .hj-approval-dock .hjs-approval-body { padding: 5px 18px 6px; }
-html.hax-conversation .hj-approval-dock .hjs-approval-body h3 { margin: 5px 0 4px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
-html.hax-conversation .hj-approval-dock .hjs-approval-sub { font-size: 13.5px; line-height: 1.55; }
-html.hax-conversation .hj-approval-dock .hjs-approval-foot { padding: 12px 18px 16px; }
-html.hax-conversation .hj-approval-dock .hjs-approval .hjs-btn { min-height: 42px; padding: 9px 13px; border-radius: 10px; font-weight: 620; }
-html.hax-conversation .hj-approval-dock .cmp { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); overflow-y: auto; animation: none; }
-html.hax-conversation .hj-approval-dock .ny-sheet { border-color: var(--rule); border-radius: 18px; box-shadow: none; max-height: min(70vh, 720px); }
 
 /* Plan 059: the live work card at the foot of the working turn, in the Kimi card shell. */
 html.hax-conversation .hj-plan {
@@ -14446,6 +14418,8 @@ var require_hax_header = __commonJS({
 .hax-head-working:hover, .hax-head-working:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
 .hax-head-working > span:last-child { margin-left: 4px; color: var(--blue-ink); font-weight: 500; }
 .hax-head-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; animation: hax-head-breathe 1.8s ease-in-out infinite; }
+.hax-head-waiting { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; min-height: 40px; padding: 0 12px; color: var(--ink-2); font-family: var(--font-ui); font-size: 12px; line-height: 1.4; }
+.hax-head-waiting .hax-head-dot { background: var(--amber); animation: none; }
 @keyframes hax-head-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 .hax-head .foryou { min-height: 42px; height: auto; padding: 0 11px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; gap: 8px; }
 .hax-head .foryou:hover { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
@@ -14466,6 +14440,7 @@ var require_hax_header = __commonJS({
   .hax-head .ny-button { min-height: 38px; }
   .hj3 .hax-refresh { min-height: 38px; }
   .hax-head-working { display: none; }
+  .hax-head-waiting { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hax-head-dot { animation: none; }
@@ -15497,9 +15472,9 @@ function eliminateHoles(data, holeIndices, outerNode, dim) {
   for (let i = 0, len = holeIndices.length; i < len; i++) {
     const start = holeIndices[i] * dim;
     const end = i < len - 1 ? holeIndices[i + 1] * dim : data.length;
-    const list2 = linkedList(data, start, end, dim, false);
-    if (list2 === list2.next) list2.steiner = true;
-    queue.push(getLeftmost(list2));
+    const list3 = linkedList(data, start, end, dim, false);
+    if (list3 === list3.next) list3.steiner = true;
+    queue.push(getLeftmost(list3));
   }
   queue.sort(compareXYSlope);
   for (let i = 0; i < queue.length; i++) {
@@ -15580,13 +15555,13 @@ function indexCurve(start, minX, minY, invSize) {
   p.prevZ = null;
   sortLinked(p);
 }
-function sortLinked(list2) {
+function sortLinked(list3) {
   let numMerges;
   let inSize = 1;
   do {
-    let p = list2;
+    let p = list3;
     let e;
-    list2 = null;
+    list3 = null;
     let tail = null;
     numMerges = 0;
     while (p) {
@@ -15610,7 +15585,7 @@ function sortLinked(list2) {
           qSize--;
         }
         if (tail) tail.nextZ = e;
-        else list2 = e;
+        else list3 = e;
         e.prevZ = tail;
         tail = e;
       }
@@ -15619,7 +15594,7 @@ function sortLinked(list2) {
     tail.nextZ = null;
     inSize *= 2;
   } while (numMerges > 1);
-  return list2;
+  return list3;
 }
 function zOrder(x, y, minX, minY, invSize) {
   x = (x - minX) * invSize | 0;
@@ -30703,7 +30678,7 @@ var init_three_core = __esm({
       }
       push(start, count, z, index) {
         const pool = this.pool;
-        const list2 = this.list;
+        const list3 = this.list;
         if (this.index >= pool.length) {
           pool.push({
             start: -1,
@@ -30713,7 +30688,7 @@ var init_three_core = __esm({
           });
         }
         const item = pool[this.index];
-        list2.push(item);
+        list3.push(item);
         this.index++;
         item.start = start;
         item.count = count;
@@ -31660,15 +31635,15 @@ var init_three_core = __esm({
               }
             }
           }
-          const list2 = _renderList.list;
+          const list3 = _renderList.list;
           const customSort = this.customSort;
           if (customSort === null) {
-            list2.sort(material.transparent ? sortTransparent : sortOpaque);
+            list3.sort(material.transparent ? sortTransparent : sortOpaque);
           } else {
-            customSort.call(this, list2, camera);
+            customSort.call(this, list3, camera);
           }
-          for (let i = 0, l = list2.length; i < l; i++) {
-            const item = list2[i];
+          for (let i = 0, l = list3.length; i < l; i++) {
+            const item = list3[i];
             const start = item.start * bytesPerElement * multiDrawMultiplier;
             const count = item.count * multiDrawMultiplier;
             if (drawFormat === "merged") {
@@ -51045,19 +51020,19 @@ function WebGLRenderLists() {
   let lists = /* @__PURE__ */ new WeakMap();
   function get(scene, renderCallDepth) {
     const listArray = lists.get(scene);
-    let list2;
+    let list3;
     if (listArray === void 0) {
-      list2 = new WebGLRenderList();
-      lists.set(scene, [list2]);
+      list3 = new WebGLRenderList();
+      lists.set(scene, [list3]);
     } else {
       if (renderCallDepth >= listArray.length) {
-        list2 = new WebGLRenderList();
-        listArray.push(list2);
+        list3 = new WebGLRenderList();
+        listArray.push(list3);
       } else {
-        list2 = listArray[renderCallDepth];
+        list3 = listArray[renderCallDepth];
       }
     }
-    return list2;
+    return list3;
   }
   function dispose() {
     lists = /* @__PURE__ */ new WeakMap();
@@ -61795,7 +61770,7 @@ function sendCardWords(card = {}, now = /* @__PURE__ */ new Date()) {
   const at2 = clock(card.at);
   const statement = card.type === "declaration";
   const open3 = webAddress(card.url) ? act("open_form", "Open the form") : null;
-  const out = (words6) => ({ tone: "", icon: "clock", actions: [], say: "", ...words6, actions: (words6.actions ?? []).filter(Boolean) });
+  const out = (words5) => ({ tone: "", icon: "clock", actions: [], say: "", ...words5, actions: (words5.actions ?? []).filter(Boolean) });
   const title = statement ? `The statement for ${name}` : sendTitle(card.employer);
   switch (card.state) {
     case "sending":
@@ -61872,9 +61847,9 @@ function countryNames(country) {
   const key = normalise(country);
   if (!key) return [];
   const row = rows.find((r) => r.labels.has(key) || r.places.has(key));
-  const words6 = key.split(/\s+/).filter(Boolean);
-  const names = /* @__PURE__ */ new Set([key, words6.join(" "), ...row ? row.labels : []]);
-  if (!row && words6.length > 1) names.add(words6.map((w) => w[0]).join(""));
+  const words5 = key.split(/\s+/).filter(Boolean);
+  const names = /* @__PURE__ */ new Set([key, words5.join(" "), ...row ? row.labels : []]);
+  if (!row && words5.length > 1) names.add(words5.map((w) => w[0]).join(""));
   return [...names].filter(Boolean);
 }
 
@@ -61992,9 +61967,9 @@ var needGroupOf = (need, now) => {
   }
   return ["now", "week", "later"].includes(need?.group) ? need.group : "later";
 };
-var fallbackItems = (read4) => {
-  const needs2 = asList(read4?.needs);
-  const updates = asList(read4?.updates);
+var fallbackItems = (read3) => {
+  const needs2 = asList(read3?.needs);
+  const updates = asList(read3?.updates);
   const items = [];
   for (const n of needs2) {
     if (!n || typeof n !== "object" || typeof n.id !== "string" || !n.id) continue;
@@ -62020,8 +61995,8 @@ var fallbackItems = (read4) => {
   }
   return items;
 };
-function shapeBoard(read4, { items = null, sources = null, now = /* @__PURE__ */ new Date() } = {}) {
-  const src = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
+function shapeBoard(read3, { items = null, sources = null, now = /* @__PURE__ */ new Date() } = {}) {
+  const src = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
   const registry = sources && typeof sources === "object" ? sources : src.sources && typeof src.sources === "object" ? src.sources : {};
   const allItems = asList(items ?? (Array.isArray(src.items) ? src.items : fallbackItems(src)));
   const nowMs = now && typeof now.getTime === "function" ? now.getTime() : now ? Date.parse(String(now)) : NaN;
@@ -62082,8 +62057,8 @@ function shapeBoard(read4, { items = null, sources = null, now = /* @__PURE__ */
     total: rows2.length
   };
 }
-function shapeForyou(read4, options = {}) {
-  const source = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
+function shapeForyou(read3, options = {}) {
+  const source = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
   const items = Array.isArray(source.items) ? source.items : fallbackItems(source);
   const needs2 = (Array.isArray(source.needs) ? source.needs : items.filter((i) => i && i.needs_you === true && i.finished !== true)).filter((n) => n && typeof n === "object" && typeof n.id === "string" && n.id).slice().sort(compareNeeds);
   const needsActive = needs2.filter((n) => n.put_away !== true);
@@ -62104,18 +62079,18 @@ function shapeForyou(read4, options = {}) {
   };
   return { needsActive, needsPutAway, updates, counts, urgent, unread: unreadUpdates, board };
 }
-function shapeNotifications(read4, options = {}) {
-  if (options.now !== void 0 || !read4 || typeof read4 !== "object") return shapeNotificationList(read4, options);
-  const minute = Math.floor(Date.now() / 6e4), have = shapedReads.get(read4);
+function shapeNotifications(read3, options = {}) {
+  if (options.now !== void 0 || !read3 || typeof read3 !== "object") return shapeNotificationList(read3, options);
+  const minute = Math.floor(Date.now() / 6e4), have = shapedReads.get(read3);
   if (have?.minute === minute) return have.shape;
-  const shape2 = shapeNotificationList(read4, options);
-  shapedReads.set(read4, { minute, shape: shape2 });
+  const shape2 = shapeNotificationList(read3, options);
+  shapedReads.set(read3, { minute, shape: shape2 });
   return shape2;
 }
 var shapedReads = /* @__PURE__ */ new WeakMap();
-function shapeNotificationList(read4, options) {
-  const source = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
-  const full = shapeForyou(read4, options);
+function shapeNotificationList(read3, options) {
+  const source = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
+  const full = shapeForyou(read3, options);
   const items = full.board.items.filter((row) => row && row.waiting !== true);
   const board = shapeBoard({ ...source, items }, { items, sources: source.sources, now: options.now });
   const unread = board.items.filter((row) => row.read !== true && row.finished !== true).length;
@@ -62210,9 +62185,9 @@ function doneTitleFor(need, answer2 = null) {
   if (/new jobs? to check$/i.test(raw)) return "Checked the new jobs";
   return raw.replace(/\?$/, "");
 }
-function needStillWaiting(read4, id) {
-  const list2 = Array.isArray(read4?.needs) ? read4.needs : [];
-  const hit = list2.find((n) => n && n.id === id);
+function needStillWaiting(read3, id) {
+  const list3 = Array.isArray(read3?.needs) ? read3.needs : [];
+  const hit = list3.find((n) => n && n.id === id);
   if (!hit) return false;
   if (hit.put_away === true) return true;
   return true;
@@ -62256,12 +62231,12 @@ function loadPopped(storage) {
   }
 }
 function savePopped(storage, ids) {
-  const clean18 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
+  const clean20 = [...new Set(asList(ids).filter((x) => typeof x === "string" && x))].slice(-200);
   try {
-    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean18));
+    resolveStorage(storage)?.setItem?.(POPPED_STORAGE_KEY, JSON.stringify(clean20));
   } catch {
   }
-  return clean18;
+  return clean20;
 }
 function markPopped(storage, id, ids = null) {
   if (typeof id !== "string" || !id) return Array.isArray(ids) ? ids : loadPopped(storage);
@@ -62339,27 +62314,27 @@ function needsWaitingCount(data) {
   const leads = waitingLeads(data).length;
   return { count: approvals + countedSends(data?.approvals?.sends).length + truth.length + leads, urgent: truth.filter((n) => n && n.urgent === true).length, approvals, needs: truth.length, leads };
 }
-function forYouCount(read4) {
-  if (read4 && typeof read4 === "object" && read4.counts && typeof read4.counts === "object" && !Array.isArray(read4.needsActive) && !Array.isArray(read4.needsPutAway) && !Array.isArray(read4.updates)) {
+function forYouCount(read3) {
+  if (read3 && typeof read3 === "object" && read3.counts && typeof read3.counts === "object" && !Array.isArray(read3.needsActive) && !Array.isArray(read3.needsPutAway) && !Array.isArray(read3.updates)) {
     return {
-      items: Number(read4.counts.needs) || 0,
-      urgent: Number(read4.counts.urgent) || 0,
-      unread: Number(read4.counts.updates_unread) || 0
+      items: Number(read3.counts.needs) || 0,
+      urgent: Number(read3.counts.urgent) || 0,
+      unread: Number(read3.counts.updates_unread) || 0
     };
   }
-  const shaped = read4 && typeof read4 === "object" && Array.isArray(read4.needsActive) ? read4 : shapeForyou(read4);
+  const shaped = read3 && typeof read3 === "object" && Array.isArray(read3.needsActive) ? read3 : shapeForyou(read3);
   return {
     items: shaped.counts?.needs ?? 0,
     urgent: shaped.counts?.urgent ?? 0,
     unread: shaped.counts?.updates_unread ?? 0
   };
 }
-function runningCount(list2, statuses) {
-  const ids = list2?.ids ?? Object.keys(list2?.byId ?? {});
+function runningCount(list3, statuses) {
+  const ids = list3?.ids ?? Object.keys(list3?.byId ?? {});
   const get = (id) => typeof statuses?.get === "function" ? statuses.get(id) : statuses?.[id];
   let n = 0;
   for (const id of ids) {
-    const s = list2?.byId?.[id];
+    const s = list3?.byId?.[id];
     const st = get(id);
     if ((st?.running ?? s?.running) === true && !String(id).startsWith("side-")) n += 1;
   }
@@ -62863,8 +62838,8 @@ var asList2 = (value) => Array.isArray(value) ? value : [];
 var asText = (value) => typeof value === "string" ? value.trim() : "";
 var asCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 var maybeCount = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
-function shapeMorning(read4) {
-  const source = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
+function shapeMorning(read3) {
+  const source = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
   const cameRaw = source.came_in && typeof source.came_in === "object" && !Array.isArray(source.came_in) ? source.came_in : {};
   const replies2 = asList2(cameRaw.replies).filter((r) => r && typeof r === "object").map((r) => ({
     app_id: typeof r.app_id === "string" ? r.app_id : null,
@@ -62980,13 +62955,13 @@ function MorningNode({ node, useTheme }) {
     setState({ status: "loading", data: null, error: null });
     const load = async () => {
       try {
-        const read4 = await loadMorning(id);
+        const read3 = await loadMorning(id);
         if (!live) return;
-        if (read4 && typeof read4 === "object" && typeof read4.error === "string" && read4.error.trim()) {
-          setState({ status: "error", data: null, error: read4.error.trim() });
+        if (read3 && typeof read3 === "object" && typeof read3.error === "string" && read3.error.trim()) {
+          setState({ status: "error", data: null, error: read3.error.trim() });
           return;
         }
-        setState({ status: "ready", data: shapeMorning(read4), error: null });
+        setState({ status: "ready", data: shapeMorning(read3), error: null });
       } catch (error2) {
         if (live) setState({ status: "error", data: null, error: String(error2?.message ?? error2) });
       }
@@ -63035,8 +63010,8 @@ var same = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").rep
 function inFolder(session, folder) {
   return !session?.cwd || same(session.cwd, folder);
 }
-function ownSession({ list: list2, workspaces, folder, id } = {}) {
-  const session = list2?.byId?.[id];
+function ownSession({ list: list3, workspaces, folder, id } = {}) {
+  const session = list3?.byId?.[id];
   if (!session || !folder) return false;
   if (session.cwd) return same(session.cwd, folder);
   return appWorkspace(workspaces?.items, folder)?.sessionIds?.includes(id) === true;
@@ -63045,11 +63020,11 @@ var isSideSession = (id) => String(id ?? "").startsWith("side-");
 function appWorkspace(items, path) {
   return (items ?? []).find((w) => same(w.path, path) || same(w.folder, path) || same(w.cwd, path)) ?? null;
 }
-function chatRows({ list: list2, workspaces, statuses, workspace }) {
+function chatRows({ list: list3, workspaces, statuses, workspace }) {
   const ws = appWorkspace(workspaces?.items, workspace);
   if (!ws) return [];
   const archived = new Set(workspaces?.archivedSessionIds ?? []);
-  const byId = list2?.byId ?? {};
+  const byId = list3?.byId ?? {};
   const get = (id) => typeof statuses?.get === "function" ? statuses.get(id) : statuses?.[id];
   return (ws.sessionIds ?? []).map((id) => byId[id]).filter((s) => s && !s.blank && !archived.has(s.id) && !isSideSession(s.id)).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).map((s) => {
     const st = get(s.id);
@@ -63057,9 +63032,9 @@ function chatRows({ list: list2, workspaces, statuses, workspace }) {
     return { id: s.id, title: (s.title ?? "").trim() || "Untitled", state: state5, updatedAt: s.updatedAt ?? 0, current: (s.retainedBy?.mainView ?? 0) > 0 };
   });
 }
-function mainViewSession(list2, ws) {
+function mainViewSession(list3, ws) {
   const ids = new Set(ws?.sessionIds ?? []);
-  const byId = list2?.byId ?? {};
+  const byId = list3?.byId ?? {};
   const folder = ws?.path ?? ws?.folder ?? ws?.cwd;
   let best = null;
   for (const s of Object.values(byId)) {
@@ -63079,10 +63054,10 @@ var AT_WORK_GROUPS = Object.freeze([
   Object.freeze({ key: "earlier", label: "Earlier" })
 ]);
 var clean = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
-function workTaskOf(summary, list2, id) {
+function workTaskOf(summary, list3, id) {
   const fromSummary = summary?.projectionValues?.["haxjobs.task"];
   if (fromSummary && typeof fromSummary === "object" && !Array.isArray(fromSummary)) return fromSummary;
-  const fromStore = list2?.projectionsBySession?.[id]?.values?.["haxjobs.task"];
+  const fromStore = list3?.projectionsBySession?.[id]?.values?.["haxjobs.task"];
   return fromStore && typeof fromStore === "object" && !Array.isArray(fromStore) ? fromStore : null;
 }
 function workLabel(summary, task) {
@@ -63106,19 +63081,19 @@ function workStatus(summary, status, task) {
   if (typeof reason === "string" && reason !== "" && reason !== "completed") return "stopped";
   return "done";
 }
-function atWorkRows({ list: list2, workspaces, statuses, workspace, now = Date.now() } = {}) {
+function atWorkRows({ list: list3, workspaces, statuses, workspace, now = Date.now() } = {}) {
   void now;
   const ws = appWorkspace(workspaces?.items, workspace);
   const archived = new Set(workspaces?.archivedSessionIds ?? []);
-  const byId = list2?.byId ?? {};
-  const ids = ws ? ws.sessionIds ?? [] : workspace ? [] : list2?.ids ?? Object.keys(byId);
+  const byId = list3?.byId ?? {};
+  const ids = ws ? ws.sessionIds ?? [] : workspace ? [] : list3?.ids ?? Object.keys(byId);
   const statusOf2 = (id) => typeof statuses?.get === "function" ? statuses.get(id) : statuses?.[id];
   const rows2 = [];
   for (const id of ids) {
     const summary = byId[id];
     if (!summary || summary.blank === true || archived.has(id)) continue;
     if (summary.origin === "subagent" || summary.origin === "side" || isSideSession(id)) continue;
-    const task = workTaskOf(summary, list2, id);
+    const task = workTaskOf(summary, list3, id);
     const status = workStatus(summary, statusOf2(id), task);
     const updatedAt = Number.isFinite(summary.updatedAt) ? summary.updatedAt : 0;
     rows2.push({
@@ -63148,8 +63123,8 @@ function atWorkGroups(input = {}) {
   return AT_WORK_GROUPS.map((group) => ({ ...group, rows: buckets[group.key] }));
 }
 function shownWorkRows(rows2 = [], showAll = false, limit = AT_WORK_LIMIT) {
-  const list2 = Array.isArray(rows2) ? rows2 : [];
-  return showAll ? list2 : list2.slice(0, limit);
+  const list3 = Array.isArray(rows2) ? rows2 : [];
+  return showAll ? list3 : list3.slice(0, limit);
 }
 function createLeadTalk() {
   let lead = null;
@@ -63200,9 +63175,9 @@ function clip(value, max = 80) {
   return text2.length > max ? `${text2.slice(0, max - 1).trimEnd()}\u2026` : text2;
 }
 function roleTitle(appId) {
-  const words6 = String(appId ?? "").replace(/^\d{4}-\d{2}-\d{2}-/, "").split("-").filter(Boolean);
-  while (words6.length > 1 && /^[a-z]{0,2}\d{2,}$/i.test(words6.at(-1))) words6.pop();
-  const text2 = words6.join(" ");
+  const words5 = String(appId ?? "").replace(/^\d{4}-\d{2}-\d{2}-/, "").split("-").filter(Boolean);
+  while (words5.length > 1 && /^[a-z]{0,2}\d{2,}$/i.test(words5.at(-1))) words5.pop();
+  const text2 = words5.join(" ");
   return text2 ? text2[0].toUpperCase() + text2.slice(1) : "";
 }
 function roleMapOf(roles2) {
@@ -63596,15 +63571,15 @@ function hjSay(wireName, args, opts = {}) {
   const bare = bareName(wireName);
   const entry = HJ_WORDS[bare];
   if (!entry) return { say: humaniseBare(bare), write: false };
-  let say = "";
+  let say2 = "";
   try {
     const a = readArgsValue(args);
     const value = entry.say(a, rolesOf(opts));
-    say = typeof value === "string" && value ? value : humaniseBare(bare);
+    say2 = typeof value === "string" && value ? value : humaniseBare(bare);
   } catch {
-    say = humaniseBare(bare);
+    say2 = humaniseBare(bare);
   }
-  return { say, write: !entry.read };
+  return { say: say2, write: !entry.read };
 }
 function siteOf(value) {
   const raw = clean2(value);
@@ -63728,18 +63703,19 @@ function browserSay(wireName, args) {
   const bare = bareName(wireName);
   const entry = BROWSER_WORDS[bare];
   if (!entry) return { say: humaniseBare(bare), write: false };
-  let say = "";
+  let say2 = "";
   try {
     const a = readArgsValue(args);
     const value = entry.say(a);
-    say = typeof value === "string" && value ? value : humaniseBare(bare);
+    say2 = typeof value === "string" && value ? value : humaniseBare(bare);
   } catch {
-    say = humaniseBare(bare);
+    say2 = humaniseBare(bare);
   }
-  return { say, write: false };
+  return { say: say2, write: false };
 }
 function toolSay(wireName, args, opts = {}) {
   const name = typeof wireName === "string" ? wireName : "";
+  if (name === "ask") return { say: "Asked you a question", write: false, kind: null };
   if (name.startsWith("mcp__hj__")) {
     const out = hjSay(name, args, opts);
     return { say: out.say, write: out.write, kind: "hj" };
@@ -63754,6 +63730,7 @@ function toolTools() {
   const names = /* @__PURE__ */ new Set();
   for (const tool of hjTools()) names.add(`mcp__hj__${tool}`);
   for (const tool of browserTools()) names.add(`mcp__browser__${tool}`);
+  names.add("ask");
   names.delete("ask_user_question");
   names.delete("mcp__ask_user_question");
   return [...names];
@@ -63844,13 +63821,13 @@ function receiptLines(writes, opts = {}) {
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const roleOpts = { roles: rolesOf(opts) };
-  for (const write2 of Array.isArray(writes) ? writes : []) {
-    if (!isObject(write2) || typeof write2.tool !== "string" || !write2.tool) continue;
-    const args = readArgsValue(write2.args);
-    const { say } = hjSay(write2.tool, args, roleOpts);
-    if (!say || seen.has(say)) continue;
-    seen.add(say);
-    out.push({ say, app_id: typeof args.app_id === "string" ? args.app_id : null });
+  for (const write of Array.isArray(writes) ? writes : []) {
+    if (!isObject(write) || typeof write.tool !== "string" || !write.tool) continue;
+    const args = readArgsValue(write.args);
+    const { say: say2 } = hjSay(write.tool, args, roleOpts);
+    if (!say2 || seen.has(say2)) continue;
+    seen.add(say2);
+    out.push({ say: say2, app_id: typeof args.app_id === "string" ? args.app_id : null });
   }
   return out;
 }
@@ -64015,8 +63992,8 @@ function elsewhere(tool, args) {
   return null;
 }
 function jobName(appId, roles2, args = {}) {
-  const list2 = Array.isArray(roles2) ? roles2 : Object.values(roles2 ?? {});
-  const r = list2.find((x) => x?.app_id === appId);
+  const list3 = Array.isArray(roles2) ? roles2 : Object.values(roles2 ?? {});
+  const r = list3.find((x) => x?.app_id === appId);
   const named = (company, role) => [company, role].map(words).filter(Boolean).join(", ");
   return named(r?.company, r?.role ?? r?.title) || named(args.company, args.role) || roleTitle(appId) || appId;
 }
@@ -65147,10 +65124,10 @@ function useRoles() {
   }, []);
   return roles;
 }
-function roleOfTask(task, list2) {
+function roleOfTask(task, list3) {
   const id = typeof task?.item === "string" && task.item ? task.item : typeof task?.app_id === "string" ? task.app_id : "";
-  if (!id || !Array.isArray(list2)) return null;
-  return list2.find((role) => role && role.app_id === id) ?? null;
+  if (!id || !Array.isArray(list3)) return null;
+  return list3.find((role) => role && role.app_id === id) ?? null;
 }
 function hasSessionTitle(summary) {
   return clean3(summary?.title) !== "";
@@ -65223,7 +65200,7 @@ function ToolRowView({ phase, block, toolName, callId, inspect, useDisclosure, u
   const theme = schemeOf(useTheme);
   const appRoles = useRoles();
   const args = toolArgs(block);
-  const words6 = toolSay(toolName, args, { roles: appRoles });
+  const words5 = toolSay(toolName, args, { roles: appRoles });
   const state5 = toolState(phase, block);
   const raw = toolArgsRaw(block);
   const out = toolResultText(block);
@@ -65237,35 +65214,23 @@ function ToolRowView({ phase, block, toolName, callId, inspect, useDisclosure, u
   const stopped = !failed && (stateKey === "stopped" || stateKey === "interrupted" || block?.error?.code === "interrupted");
   const working = !failed && !stopped && (phase === "preparing" || phase === "start" || stateKey === "running" || stateKey === "preparing" || stateKey === "working");
   const rowState = working ? phase === "preparing" || stateKey === "preparing" ? "preparing" : "running" : failed ? "error" : stopped ? "stopped" : "ok";
-  const say = clean3(words6?.say) || clean3(args?.app_id ? roleTitle(args.app_id) : "") || clean3(String(toolName ?? "").replace(/^mcp__(?:hj|browser)__/, "").replace(/[_-]+/g, " ")) || "Tool call";
+  const say2 = clean3(words5?.say) || clean3(args?.app_id ? roleTitle(args.app_id) : "") || clean3(String(toolName ?? "").replace(/^mcp__(?:hj|browser)__/, "").replace(/[_-]+/g, " ")) || "Tool call";
   const rehearsal = args?.dry_run === true || args?.dryRun === true;
   const errorLine = firstLine(out) || firstLine(block?.error?.message) || clean3(block?.error?.code) || "failed";
   const stateText = working ? "Working" : failed ? `Failed: ${errorLine}` : stopped ? "Stopped" : "";
   const rawText = typeof raw === "string" ? raw : raw && typeof raw === "object" ? JSON.stringify(raw, null, 2) : "";
   const outText = typeof out === "string" ? out : out && typeof out === "object" ? JSON.stringify(out, null, 2) : "";
-  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool", "data-theme": theme, "data-state": rowState, "data-tool": toolName || void 0, "data-write": words6?.write ? "true" : void 0 }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "hx-tool-row", "aria-expanded": expanded, onClick: toggle }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-lead", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-dot" })), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-say" }, say), rehearsal ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-tag", title: "A rehearsal: nothing changed" }, "Rehearsal") : null, stateText ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-state" }, stateText) : null, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-chev", "aria-hidden": "true" }, "\u203A")), expanded ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-body" }, rawText ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-label" }, "Call"), /* @__PURE__ */ import_react8.default.createElement("pre", { className: "hx-tool-pre" }, clip3(rawText, RAW_MAX))) : null, outText ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-label" }, "Result"), /* @__PURE__ */ import_react8.default.createElement("pre", { className: "hx-tool-pre" }, clip3(outText, RESULT_MAX))) : null, typeof inspect === "function" ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "hx-tool-inspect", onClick: () => inspect() }, "Open the full trace") : null) : null);
+  return /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool", "data-theme": theme, "data-state": rowState, "data-tool": toolName || void 0, "data-write": words5?.write ? "true" : void 0 }, /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "hx-tool-row", "aria-expanded": expanded, onClick: toggle }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-lead", "aria-hidden": "true" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-dot" })), /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-say" }, say2), rehearsal ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-tag", title: "A rehearsal: nothing changed" }, "Rehearsal") : null, stateText ? /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-state" }, stateText) : null, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-chev", "aria-hidden": "true" }, "\u203A")), expanded ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-body" }, rawText ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-label" }, "Call"), /* @__PURE__ */ import_react8.default.createElement("pre", { className: "hx-tool-pre" }, clip3(rawText, RAW_MAX))) : null, outText ? /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-tool-sec" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-tool-label" }, "Result"), /* @__PURE__ */ import_react8.default.createElement("pre", { className: "hx-tool-pre" }, clip3(outText, RESULT_MAX))) : null, typeof inspect === "function" ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "hx-tool-inspect", onClick: () => inspect() }, "Open the full trace") : null) : null);
 }
 function Receipt({ turn, useProjection, useTheme }) {
-  const theme = schemeOf(useTheme);
   const appRoles = useRoles();
   const receipt = typeof useProjection === "function" ? useProjection("haxjobs.receipt") : void 0;
-  const task = typeof useProjection === "function" ? useProjection("haxjobs.task") : void 0;
-  const questions = typeof useProjection === "function" ? useProjection("userQuestions") : void 0;
-  const last = Number(task?.turn ?? 0);
   const n = Number(turn?.turn ?? turn ?? 0);
-  const latest = !last || n === last;
   const turns = receipt?.turns && typeof receipt.turns === "object" && !Array.isArray(receipt.turns) ? receipt.turns : {};
   const writes = receiptTurnWrites(turns, { turn: n });
   const rows2 = changeRows(writes, { roles: appRoles });
-  const waiting = latest ? waitingQuestions(questions) : [];
-  if (rows2.length === 0 && waiting.length === 0) return null;
-  const openForYou3 = () => {
-    try {
-      globalThis.dispatchEvent?.(new Event("haxjobs:open-foryou"));
-    } catch {
-    }
-  };
-  return /* @__PURE__ */ import_react8.default.createElement(import_react8.default.Fragment, null, /* @__PURE__ */ import_react8.default.createElement(ChangeList, { rows: rows2 }), waiting.length ? /* @__PURE__ */ import_react8.default.createElement("section", { className: "hx-receipt", "data-theme": theme, role: "note", "aria-label": "Waiting on you" }, /* @__PURE__ */ import_react8.default.createElement("div", { className: "hx-receipt-sec" }, /* @__PURE__ */ import_react8.default.createElement("h4", { className: "hx-receipt-title" }, "Waiting on you"), /* @__PURE__ */ import_react8.default.createElement("ul", { className: "hx-receipt-list" }, waiting.map((item, i) => /* @__PURE__ */ import_react8.default.createElement("li", { key: item.callId ?? `wait-${i}`, className: "hx-receipt-wait" }, /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-receipt-say" }, item.text), item.forYou ? /* @__PURE__ */ import_react8.default.createElement("button", { type: "button", className: "hx-receipt-btn", onClick: openForYou3 }, "Needs you") : /* @__PURE__ */ import_react8.default.createElement("span", { className: "hx-receipt-hint" }, "Answer in the run")))))) : null);
+  if (rows2.length === 0) return null;
+  return /* @__PURE__ */ import_react8.default.createElement(ChangeList, { rows: rows2 });
 }
 
 // app/TurnPlan.jsx
@@ -65300,15 +65265,15 @@ function tookWords(ms) {
   return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 }
 function workAreaView({ steps = [], intro = null, closed = false, stopped = false, failed = false, tookMs = null } = {}) {
-  const list2 = Array.isArray(steps) ? steps : [];
-  const done2 = list2.filter((s) => s.status === "completed").length;
+  const list3 = Array.isArray(steps) ? steps : [];
+  const done2 = list3.filter((s) => s.status === "completed").length;
   const took = tookMs != null ? tookWords(tookMs) : "";
-  const far = list2.length ? `${done2} of ${list2.length} done` : "";
+  const far = list3.length ? `${done2} of ${list3.length} done` : "";
   if (!closed) return { state: "running", title: intro || "Working on it", meta: far };
   if (stopped) return { state: "stopped", title: "Stopped", meta: far };
   if (failed) return { state: "failed", title: "Did not finish", meta: far };
-  const title = !list2.length || done2 === list2.length ? "Done" : `${done2} of ${list2.length} steps done`;
-  return { state: list2.length && done2 < list2.length ? "partial" : "done", title, meta: took };
+  const title = !list3.length || done2 === list3.length ? "Done" : `${done2} of ${list3.length} steps done`;
+  return { state: list3.length && done2 < list3.length ? "partial" : "done", title, meta: took };
 }
 var ING = "answer ask build call check choose clear close collect compare confirm copy count create decide describe draft edit extract fetch fill filter find fix follow gather get go inspect list load look make map mark match measure move open parse pick plan prepare pull put rank read rebuild record remove render review rewrite run save scan score search see select send set show sort start stop submit summarise summarize take test tick tidy tie try update use verify wait weigh word work wrap write".split(" ");
 var DOUBLED = { get: "getting", put: "putting", run: "running", set: "setting", stop: "stopping", plan: "planning", submit: "submitting", map: "mapping", wrap: "wrapping", scan: "scanning", tie: "tying", see: "seeing" };
@@ -65359,7 +65324,7 @@ function seenNext(seen, strategy) {
 }
 function changeList(running, change, now = /* @__PURE__ */ new Date()) {
   const steps = (plan) => plan.parts.flatMap((p) => p.steps);
-  const has = (list2, id) => list2.find((x) => x.id === id);
+  const has = (list3, id) => list3.find((x) => x.id === id);
   const low = (text2) => /^[A-Z][a-z]|^A /.test(text2) ? `${text2[0].toLowerCase()}${text2.slice(1)}` : text2;
   const bare = (text2) => low(String(text2).trim().replace(/[.;]+$/, ""));
   const extra = (a, b) => (b ?? []).filter((x) => !(a ?? []).includes(x));
@@ -65367,10 +65332,10 @@ function changeList(running, change, now = /* @__PURE__ */ new Date()) {
   const [covers2, uncovers] = [extra(running.tracks, change.tracks), extra(change.tracks, running.tracks)];
   const looks = extra(running.boards, change.boards).filter((x) => !covers2.includes(x));
   const unlooks = extra(change.boards, running.boards).filter((x) => !uncovers.includes(x));
-  const some = (list2) => list2.length > 3 ? `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more` : list2.join(", ");
+  const some = (list3) => list3.length > 3 ? `${list3.slice(0, 3).join(", ")} and ${list3.length - 3} more` : list3.join(", ");
   const options = (x) => {
-    const list2 = x.choices.map(bare);
-    return `${list2.slice(0, -1).join(", ")}, or ${list2.at(-1)}`;
+    const list3 = x.choices.map(bare);
+    return `${list3.slice(0, -1).join(", ")}, or ${list3.at(-1)}`;
   };
   const chooses = next.filter((x) => x.choices?.length && String(has(old, x.id)?.choices ?? "") !== String(x.choices));
   const held = /* @__PURE__ */ new Map(), freed = /* @__PURE__ */ new Map();
@@ -65444,7 +65409,7 @@ function standing(s, now = /* @__PURE__ */ new Date()) {
   if (s.waits?.for === "hax") return { words: "Hax is still finishing this", tone: "off" };
   return { words: s.waits ? "Suggested, with something for you to do first" : "Suggested, waiting for your yes", tone: "yours" };
 }
-var planShown = (list2, id) => list2.find((s) => s.id === id) ?? null;
+var planShown = (list3, id) => list3.find((s) => s.id === id) ?? null;
 function splitCardId(value) {
   const [id, name = null, ...rest] = String(value ?? "").split(":");
   return { id, name, about: rest.length ? rest.join(":") : null };
@@ -65462,7 +65427,7 @@ function judgeWords(strategy, now = /* @__PURE__ */ new Date()) {
   const days = Math.ceil((Date.parse(`${on}T00:00:00Z`) - now.getTime()) / 864e5);
   return `Too early to judge. We look again on ${dayWords(on, now)}, in ${days} ${days === 1 ? "day" : "days"}.`;
 }
-var changeMessage = (title, line, words6) => `About "${line}" in "${title}": ${words6.trim()}`;
+var changeMessage = (title, line, words5) => `About "${line}" in "${title}": ${words5.trim()}`;
 var open = null;
 var listeners4 = /* @__PURE__ */ new Set();
 var planOpen = () => open;
@@ -65520,7 +65485,7 @@ var fresh = (thing, now) => {
   done.add(thing.id);
   return Number.isFinite(thing.at) && now - thing.at < FRESH;
 };
-function onScreen(screen, say = () => {
+function onScreen(screen, say2 = () => {
 }, now = Date.now()) {
   if (!screen) return;
   if (fresh(screen.changed, now)) reloadV3(["settings", "permissions", "approvals", "foryou"]).catch(() => {
@@ -65528,7 +65493,7 @@ function onScreen(screen, say = () => {
   if (!fresh(screen.open, now) || !Object.hasOwn(OPENS, screen.open.page)) return;
   const [name, open3] = OPENS[screen.open.page];
   open3(screen.open);
-  if (name) say({ text: `Hax opened ${name}.`, undo: () => goPlace("hj-hax"), undoLabel: "Back to Hax" });
+  if (name) say2({ text: `Hax opened ${name}.`, undo: () => goPlace("hj-hax"), undoLabel: "Back to Hax" });
 }
 
 // app/v3/undo.js
@@ -65596,8 +65561,129 @@ function WorkingStep({ useProjection }) {
   return null;
 }
 
-// app/AskBox.jsx
-var import_react12 = __toESM(require("react"), 1);
+// app/LiveLine.jsx
+var import_react14 = __toESM(require("react"), 1);
+var import_react_dom = require("react-dom");
+
+// app/WorkArea.jsx
+var import_react13 = __toESM(require("react"), 1);
+
+// app/Bot.jsx
+var import_react11 = __toESM(require("react"), 1);
+
+// app/bots.js
+var TONE_COLOURS = Object.freeze({
+  violet: ["#A585EA", "#7D5CC6", "#E9DFFF", "#C7B0F8"],
+  teal: ["#3FB8A6", "#268878", "#CFF7EF", "#7FDACA"],
+  coral: ["#F0826A", "#C65A43", "#FFE3DB", "#FFB4A2"],
+  gold: ["#E8B048", "#B9832A", "#FFF0CC", "#F8D27C"],
+  rose: ["#E57BA6", "#B9527D", "#FFE0EC", "#F6ABC9"],
+  moss: ["#8DB35B", "#658A36", "#E9F6D4", "#BEDA90"],
+  slate: ["#9AA6B2", "#6F7B88", "#E6EDF3", "#C3CDD7"]
+});
+var toneOf = (tone) => TONE_COLOURS[tone] ?? TONE_COLOURS.slate;
+var WEARS = {
+  code: ['<path d="M16 14 11.500 6.500M32 14l4.500-7.500" stroke="B" stroke-width="2.800" stroke-linecap="round"/><circle cx="11" cy="6" r="3" fill="D"/><circle cx="37" cy="6" r="3" fill="D"/>', ""],
+  data: ['<path d="M15 14V9M24 14V4.500M33 14V7" stroke="B" stroke-width="4.200" stroke-linecap="round"/><path d="M24 4.500V9" stroke="D" stroke-width="4.200" stroke-linecap="round"/>', ""],
+  office: ['<path d="M7 26V22a17 15 0 0 1 34 0v4" fill="none" stroke="B" stroke-width="3.200"/>', '<rect x="3.500" y="22" width="6.500" height="11" rx="3.200" fill="D"/><rect x="38" y="22" width="6.500" height="11" rx="3.200" fill="D"/><path d="M41 33c0 5-5 6.500-9.500 6.500" fill="none" stroke="D" stroke-width="2.400" stroke-linecap="round"/>'],
+  public: ["", '<path d="M24 3 45 10.500 24 18 3 10.500z" fill="B"/><path d="M24 3 45 10.500 24 18z" fill="D" opacity=".350"/><path d="M41 12v8" stroke="D" stroke-width="2.200" stroke-linecap="round"/><circle cx="41" cy="21.500" r="2.200" fill="D"/>'],
+  hands: ["", '<path d="M8.500 17.500a15.500 13.500 0 0 1 31 0z" fill="D"/><path d="M20.500 4.700h7v12.800h-7z" fill="B"/><rect x="4.500" y="15.500" width="39" height="4.400" rx="2.200" fill="B"/>'],
+  clean: ["", '<path d="M38 2.500l1.900 5.100 5.100 1.900-5.100 1.900L38 16.500l-1.900-5.100L31 9.500l5.100-1.900z" fill="D"/><circle cx="29.500" cy="6" r="1.700" fill="D"/>'],
+  care: ['<path d="M24 14v-3" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<path d="M24 12.500c-4-2.600-6-4.500-6-6.900a3 3 0 0 1 6-1.200 3 3 0 0 1 6 1.200c0 2.400-2 4.300-6 6.900z" fill="D"/>'],
+  teach: ["", '<circle cx="18" cy="27" r="6.300" fill="none" stroke="D" stroke-width="1.900"/><circle cx="30" cy="27" r="6.300" fill="none" stroke="D" stroke-width="1.900"/>'],
+  money: ['<path d="M24 14v-3" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="7" r="5.300" fill="D"/><path d="M24 4.500v5" stroke="B" stroke-width="2" stroke-linecap="round"/>'],
+  sell: ["", '<path d="M33 9.500 44 4v14l-11-4.500z" fill="D"/><rect x="28.500" y="8.500" width="5" height="6" rx="1.500" fill="B"/>'],
+  design: ["", '<path d="M8 15.500C8 8.500 16 5 25 5.500S41 11 40 15.500c-6 2.500-26 2.500-32 0z" fill="B"/><path d="M27 5.500l2-3.500" stroke="B" stroke-width="2.600" stroke-linecap="round"/>'],
+  food: ["", '<path d="M13 17v-3.500a5.500 5.500 0 0 1 2-10.500 9 6 0 0 1 18 0 5.500 5.500 0 0 1 2 10.500V17z" fill="D"/><path d="M13 15h22" stroke="B" stroke-width="2"/>'],
+  shop: ['<path d="M17 14V10a7 7 0 0 1 14 0v4" fill="none" stroke="D" stroke-width="2.800"/>', ""],
+  move: ["", '<path d="M10 15.500C10 9 16 6 23 6s13 3 13 9.500z" fill="B"/><path d="M28 13.500h15a2 2 0 0 1 0 4H28z" fill="D"/>'],
+  guard: ["", '<path d="M24 3l8 2.500v5c0 4-3.500 6-8 7.500-4.500-1.500-8-3.500-8-7.500v-5z" fill="D"/>'],
+  people: ["", '<path d="M27 3h13a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-6l-4.500 3.500V14A4 4 0 0 1 23 10V7a4 4 0 0 1 4-4z" fill="D"/>'],
+  science: ['<path d="M24 14V9" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="7" r="2.600" fill="D"/><ellipse cx="24" cy="7" rx="9" ry="3.600" fill="none" stroke="D" stroke-width="1.700" transform="rotate(-18 24 7)"/>'],
+  write: ["", '<path d="M31 17C32 9 37 4 45 2.500 45 10 40 15.500 31 17z" fill="D"/><path d="M29.500 19 40 7.500" stroke="B" stroke-width="1.700" stroke-linecap="round"/>'],
+  night: ["", '<path d="M39.500 14.500A7.500 7.500 0 1 1 34 2.500a6 6 0 0 0 5.500 12z" fill="D"/>'],
+  scout: ['<path d="M24 14V9.500" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="6" r="3.300" fill="none" stroke="D" stroke-width="2.400"/>']
+};
+var EYES = {
+  open: '<circle cx="18" cy="27" r="2.700"/><circle cx="30" cy="27" r="2.700"/>',
+  rest: '<path d="M15.200 27.500h5.600M27.200 27.500h5.600" fill="none" stroke="C" stroke-width="2.300" stroke-linecap="round" opacity=".700"/>',
+  asks: '<circle cx="18" cy="26.500" r="3.700"/><circle cx="30" cy="26.500" r="3.700"/>'
+};
+var toneVars = (agent) => !agent || agent.id === "hax" ? {} : { "--who": toneOf(agent.tone)[0], "--who-deep": toneOf(agent.tone)[1], "--on-who": "#14171B" };
+function botSvg({ look = "scout", tone = "slate", mood = "open", size = 48 } = {}) {
+  const [a, b, c, d] = toneOf(tone), [behind, front] = WEARS[look] ?? WEARS.scout;
+  const paint2 = (s) => s.replace(/="A"/g, `="${a}"`).replace(/="B"/g, `="${b}"`).replace(/="C"/g, `="${c}"`).replace(/="D"/g, `="${d}"`);
+  return paint2(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 48 48">${behind}<rect x="4" y="24" width="5" height="9" rx="2.500" fill="B"/><rect x="39" y="24" width="5" height="9" rx="2.500" fill="B"/><rect x="7" y="13" width="34" height="29" rx="10" fill="A"/><path d="M7 32v0a10 10 0 0 0 10 10h14a10 10 0 0 0 10-10v3a10 10 0 0 1-10 10H17A10 10 0 0 1 7 35z" fill="B"/><rect x="11.500" y="19.500" width="25" height="15" rx="7.500" fill="#14171B"/><g class="bot-eyes" fill="C">${EYES[mood] ?? EYES.open}</g>${front}</svg>`);
+}
+var botUrl = (options) => `url("data:image/svg+xml,${encodeURIComponent(botSvg(options))}")`;
+
+// app/agent-chats.js
+var UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+var CHAT = new RegExp(`^agent-([a-z][a-z0-9-]*)-${UUID}$`);
+var AGENT_PLACE = "hj-agent";
+var sameWords = (a, b) => !b || String(a ?? "").trim().toLowerCase() === String(b).trim().toLowerCase();
+var calledName = (agent) => String(agent?.team_name || agent?.name || agent?.id || "");
+var agentPlace = (id) => `${AGENT_PLACE}:${id}`;
+var agentOfPlace = (key) => String(key ?? "").startsWith(`${AGENT_PLACE}:`) ? String(key).slice(AGENT_PLACE.length + 1) : null;
+var agentOfSession = (sessionId) => CHAT.exec(String(sessionId ?? ""))?.[1] ?? null;
+var samePath = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
+function agentLineIds({ list: list3 = null, workspaces = null, workspace = null, currentId = null } = {}) {
+  const agent = agentOfSession(currentId);
+  if (!agent) return [];
+  const archived = new Set(workspaces?.archivedSessionIds ?? []);
+  return Object.values(list3?.byId ?? {}).filter((s) => s && s.id !== currentId && agentOfSession(s.id) === agent && s.blank !== true && !archived.has(s.id)).filter((s) => !workspace || !s.cwd || samePath(s.cwd, workspace)).sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id))).map((s) => s.id);
+}
+function agentOnScreen(list3) {
+  const shown = Object.values(list3?.byId ?? {}).filter((s) => (s?.retainedBy?.mainView ?? 0) > 0);
+  return shown.length ? agentOfSession(shown.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0].id) : null;
+}
+function agentRows({ team = null, list: list3 = null, statuses = null } = {}) {
+  const chats = {};
+  for (const s of Object.values(list3?.byId ?? {})) {
+    const id = agentOfSession(s?.id);
+    if (!id) continue;
+    const st = typeof statuses?.get === "function" ? statuses.get(s.id) : statuses?.[s.id];
+    const row = chats[id] ??= { running: false, asks: false, unread: false };
+    row.running ||= Boolean(st?.running ?? s.running);
+    row.asks ||= Boolean(st?.pendingInteraction);
+    row.unread ||= Boolean(st?.completionUnread);
+  }
+  return (team?.roster?.agents ?? []).filter((a) => a && a.state !== "removed").map((a) => {
+    const c = chats[a.id] ?? {};
+    const state5 = c.asks ? "asks" : c.running ? "working" : c.unread ? "new" : a.state === "paused" ? "paused" : "";
+    return { id: a.id, name: calledName(a), role: sameWords(calledName(a), a.name) ? "" : String(a.name ?? a.id), look: a.look, tone: a.tone, state: state5, says: { asks: "Has a question for you", working: "Working", new: "New reply", paused: "Paused" }[state5] ?? "" };
+  });
+}
+async function openAgentChat(agent, { fresh: fresh2 = false } = {}) {
+  const r = await globalThis.fetch("/haxjobs/agent-chat", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ agent, ...fresh2 ? { fresh: fresh2 } : {} }) });
+  const out = await r.json().catch(() => null);
+  if (!r.ok || !out?.ok) throw new Error(out?.error || "the chat did not open");
+  return out;
+}
+var jobsRead = null;
+var jobsBy = /* @__PURE__ */ new Map();
+function whoHas(data, appId) {
+  if (!appId) return null;
+  if (jobsRead !== data?.jobteam) {
+    jobsRead = data?.jobteam;
+    jobsBy = new Map([...jobsRead?.found ?? [], ...jobsRead?.jobs ?? []].map((j) => [j.app_id, String(j.agent ?? "").replace(/^hax-track-/, "")]));
+  }
+  const id = jobsBy.get(appId);
+  return (data?.team?.agents ?? []).find((a) => a.id === id && a.state !== "removed") ?? null;
+}
+
+// app/Bot.jsx
+function Bot({ agent, size = 28, mood = "open" }) {
+  const hax = !agent || agent.id === "hax";
+  const svg = (0, import_react11.useMemo)(() => hax ? "" : botSvg({ look: agent.look, tone: agent.tone, mood, size }), [hax, agent?.look, agent?.tone, mood, size]);
+  if (hax) return /* @__PURE__ */ import_react11.default.createElement(Mark, { size });
+  return /* @__PURE__ */ import_react11.default.createElement("span", { className: `hj-bot is-${mood}`, "aria-hidden": "true", style: { display: "inline-block", flex: "none", width: size, height: size, lineHeight: 0 }, dangerouslySetInnerHTML: { __html: svg } });
+}
+function Who({ agent, named = false }) {
+  if (!agent) return null;
+  return /* @__PURE__ */ import_react11.default.createElement("span", { className: "who", style: toneVars(agent), title: `${calledName(agent)} has this` }, /* @__PURE__ */ import_react11.default.createElement(Bot, { agent, size: 16 }), named ? /* @__PURE__ */ import_react11.default.createElement("span", null, calledName(agent)) : /* @__PURE__ */ import_react11.default.createElement("span", { className: "who-sr" }, calledName(agent)));
+}
+var whoRow = (agent) => agent ? { "data-who": agent.id, style: toneVars(agent) } : {};
 
 // app/turn-plan.js
 var STEP_STATUS = /* @__PURE__ */ new Set(["pending", "in_progress", "completed"]);
@@ -65607,8 +65693,8 @@ function planSteps(plan) {
   return plan.steps.map((step) => step && typeof step.content === "string" ? step : null).filter(Boolean).map((step) => ({ content: step.content.trim(), status: STEP_STATUS.has(step.status) ? step.status : "pending" })).filter((step) => step.content);
 }
 function currentPlanStep(steps) {
-  const list2 = Array.isArray(steps) ? steps : [];
-  return list2.find((step) => step.status === "in_progress") ?? list2.find((step) => step.status !== "completed") ?? null;
+  const list3 = Array.isArray(steps) ? steps : [];
+  return list3.find((step) => step.status === "in_progress") ?? list3.find((step) => step.status !== "completed") ?? null;
 }
 function planDone(steps) {
   return (Array.isArray(steps) ? steps : []).filter((step) => step.status === "completed").length;
@@ -65630,24 +65716,408 @@ function closeKeyOf(close) {
   return `${close?.turn ?? ""}:${close?.at ?? ""}:${close?.recap ?? ""}:${close?.question ?? ""}:${(close?.options ?? []).map((option) => option?.label ?? "").join("|")}`;
 }
 
-// app/ask-store.js
-var ASK_STORE = "haxjobs.ask.v3";
-var KEEP_MS = 48 * 3600 * 1e3;
-var words2 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
-function askOf(close, at2 = 0) {
-  const question = words2(close?.question);
-  const options = (Array.isArray(close?.options) ? close.options : []).map((o) => ({ label: words2(o?.label ?? o?.reply), reply: String(o?.reply ?? o?.label ?? "").trim() })).filter((o) => o.label && o.reply).slice(0, 2);
-  return question && options.length ? { key: closeKeyOf(close), question, options, at: at2 } : null;
-}
-function nextAsk(plan, stored, now = Date.now()) {
-  const kept3 = stored && now - (stored.at || 0) < KEEP_MS ? stored : null;
-  if (!plan) return { show: null, keep: kept3 };
-  if (plan.running) return { show: null, keep: null };
-  if (Number(plan.turn) > 0) {
-    const ask = askOf(plan.close, kept3 && kept3.key === closeKeyOf(plan.close) ? kept3.at : now);
-    return { show: ask, keep: ask };
+// app/history-context.js
+var import_react12 = require("react");
+var HistoryReadOnlyContext = (0, import_react12.createContext)(false);
+var HistoryPlanContext = (0, import_react12.createContext)(null);
+var useHistoryPlan = () => (0, import_react12.useContext)(HistoryPlanContext);
+var useHistoryReadOnly = () => (0, import_react12.useContext)(HistoryReadOnlyContext);
+
+// app/turn-fold.js
+function foldRows(rows2, { open: open3 = false, closed = true, keep: keep2 = "answer" } = {}) {
+  if (open3) return rows2.map(() => "");
+  if (keep2 === "all") {
+    const at2 = closed ? rows2.length : rows2.findLastIndex((r) => r.says);
+    return rows2.map((r, i) => r.says || i > at2 ? "" : "all");
   }
-  return { show: kept3, keep: kept3 };
+  const last = rows2.findLastIndex((r) => r.says);
+  const kept3 = new Set(last >= 0 ? rows2[last].cards ?? [] : []);
+  const out = rows2.map(() => "");
+  for (let i = rows2.length - 1; i >= 0; i -= 1) {
+    const row = rows2[i];
+    if (i === last || !closed && i > last) continue;
+    const own2 = (row.cards ?? []).filter((c) => !kept3.has(c));
+    for (const c of own2) kept3.add(c);
+    out[i] = own2.length ? "card" : "all";
+  }
+  return out;
+}
+function foldedCount(rows2, { open: open3 = false, keep: keep2 = "answer" } = {}) {
+  if (open3 || keep2 === "all") return 0;
+  return Math.max(0, rows2.filter((r) => r.says).length - 1);
+}
+var ROWS = (turn) => ["[data-step-process]", '[data-chat-flow-kind="assistant-step"]', '[data-chat-flow-kind="tool-call"]'].map((kind) => `[data-chat-turn="${turn}"]${kind}`).join(", ");
+function turnRows(flow, turn) {
+  return [...flow.querySelectorAll(ROWS(Number(turn)))].filter((el) => !el.parentElement?.closest("[data-step-process]")).map((el) => {
+    const said = el.getAttribute("data-chat-flow-kind") === "assistant-step" && !el.hasAttribute("data-step-process") && el.getAttribute("data-chat-group-part") !== "reasoning";
+    return { el, says: said && Boolean(el.textContent.trim()), cards: said ? [...el.querySelectorAll("[data-hj-fence]")].map((c) => c.getAttribute("data-hj-card") || c.getAttribute("data-hj-fence")) : [] };
+  });
+}
+function applyFold(flow, turn, options) {
+  const rows2 = turnRows(flow, turn);
+  foldRows(rows2, options).forEach((mark, i) => {
+    const { el } = rows2[i];
+    if ((el.getAttribute("data-hj-tucked") ?? "") === mark) return;
+    if (mark) el.setAttribute("data-hj-tucked", mark);
+    else el.removeAttribute("data-hj-tucked");
+  });
+  return foldedCount(rows2, options);
+}
+
+// app/WorkArea.jsx
+var import_work_area = __toESM(require_work_area(), 1);
+var import_hax_spin = __toESM(require_hax_spin(), 1);
+var ensureStyle = () => pageStyle("hj-work-css", import_work_area.default + import_hax_spin.default);
+function Steps({ steps, closed }) {
+  if (!steps.length) return null;
+  return /* @__PURE__ */ import_react13.default.createElement("ol", { className: "hj-work-steps" }, steps.map((step, i) => {
+    const done2 = step.status === "completed";
+    const now = !closed && step.status === "in_progress";
+    const word = done2 ? STEP_WORD.completed : closed ? "Not done" : STEP_WORD[step.status] ?? STEP_WORD.pending;
+    return /* @__PURE__ */ import_react13.default.createElement("li", { key: `${i}-${step.content}`, className: done2 ? "is-completed" : now ? "is-in_progress" : "is-pending", "aria-current": now ? "step" : void 0 }, now ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-spin", "aria-hidden": "true" }) : /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-work-dot", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react13.default.createElement(Icon2, { name: "check", size: 11 }) : null), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-work-text" }, step.content), closed && !done2 ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-work-left" }, "Not done") : /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-sr" }, word));
+  }));
+}
+function useElapsed(startedAt, running) {
+  const [now, setNow] = (0, import_react13.useState)(() => Date.now());
+  (0, import_react13.useEffect)(() => {
+    if (!running) return void 0;
+    const timer2 = setInterval(() => setNow(Date.now()), 1e3);
+    return () => clearInterval(timer2);
+  }, [running]);
+  return startedAt ? Math.max(1e3, now - startedAt) : null;
+}
+function PlanCard({ plan }) {
+  const { steps, intro } = planForTurn(plan, planTurnOf(plan));
+  const elapsed = useElapsed(plan?.startedAt ?? null, true);
+  if (!steps.length) return null;
+  ensureStyle();
+  const view = workAreaView({ steps, intro });
+  const current2 = steps.find((s) => s.status === "in_progress")?.content ?? "";
+  const took = elapsed ? `${Math.floor(elapsed / 6e4)}:${String(Math.floor(elapsed / 1e3) % 60).padStart(2, "0")}` : null;
+  return /* @__PURE__ */ import_react13.default.createElement("section", { className: "hj-plan", "aria-label": "What Hax is doing" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-sr", role: "status", "aria-live": "polite" }, `Hax is working on ${current2 || view.title}`), /* @__PURE__ */ import_react13.default.createElement("div", { className: "hj-plan-top" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-plan-topline" }, /* @__PURE__ */ import_react13.default.createElement("span", null, "Live work"), /* @__PURE__ */ import_react13.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react13.default.createElement("span", null, "Hax")), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-plan-status" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-plan-dot", "aria-hidden": "true" }), "Working")), /* @__PURE__ */ import_react13.default.createElement("header", { className: "hj-plan-head" }, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "hj-plan-title" }, view.title), /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-work-meta" }, view.meta, took ? ` \xB7 ${took}` : "")), /* @__PURE__ */ import_react13.default.createElement(Steps, { steps, closed: false }));
+}
+var clock2 = (ms) => ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+function useFold(at2, turn, { open: open3, closed, keep: keep2 }) {
+  const [tucked, setTucked] = (0, import_react13.useState)(0);
+  (0, import_react13.useEffect)(() => {
+    const flow = at2.current?.closest("[data-chat-flow]") ?? at2.current?.closest('[data-slot="conversation.chat.flow"]');
+    if (!flow || turn === void 0) return void 0;
+    let frame = 0;
+    const run = () => {
+      frame = 0;
+      setTucked(applyFold(flow, turn, { open: open3, closed, keep: keep2 }));
+    };
+    run();
+    if (typeof MutationObserver !== "function") return void 0;
+    const watch = new MutationObserver(() => {
+      frame ||= requestAnimationFrame(run);
+    });
+    watch.observe(flow, { childList: true, subtree: !closed });
+    return () => {
+      watch.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [turn, open3, closed, keep2]);
+  return tucked;
+}
+function WorkAreaNode({ node, turnProcess, sessionId }) {
+  const plan = (0, import_react13.useSyncExternalStore)(subscribePlan, readPlan, readPlan);
+  const history = useHistoryReadOnly();
+  const historyPlan = useHistoryPlan();
+  const team = useV3().data?.team?.agents;
+  const at2 = (0, import_react13.useRef)(null);
+  const turn = node?.location?.kind === "turn" || node?.location?.kind === "step" ? node.location.turn : void 0;
+  const number = node?.data?.turn ?? turn?.turn;
+  const { steps, intro, close } = planForTurn(history ? historyPlan : plan, number);
+  const closed = turn?.status === "closed";
+  const reason = turn?.end?.data?.reason?.kind;
+  const tookMs = closed && turn?.start && turn?.end ? Math.max(1e3, turn.end.time - turn.start.time) : null;
+  const view = workAreaView({ steps, intro, closed, stopped: reason === "aborted" || reason === "interrupted", failed: reason === "error", tookMs });
+  const chat = chatSettings();
+  const latest = !history && planTurnOf(plan) === number;
+  const usual = staysOpen(chat, { closed: closed || Boolean(close), latest: closed ? latest : true });
+  const [pressed, setPressed] = (0, import_react13.useState)(null);
+  const open3 = pressed ?? usual;
+  const setOpen = (next) => setPressed(typeof next === "function" ? next(open3) : next);
+  const tucked = useFold(at2, number, { open: open3, closed, keep: chat.keep });
+  const theirs = Boolean(closed && turnProcess?.foldable && turnProcess?.hasContent);
+  (0, import_react13.useEffect)(() => {
+    if (theirs && turnProcess.open !== open3) turnProcess.setOpen(open3);
+  }, [theirs, open3]);
+  const canOpen = tucked > 0 || !closed && pressed === true || closed && (theirs || steps.length > 0 || node?.data?.toolCallCount > 0);
+  ensureStyle();
+  const quiet = !closed && !turnProcess?.hasContent && !tucked;
+  const id = agentOfSession(sessionId);
+  const agent = id ? (team ?? []).find((a) => a.id === id) ?? { id, name: id } : null;
+  const ended = view.meta ? `${view.title}${view.state === "stopped" || view.state === "failed" ? ", " : " in "}${view.meta}` : view.title;
+  const slight = closed && view.state === "done" && !tucked && !steps.length && (tookMs ?? 0) < 3e4;
+  const label = closed ? ended : tucked ? `${tucked} earlier update${tucked === 1 ? "" : "s"}` : "Earlier updates";
+  return /* @__PURE__ */ import_react13.default.createElement("div", { className: `hj-who is-${view.state}`, "data-hj-work-turn": number, ref: at2, hidden: quiet || void 0 }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "hj-who-line" }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-who-mark" }, /* @__PURE__ */ import_react13.default.createElement(Bot, { agent, size: 28 })), /* @__PURE__ */ import_react13.default.createElement("b", null, agent ? calledName(agent) : "Hax"), closed ? /* @__PURE__ */ import_react13.default.createElement("time", null, clock2(turn?.end?.time)) : null, canOpen ? /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: `hj-who-fold${slight ? " is-quiet" : ""}`, "aria-expanded": open3, onClick: () => setOpen((v) => !v), title: open3 ? "Hide the updates" : "Show the updates" }, label, /* @__PURE__ */ import_react13.default.createElement(Icon2, { name: "chev", size: 12, className: open3 ? "is-up" : "" })) : closed && view.state !== "done" ? /* @__PURE__ */ import_react13.default.createElement("span", { className: "hj-who-said" }, ended) : null), closed && open3 ? /* @__PURE__ */ import_react13.default.createElement(Steps, { steps, closed: true }) : null);
+}
+
+// app/LiveLine.jsx
+var import_live_line = __toESM(require_live_line(), 1);
+var SEAT = "[data-chat-running]:not([data-holding])";
+var GROUP = "[data-step-process]";
+var clean4 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+var ensureStyle2 = () => pageStyle("hj-live-css", import_live_line.default);
+var stepWords = (text2) => clean4(text2).replace(/\s*(?:Failed|Stopped)$/, "").replace(/^(?:[A-Z][a-z]*(?: [a-z]+)*\s*\u00d7\s*\d+|Tool calls?|Run commands?|Run code|Code|Web)\s*(?=[A-Z])/, "");
+function groupWords(names) {
+  const list3 = [...new Set(names.map(clean4).filter(Boolean))];
+  if (!list3.length) return "Thought it through";
+  return `${list3[0]}${list3.length > 1 ? `, and ${list3.length - 1} more step${list3.length === 2 ? "" : "s"}` : ""}`;
+}
+function useSeat(active) {
+  const [seat, setSeat] = (0, import_react14.useState)(null);
+  (0, import_react14.useEffect)(() => {
+    if (!active || typeof MutationObserver !== "function") return void 0;
+    ensureStyle2();
+    const look = () => {
+      const at2 = [...document.querySelectorAll(SEAT)].at(-1) ?? null;
+      setSeat((was) => was === at2 ? was : at2);
+      const groups = [...document.querySelectorAll(GROUP)];
+      const last = at2 ? groups.at(-1) : null;
+      const spoken = [...document.querySelectorAll('[data-chat-flow-kind="assistant-step"]')].filter((el) => !el.closest(GROUP)).at(-1) ?? null;
+      for (const g of groups) {
+        const live = g === last && !(spoken && g.compareDocumentPosition(spoken) & 4);
+        if (live !== g.hasAttribute("data-hj-live")) g.toggleAttribute("data-hj-live", live);
+        const label = groupWords([...g.querySelectorAll('[data-chat-flow-kind="tool-call"]')].map((row) => stepWords(row.querySelector("[data-disclosure-row]")?.textContent)));
+        const button = g.querySelector(":scope > div > button");
+        const words5 = button?.querySelector(":scope > span:last-child");
+        if (words5 && words5.getAttribute("data-hj-label") !== label) {
+          words5.setAttribute("data-hj-label", label);
+          button.setAttribute("aria-label", label);
+        }
+      }
+    };
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [active]);
+  return seat;
+}
+function Line({ plan, startedAt }) {
+  const elapsed = useElapsed(startedAt, true);
+  const words5 = liveWords(plan);
+  const open3 = () => {
+    document.querySelector(`${GROUP}[data-hj-live] > div > button`)?.click();
+  };
+  return /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hj-live", onClick: open3, title: "Show the steps" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hj-live-dots", "aria-hidden": "true" }, /* @__PURE__ */ import_react14.default.createElement("i", null), /* @__PURE__ */ import_react14.default.createElement("i", null), /* @__PURE__ */ import_react14.default.createElement("i", null)), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hj-live-words", key: words5 }, words5), elapsed ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hj-live-time" }, tookWords(elapsed)) : null, /* @__PURE__ */ import_react14.default.createElement(Icon2, { name: "chevR", size: 12 }));
+}
+function LiveLineDock({ useProjection }) {
+  const plan = typeof useProjection === "function" ? useProjection("haxjobs.plan") : void 0;
+  const history = useHistoryReadOnly();
+  const seat = useSeat(!history);
+  if (history || !seat || plan?.running !== true) return null;
+  return (0, import_react_dom.createPortal)(/* @__PURE__ */ import_react14.default.createElement("div", { className: "hj-foot" }, /* @__PURE__ */ import_react14.default.createElement(PlanCard, { plan }), /* @__PURE__ */ import_react14.default.createElement(Line, { plan, startedAt: plan.startedAt ?? null })), seat);
+}
+
+// app/artifact-host.jsx
+var import_react27 = __toESM(require("react"), 1);
+
+// app/artifact-store.js
+var import_react15 = require("react");
+var initial = { loaded: false, loading: false, error: null, artifacts: [], traces: [], openId: null, at: null };
+var state3 = initial;
+var listeners6 = /* @__PURE__ */ new Set();
+var emit4 = () => {
+  state3 = { ...state3 };
+  for (const fn of [...listeners6]) {
+    try {
+      fn();
+    } catch {
+    }
+  }
+};
+function subscribeArtifacts(fn) {
+  listeners6.add(fn);
+  return () => listeners6.delete(fn);
+}
+function artifactSnapshot() {
+  return state3;
+}
+function useArtifacts() {
+  return (0, import_react15.useSyncExternalStore)(subscribeArtifacts, artifactSnapshot, artifactSnapshot);
+}
+async function readArtifacts() {
+  if (typeof globalThis.fetch !== "function") throw new Error("the page cannot read artifacts");
+  const r = await globalThis.fetch("/haxjobs/artifacts", { headers: { accept: "application/json" } });
+  const body = await r.json().catch(() => null);
+  if (!r.ok || body?.ok === false) throw new Error(body?.error || `the artifacts could not be read (${r.status})`);
+  return body;
+}
+function take(body) {
+  return {
+    loaded: true,
+    loading: false,
+    error: null,
+    artifacts: Array.isArray(body?.artifacts) ? body.artifacts : [],
+    traces: Array.isArray(body?.traces) ? body.traces : [],
+    at: body?.at ?? null
+  };
+}
+async function loadArtifacts({ force = false } = {}) {
+  if (state3.loading) return state3;
+  if (state3.loaded && !force) return state3;
+  state3 = { ...state3, loading: true, error: null };
+  emit4();
+  try {
+    const body = await readArtifacts();
+    state3 = { ...state3, ...take(body) };
+  } catch (error2) {
+    state3 = { ...state3, loading: false, error: String(error2?.message ?? error2) };
+  }
+  emit4();
+  return state3;
+}
+async function refreshArtifacts() {
+  if (state3.loading) return state3;
+  return loadArtifacts({ force: true });
+}
+async function artifactAction(body) {
+  if (typeof globalThis.fetch !== "function") throw new Error("the page cannot change artifacts");
+  const r = await globalThis.fetch("/haxjobs/artifacts", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(body) });
+  const out = await r.json().catch(() => null);
+  if (!r.ok || out?.ok === false) throw new Error(out?.error || `that did not go through (${r.status})`);
+  if (Array.isArray(out?.artifacts)) {
+    state3 = { ...state3, ...take(out), loaded: true };
+    emit4();
+  } else {
+    await refreshArtifacts();
+  }
+  return out;
+}
+function openArtifact(id) {
+  const value = typeof id === "string" && id ? id : null;
+  if (state3.openId === value) return;
+  state3 = { ...state3, openId: value };
+  emit4();
+}
+function closeArtifact() {
+  if (state3.openId === null) return;
+  state3 = { ...state3, openId: null };
+  emit4();
+}
+
+// app/artifact-format.js
+var KIND_WORD = Object.freeze({
+  plan: "Plan",
+  question: "Question",
+  approval: "Approval",
+  draft: "Draft email",
+  job: "Job",
+  live: "Live work",
+  watch: "Watch",
+  team: "Team",
+  receipt: "Receipt",
+  reference: "Reference",
+  start: "Start"
+});
+var artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? "Artifact");
+function artifactLabelOf(record = {}) {
+  if (record?.kind === "approval" && record.compose === true) {
+    return record.approval?.payload?.channel === "email" ? "Draft email" : "Draft message";
+  }
+  return artifactKindLabel(record?.kind);
+}
+function approvalExpiryWords(expiresAt, { now = Date.now() } = {}) {
+  const at2 = Date.parse(expiresAt ?? "");
+  if (!Number.isFinite(at2)) return "";
+  const mins = Math.max(0, Math.round((at2 - Number(now)) / 6e4));
+  if (mins <= 0) return "Expires now";
+  if (mins < 720) {
+    const d = new Date(at2);
+    const clock4 = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return `Expires at ${clock4}`;
+  }
+  const hours = Math.round(mins / 60);
+  return `Expires in ${hours} hour${hours === 1 ? "" : "s"}`;
+}
+function shelfArtifacts(artifacts = [], renderers = {}) {
+  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
+    const entry = renderers?.[a?.kind];
+    return a?.active === true && (typeof entry === "function" || typeof entry?.Card === "function");
+  });
+}
+function versionsOf(record) {
+  const list3 = Array.isArray(record?.versions) ? record.versions : [];
+  return [...list3].sort((a, b) => Number(b.version) - Number(a.version));
+}
+function recentTrace(traces = [], { now = Date.now(), withinMs = 10 * 60 * 1e3 } = {}) {
+  const list3 = Array.isArray(traces) ? traces : [];
+  const last = list3.at(-1);
+  if (!last) return null;
+  const at2 = Date.parse(last.at ?? "");
+  if (!Number.isFinite(at2) || now - at2 > withinMs) return null;
+  return last;
+}
+var lineLabel = (key, next, prev) => {
+  if (key === "title") return "Title";
+  if (key === "goal") return "Goal";
+  if (key === "why") return "Why";
+  if (key === "review") return "Review date";
+  if (key.startsWith("step:") || key.startsWith("when:")) {
+    const id = key.slice(key.indexOf(":") + 1);
+    const found = [...next?.steps ?? [], ...prev?.steps ?? []].find((s) => s.id === id);
+    const what = key.startsWith("step:") ? "Step" : "When";
+    return found?.label ? `${what}: ${found.label}` : what;
+  }
+  return key;
+};
+var linesDiff = (prev, next) => {
+  const a = prev?.lines;
+  const b = next?.lines;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return [];
+  const keys = [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])];
+  return keys.filter((key) => String(a[key] ?? "") !== String(b[key] ?? "")).map((key) => ({
+    label: lineLabel(key, next, prev),
+    from: a[key] ?? null,
+    to: b[key] ?? null
+  }));
+};
+var FIELD_ROWS = [["title", "Title"], ["goal", "Goal"], ["status", "Status"], ["next", "Next step"]];
+function versionDiff(previous, next) {
+  if (!previous || !next) return [];
+  const hasLines = previous.lines && next.lines && typeof previous.lines === "object" && typeof next.lines === "object";
+  if (hasLines) {
+    const rows3 = linesDiff(previous, next);
+    if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "") && !rows3.some((row) => row.label === "Review date")) {
+      rows3.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
+    }
+    return rows3;
+  }
+  const rows2 = [];
+  const seen = new Set(rows2.map((row) => row.label));
+  for (const [key, label] of FIELD_ROWS) {
+    if (seen.has(label)) continue;
+    if (String(previous?.[key] ?? "") !== String(next?.[key] ?? "")) rows2.push({ label, from: previous?.[key] ?? null, to: next?.[key] ?? null });
+  }
+  if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "")) rows2.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
+  return rows2;
+}
+function snapshotOfPlan(s) {
+  if (!s) return null;
+  const steps = (s.parts ?? []).flatMap((p) => p.steps ?? []);
+  const unique3 = [...new Map(steps.map((x) => [x.id, x])).values()];
+  const yours = unique3.filter((x) => x.who === "you");
+  const hax = unique3.filter((x) => x.who !== "you" && !x.yes);
+  const yes = unique3.filter((x) => x.yes);
+  const all2 = [...new Map([...yours, ...hax, ...yes].map((x) => [x.id, x])).values()];
+  const mine = s.status === "agreed" ? yours.find((x) => x.once && x.mark && !x.done?.count) ?? null : null;
+  const next = mine ?? all2.find((x) => !x.done?.count) ?? null;
+  return {
+    title: s.title,
+    goal: s.goal,
+    status: s.status,
+    version: s.version,
+    next: next?.label ?? null,
+    steps: all2.slice(0, 20).map((x) => ({ id: x.id, label: x.label, who: x.who, yes: Boolean(x.yes), done: Boolean(x.done?.count) })),
+    review: { on: s.review?.on ?? null, due: Boolean(s.review?.due) },
+    look: { open: Boolean(s.look?.open), verdict: s.look?.verdict ?? null },
+    proposed: s.proposed ? { version: s.proposed.version, title: s.proposed.title, ready: Boolean(s.proposed.ready) } : null,
+    lines: s.lines ?? null
+  };
 }
 
 // app/quote-reply.js
@@ -65656,11 +66126,11 @@ var FROM_STORE = "haxjobs.quoteFrom.v1";
 var target = null;
 var open2 = null;
 var replies = null;
-var listeners6 = /* @__PURE__ */ new Set();
+var listeners7 = /* @__PURE__ */ new Set();
 var snap = { target, open: open2, version: 0 };
-var emit4 = () => {
+var emit5 = () => {
   snap = { target, open: open2, version: snap.version + 1 };
-  for (const fn of listeners6) {
+  for (const fn of listeners7) {
     try {
       fn();
     } catch {
@@ -65668,8 +66138,8 @@ var emit4 = () => {
   }
 };
 function subscribeQuote(fn) {
-  listeners6.add(fn);
-  return () => listeners6.delete(fn);
+  listeners7.add(fn);
+  return () => listeners7.delete(fn);
 }
 function readQuote() {
   return snap;
@@ -65698,7 +66168,7 @@ function setReply(key, value) {
   if (String(value ?? "") === "") all().delete(key);
   else all().set(key, String(value));
   save();
-  emit4();
+  emit5();
 }
 var dropReply = (key) => setReply(key, "");
 var origins = null;
@@ -65735,25 +66205,25 @@ function aroundQuote(message, quote, each = 320) {
 }
 function setQuoteTarget(next) {
   target = next && next.inputActions ? next : null;
-  emit4();
+  emit5();
   return () => {
     if (target === next) {
       target = null;
-      emit4();
+      emit5();
     }
   };
 }
 function openQuoteReply({ text: text2, top = 0, left = 0 } = {}) {
-  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").trim();
-  if (!clean18) return false;
-  open2 = { key: quoteKey(clean18), text: clean18, top: Number(top) || 0, left: Number(left) || 0 };
-  emit4();
+  const clean20 = String(text2 ?? "").replace(/\r\n?/g, "\n").trim();
+  if (!clean20) return false;
+  open2 = { key: quoteKey(clean20), text: clean20, top: Number(top) || 0, left: Number(left) || 0 };
+  emit5();
   return true;
 }
 function closeQuoteReply() {
   if (!open2) return;
   open2 = null;
-  emit4();
+  emit5();
 }
 function applyReplies(message) {
   const text2 = String(message ?? "");
@@ -65776,7 +66246,7 @@ ${reply}`;
   });
   if (used) {
     save();
-    emit4();
+    emit5();
   }
   return out;
 }
@@ -65816,8 +66286,8 @@ var personKey = (name) => `${name}.${owner}`;
 var sentKey = () => personKey("haxjobs.sent.v2");
 var readSent = () => {
   try {
-    const list2 = JSON.parse(globalThis.localStorage?.getItem(sentKey()) ?? "[]");
-    return Array.isArray(list2) ? list2.filter((t) => typeof t === "string") : [];
+    const list3 = JSON.parse(globalThis.localStorage?.getItem(sentKey()) ?? "[]");
+    return Array.isArray(list3) ? list3.filter((t) => typeof t === "string") : [];
   } catch {
     return [];
   }
@@ -65847,78 +66317,6 @@ if (typeof globalThis !== "undefined") {
   globalThis.__HAXJOBS_PROMPTS__ = withSentHistory;
 }
 
-// app/rollover.js
-function draftState(value) {
-  let v = value;
-  if (typeof v === "string") {
-    try {
-      v = JSON.parse(v);
-    } catch {
-      const text3 = v.trim();
-      return { text: text3, count: 0, has: Boolean(text3) };
-    }
-  }
-  if (!v || typeof v !== "object") return { text: "", count: 0, has: false };
-  const draft = Object.prototype.hasOwnProperty.call(v, "draft") ? v.draft : v;
-  if (typeof draft === "string") {
-    const text3 = draft.trim();
-    return { text: text3, count: 0, has: Boolean(text3) };
-  }
-  if (!draft || typeof draft !== "object") return { text: "", count: 0, has: false };
-  const text2 = typeof draft.text === "string" ? draft.text.trim() : "";
-  const count = (Array.isArray(draft.references) ? draft.references.length : 0) + (Array.isArray(draft.quotes) ? draft.quotes.length : 0) + (Array.isArray(draft.attachments) ? draft.attachments.length : 0);
-  return { text: text2, count, has: Boolean(text2 || count) };
-}
-var baselineKey = (folder) => `haxjobs.rollover.${folder ?? ""}`;
-function readStoredBaseline(storage, folder, sessionId) {
-  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return null;
-  try {
-    const raw = storage.getItem(baselineKey(folder));
-    if (!raw) return null;
-    const map = JSON.parse(raw);
-    const value = map && typeof map === "object" ? map[sessionId] : null;
-    return typeof value === "string" && value ? { instructions: value } : null;
-  } catch {
-    return null;
-  }
-}
-function writeStoredBaseline(storage, folder, sessionId, instructions) {
-  if (!storage || typeof storage.setItem !== "function" || typeof sessionId !== "string" || !sessionId || typeof instructions !== "string" || !instructions) return;
-  try {
-    const raw = storage.getItem(baselineKey(folder));
-    let map = null;
-    try {
-      map = raw ? JSON.parse(raw) : {};
-    } catch {
-      map = {};
-    }
-    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
-    map[sessionId] = instructions;
-    const keys = Object.keys(map);
-    if (keys.length > 20) for (const old of keys.slice(0, keys.length - 20)) delete map[old];
-    storage.setItem(baselineKey(folder), JSON.stringify(map));
-  } catch {
-  }
-}
-function hasSessionDraft(storage, sessionId) {
-  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return false;
-  try {
-    const raw = storage.getItem(`dsh.conversation.${sessionId}`);
-    return raw == null ? false : draftState(raw).has;
-  } catch {
-    return false;
-  }
-}
-function rolloverDecision({ today = null, instructions = null, session = null, stored = null } = {}) {
-  const why = [];
-  if (!session) return { due: false, why };
-  const sessionDay = typeof session.day === "string" && session.day ? session.day : null;
-  const sessionInstructions = (typeof session.instructions === "string" && session.instructions ? session.instructions : null) ?? (typeof stored?.instructions === "string" && stored.instructions ? stored.instructions : null);
-  if (sessionDay && today && sessionDay !== today) why.push("day");
-  if (sessionInstructions && instructions && sessionInstructions !== instructions) why.push("instructions");
-  return { due: why.length > 0, why };
-}
-
 // app/hax-header.js
 function isHaxConversation(sessionId, homeId = null) {
   if (typeof sessionId !== "string" || sessionId === "") return true;
@@ -65935,79 +66333,428 @@ function heroGreeting(first) {
   const name = typeof first === "string" ? first.trim() : "";
   return name && name !== "You" ? `What's up next, ${name}?` : "";
 }
+function headerWorkState({ running = false, liveQuestions = 0 } = {}) {
+  if (Number(liveQuestions) > 0) return "waiting";
+  return running === true ? "working" : "idle";
+}
 
-// app/history-context.js
-var import_react11 = require("react");
-var HistoryReadOnlyContext = (0, import_react11.createContext)(false);
-var HistoryPlanContext = (0, import_react11.createContext)(null);
-var useHistoryPlan = () => (0, import_react11.useContext)(HistoryPlanContext);
-var useHistoryReadOnly = () => (0, import_react11.useContext)(HistoryReadOnlyContext);
+// app/plan.jsx
+var import_react17 = __toESM(require("react"), 1);
 
-// app/AskBox.jsx
-var import_ask_box = __toESM(require_ask_box(), 1);
-var read2 = () => {
+// app/v3/Fold.jsx
+var import_react16 = __toESM(require("react"), 1);
+var place = (key) => `haxjobs.fold.${getV3().person?.id ?? ""}.${key}`;
+function kept(key) {
   try {
-    return JSON.parse(globalThis.localStorage?.getItem(personKey(ASK_STORE)) ?? "null");
+    const v = globalThis.localStorage?.getItem(place(key));
+    return v === null || v === void 0 ? null : v === "1";
   } catch {
     return null;
   }
-};
-var write = (v) => {
-  try {
-    if (v) globalThis.localStorage?.setItem(personKey(ASK_STORE), JSON.stringify(v));
-    else globalThis.localStorage?.removeItem(personKey(ASK_STORE));
-  } catch {
-  }
-};
-function AskBox({ useProjection, useSession, useSessions, useWorkspaces, sessionId: seat = null, inputActions }) {
-  const plan = typeof useProjection === "function" ? useProjection("haxjobs.plan") : void 0;
-  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
-  const sessionId = seat ?? told;
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
-  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
-  const history = useHistoryReadOnly();
-  const [gone, setGone] = (0, import_react12.useState)(null);
-  const [note, setNote] = (0, import_react12.useState)(null);
-  const mine = !history && ownSession({ list: list2, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen());
-  const { show, keep: keep2 } = mine ? nextAsk(plan, read2()) : { show: null, keep: void 0 };
-  const kept3 = JSON.stringify(keep2);
-  (0, import_react12.useEffect)(() => {
-    if (mine && plan) write(keep2 ?? null);
-  }, [mine, Boolean(plan), kept3]);
-  (0, import_react12.useEffect)(() => {
-    setNote(null);
-  }, [show?.key]);
-  if (!show || show.key === gone) return null;
-  pageStyle("hj-ask-css", import_ask_box.default);
-  const answer2 = (option) => {
-    if (typeof inputActions?.setDraft !== "function" || typeof inputActions.submit !== "function") return;
-    if (hasSessionDraft(globalThis.localStorage, sessionId) || document.querySelector("[data-composer-quote]")) {
-      setNote("Send or clear your message first, then press the button.");
-      return;
+}
+function useFold2(key, start = true) {
+  const [chosen, setChosen] = (0, import_react16.useState)({ key, open: kept(key) });
+  const mine = chosen.key === key ? chosen.open : kept(key);
+  const open3 = mine ?? start;
+  return [open3, () => {
+    setChosen({ key, open: !open3 });
+    try {
+      globalThis.localStorage?.setItem(place(key), open3 ? "0" : "1");
+    } catch {
     }
-    setGone(show.key);
-    write(null);
-    inputActions.setDraft(option.reply);
-    inputActions.submit();
-  };
-  const ownWords = () => {
-    setNote(null);
-    if (typeof inputActions?.focus === "function") inputActions.focus();
-    else document.querySelector('[contenteditable="true"]')?.focus?.();
-    setNote("Type your answer in the message box.");
-  };
-  return /* @__PURE__ */ import_react12.default.createElement("div", { className: "hj-ask-shell" }, /* @__PURE__ */ import_react12.default.createElement("section", { className: "hj-ask", role: "group", "aria-label": "Hax asks" }, /* @__PURE__ */ import_react12.default.createElement("div", { className: "hj-ask-top" }, /* @__PURE__ */ import_react12.default.createElement("span", null, "Hax's question", /* @__PURE__ */ import_react12.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react12.default.createElement("span", { className: "hj-ask-status" }, /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you")), /* @__PURE__ */ import_react12.default.createElement("h3", { className: "hj-ask-q" }, show.question), /* @__PURE__ */ import_react12.default.createElement("p", { className: "hj-ask-sum" }, "Choose an answer, or tell Hax in your own words."), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hj-ask-choices" }, show.options.map((option) => /* @__PURE__ */ import_react12.default.createElement("button", { key: option.label, type: "button", className: "hj-ask-choice", onClick: () => answer2(option) }, /* @__PURE__ */ import_react12.default.createElement("span", null, option.label), /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "arrow", size: 15 }))), /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "hj-ask-own", onClick: ownWords }, /* @__PURE__ */ import_react12.default.createElement(Icon2, { name: "edit", size: 15 }), "Answer in my own words")), /* @__PURE__ */ import_react12.default.createElement("div", { className: "hj-ask-foot" }, /* @__PURE__ */ import_react12.default.createElement("button", { type: "button", className: "hj-ask-notnow", onClick: () => {
-    setGone(show.key);
-    write(null);
-  } }, "Not now")), note ? /* @__PURE__ */ import_react12.default.createElement("p", { className: "hj-ask-note", role: "alert" }, note) : null));
+  }];
+}
+function CardHead({ over, status = null, title, name, onTitle, titleHint, open: open3, onFold, children = null }) {
+  const statusMark = status?.icon ? /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: status.icon, size: 12 }) : status?.state === "running" ? /* @__PURE__ */ import_react16.default.createElement("span", { className: "hjj-status-dot", "aria-hidden": "true" }) : status?.state === "pending" ? /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "wait", size: 12 }) : status?.state === "done" ? /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "check", size: 12 }) : status?.state === "failed" ? /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "fail", size: 12 }) : null;
+  return /* @__PURE__ */ import_react16.default.createElement("header", { className: "hjj-head", onClick: (e) => {
+    if (!e.target.closest("button, a")) onFold();
+  } }, /* @__PURE__ */ import_react16.default.createElement("div", null, /* @__PURE__ */ import_react16.default.createElement("p", { className: "hjj-co" }, /* @__PURE__ */ import_react16.default.createElement("span", { className: "hjj-top" }, over), status ? /* @__PURE__ */ import_react16.default.createElement("span", { className: `hjj-status is-${status.tone || "quiet"}` }, statusMark, status.label) : null), /* @__PURE__ */ import_react16.default.createElement("h3", null, /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", onClick: onTitle, title: titleHint }, title)), children), /* @__PURE__ */ import_react16.default.createElement("button", { type: "button", className: "hjj-fold", "aria-expanded": open3, "aria-label": `${open3 ? "Fold" : "Open"} ${name}`, title: open3 ? "Fold" : "Open", onClick: onFold }, /* @__PURE__ */ import_react16.default.createElement(Icon2, { name: "chev", size: 16, className: open3 ? "is-up" : "" })));
 }
 
-// app/v3/ApprovalDock.jsx
-var import_react22 = __toESM(require("react"), 1);
-var import_settings = __toESM(require_settings(), 1);
+// app/plan.jsx
+var plainError = (error2) => {
+  const t = String(error2?.message ?? error2).replace(/^(strategy|improve): /, "");
+  return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "That did not go through.";
+};
+var endDot = (text2) => /[.!?]$/.test(text2) ? text2 : `${text2}.`;
+function usePress() {
+  const [busy, setBusy] = (0, import_react17.useState)(false);
+  const [error2, setError] = (0, import_react17.useState)(null);
+  const press = async (body) => {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await planOwner(body);
+      await reloadV3(["plan", "foryou"]);
+      if (out?.unkept) showUndo({ text: "Your choice is saved. It could not be added to your record." });
+      else if (out?.told === false) showUndo({ text: "Saved. Hax could not be reached just now, so send a message when you are ready." });
+      else if (out?.also?.length) showUndo({ text: `Also paused, because it builds on this: ${out.also.join(", ")}` });
+      return out ?? true;
+    } catch (e) {
+      setError(plainError(e));
+      reloadV3(["plan"]).catch(() => {
+      });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error: error2, press };
+}
+var seenKey = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
+function useChanged(strategy) {
+  let seen = null;
+  try {
+    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey(strategy.id)) ?? "null");
+  } catch {
+    seen = null;
+  }
+  const next = seenNext(seen, strategy);
+  (0, import_react17.useEffect)(() => {
+    try {
+      globalThis.localStorage?.setItem(seenKey(strategy.id), JSON.stringify(next));
+    } catch {
+    }
+  }, [strategy.id, next.base, next.latest]);
+  return changedLines(strategy, next);
+}
+function ConnectionCheck() {
+  const [busy, setBusy] = (0, import_react17.useState)(false);
+  const [note, setNote] = (0, import_react17.useState)(null);
+  const check = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      await reloadV3(["plan", "connections"]);
+      const browser = getV3().data.connections?.browser;
+      setNote(browser?.connected ? "Chrome is connected." : browser?.profile === "HaxjobsDev" ? "Checked just now. The development app uses its temporary browser." : "Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep it open, then try again.");
+    } catch {
+      setNote("Could not check Chrome just now. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-connect-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "btn small primary", disabled: busy, onClick: check }, busy ? "Checking\u2026" : "Check again"), note ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-connect-note", role: "status" }, note) : null);
+}
+function Requirements({ s }) {
+  if (!s.requirements?.length) return null;
+  return /* @__PURE__ */ import_react17.default.createElement("section", { className: "hjp-connect hjp-reqs", "aria-label": "What this plan needs" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, "What this plan needs"), /* @__PURE__ */ import_react17.default.createElement("ul", { className: "hjp-req-list" }, s.requirements.map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x.key, className: `hjp-req is-${x.state}` }, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-req-head" }, /* @__PURE__ */ import_react17.default.createElement("b", null, x.label), /* @__PURE__ */ import_react17.default.createElement("span", null, REQUIREMENT_WORD[x.state] ?? x.state)), x.detail ? /* @__PURE__ */ import_react17.default.createElement("p", null, x.detail) : null, x.action && x.action !== x.detail ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-req-action" }, x.action) : null))), s.requirements.some((x) => x.kind === "connection" && x.state === "missing") ? /* @__PURE__ */ import_react17.default.createElement(ConnectionCheck, null) : null);
+}
+function Words({ k, changed, children }) {
+  if (!(k in changed)) return children;
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, changed[k] ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("s", null, changed[k]), " ") : null, /* @__PURE__ */ import_react17.default.createElement("ins", null, children));
+}
+function Fold({ tone = "", children, action = null }) {
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: `hjp-fold ${tone}`, "data-hj-live": "" }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-said" }, children), action);
+}
+var Link = ({ children, ...props }) => /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjp-link", ...props }, children);
+var Problem = ({ text: text2 }) => text2 ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-alert", role: "alert" }, text2) : null;
+function Waiting() {
+  const { errors } = useV3();
+  return errors.plan ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf hjf-card" }, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note" }, "This could not be opened just now."), /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
+  }) }, "Try again"))) : /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf hjf-card hjf-pending", role: "status" }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjf-pending-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react17.default.createElement("span", null, "Opening\u2026"));
+}
+function Decide({ s, press, busy, children = null }) {
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, s.waits ? /* @__PURE__ */ import_react17.default.createElement("p", { className: `hjp-waits is-${s.waits.for}` }, s.waits.says) : null, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, s.ready ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null, s.waits?.for === "hax" ? /* @__PURE__ */ import_react17.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, children, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me")));
+}
+function AskHax({ words: words5, children }) {
+  const [state5, setState] = (0, import_react17.useState)("");
+  const send = async () => {
+    setState("sending");
+    try {
+      await sendReply(words5, homeSession.chosen());
+      setState("sent");
+    } catch {
+      setState("failed");
+    }
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: state5 === "sending" || state5 === "sent", onClick: send }, state5 === "sent" ? "Asked" : state5 === "failed" ? "That did not send. Try again" : children);
+}
+function Did({ s, mark, about = null, children }) {
+  const { busy, error: error2, press } = usePress();
+  const [proof, setProof] = (0, import_react17.useState)(null);
+  const did = async (choice = null) => {
+    const out = await press({ action: "did", id: s.id, name: mark.name, about, ...choice ? { choice } : {} });
+    if (out?.proof) setProof({ id: out.proof, choice });
+  };
+  const undo = async () => {
+    if (await press({ action: "undid", id: s.id, proof: proof.id })) setProof(null);
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-did" }, proof ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("span", { role: "status" }, proof.choice ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, "You chose: ", /* @__PURE__ */ import_react17.default.createElement("b", null, proof.choice)) : "Counted"), /* @__PURE__ */ import_react17.default.createElement(Link, { disabled: busy, onClick: undo }, "Undo")) : mark.choices ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjf-acts" }, mark.choices.map((c) => /* @__PURE__ */ import_react17.default.createElement("button", { key: c, type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => did(c) }, c))) : /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, "aria-label": `Count one: ${mark.label}`, onClick: () => did() }, children ?? "Count one"), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function ChangeDecide({ s, children = null }) {
+  const { busy, error: error2, press } = usePress();
+  const p = s.proposed;
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, p.waits ? /* @__PURE__ */ import_react17.default.createElement("p", { className: `hjp-waits is-${p.waits.for}` }, p.waits.for === "hax" ? "Hax is still working on this change." : p.waits.says) : null, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, p.ready ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: p.version }) }, busy ? "Saving\u2026" : "Agree") : null, p.waits?.for === "hax" ? /* @__PURE__ */ import_react17.default.createElement(AskHax, { words: `Please finish the waiting change to "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => press({ action: "drop_change", id: s.id, version: p.version }) }, "Keep my plan"), children), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function ChangeCard({ s }) {
+  const [open3, fold] = useFold2(`plan:${s.id}:change:${s.proposed.version}`);
+  const read3 = () => openPlan(s.id);
+  return /* @__PURE__ */ import_react17.default.createElement("article", { className: "hjf hjf-card hjj hjp hjp-change", "data-hj-live": "", "aria-label": `Hax wants to change this plan: ${s.title}` }, /* @__PURE__ */ import_react17.default.createElement(CardHead, { over: /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react17.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react17.default.createElement("span", null, "Hax")), status: { label: standing(s).words, tone: standing(s).tone, state: standing(s).tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read3, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjj-facts" }, "Your plan carries on as it is until you agree.")), open3 ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react17.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react17.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react17.default.createElement(ChangeDecide, { s }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: read3 }, "See the full plan"))) : null);
+}
+function Counts({ look }) {
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("dl", { className: "hjp-counts" }, look.signs.map((x) => /* @__PURE__ */ import_react17.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react17.default.createElement("dt", null, x.label, x.expected ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-expect" }, ", we hoped for ", x.expected) : null), /* @__PURE__ */ import_react17.default.createElement("dd", null, x.count)))), /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note" }, look.cost.join(". "), "."), look.shared.map((x) => /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note", key: x }, x)), look.owner_runs?.total ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note" }, "Your own requests: ", look.owner_runs.total, " ", look.owner_runs.total === 1 ? "run" : "runs", ", ", look.owner_runs.actions, " recorded ", look.owner_runs.actions === 1 ? "action" : "actions", ". They are kept separate from this plan.") : null);
+}
+function LookDecide({ s }) {
+  const { busy, error: error2, press } = usePress();
+  const [record, setRecord] = (0, import_react17.useState)(true);
+  const [hours, setHours] = (0, import_react17.useState)("");
+  const { look } = s;
+  const decide = (choice) => press({ action: "decide", id: s.id, version: s.version, choice, hours, record });
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-suggests" }, "Hax suggests: ", /* @__PURE__ */ import_react17.default.createElement("b", null, look.proposal_words.toLowerCase()), "."), /* @__PURE__ */ import_react17.default.createElement("details", { className: "hjp-more" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "Record this look back"), /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-tick" }, /* @__PURE__ */ import_react17.default.createElement("input", { type: "checkbox", checked: record, onChange: (e) => setRecord(e.target.checked) }), /* @__PURE__ */ import_react17.default.createElement("span", null, "Add this to my record, for me only: ", look.learnt)), /* @__PURE__ */ import_react17.default.createElement("small", null, "The plan keeps its own note of this look back either way, and Hax can read it."), /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-field is-row" }, "Hours you put in, if you know", /* @__PURE__ */ import_react17.default.createElement("input", { type: "number", min: "0", max: "1000", step: "0.5", inputMode: "decimal", value: hours, onChange: (e) => setHours(e.target.value) }))), /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, look.choices.map(([choice, words5], i) => /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", key: choice, className: `hjf-btn ${i === 0 ? "primary" : i === 1 ? "ghost" : "quiet"}`, disabled: busy, onClick: () => decide(choice) }, words5))), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function LookBack({ s }) {
+  const marks = markList(s);
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react17.default.createElement("p", null, /* @__PURE__ */ import_react17.default.createElement("b", null, s.look.title, "."), " ", s.look.because), /* @__PURE__ */ import_react17.default.createElement(Counts, { look: s.look }), marks.length ? /* @__PURE__ */ import_react17.default.createElement("details", { className: "hjp-marks" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "Something not counted yet?"), marks.map((mark) => /* @__PURE__ */ import_react17.default.createElement("div", { key: mark.name }, /* @__PURE__ */ import_react17.default.createElement("span", null, mark.label), /* @__PURE__ */ import_react17.default.createElement(Did, { s, mark })))) : null, /* @__PURE__ */ import_react17.default.createElement(LookDecide, { s }));
+}
+function LegacyPlanLine({ id: asked = "" }) {
+  const { data } = useV3();
+  const { id } = splitCardId(asked);
+  if (!data.plan) return /* @__PURE__ */ import_react17.default.createElement(Fold, null, "Opening the plan\u2026");
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
+  if (!s) return /* @__PURE__ */ import_react17.default.createElement(Fold, { action: /* @__PURE__ */ import_react17.default.createElement(Link, { onClick: () => openPlan() }, "Open plans") }, "A plan from earlier in our talk");
+  return /* @__PURE__ */ import_react17.default.createElement(Fold, { action: /* @__PURE__ */ import_react17.default.createElement(Link, { onClick: () => openPlan(s.id) }, "Open plan") }, "Plan: ", /* @__PURE__ */ import_react17.default.createElement("b", null, s.title));
+}
+function Steps2({ icon, title, steps, tone = "", more = 0 }) {
+  if (!steps.length) return null;
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: `jd-why ${tone}` }, /* @__PURE__ */ import_react17.default.createElement("h4", null, /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react17.default.createElement("ul", null, steps.map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x.id }, x.label, x.when ? /* @__PURE__ */ import_react17.default.createElement("small", null, x.when) : null)), more ? /* @__PURE__ */ import_react17.default.createElement("li", { className: "is-more" }, "and ", more, " more ", more === 1 ? "step" : "steps") : null));
+}
+function PlanCard2({ s }) {
+  return changeStage(s) === "ready" ? /* @__PURE__ */ import_react17.default.createElement(ChangeCard, { s }) : /* @__PURE__ */ import_react17.default.createElement(RunningCard, { s });
+}
+function PlanAnatomy({ s, mine, read: read3, readLabel = "Open the plan" }) {
+  const groups = stepGroups(s);
+  const all2 = [...groups.you, ...groups.hax, ...groups.yes];
+  const steps = all2.filter((x, i) => all2.findIndex((y) => y.id === x.id) === i).slice(0, 3);
+  const next = mine || steps.find((x) => !x.done?.count) || null;
+  if (!s.goal && !steps.length) return null;
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjk-plan" }, s.goal ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjk-plan-sum" }, endDot(s.goal)) : null, next ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjk-next" }, /* @__PURE__ */ import_react17.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react17.default.createElement("strong", null, next.label)) : null, steps.length > 1 ? /* @__PURE__ */ import_react17.default.createElement("ol", { className: "hjk-steps" }, steps.map((x) => {
+    const done2 = Boolean(x.done?.count);
+    const now = x === mine;
+    return /* @__PURE__ */ import_react17.default.createElement("li", { key: x.id, className: done2 ? "is-done" : now ? "is-current" : "is-waiting" }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjk-step-mark", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "check", size: 12 }) : now ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjk-step-dot" }) : /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "clock", size: 12 })), /* @__PURE__ */ import_react17.default.createElement("span", null, /* @__PURE__ */ import_react17.default.createElement("strong", null, x.label), /* @__PURE__ */ import_react17.default.createElement("small", null, x.who === "you" ? "You" : "Hax")));
+  })) : null, typeof read3 === "function" ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjk-open", onClick: read3 }, readLabel, /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "arrow", size: 14 })) : null);
+}
+function RunningCard({ s }) {
+  const { busy, error: error2, press } = usePress();
+  const changed = Object.keys(useChanged(s)).length;
+  const stands = standing(s);
+  const [open3, fold] = useFold2(`plan:${s.id}:${s.status}`, stands.tone === "yours" || s.status === "paused");
+  const read3 = () => openPlan(s.id);
+  const canUndo = s.undo && (s.undo.action === "agree" || s.undo.action === "end" || s.undo.action === "update" && s.status === "draft");
+  const undo = canUndo ? /* @__PURE__ */ import_react17.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "undo", id: s.id, version: s.version, change_id: s.undo.id }) }, "Undo") : null;
+  const looking = s.status === "agreed" && Boolean(s.look?.open);
+  const g = stepGroups(s);
+  const mine = yoursNow(s);
+  const once = (x) => x.once && s.status !== "draft" ? { ...x, when: x.chose ? `You chose: ${x.chose}` : x.done?.count ? "Done" : "Once" } : x;
+  const readAll = /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: read3 }, "Read it all");
+  return /* @__PURE__ */ import_react17.default.createElement("article", { className: "hjf hjf-card hjj hjp", "data-hj-live": "", "aria-label": s.title }, /* @__PURE__ */ import_react17.default.createElement(CardHead, { over: /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react17.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react17.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read3, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react17.default.createElement(PlanAnatomy, { s, mine, read: read3 })), !open3 ? null : looking ? /* @__PURE__ */ import_react17.default.createElement(LookBack, { s }) : /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, changed ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-changed" }, "Hax changed ", changed, " ", changed === 1 ? "line" : "lines", " since you last read this. They are marked in the whole plan. ", undo) : null, /* @__PURE__ */ import_react17.default.createElement(Requirements, { s }), /* @__PURE__ */ import_react17.default.createElement("div", { className: "jd-whys" }, /* @__PURE__ */ import_react17.default.createElement(Steps2, { icon: "you", title: "You do", steps: g.you.filter((x) => x !== mine).map(once) }), /* @__PURE__ */ import_react17.default.createElement(Steps2, { icon: "play", title: "Hax does", steps: g.hax.map(once), more: g.more, tone: "is-good" }), /* @__PURE__ */ import_react17.default.createElement(Steps2, { icon: "lock", title: "Only with your yes", steps: g.yes.map(({ id, label }) => ({ id, label })), tone: "is-worry" }), /* @__PURE__ */ import_react17.default.createElement(Steps2, { icon: "guide", title: "Could hold it back", steps: s.status === "ended" ? [] : s.unsure.slice(0, 1).map((label) => ({ id: label, label })), tone: "is-unknown" })), s.status === "agreed" ? /* @__PURE__ */ import_react17.default.createElement("dl", { className: "hjp-counts" }, s.signs.map((x) => /* @__PURE__ */ import_react17.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react17.default.createElement("dt", null, x.label), /* @__PURE__ */ import_react17.default.createElement("dd", null, x.count ?? 0)))) : null, mine ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react17.default.createElement("span", null, /* @__PURE__ */ import_react17.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react17.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, /* @__PURE__ */ import_react17.default.createElement("footer", { className: "hjj-foot" }, /* @__PURE__ */ import_react17.default.createElement("p", null, s.status === "draft" ? s.waits?.says ?? "Nothing starts until you agree." : s.status === "agreed" ? judgeWords(s) : s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : "Nothing in it runs."), /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjj-acts" }, s.status === "draft" ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me") : null, s.status === "agreed" ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "pause", id: s.id, version: s.version }) }, "Pause") : null, readAll, s.status === "paused" ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "resume", id: s.id, version: s.version }) }, "Start again") : null, s.status === "draft" && s.waits?.for === "hax" ? /* @__PURE__ */ import_react17.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, s.ready ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null))), open3 && s.proposed ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-undo" }, "Hax is still working on a change to this plan.") : null, open3 && undo && !changed ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-undo" }, undo, " ", s.undo.action === "agree" ? "your yes" : "the last change") : null, /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function DraftDecide({ s }) {
+  const { busy, error: error2, press } = usePress();
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement(Decide, { s, press, busy }), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function PlanHistory({ artifact, current: current2 }) {
+  const versions2 = versionsOf(artifact);
+  return /* @__PURE__ */ import_react17.default.createElement("details", { className: "hjp-history hja-history" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "History"), versions2.length ? /* @__PURE__ */ import_react17.default.createElement("ol", { className: "hja-versions" }, versions2.map((v) => {
+    const diff = versionDiff(v.snapshot, current2 ?? v.snapshot);
+    return /* @__PURE__ */ import_react17.default.createElement("li", { key: `${v.version}-${v.at}` }, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-version-head" }, /* @__PURE__ */ import_react17.default.createElement("b", null, "Version ", v.version), /* @__PURE__ */ import_react17.default.createElement("span", null, versionWords(v.at))), /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-version-say" }, v.summary || "Plan shown"), diff.length ? /* @__PURE__ */ import_react17.default.createElement("ul", { className: "hja-diff" }, diff.map((row) => /* @__PURE__ */ import_react17.default.createElement("li", { key: row.label }, /* @__PURE__ */ import_react17.default.createElement("b", null, row.label), " ", row.from ? /* @__PURE__ */ import_react17.default.createElement("s", null, row.from) : /* @__PURE__ */ import_react17.default.createElement("span", { className: "hja-none" }, "Not set"), " ", /* @__PURE__ */ import_react17.default.createElement("ins", null, row.to ?? "Removed")))) : /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-same" }, "Same as the plan now."));
+  })) : /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-same" }, "No earlier versions yet."));
+}
+function PlanShelfCard({ artifact, onOpen }) {
+  const { data, errors } = useV3();
+  const id = splitCardId(artifact?.ref?.id ?? "").id;
+  const [open3, fold] = useFold2(`artifact:${artifact?.id ?? id}`, true);
+  (0, import_react17.useEffect)(() => {
+    if (!data.plan) reloadV3(["plan"]).catch(() => {
+    });
+  }, [id, Boolean(data.plan)]);
+  if (!artifact) return null;
+  if (!data.plan) return errors.plan ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf hjf-card hja-plan-missing" }, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note" }, "This plan could not be read just now.")) : null;
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
+  if (!s || !LIVE.includes(s.status)) return null;
+  const stands = standing(s);
+  return /* @__PURE__ */ import_react17.default.createElement("article", { className: "hjf hjf-card hjj hjp hja-plan-card", "data-hj-artifact-card": artifact.id, "aria-label": s.title }, /* @__PURE__ */ import_react17.default.createElement(CardHead, { over: /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react17.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react17.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: onOpen, titleHint: "Open the plan", open: open3, onFold: fold }), open3 ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hja-plan-card-body", onClick: (e) => {
+    if (!e.target.closest("button, a")) onOpen?.();
+  } }, /* @__PURE__ */ import_react17.default.createElement(PlanAnatomy, { s, mine: yoursNow(s), read: onOpen, readLabel: "Open details" })) : null);
+}
+function PlanArtifactSheet({ artifact, onClose = null }) {
+  const { data, errors } = useV3();
+  const id = artifact?.ref?.id ?? "";
+  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null;
+  (0, import_react17.useEffect)(() => {
+    if (!data.plan) reloadV3(["plan"]).catch(() => {
+    });
+  }, [id, Boolean(data.plan)]);
+  (0, import_react17.useEffect)(() => {
+    if (data.plan && (!s || !LIVE.includes(s.status))) onClose?.();
+  }, [Boolean(data.plan), id, s?.status]);
+  (0, import_react17.useEffect)(() => {
+    if (s) refreshArtifacts().catch(() => {
+    });
+  }, [s?.version, s?.status, Boolean(s?.look?.open), s?.proposed?.version]);
+  if (!data.plan && !errors.plan) return /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-plan-wait", role: "status" }, "Opening the plan\u2026");
+  if (!data.plan && errors.plan) return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hja-plan-wait" }, /* @__PURE__ */ import_react17.default.createElement("p", null, "This plan could not be read just now."), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
+  }) }, "Try again"));
+  if (!s || !LIVE.includes(s.status)) return null;
+  const snap2 = snapshotOfPlan(s);
+  const mine = yoursNow(s);
+  const line = s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : judgeWords(s);
+  const openFull = () => {
+    onClose?.();
+    openPlan(s.id);
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("article", { className: "hja-plan-sheet", "data-hj-artifact-sheet": artifact.id }, /* @__PURE__ */ import_react17.default.createElement(PlanAnatomy, { s, mine, read: null }), s.look?.open ? /* @__PURE__ */ import_react17.default.createElement("section", { className: "hja-plan-section", "aria-label": "Looking back" }, /* @__PURE__ */ import_react17.default.createElement(LookBack, { s })) : null, s.proposed ? /* @__PURE__ */ import_react17.default.createElement("section", { className: "hja-plan-section", "aria-label": "A change to this plan" }, /* @__PURE__ */ import_react17.default.createElement("h3", { className: "hja-plan-h" }, changeStage(s) === "ready" ? "Hax wants to change this plan" : "Hax is still working on a change"), changeStage(s) === "ready" ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react17.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react17.default.createElement(ChangeDecide, { s })) : /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-plan-note" }, "Your plan carries on as it is until you agree.")) : null, s.status === "draft" ? /* @__PURE__ */ import_react17.default.createElement("section", { className: "hja-plan-section", "aria-label": "Your decision on this plan" }, !s.waits ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-plan-note" }, "Nothing starts until you agree.") : null, /* @__PURE__ */ import_react17.default.createElement(DraftDecide, { s })) : null, mine ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react17.default.createElement("span", null, /* @__PURE__ */ import_react17.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react17.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, !s.look?.open && !s.proposed && s.status !== "draft" && line ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hja-plan-note" }, line) : null, /* @__PURE__ */ import_react17.default.createElement(PlanHistory, { artifact, current: snap2 }), /* @__PURE__ */ import_react17.default.createElement("footer", { className: "hja-plan-foot" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: openFull }, "Open plan", /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "arrow", size: 14 }))));
+}
+function Question({ q }) {
+  const { busy, error: error2, press } = usePress();
+  const [typing, setTyping] = (0, import_react17.useState)(false);
+  const [words5, setWords] = (0, import_react17.useState)(q.better ?? "");
+  const say2 = (decision, more = {}) => press({ action: "answer", id: q.id, decision, ...more });
+  if (q.answered) {
+    const undo = q.answered.can_undo ? /* @__PURE__ */ import_react17.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "unanswer", id: q.id }) }, "Undo") : null;
+    return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement(Fold, { tone: q.answered.now ? "is-on" : "", action: undo }, q.answered.now ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, "Your record now says: ", /* @__PURE__ */ import_react17.default.createElement("b", null, q.answered.now)) : q.now ? "Your record stays as it was" : "Left out of your record"), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+  }
+  return /* @__PURE__ */ import_react17.default.createElement("section", { className: "hjf hjf-card hjp-card", "data-hj-live": "", "aria-label": q.question }, /* @__PURE__ */ import_react17.default.createElement("h3", null, q.question), q.better || q.now ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-two" }, /* @__PURE__ */ import_react17.default.createElement("div", null, /* @__PURE__ */ import_react17.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react17.default.createElement("p", null, q.now ?? "Nothing yet")), q.better ? /* @__PURE__ */ import_react17.default.createElement("div", null, /* @__PURE__ */ import_react17.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react17.default.createElement("p", null, q.better)) : null) : null, /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjf-note" }, q.matters), typing ? /* @__PURE__ */ import_react17.default.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    if (words5.trim()) say2("changed", { words: words5 });
+  } }, /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-field" }, "How should it read?", /* @__PURE__ */ import_react17.default.createElement("textarea", { rows: 3, value: words5, autoFocus: true, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !words5.trim() }, "Save my words"), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setTyping(false) }, "Cancel"))) : /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, q.better ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => say2("yes") }, "Yes, that is right") : null, q.can_say ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => setTyping(true) }, "Not quite") : null, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => say2("no") }, q.now ? "Leave it as it is" : "Leave it out")), !q.better ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "Tell Hax in your own words, in the message box.") : null, /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }));
+}
+function QuestionsCard({ ids = [] }) {
+  const { data } = useV3();
+  if (!data.plan) return /* @__PURE__ */ import_react17.default.createElement(Waiting, null);
+  const list3 = data.plan.questions.filter((q) => ids.length ? ids.includes(q.id) : !q.answered);
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-stack", "data-hj-fence": "improve" }, list3.length ? list3.map((q) => /* @__PURE__ */ import_react17.default.createElement(Question, { key: q.id, q })) : /* @__PURE__ */ import_react17.default.createElement(Fold, { tone: "is-on" }, "No questions about your record are waiting"));
+}
+var usePlanOpen = () => (0, import_react17.useSyncExternalStore)(subscribePlanOpen, planOpen, planOpen);
+function PlanButton() {
+  const { data } = useV3();
+  if (usePlanOpen() !== null || !(data.plan?.strategies ?? []).some((s) => LIVE.includes(s.status))) return null;
+  return /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "foryou", onClick: () => openPlan() }, /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "plan", size: 14 }), /* @__PURE__ */ import_react17.default.createElement("span", { className: "hax-header-label" }, "Plans"));
+}
+function Row({ s, line, note = null, tone = "", edit = null, children }) {
+  const [asking2, setAsking] = (0, import_react17.useState)(false);
+  const [words5, setWords] = (0, import_react17.useState)("");
+  const [error2, setError] = (0, import_react17.useState)(null);
+  const send = async (e) => {
+    e.preventDefault();
+    if (!words5.trim()) return;
+    try {
+      await sendReply(changeMessage(s.title, line, words5), homeSession.chosen());
+      setAsking(false);
+      setWords("");
+      setError(null);
+      showUndo({ text: "Sent to Hax. The page changes when Hax has rewritten it." });
+    } catch {
+      setError("That did not send. Try again.");
+    }
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-row" }, /* @__PURE__ */ import_react17.default.createElement("div", null, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-text" }, children), edit, asking2 ? /* @__PURE__ */ import_react17.default.createElement("form", { className: "hjp-edit", onSubmit: send }, /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-field" }, "What should be different here?", /* @__PURE__ */ import_react17.default.createElement("textarea", { rows: 2, autoFocus: true, value: words5, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: !words5.trim() }, "Send to Hax"), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setAsking(false) }, "Cancel")), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 })) : null), /* @__PURE__ */ import_react17.default.createElement("aside", { className: `${note ? "has-note" : ""} ${tone}` }, note ? /* @__PURE__ */ import_react17.default.createElement("div", null, note) : null, line && s.status !== "ended" && !asking2 ? /* @__PURE__ */ import_react17.default.createElement(Link, { "aria-label": `Change: ${line}`, onClick: () => setAsking(true) }, "Change") : null));
+}
+function When({ s, step, changed }) {
+  const { busy, error: error2, press } = usePress();
+  const [open3, setOpen] = (0, import_react17.useState)(false);
+  const [days, setDays] = (0, import_react17.useState)(step.time?.days ?? []);
+  const [at2, setAt] = (0, import_react17.useState)(step.time?.at ?? "08:00");
+  const words5 = /* @__PURE__ */ import_react17.default.createElement(Words, { k: `when:${step.id}`, changed }, step.when);
+  if (!step.time || s.status === "ended") return /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-when" }, step.who === "you" ? "You. " : "", words5);
+  const start = () => {
+    setDays(step.time.days);
+    setAt(step.time.at);
+    setOpen(!open3);
+  };
+  const save3 = async (e) => {
+    e.preventDefault();
+    if (await press({ action: "when", id: s.id, version: s.version, step: step.id, days, at: at2 })) setOpen(false);
+  };
+  return /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-when" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: start }, words5), open3 ? /* @__PURE__ */ import_react17.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-days", role: "group", "aria-label": "Days" }, DAYS.map(([d, name]) => /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", key: d, "aria-pressed": days.includes(d), onClick: () => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]) }, name))), /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-field is-row" }, "At", /* @__PURE__ */ import_react17.default.createElement("input", { type: "time", required: true, value: at2, onChange: (e) => setAt(e.target.value) })), /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !days.length || !at2 }, "Save"), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 })) : null);
+}
+function ReviewDay({ s, changed }) {
+  const { busy, error: error2, press } = usePress();
+  const [open3, setOpen] = (0, import_react17.useState)(false);
+  const [on, setOn] = (0, import_react17.useState)(s.review.on ?? "");
+  const save3 = async (e) => {
+    e.preventDefault();
+    if (await press({ action: "review_on", id: s.id, version: s.version, on })) setOpen(false);
+  };
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("p", null, "We read this again on ", s.status === "ended" || s.status === "change" ? /* @__PURE__ */ import_react17.default.createElement(Words, { k: "review", changed }, dayWords(s.review.on)) : /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: () => {
+    setOn(s.review.on ?? "");
+    setOpen(!open3);
+  } }, /* @__PURE__ */ import_react17.default.createElement(Words, { k: "review", changed: "review" in changed ? { review: dayWords(changed.review) || null } : {} }, dayWords(s.review.on) || "a day we have not picked")), "."), open3 ? /* @__PURE__ */ import_react17.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react17.default.createElement("label", { className: "hjp-field is-row" }, "Look again on", /* @__PURE__ */ import_react17.default.createElement("input", { type: "date", required: true, value: on, onChange: (e) => setOn(e.target.value) })), /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !on }, "Save"), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 })) : null);
+}
+var SURE = { high: "Hax is confident in this", medium: "Hax is fairly sure of this", low: "Hax is not sure of this yet" };
+function Pages({ s, questions, person }) {
+  const stage = changeStage(s);
+  const [asked, setAsked] = (0, import_react17.useState)(null);
+  if (!stage) return /* @__PURE__ */ import_react17.default.createElement(Sheet, { s, questions, person });
+  const show = asked ?? (stage === "ready" ? "change" : "now");
+  return /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-versions", role: "group", "aria-label": "Which version to read" }, [["change", "With the change"], ["now", "As it runs now"]].map(([id, words5]) => /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", key: id, "aria-pressed": show === id, onClick: () => setAsked(id) }, words5))), show === "change" ? /* @__PURE__ */ import_react17.default.createElement(Sheet, { key: "change", s: asChanged(s), questions, person, change: s }) : /* @__PURE__ */ import_react17.default.createElement(Sheet, { key: "now", s, questions, person }));
+}
+function Sheet({ s, questions, person, change = null }) {
+  const { busy, error: error2, press } = usePress();
+  const seen = useChanged(s);
+  const changed = change ? changeMarks(change) : seen;
+  const go2 = (action, more = {}) => press({ action, id: s.id, version: s.version, ...more });
+  const running = s.status === "agreed" || s.status === "paused";
+  return /* @__PURE__ */ import_react17.default.createElement("article", { className: "hjp-sheet" }, /* @__PURE__ */ import_react17.default.createElement("h1", { tabIndex: -1 }, /* @__PURE__ */ import_react17.default.createElement(Words, { k: "title", changed }, s.title)), change ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "This is how the plan would read. What is new is marked, and nothing changes until you agree.") : null, questions.length ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-stack" }, questions.map((q) => /* @__PURE__ */ import_react17.default.createElement(Question, { key: q.id, q }))) : null, s.look?.open ? /* @__PURE__ */ import_react17.default.createElement("section", { className: "hjp-look", "aria-label": "Looking back" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, s.look.title), /* @__PURE__ */ import_react17.default.createElement("p", null, s.look.because), /* @__PURE__ */ import_react17.default.createElement(Counts, { look: s.look }), /* @__PURE__ */ import_react17.default.createElement(LookDecide, { s })) : null, /* @__PURE__ */ import_react17.default.createElement(Row, { s, line: s.goal, note: s.status === "paused" ? "Paused. Nothing in it runs until you start it again." : running && !s.look?.open ? judgeWords(s) : null }, /* @__PURE__ */ import_react17.default.createElement("p", null, "We are going for this: ", /* @__PURE__ */ import_react17.default.createElement("b", null, /* @__PURE__ */ import_react17.default.createElement(Words, { k: "goal", changed }, endDot(s.goal))))), /* @__PURE__ */ import_react17.default.createElement(Row, { s, line: s.why.says, note: s.why.trial ? "A trial, to find out" : SURE[s.why.sure] }, /* @__PURE__ */ import_react17.default.createElement("p", null, /* @__PURE__ */ import_react17.default.createElement(Words, { k: "why", changed }, s.why.says)), s.why.sources.length ? /* @__PURE__ */ import_react17.default.createElement("ul", { className: "hjp-sources" }, s.why.sources.map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x.url }, /* @__PURE__ */ import_react17.default.createElement("a", { href: x.url, target: "_blank", rel: "noreferrer noopener" }, x.title), ", ", dayWords(x.date)))) : null, s.why.seen.map((x) => /* @__PURE__ */ import_react17.default.createElement("p", { key: x }, endDot(x)))), s.relies.length ? /* @__PURE__ */ import_react17.default.createElement(Row, { s, line: "What it rests on" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, "Why it suits you"), /* @__PURE__ */ import_react17.default.createElement("ul", null, s.relies.map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react17.default.createElement(Requirements, { s }), s.parts.map((p) => /* @__PURE__ */ import_react17.default.createElement("section", { key: p.name }, /* @__PURE__ */ import_react17.default.createElement("h2", null, p.name), p.steps.map((x) => /* @__PURE__ */ import_react17.default.createElement(
+    Row,
+    {
+      key: x.id,
+      s,
+      line: x.label,
+      tone: x.yes ? "is-ask" : "",
+      note: x.yes ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, "Nothing goes out without your yes, every time.", x.done?.count ? /* @__PURE__ */ import_react17.default.createElement("b", null, x.done.count, " so far") : null) : x.done?.count ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("b", null, x.done.count, " so far"), x.done.says) : null
+    },
+    /* @__PURE__ */ import_react17.default.createElement("p", { className: x.yes ? "is-yes" : "" }, /* @__PURE__ */ import_react17.default.createElement(Words, { k: `step:${x.id}`, changed }, x.label)),
+    /* @__PURE__ */ import_react17.default.createElement(When, { s, step: x, changed }),
+    x.blocked_run ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
+    x.run && x.run.status !== "blocked" && x.run.outcome ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "Last attempt: ", x.run.outcome) : null,
+    !running && x.choices ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "You choose: ", x.choices.join(" or ")) : null,
+    running && x.who === "you" && x.mark && !s.signs.some((sign2) => sign2.mark === x.mark) ? /* @__PURE__ */ import_react17.default.createElement(Did, { s, mark: { name: x.mark, label: x.label, choices: x.choices } }, "I did this") : null
+  )))), s.unsure.length || s.cannot_yet.length ? /* @__PURE__ */ import_react17.default.createElement(Row, { s, line: "What could hold it back" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, "What could hold it back"), /* @__PURE__ */ import_react17.default.createElement("ul", null, [...s.unsure, ...s.cannot_yet].map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x }, x)))) : null, s.not_when.length ? /* @__PURE__ */ import_react17.default.createElement(Row, { s, line: "What we leave out" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, "What we leave out"), /* @__PURE__ */ import_react17.default.createElement("ul", null, s.not_when.map((x) => /* @__PURE__ */ import_react17.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react17.default.createElement("section", null, /* @__PURE__ */ import_react17.default.createElement("h2", null, "How we will both know it is working"), s.signs.map((x) => /* @__PURE__ */ import_react17.default.createElement(Row, { key: x.id, s, note: running ? /* @__PURE__ */ import_react17.default.createElement("b", null, x.count ?? 0, " so far") : null }, /* @__PURE__ */ import_react17.default.createElement("p", null, x.label, x.expect ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hjp-expect" }, ", about ", expectWords(x.expect)) : null), x.mark ? /* @__PURE__ */ import_react17.default.createElement(Did, { s, mark: { name: x.mark, label: x.label } }) : null))), /* @__PURE__ */ import_react17.default.createElement(Row, { s, note: null }, /* @__PURE__ */ import_react17.default.createElement(ReviewDay, { s, changed }), s.review.change_if.length ? /* @__PURE__ */ import_react17.default.createElement("p", null, "We change it if: ", listWords(s.review.change_if)) : null, s.review.stop_if.length ? /* @__PURE__ */ import_react17.default.createElement("p", null, "We stop if: ", listWords(s.review.stop_if)) : null), s.builds_on.length ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "This builds on ", s.builds_on.join(" and "), ".") : null, /* @__PURE__ */ import_react17.default.createElement("footer", { className: "hjp-sign" }, /* @__PURE__ */ import_react17.default.createElement("div", null, /* @__PURE__ */ import_react17.default.createElement("b", null, "Hax"), change ? "Suggested this change" : /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, "Suggested ", dayWords(s.suggested_at))), /* @__PURE__ */ import_react17.default.createElement("div", null, s.status === "draft" ? /* @__PURE__ */ import_react17.default.createElement(Decide, { s, press, busy }) : null, change ? /* @__PURE__ */ import_react17.default.createElement(ChangeDecide, { s: change }) : null, running ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("b", null, person), "Agreed ", dayWords(s.agreed_at), s.status === "paused" ? ", paused now" : "", /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => go2(s.status === "paused" ? "resume" : "pause") }, s.status === "paused" ? "Start again" : "Pause this"), s.status === "paused" ? /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => go2("refuse") }, "Put it aside") : null)) : null, s.status === "ended" ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, /* @__PURE__ */ import_react17.default.createElement("b", null, person), endedWord(s)) : null, s.status === "paused" && s.waits ? /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-waits" }, s.waits.says) : null)), /* @__PURE__ */ import_react17.default.createElement(Problem, { text: error2 }), change ? null : /* @__PURE__ */ import_react17.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "What has changed"), /* @__PURE__ */ import_react17.default.createElement("ul", null, s.changes.map((c) => /* @__PURE__ */ import_react17.default.createElement("li", { key: c.id }, c.says, " ", /* @__PURE__ */ import_react17.default.createElement("span", null, dayWords(c.at)), s.undo?.id === c.id ? /* @__PURE__ */ import_react17.default.createElement(Link, { disabled: busy, onClick: () => go2("undo", { change_id: c.id }) }, "Undo") : null)))));
+}
+var ACTION_WORDS = { job_get_ready: "get it ready", job_apply: "apply for me", prepare_role: "prepare this role", check_role: "check this role", onboard_pack: "get it ready", walk_application: "walk me through it", prepare_interview: "prepare me", lead_ready: "get the lead ready", way_start: "start the way in", way_change: "change the way in", way_ask: "ask about it", person_ask: "ask about them" };
+var STATUS_WORDS = { blocked: "blocked", open: "in progress", done: "done", acted: "did some work", incomplete: "stopped early" };
+function OwnRequests({ list: list3 }) {
+  if (!list3?.length) return null;
+  return /* @__PURE__ */ import_react17.default.createElement("section", { className: "hjp-own", "aria-label": "Your own requests" }, /* @__PURE__ */ import_react17.default.createElement("h2", null, "Your own requests"), /* @__PURE__ */ import_react17.default.createElement("ul", null, list3.map((r) => /* @__PURE__ */ import_react17.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react17.default.createElement("b", null, ACTION_WORDS[r.action] ?? String(r.action ?? "work").replace(/_/g, " ")), r.role ? /* @__PURE__ */ import_react17.default.createElement(import_react17.default.Fragment, null, " for ", /* @__PURE__ */ import_react17.default.createElement("span", null, r.name || r.role)) : null, /* @__PURE__ */ import_react17.default.createElement("small", null, STATUS_WORDS[r.status] ?? r.status, r.outcome ? `: ${r.outcome}` : "", " ", r.actions ? `(${r.actions} recorded ${r.actions === 1 ? "action" : "actions"})` : "")))));
+}
+function AllPlans({ list: list3, own: own2 = [] }) {
+  const live = list3.filter((s) => LIVE.includes(s.status));
+  const over = list3.filter((s) => !LIVE.includes(s.status));
+  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-all" }, /* @__PURE__ */ import_react17.default.createElement("h1", { tabIndex: -1 }, "Your plans"), live.length ? /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-stack" }, live.map((s) => /* @__PURE__ */ import_react17.default.createElement(PlanCard2, { key: s.id, s }))) : /* @__PURE__ */ import_react17.default.createElement("p", { className: "hjp-hint" }, "There is no plan yet. Ask Hax how to get the job you want, and one starts here."), over.length ? /* @__PURE__ */ import_react17.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react17.default.createElement("summary", null, "Stopped or put aside (", over.length, ")"), /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-stack" }, over.map((s) => /* @__PURE__ */ import_react17.default.createElement(PlanCard2, { key: s.id, s })))) : null, /* @__PURE__ */ import_react17.default.createElement(OwnRequests, { list: own2 }));
+}
+function PlanPage() {
+  const { data, person } = useV3();
+  const asked = usePlanOpen();
+  const ref = (0, import_react17.useRef)(null);
+  const strategies = data.plan?.strategies ?? [];
+  const s = planShown(strategies, asked);
+  (0, import_react17.useEffect)(() => {
+    const before = document.activeElement;
+    return () => {
+      if (before?.isConnected) before.focus?.({ preventScroll: true });
+    };
+  }, []);
+  (0, import_react17.useEffect)(() => {
+    if (!ref.current) return;
+    ref.current.scrollTop = 0;
+    ref.current.querySelector("h1")?.focus({ preventScroll: true });
+  }, [s?.id]);
+  return /* @__PURE__ */ import_react17.default.createElement("aside", { className: "hjp-page", "aria-label": s ? s.title : "Your plans", ref, onKeyDown: (e) => {
+    if (e.key === "Escape" && !e.target.closest("form")) {
+      if (s) openPlan();
+      else closePlan();
+    }
+  } }, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hjp-bar" }, s ? /* @__PURE__ */ import_react17.default.createElement(Link, { onClick: () => openPlan() }, /* @__PURE__ */ import_react17.default.createElement(Icon2, { name: "back", size: 13 }), " All plans") : /* @__PURE__ */ import_react17.default.createElement("span", null), /* @__PURE__ */ import_react17.default.createElement(Link, { onClick: closePlan }, "Close")), !data.plan ? /* @__PURE__ */ import_react17.default.createElement(Waiting, null) : s ? /* @__PURE__ */ import_react17.default.createElement(Pages, { key: s.id, s, questions: data.plan.questions.filter((q) => !q.answered), person: person.first }) : /* @__PURE__ */ import_react17.default.createElement(AllPlans, { list: strategies, own: data.plan.own_requests ?? [] }));
+}
+
+// app/v3/ApprovalArtifact.jsx
+var import_react26 = __toESM(require("react"), 1);
 
 // app/v3/ApprovalCard.jsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react19 = __toESM(require("react"), 1);
 
 // app/v3/cred.js
 var LOWER = "abcdefghijkmnopqrstuvwxyz";
@@ -66047,18 +66794,18 @@ function primaryHost(entry) {
 }
 function siteMark(entry) {
   const name = String(entry?.name ?? primaryHost(entry) ?? "").replace(/[^a-zA-Z0-9]+/g, " ").trim();
-  const words6 = name.split(/\s+/).filter(Boolean);
-  if (!words6.length) return "?";
-  if (words6.length >= 2) return (words6[0][0] + words6[1][0]).toUpperCase();
-  return words6[0].slice(0, 2).toUpperCase();
+  const words5 = name.split(/\s+/).filter(Boolean);
+  if (!words5.length) return "?";
+  if (words5.length >= 2) return (words5[0][0] + words5[1][0]).toUpperCase();
+  return words5[0].slice(0, 2).toUpperCase();
 }
 function suggestCredentialName(host, existing = []) {
-  const clean18 = String(host ?? "").trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split("/")[0].replace(/:\d+$/, "").replace(/\.$/, "");
-  const labels = clean18.split(".").filter(Boolean);
+  const clean20 = String(host ?? "").trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split("/")[0].replace(/:\d+$/, "").replace(/\.$/, "");
+  const labels = clean20.split(".").filter(Boolean);
   while (labels.length && SUFFIXES.has(labels.join("."))) labels.pop();
   while (labels.length && PREFIXES.has(labels[0])) labels.shift();
   while (labels.length > 1 && SUFFIXES.has(labels[labels.length - 1])) labels.pop();
-  const base = (labels[0] ?? clean18.split(".")[0] ?? "login").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "login";
+  const base = (labels[0] ?? clean20.split(".")[0] ?? "login").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "login";
   const taken = new Set((Array.isArray(existing) ? existing : []).map((x) => String(x)));
   if (!taken.has(base)) return base;
   for (let n = 2; n < 100; n++) if (!taken.has(`${base}-${n}`)) return `${base}-${n}`;
@@ -66072,7 +66819,7 @@ function credDay(value) {
 }
 
 // app/v3/SendSheet.jsx
-var import_react13 = __toESM(require("react"), 1);
+var import_react18 = __toESM(require("react"), 1);
 
 // app/v3/compose.js
 var str = (v) => v === void 0 || v === null ? "" : String(v);
@@ -66128,9 +66875,9 @@ function elsewhere2(request, draft) {
 var forgotten = (draft) => !draft.files?.length && /\b(attach(?:ed|ment|ments|ing)?|enclosed)\b/i.test(str(draft.body)) ? "The email mentions an attachment, but no file is on it." : null;
 var sizeWords = (n) => n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`;
 var opensInTab = (type) => /^(?:application\/pdf|image\/(?:png|jpeg)|text\/plain)$/.test(str(type));
-function tellHax(kind, { channel, to, subject = null, words: words6 = "", edited = false, mine = null } = {}) {
+function tellHax(kind, { channel, to, subject = null, words: words5 = "", edited = false, mine = null } = {}) {
   const what = `the ${channel} to ${Array.isArray(to) ? to.join(", ") : to}${subject ? ` (\u201C${subject}\u201D)` : ""}`;
-  return kind === "change" ? `Please change ${what}: ${words6}${mine ? `
+  return kind === "change" ? `Please change ${what}: ${words5}${mine ? `
 
 Start from my version:
 ${mine}` : ""}` : `Yes, send ${what} now${edited ? ", with the changes I made" : ""}.`;
@@ -66155,9 +66902,9 @@ async function openSheetFile(requestId, name) {
 }
 function SheetBody({ sheet, requestId, onChange = null, busy = false }) {
   const groups = sheetGroups(sheet);
-  const [editing, setEditing] = (0, import_react13.useState)(null);
-  const [words6, setWords] = (0, import_react13.useState)("");
-  const [error2, setError] = (0, import_react13.useState)("");
+  const [editing, setEditing] = (0, import_react18.useState)(null);
+  const [words5, setWords] = (0, import_react18.useState)("");
+  const [error2, setError] = (0, import_react18.useState)("");
   const open3 = async (name) => {
     setError("");
     try {
@@ -66168,24 +66915,24 @@ function SheetBody({ sheet, requestId, onChange = null, busy = false }) {
   };
   const send = (e, label) => {
     e.preventDefault();
-    if (words6.trim()) onChange(label, words6.trim());
+    if (words5.trim()) onChange(label, words5.trim());
   };
-  const row = (a) => /* @__PURE__ */ import_react13.default.createElement("div", { key: a.label, className: `ny-qa${String(a.value).length > LONG ? " long" : ""}` }, /* @__PURE__ */ import_react13.default.createElement("span", { className: "ny-qa-q" }, a.label), /* @__PURE__ */ import_react13.default.createElement("span", { className: "ny-qa-a" }, a.value, a.why ? /* @__PURE__ */ import_react13.default.createElement("small", null, a.why) : null, a.unread ? /* @__PURE__ */ import_react13.default.createElement("small", null, "This site does not show which button is pressed. Hax chose this one.") : null), onChange ? /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "link", disabled: busy, "aria-label": `Change the answer to ${a.label}`, onClick: () => {
+  const row = (a) => /* @__PURE__ */ import_react18.default.createElement("div", { key: a.label, className: `ny-qa${String(a.value).length > LONG ? " long" : ""}` }, /* @__PURE__ */ import_react18.default.createElement("span", { className: "ny-qa-q" }, a.label), /* @__PURE__ */ import_react18.default.createElement("span", { className: "ny-qa-a" }, a.value, a.why ? /* @__PURE__ */ import_react18.default.createElement("small", null, a.why) : null, a.unread ? /* @__PURE__ */ import_react18.default.createElement("small", null, "This site does not show which button is pressed. Hax chose this one.") : null), onChange ? /* @__PURE__ */ import_react18.default.createElement("button", { type: "button", className: "link", disabled: busy, "aria-label": `Change the answer to ${a.label}`, onClick: () => {
     setEditing(editing === a.label ? null : a.label);
     setWords("");
-  } }, "Change") : /* @__PURE__ */ import_react13.default.createElement("span", null), editing === a.label && onChange ? /* @__PURE__ */ import_react13.default.createElement("form", { className: "ny-change", onSubmit: (e) => send(e, a.label) }, /* @__PURE__ */ import_react13.default.createElement("input", { autoFocus: true, value: words6, onChange: (e) => setWords(e.target.value), placeholder: "Say what it should be", "aria-label": `What ${a.label} should say` }), /* @__PURE__ */ import_react13.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words6.trim() || busy }, "Tell Hax")) : null);
-  return /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, groups.check.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", { className: "check" }, "Check ", groups.check.length === 1 ? "this one" : `these ${groups.check.length}`, " first"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-box check" }, groups.check.map(row))) : null, groups.files.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", null, "Files that go ", /* @__PURE__ */ import_react13.default.createElement("small", null, groups.files.length)), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-box" }, groups.files.map((f) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-file", key: f.label }, /* @__PURE__ */ import_react13.default.createElement(Icon2, { name: "file", size: 15 }), /* @__PURE__ */ import_react13.default.createElement("span", null, f.name, " ", /* @__PURE__ */ import_react13.default.createElement("small", null, f.label)), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "link", "aria-label": `Open ${f.name}`, onClick: () => open3(f.name) }, "Open")))), error2 ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, error2) : null) : null, groups.rest.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", null, groups.restTitle, " ", /* @__PURE__ */ import_react13.default.createElement("small", null, groups.rest.length, " ", groups.rest.length === 1 ? "answer" : "answers")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-box" }, groups.rest.map(row))) : null, groups.ticked.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", null, "Ticked for you"), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-box" }, groups.ticked.map((label) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-file", key: label }, /* @__PURE__ */ import_react13.default.createElement(Icon2, { name: "check", size: 15 }), /* @__PURE__ */ import_react13.default.createElement("span", null, label))))) : null, groups.blank.length ? /* @__PURE__ */ import_react13.default.createElement(import_react13.default.Fragment, null, /* @__PURE__ */ import_react13.default.createElement("h3", null, "Left blank ", /* @__PURE__ */ import_react13.default.createElement("small", null, "optional on the form")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-box" }, groups.blank.map((label) => /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-file", key: label }, /* @__PURE__ */ import_react13.default.createElement(Icon2, { name: "minus", size: 15 }), /* @__PURE__ */ import_react13.default.createElement("span", null, label))))) : null);
+  } }, "Change") : /* @__PURE__ */ import_react18.default.createElement("span", null), editing === a.label && onChange ? /* @__PURE__ */ import_react18.default.createElement("form", { className: "ny-change", onSubmit: (e) => send(e, a.label) }, /* @__PURE__ */ import_react18.default.createElement("input", { autoFocus: true, value: words5, onChange: (e) => setWords(e.target.value), placeholder: "Say what it should be", "aria-label": `What ${a.label} should say` }), /* @__PURE__ */ import_react18.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words5.trim() || busy }, "Tell Hax")) : null);
+  return /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, groups.check.length ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h3", { className: "check" }, "Check ", groups.check.length === 1 ? "this one" : `these ${groups.check.length}`, " first"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-box check" }, groups.check.map(row))) : null, groups.files.length ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h3", null, "Files that go ", /* @__PURE__ */ import_react18.default.createElement("small", null, groups.files.length)), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-box" }, groups.files.map((f) => /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-file", key: f.label }, /* @__PURE__ */ import_react18.default.createElement(Icon2, { name: "file", size: 15 }), /* @__PURE__ */ import_react18.default.createElement("span", null, f.name, " ", /* @__PURE__ */ import_react18.default.createElement("small", null, f.label)), /* @__PURE__ */ import_react18.default.createElement("button", { type: "button", className: "link", "aria-label": `Open ${f.name}`, onClick: () => open3(f.name) }, "Open")))), error2 ? /* @__PURE__ */ import_react18.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, error2) : null) : null, groups.rest.length ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h3", null, groups.restTitle, " ", /* @__PURE__ */ import_react18.default.createElement("small", null, groups.rest.length, " ", groups.rest.length === 1 ? "answer" : "answers")), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-box" }, groups.rest.map(row))) : null, groups.ticked.length ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h3", null, "Ticked for you"), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-box" }, groups.ticked.map((label) => /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-file", key: label }, /* @__PURE__ */ import_react18.default.createElement(Icon2, { name: "check", size: 15 }), /* @__PURE__ */ import_react18.default.createElement("span", null, label))))) : null, groups.blank.length ? /* @__PURE__ */ import_react18.default.createElement(import_react18.default.Fragment, null, /* @__PURE__ */ import_react18.default.createElement("h3", null, "Left blank ", /* @__PURE__ */ import_react18.default.createElement("small", null, "optional on the form")), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-box" }, groups.blank.map((label) => /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-file", key: label }, /* @__PURE__ */ import_react18.default.createElement(Icon2, { name: "minus", size: 15 }), /* @__PURE__ */ import_react18.default.createElement("span", null, label))))) : null);
 }
 function SendSheet({ request, onAllow, onDecline, onAsked = null, busy = false, error: error2 = null, inline = false }) {
   const p = request.payload ?? {};
-  const [asking2, setAsking] = (0, import_react13.useState)(false);
-  const [note, setNote] = (0, import_react13.useState)("");
+  const [asking2, setAsking] = (0, import_react18.useState)(false);
+  const [note, setNote] = (0, import_react18.useState)("");
   const wait = waitingWhen(request.expires_at);
-  const change = async (label, words6) => {
+  const change = async (label, words5) => {
     setAsking(true);
     setNote("");
     try {
-      const out = await approvalOwner({ action: "change_answer", request_id: request.id, label, words: words6 });
+      const out = await approvalOwner({ action: "change_answer", request_id: request.id, label, words: words5 });
       if (out.told) onAsked?.();
       else setNote("Hax could not be told. Say the change in the chat.");
     } catch (e) {
@@ -66194,10 +66941,10 @@ function SendSheet({ request, onAllow, onDecline, onAsked = null, busy = false, 
     setAsking(false);
   };
   const tech = [["Site", p.site || request.site], ["Files", p.pack], ["Fingerprint", p.pack_hash || request.pack_hash]].filter(([, v]) => v);
-  return /* @__PURE__ */ import_react13.default.createElement("section", { className: "ny-sheet", role: inline ? "region" : "alertdialog", "aria-labelledby": `ny-sheet-${request.id}` }, /* @__PURE__ */ import_react13.default.createElement("style", null, import_needs.default), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-head" }, /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-kind" }, /* @__PURE__ */ import_react13.default.createElement("i", null), "Hax needs your yes \xB7 Send application", /* @__PURE__ */ import_react13.default.createElement("span", { className: wait.soon ? "amber" : "" }, wait.soon ? wait.when : `Waits until ${clock(request.expires_at)}`)), /* @__PURE__ */ import_react13.default.createElement("h2", { id: `ny-sheet-${request.id}` }, sendTitle(p.employer)), /* @__PURE__ */ import_react13.default.createElement("p", null, p.role ? `${p.role}. ` : "", "Hax has filled in the form", p.site ? ` on ${p.site}` : "", " and read it back. Nothing is sent yet.")), request.earlier_press ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, "An earlier press at ", clock(request.earlier_press), " may have gone through. Look for their email, or open the form, before you say yes.") : null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-body" }, /* @__PURE__ */ import_react13.default.createElement(SheetBody, { sheet: request.sheet, requestId: request.id, onChange: change, busy: busy || asking2 }), tech.length ? /* @__PURE__ */ import_react13.default.createElement("details", { className: "ny-tech" }, /* @__PURE__ */ import_react13.default.createElement("summary", null, "Technical details"), /* @__PURE__ */ import_react13.default.createElement("dl", null, tech.map(([k, v]) => /* @__PURE__ */ import_react13.default.createElement("div", { key: k }, /* @__PURE__ */ import_react13.default.createElement("dt", null, k), /* @__PURE__ */ import_react13.default.createElement("dd", null, v))))) : null), note || error2 ? /* @__PURE__ */ import_react13.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, note || error2) : null, /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-foot" }, /* @__PURE__ */ import_react13.default.createElement("p", null, "Your yes sends these answers and files, once. Just before Submit, Hax reads the last page again. If an answer there or a file has changed, nothing goes and it asks again."), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "hjs-btn", onClick: onDecline, disabled: busy }, "Not yet"), /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "hjs-btn pri", onClick: onAllow, disabled: busy }, "Send application")));
+  return /* @__PURE__ */ import_react18.default.createElement("section", { className: "ny-sheet", role: inline ? "region" : "alertdialog", "aria-labelledby": `ny-sheet-${request.id}` }, /* @__PURE__ */ import_react18.default.createElement("style", null, import_needs.default), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-head" }, /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-kind" }, /* @__PURE__ */ import_react18.default.createElement("i", null), "Hax needs your yes \xB7 Send application", /* @__PURE__ */ import_react18.default.createElement("span", { className: wait.soon ? "amber" : "" }, wait.soon ? wait.when : `Waits until ${clock(request.expires_at)}`)), /* @__PURE__ */ import_react18.default.createElement("h2", { id: `ny-sheet-${request.id}` }, sendTitle(p.employer)), /* @__PURE__ */ import_react18.default.createElement("p", null, p.role ? `${p.role}. ` : "", "Hax has filled in the form", p.site ? ` on ${p.site}` : "", " and read it back. Nothing is sent yet.")), request.earlier_press ? /* @__PURE__ */ import_react18.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, "An earlier press at ", clock(request.earlier_press), " may have gone through. Look for their email, or open the form, before you say yes.") : null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-body" }, /* @__PURE__ */ import_react18.default.createElement(SheetBody, { sheet: request.sheet, requestId: request.id, onChange: change, busy: busy || asking2 }), tech.length ? /* @__PURE__ */ import_react18.default.createElement("details", { className: "ny-tech" }, /* @__PURE__ */ import_react18.default.createElement("summary", null, "Technical details"), /* @__PURE__ */ import_react18.default.createElement("dl", null, tech.map(([k, v]) => /* @__PURE__ */ import_react18.default.createElement("div", { key: k }, /* @__PURE__ */ import_react18.default.createElement("dt", null, k), /* @__PURE__ */ import_react18.default.createElement("dd", null, v))))) : null), note || error2 ? /* @__PURE__ */ import_react18.default.createElement("p", { className: "ny-sheet-note bad", role: "alert" }, note || error2) : null, /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-foot" }, /* @__PURE__ */ import_react18.default.createElement("p", null, "Your yes sends these answers and files, once. Just before Submit, Hax reads the last page again. If an answer there or a file has changed, nothing goes and it asks again."), /* @__PURE__ */ import_react18.default.createElement("button", { type: "button", className: "hjs-btn", onClick: onDecline, disabled: busy }, "Not yet"), /* @__PURE__ */ import_react18.default.createElement("button", { type: "button", className: "hjs-btn pri", onClick: onAllow, disabled: busy }, "Send application")));
 }
 function SheetReader({ card, title, note, actions = [], onClose }) {
-  return /* @__PURE__ */ import_react13.default.createElement("section", { className: "ny-sheet", role: "dialog", "aria-labelledby": "ny-reader-title" }, /* @__PURE__ */ import_react13.default.createElement("style", null, import_needs.default), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-head" }, /* @__PURE__ */ import_react13.default.createElement("h2", { id: "ny-reader-title" }, title), /* @__PURE__ */ import_react13.default.createElement("p", null, note)), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-body" }, card.sheet ? /* @__PURE__ */ import_react13.default.createElement(SheetBody, { sheet: card.sheet, requestId: card.request_id ?? card.id }) : /* @__PURE__ */ import_react13.default.createElement("p", { className: "ny-tech" }, "The list of answers for this card is no longer saved.")), /* @__PURE__ */ import_react13.default.createElement("div", { className: "ny-sheet-foot" }, /* @__PURE__ */ import_react13.default.createElement("button", { type: "button", className: "hjs-btn", onClick: onClose }, "Close"), actions.map((a) => /* @__PURE__ */ import_react13.default.createElement("button", { key: a.id, type: "button", className: `hjs-btn${a.primary ? " pri" : ""}`, onClick: a.run }, a.label))));
+  return /* @__PURE__ */ import_react18.default.createElement("section", { className: "ny-sheet", role: "dialog", "aria-labelledby": "ny-reader-title" }, /* @__PURE__ */ import_react18.default.createElement("style", null, import_needs.default), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-head" }, /* @__PURE__ */ import_react18.default.createElement("h2", { id: "ny-reader-title" }, title), /* @__PURE__ */ import_react18.default.createElement("p", null, note)), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-body" }, card.sheet ? /* @__PURE__ */ import_react18.default.createElement(SheetBody, { sheet: card.sheet, requestId: card.request_id ?? card.id }) : /* @__PURE__ */ import_react18.default.createElement("p", { className: "ny-tech" }, "The list of answers for this card is no longer saved.")), /* @__PURE__ */ import_react18.default.createElement("div", { className: "ny-sheet-foot" }, /* @__PURE__ */ import_react18.default.createElement("button", { type: "button", className: "hjs-btn", onClick: onClose }, "Close"), actions.map((a) => /* @__PURE__ */ import_react18.default.createElement("button", { key: a.id, type: "button", className: `hjs-btn${a.primary ? " pri" : ""}`, onClick: a.run }, a.label))));
 }
 
 // app/v3/ApprovalCard.jsx
@@ -66410,12 +67157,12 @@ function approvalView(request = {}) {
 }
 function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy = false, result = null, inline = false }) {
   const view = approvalView(request);
-  const [done2, setDone] = (0, import_react14.useState)(null);
-  const [error2, setError] = (0, import_react14.useState)(null);
-  const [checked, setChecked] = (0, import_react14.useState)(false);
-  const [password, setPassword] = (0, import_react14.useState)("");
-  const [login, setLogin] = (0, import_react14.useState)(view.login || "");
-  const [made2, setMade] = (0, import_react14.useState)(false);
+  const [done2, setDone] = (0, import_react19.useState)(null);
+  const [error2, setError] = (0, import_react19.useState)(null);
+  const [checked, setChecked] = (0, import_react19.useState)(false);
+  const [password, setPassword] = (0, import_react19.useState)("");
+  const [login, setLogin] = (0, import_react19.useState)(view.login || "");
+  const [made2, setMade] = (0, import_react19.useState)(false);
   const loginId = `apr-login-${String(request?.id || "x").replace(/[^A-Za-z0-9_-]/g, "")}`;
   const passwordId = `apr-pass-${String(request?.id || "x").replace(/[^A-Za-z0-9_-]/g, "")}`;
   const current2 = result || done2;
@@ -66439,7 +67186,7 @@ function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy = fals
   };
   if (current2) {
     const ok = current2 === "allow" || current2 === "approved" || current2?.decision === "allow";
-    return /* @__PURE__ */ import_react14.default.createElement("section", { className: "hjs-approval hjs-approval-done", "aria-label": ok ? "Approved" : "Declined" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: `hjs-approval-result ${ok ? "ok" : "no"}` }, /* @__PURE__ */ import_react14.default.createElement("b", null, ok ? "Approved" : "Declined"), /* @__PURE__ */ import_react14.default.createElement("span", null, ok ? request?.payload?.setting ? "The setting is changed. You can change it back in Settings." : "A one-time approval was issued for this action. It expires on its own." : "Recorded. Hax is told you said no and will not retry.")));
+    return /* @__PURE__ */ import_react19.default.createElement("section", { className: "hjs-approval hjs-approval-done", "aria-label": ok ? "Approved" : "Declined" }, /* @__PURE__ */ import_react19.default.createElement("div", { className: `hjs-approval-result ${ok ? "ok" : "no"}` }, /* @__PURE__ */ import_react19.default.createElement("b", null, ok ? "Approved" : "Declined"), /* @__PURE__ */ import_react19.default.createElement("span", null, ok ? request?.payload?.setting ? "The setting is changed. You can change it back in Settings." : "A one-time approval was issued for this action. It expires on its own." : "Recorded. Hax is told you said no and will not retry.")));
   }
   const expiry = view.rows.find(([k]) => /^Expires$/i.test(k))?.[1] || "";
   const expiryLine = /^(at |in |expires)/i.test(expiry) ? expiry.startsWith("Expires") ? expiry : `Expires ${expiry}` : "";
@@ -66448,24 +67195,24 @@ function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy = fals
   const consequence = request?.type === "standing_rule" && (covers2 || notCovered);
   const rows2 = view.rows.filter(([k]) => !(expiryLine && /^Expires$/i.test(k)) && !(consequence && /^(Covers|Not covered)$/i.test(k)));
   if (request?.type === "submit" && request.sheet) {
-    return /* @__PURE__ */ import_react14.default.createElement(SendSheet, { request, busy, error: error2, onAsked, onAllow: () => act2("allow"), onDecline: () => act2("decline"), inline });
+    return /* @__PURE__ */ import_react19.default.createElement(SendSheet, { request, busy, error: error2, onAsked, onAllow: () => act2("allow"), onDecline: () => act2("decline"), inline });
   }
-  return /* @__PURE__ */ import_react14.default.createElement("section", { className: `hjs-approval${view.compact ? " compact" : ""}`, role: inline ? "region" : "alertdialog", "aria-labelledby": `apr-title-${request?.id || "x"}` }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-top" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hjs-approval-lead" }, "Your approval", /* @__PURE__ */ import_react14.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), approvalKind(request), /* @__PURE__ */ import_react14.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react14.default.createElement("span", { className: "hjs-approval-status is-pending" }, /* @__PURE__ */ import_react14.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you")), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-body" }, /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-heading" }, /* @__PURE__ */ import_react14.default.createElement("h3", { id: `apr-title-${request?.id || "x"}` }, view.title), expiryLine ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hjs-approval-expiry" }, /* @__PURE__ */ import_react14.default.createElement(Icon2, { name: "clock", size: 13 }), expiryLine) : null), /* @__PURE__ */ import_react14.default.createElement("p", { className: "hjs-approval-sub" }, view.sub), view.quote ? /* @__PURE__ */ import_react14.default.createElement("div", { className: `hjs-approval-quote${view.neutral ? " neutral" : ""}` }, view.quote) : null, rows2.length ? /* @__PURE__ */ import_react14.default.createElement("dl", { className: "hjs-approval-rows" }, rows2.map(([k, v]) => /* @__PURE__ */ import_react14.default.createElement("div", { key: k }, /* @__PURE__ */ import_react14.default.createElement("dt", null, k), /* @__PURE__ */ import_react14.default.createElement("dd", null, v)))) : null, consequence ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-consequences" }, /* @__PURE__ */ import_react14.default.createElement("div", null, /* @__PURE__ */ import_react14.default.createElement("h4", null, "What will happen"), /* @__PURE__ */ import_react14.default.createElement("ul", null, covers2 ? /* @__PURE__ */ import_react14.default.createElement("li", null, /* @__PURE__ */ import_react14.default.createElement(Icon2, { name: "check", size: 14 }), covers2) : null)), /* @__PURE__ */ import_react14.default.createElement("div", null, /* @__PURE__ */ import_react14.default.createElement("h4", null, "What will not happen"), /* @__PURE__ */ import_react14.default.createElement("ul", null, notCovered ? /* @__PURE__ */ import_react14.default.createElement("li", null, /* @__PURE__ */ import_react14.default.createElement(Icon2, { name: "close", size: 14 }), notCovered) : null))) : null, view.save ? /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-cred" }, view.showLogin ? /* @__PURE__ */ import_react14.default.createElement(import_react14.default.Fragment, null, /* @__PURE__ */ import_react14.default.createElement("label", { htmlFor: loginId }, "Email"), /* @__PURE__ */ import_react14.default.createElement("input", { id: loginId, type: "text", value: login, onChange: (e) => setLogin(e.target.value), placeholder: "Email or user name", autoComplete: "username", disabled: busy })) : null, /* @__PURE__ */ import_react14.default.createElement("label", { htmlFor: passwordId }, "Password"), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-cred-row" }, /* @__PURE__ */ import_react14.default.createElement("input", { id: passwordId, type: "password", value: password, onChange: (e) => {
+  return /* @__PURE__ */ import_react19.default.createElement("section", { className: `hjs-approval${view.compact ? " compact" : ""}`, role: inline ? "region" : "alertdialog", "aria-labelledby": `apr-title-${request?.id || "x"}` }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-top" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hjs-approval-lead" }, "Your approval", /* @__PURE__ */ import_react19.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), approvalKind(request), /* @__PURE__ */ import_react19.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react19.default.createElement("span", { className: "hjs-approval-status is-pending" }, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you")), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-body" }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-heading" }, /* @__PURE__ */ import_react19.default.createElement("h3", { id: `apr-title-${request?.id || "x"}` }, view.title), expiryLine ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hjs-approval-expiry" }, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: "clock", size: 13 }), expiryLine) : null), /* @__PURE__ */ import_react19.default.createElement("p", { className: "hjs-approval-sub" }, view.sub), view.quote ? /* @__PURE__ */ import_react19.default.createElement("div", { className: `hjs-approval-quote${view.neutral ? " neutral" : ""}` }, view.quote) : null, rows2.length ? /* @__PURE__ */ import_react19.default.createElement("dl", { className: "hjs-approval-rows" }, rows2.map(([k, v]) => /* @__PURE__ */ import_react19.default.createElement("div", { key: k }, /* @__PURE__ */ import_react19.default.createElement("dt", null, k), /* @__PURE__ */ import_react19.default.createElement("dd", null, v)))) : null, consequence ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-consequences" }, /* @__PURE__ */ import_react19.default.createElement("div", null, /* @__PURE__ */ import_react19.default.createElement("h4", null, "What will happen"), /* @__PURE__ */ import_react19.default.createElement("ul", null, covers2 ? /* @__PURE__ */ import_react19.default.createElement("li", null, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: "check", size: 14 }), covers2) : null)), /* @__PURE__ */ import_react19.default.createElement("div", null, /* @__PURE__ */ import_react19.default.createElement("h4", null, "What will not happen"), /* @__PURE__ */ import_react19.default.createElement("ul", null, notCovered ? /* @__PURE__ */ import_react19.default.createElement("li", null, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: "close", size: 14 }), notCovered) : null))) : null, view.save ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-cred" }, view.showLogin ? /* @__PURE__ */ import_react19.default.createElement(import_react19.default.Fragment, null, /* @__PURE__ */ import_react19.default.createElement("label", { htmlFor: loginId }, "Email"), /* @__PURE__ */ import_react19.default.createElement("input", { id: loginId, type: "text", value: login, onChange: (e) => setLogin(e.target.value), placeholder: "Email or user name", autoComplete: "username", disabled: busy })) : null, /* @__PURE__ */ import_react19.default.createElement("label", { htmlFor: passwordId }, "Password"), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-cred-row" }, /* @__PURE__ */ import_react19.default.createElement("input", { id: passwordId, type: "password", value: password, onChange: (e) => {
     setPassword(e.target.value);
     setMade(false);
     setError(null);
-  }, autoComplete: "new-password", disabled: busy }), view.makeOne ? /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => {
+  }, autoComplete: "new-password", disabled: busy }), view.makeOne ? /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => {
     setPassword(generatePassword({ length: 20, symbols: true }));
     setMade(true);
     setError(null);
-  }, disabled: busy }, "Make one for me") : null), made2 ? /* @__PURE__ */ import_react14.default.createElement("span", { className: "hjs-approval-cred-hint" }, "Made here and saved in your password bank.") : null) : null, view.needsCheck ? /* @__PURE__ */ import_react14.default.createElement("label", { className: "hjs-approval-check", htmlFor: checkId }, /* @__PURE__ */ import_react14.default.createElement("input", { id: checkId, type: "checkbox", checked, onChange: (e) => setChecked(e.target.checked), disabled: busy }), /* @__PURE__ */ import_react14.default.createElement("span", null, view.check)) : null, view.stale ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hjs-approval-error", role: "status" }, view.stale) : null, view.note ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hjs-approval-note" }, view.note) : null, error2 ? /* @__PURE__ */ import_react14.default.createElement("p", { className: "hjs-approval-error", role: "alert" }, error2) : null), /* @__PURE__ */ import_react14.default.createElement("div", { className: "hjs-approval-foot" }, /* @__PURE__ */ import_react14.default.createElement("span", { className: "hjs-approval-sp" }), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => act2("decline"), disabled: busy }, view.deny), /* @__PURE__ */ import_react14.default.createElement("button", { type: "button", className: "hjs-btn pri", onClick: () => act2("allow"), disabled: busy || Boolean(view.stale) || view.needsCheck && !checked || view.save && !password || view.showLogin && !login.trim() }, view.allow)));
+  }, disabled: busy }, "Make one for me") : null), made2 ? /* @__PURE__ */ import_react19.default.createElement("span", { className: "hjs-approval-cred-hint" }, "Made here and saved in your password bank.") : null) : null, view.needsCheck ? /* @__PURE__ */ import_react19.default.createElement("label", { className: "hjs-approval-check", htmlFor: checkId }, /* @__PURE__ */ import_react19.default.createElement("input", { id: checkId, type: "checkbox", checked, onChange: (e) => setChecked(e.target.checked), disabled: busy }), /* @__PURE__ */ import_react19.default.createElement("span", null, view.check)) : null, view.stale ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hjs-approval-error", role: "status" }, view.stale) : null, view.note ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hjs-approval-note" }, view.note) : null, error2 ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "hjs-approval-error", role: "alert" }, error2) : null), /* @__PURE__ */ import_react19.default.createElement("div", { className: "hjs-approval-foot" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "hjs-approval-sp" }), /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hjs-btn", onClick: () => act2("decline"), disabled: busy }, view.deny), /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "hjs-btn pri", onClick: () => act2("allow"), disabled: busy || Boolean(view.stale) || view.needsCheck && !checked || view.save && !password || view.showLogin && !login.trim() }, view.allow)));
 }
 
 // app/v3/ComposeCard.jsx
-var import_react15 = __toESM(require("react"), 1);
+var import_react20 = __toESM(require("react"), 1);
 var import_compose3 = __toESM(require_compose(), 1);
 var keyOf = (id) => `haxjobs.compose.${id}`;
-var kept = (id) => {
+var kept2 = (id) => {
   try {
     return JSON.parse(globalThis.sessionStorage?.getItem(keyOf(id)));
   } catch {
@@ -66479,15 +67226,19 @@ var keep = (id, draft) => {
   }
 };
 var openCard = (id) => {
-  try {
-    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-card", { detail: { id } }));
-  } catch {
+  if (id) {
+    openArtifact(`approval:${String(id)}`);
+    refreshArtifacts().catch(() => {
+    });
   }
 };
-var refresh = () => reloadV3(["approvals", "foryou", "today", "hub"]);
+var refresh = () => Promise.allSettled([
+  Promise.resolve().then(() => reloadV3(["approvals", "foryou", "today", "hub"])),
+  refreshArtifacts()
+]);
 function Addresses({ label, value, onChange, disabled, autoFocus = false }) {
-  const [typed, setTyped] = (0, import_react15.useState)("");
-  const [wrong, setWrong] = (0, import_react15.useState)(false);
+  const [typed, setTyped] = (0, import_react20.useState)("");
+  const [wrong, setWrong] = (0, import_react20.useState)(false);
   const add = (text2) => {
     const parts2 = text2.split(/[,;\s]+/).filter(Boolean);
     if (!parts2.length) return;
@@ -66499,7 +67250,7 @@ function Addresses({ label, value, onChange, disabled, autoFocus = false }) {
     setTyped("");
     setWrong(false);
   };
-  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-label", "aria-hidden": "true" }, label), /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-people" }, value.map((a) => /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-person", key: a }, a, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", "aria-label": `Take ${a} off ${label}`, disabled, onClick: () => onChange(value.filter((x) => x !== a)) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "x", size: 11 })))), /* @__PURE__ */ import_react15.default.createElement(
+  return /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-label", "aria-hidden": "true" }, label), /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-people" }, value.map((a) => /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-person", key: a }, a, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", "aria-label": `Take ${a} off ${label}`, disabled, onClick: () => onChange(value.filter((x) => x !== a)) }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "x", size: 11 })))), /* @__PURE__ */ import_react20.default.createElement(
     "input",
     {
       type: "text",
@@ -66534,13 +67285,13 @@ var picked = (file) => new Promise((resolve, reject) => {
   r.readAsDataURL(file);
 });
 function Files({ request, value, onChange, disabled, dropped }) {
-  const [list2, setList] = (0, import_react15.useState)(null);
-  const [busy, setBusy] = (0, import_react15.useState)(false);
-  const [error2, setError] = (0, import_react15.useState)(null);
-  const input = (0, import_react15.useRef)(null);
-  const now = (0, import_react15.useRef)(value);
+  const [list3, setList] = (0, import_react20.useState)(null);
+  const [busy, setBusy] = (0, import_react20.useState)(false);
+  const [error2, setError] = (0, import_react20.useState)(null);
+  const input = (0, import_react20.useRef)(null);
+  const now = (0, import_react20.useRef)(value);
   now.current = value;
-  const say = (e) => setError(String(e?.message ?? e));
+  const say2 = (e) => setError(String(e?.message ?? e));
   const ask = (body) => approvalOwner({ ...body, request_id: request.id });
   const add = async (jobs) => {
     setBusy(true);
@@ -66553,16 +67304,16 @@ function Files({ request, value, onChange, disabled, dropped }) {
       }
       setList(null);
     } catch (e) {
-      say(e);
+      say2(e);
     }
     setBusy(false);
   };
   const addPicked = (files) => add([...files].map((file) => async () => ({ picked: await picked(file) })));
-  (0, import_react15.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     if (dropped?.length) addPicked(dropped);
   }, [dropped]);
   const toggle = async () => {
-    if (list2) {
+    if (list3) {
       setList(null);
       return;
     }
@@ -66570,7 +67321,7 @@ function Files({ request, value, onChange, disabled, dropped }) {
     try {
       setList(await ask({ action: "choices" }));
     } catch (e) {
-      say(e);
+      say2(e);
     }
   };
   const show = async (file) => {
@@ -66586,24 +67337,24 @@ function Files({ request, value, onChange, disabled, dropped }) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 6e4);
     } catch (e) {
-      say(e);
+      say2(e);
     }
   };
-  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-files" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-label", "aria-hidden": "true" }, "Files"), /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-people" }, value.map((f) => /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-file", key: f.path }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-file-open", title: `${f.from}. Open it`, "aria-label": `Open ${f.name}, ${f.from}`, onClick: () => show(f) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react15.default.createElement("b", null, f.name), /* @__PURE__ */ import_react15.default.createElement("i", null, sizeWords(f.bytes))), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", "aria-label": `Take ${f.name} off`, disabled, onClick: () => {
+  return /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-files" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-label", "aria-hidden": "true" }, "Files"), /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-people" }, value.map((f) => /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-file", key: f.path }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-file-open", title: `${f.from}. Open it`, "aria-label": `Open ${f.name}, ${f.from}`, onClick: () => show(f) }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react20.default.createElement("b", null, f.name), /* @__PURE__ */ import_react20.default.createElement("i", null, sizeWords(f.bytes))), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", "aria-label": `Take ${f.name} off`, disabled, onClick: () => {
     onChange(value.filter((x) => x.path !== f.path));
     ask({ action: "detach", path: f.path }).catch(() => {
     });
-  } }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "x", size: 11 })))), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-attach", "aria-expanded": Boolean(list2), disabled: disabled || busy, onClick: toggle }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "clip", size: 14 }), busy ? "Adding\u2026" : value.length ? "Add another" : "Attach a file"))), error2 ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "cmp-say bad flat", role: "alert" }, error2) : null, list2 ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-pick" }, list2.map((g) => /* @__PURE__ */ import_react15.default.createElement("div", { key: g.label }, /* @__PURE__ */ import_react15.default.createElement("h4", null, g.label), g.files.map((f) => {
+  } }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "x", size: 11 })))), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-attach", "aria-expanded": Boolean(list3), disabled: disabled || busy, onClick: toggle }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "clip", size: 14 }), busy ? "Adding\u2026" : value.length ? "Add another" : "Attach a file"))), error2 ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "cmp-say bad flat", role: "alert" }, error2) : null, list3 ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-pick" }, list3.map((g) => /* @__PURE__ */ import_react20.default.createElement("div", { key: g.label }, /* @__PURE__ */ import_react20.default.createElement("h4", null, g.label), g.files.map((f) => {
     const on = value.some((x) => x.path === f.path);
-    return /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", key: f.path, disabled: on || busy, onClick: () => add([() => ({ path: f.path })]) }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: on ? "check" : "file", size: 14 }), /* @__PURE__ */ import_react15.default.createElement("b", null, f.name), /* @__PURE__ */ import_react15.default.createElement("i", null, [g.label, "Your CV"].includes(f.from) || g.label === "For this job" ? sizeWords(f.bytes) : f.from));
-  }))), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-computer", disabled: busy, onClick: () => input.current?.click() }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "plus", size: 14 }), /* @__PURE__ */ import_react15.default.createElement("b", null, "Choose from this computer"))) : null, /* @__PURE__ */ import_react15.default.createElement("input", { ref: input, type: "file", multiple: true, hidden: true, onChange: (e) => {
+    return /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", key: f.path, disabled: on || busy, onClick: () => add([() => ({ path: f.path })]) }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: on ? "check" : "file", size: 14 }), /* @__PURE__ */ import_react20.default.createElement("b", null, f.name), /* @__PURE__ */ import_react20.default.createElement("i", null, [g.label, "Your CV"].includes(f.from) || g.label === "For this job" ? sizeWords(f.bytes) : f.from));
+  }))), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-computer", disabled: busy, onClick: () => input.current?.click() }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "plus", size: 14 }), /* @__PURE__ */ import_react20.default.createElement("b", null, "Choose from this computer"))) : null, /* @__PURE__ */ import_react20.default.createElement("input", { ref: input, type: "file", multiple: true, hidden: true, onChange: (e) => {
     const files = [...e.target.files];
     e.target.value = "";
     if (files.length) addPicked(files);
   } }));
 }
 function TheirEmail({ request, wrote }) {
-  const [state5, setState] = (0, import_react15.useState)({ open: false, mail: null, error: null });
+  const [state5, setState] = (0, import_react20.useState)({ open: false, mail: null, error: null });
   const toggle = async () => {
     const open3 = !state5.open;
     setState((s) => ({ ...s, open: open3, error: null }));
@@ -66615,21 +67366,21 @@ function TheirEmail({ request, wrote }) {
       setState((s) => ({ ...s, error: String(e?.message ?? e) }));
     }
   };
-  return /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-theirs" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-theirs-head", "aria-expanded": state5.open, onClick: toggle }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "chevR", size: 13 }), /* @__PURE__ */ import_react15.default.createElement("span", null, "What ", wrote.name, " wrote"), wrote.when ? /* @__PURE__ */ import_react15.default.createElement("em", null, wrote.when) : null), state5.open ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-theirs-text" }, state5.error ? `It could not be read. ${state5.error}` : state5.mail ? state5.mail.text || "There are no words in it." : "Reading it\u2026") : null);
+  return /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-theirs" }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-theirs-head", "aria-expanded": state5.open, onClick: toggle }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "chevR", size: 13 }), /* @__PURE__ */ import_react20.default.createElement("span", null, "What ", wrote.name, " wrote"), wrote.when ? /* @__PURE__ */ import_react20.default.createElement("em", null, wrote.when) : null), state5.open ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-theirs-text" }, state5.error ? `It could not be read. ${state5.error}` : state5.mail ? state5.mail.text || "There are no words in it." : "Reading it\u2026") : null);
 }
 var QUICK = ["Shorter", "Warmer", "More formal", "More direct"];
 function ComposeCard({ request, onLeave, inline = false }) {
   const view = composeView(request);
-  const [draft, setDraft] = (0, import_react15.useState)(() => ({ ...startOf(request), ...kept(request.id) ?? {} }));
-  const [cc, setCc] = (0, import_react15.useState)(() => Boolean(draft.cc?.length));
-  const [asking2, setAsking] = (0, import_react15.useState)(false);
-  const [words6, setWords] = (0, import_react15.useState)("");
-  const [busy, setBusy] = (0, import_react15.useState)(null);
-  const [error2, setError] = (0, import_react15.useState)(null);
-  const [over, setOver] = (0, import_react15.useState)(false);
-  const [dropped, setDropped] = (0, import_react15.useState)(null);
-  const card = (0, import_react15.useRef)(null);
-  (0, import_react15.useEffect)(() => {
+  const [draft, setDraft] = (0, import_react20.useState)(() => ({ ...startOf(request), ...kept2(request.id) ?? {} }));
+  const [cc, setCc] = (0, import_react20.useState)(() => Boolean(draft.cc?.length));
+  const [asking2, setAsking] = (0, import_react20.useState)(false);
+  const [words5, setWords] = (0, import_react20.useState)("");
+  const [busy, setBusy] = (0, import_react20.useState)(null);
+  const [error2, setError] = (0, import_react20.useState)(null);
+  const [over, setOver] = (0, import_react20.useState)(false);
+  const [dropped, setDropped] = (0, import_react20.useState)(null);
+  const card = (0, import_react20.useRef)(null);
+  (0, import_react20.useEffect)(() => {
     if (!inline) card.current?.focus?.({ preventScroll: true });
   }, [inline]);
   const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere2(request, draft), missing = view.email ? forgotten(draft) : null;
@@ -66683,7 +67434,7 @@ function ComposeCard({ request, onLeave, inline = false }) {
     showUndo({ text: "Discarded. Nothing was sent." });
     await refresh();
   });
-  return /* @__PURE__ */ import_react15.default.createElement(
+  return /* @__PURE__ */ import_react20.default.createElement(
     "section",
     {
       className: `cmp${over ? " over" : ""}${inline ? " inline" : ""}`,
@@ -66707,12 +67458,12 @@ function ComposeCard({ request, onLeave, inline = false }) {
         setDropped([...e.dataTransfer.files]);
       }
     },
-    /* @__PURE__ */ import_react15.default.createElement("style", null, import_compose3.default),
-    /* @__PURE__ */ import_react15.default.createElement("header", { className: "cmp-head" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-heading" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-top" }, /* @__PURE__ */ import_react15.default.createElement("span", null, view.email ? "Draft email" : "Draft message", /* @__PURE__ */ import_react15.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-status" }, "Draft \xB7 not sent")), /* @__PURE__ */ import_react15.default.createElement("h3", { id: `cmp-${request.id}` }, view.title), /* @__PURE__ */ import_react15.default.createElement("p", null, view.why || (view.email ? "Hax wrote it. Change anything you like." : `Hax wrote it. It goes on ${view.site}.`))), onLeave ? /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-x", "aria-label": "Leave it for later", title: "Leave it for later", onClick: onLeave }, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "close", size: 16 })) : null),
-    view.problem && !error2 ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "cmp-say bad", role: "alert" }, view.problem) : null,
-    view.email ? /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-first" }, /* @__PURE__ */ import_react15.default.createElement(Addresses, { label: "To", value: draft.to, onChange: (to) => change({ to }), disabled: Boolean(busy) }), cc ? null : /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-cc", onClick: () => setCc(true) }, "Cc")), cc ? /* @__PURE__ */ import_react15.default.createElement(Addresses, { label: "Cc", value: draft.cc, onChange: (v) => change({ cc: v }), disabled: Boolean(busy), autoFocus: !draft.cc.length }) : null, /* @__PURE__ */ import_react15.default.createElement("label", { className: "cmp-line" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-label" }, "Subject"), /* @__PURE__ */ import_react15.default.createElement("input", { type: "text", className: "cmp-subject", value: draft.subject, maxLength: 300, disabled: Boolean(busy), onChange: (e) => change({ subject: e.target.value }) })), /* @__PURE__ */ import_react15.default.createElement(Files, { request, value: draft.files, onChange: (files) => change({ files }), disabled: Boolean(busy), dropped })) : /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-label" }, "To"), /* @__PURE__ */ import_react15.default.createElement("b", { className: "cmp-who" }, view.who), view.page ? /* @__PURE__ */ import_react15.default.createElement("a", { className: "cmp-link", href: view.page, target: "_blank", rel: "noopener noreferrer" }, "Open the conversation", /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "external", size: 12 })) : null)),
-    [aside, missing].filter(Boolean).map((t) => /* @__PURE__ */ import_react15.default.createElement("p", { className: "cmp-say", role: "status", key: t }, t)),
-    /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-sheet" }, /* @__PURE__ */ import_react15.default.createElement(
+    /* @__PURE__ */ import_react20.default.createElement("style", null, import_compose3.default),
+    /* @__PURE__ */ import_react20.default.createElement("header", { className: "cmp-head" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-heading" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-top" }, /* @__PURE__ */ import_react20.default.createElement("span", null, view.email ? "Draft email" : "Draft message", /* @__PURE__ */ import_react20.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-status" }, "Draft \xB7 not sent")), /* @__PURE__ */ import_react20.default.createElement("h3", { id: `cmp-${request.id}` }, view.title), /* @__PURE__ */ import_react20.default.createElement("p", null, view.why || (view.email ? "Hax wrote it. Change anything you like." : `Hax wrote it. It goes on ${view.site}.`))), onLeave ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-x", "aria-label": "Leave it for later", title: "Leave it for later", onClick: onLeave }, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "close", size: 16 })) : null),
+    view.problem && !error2 ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "cmp-say bad", role: "alert" }, view.problem) : null,
+    view.email ? /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-first" }, /* @__PURE__ */ import_react20.default.createElement(Addresses, { label: "To", value: draft.to, onChange: (to) => change({ to }), disabled: Boolean(busy) }), cc ? null : /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-cc", onClick: () => setCc(true) }, "Cc")), cc ? /* @__PURE__ */ import_react20.default.createElement(Addresses, { label: "Cc", value: draft.cc, onChange: (v) => change({ cc: v }), disabled: Boolean(busy), autoFocus: !draft.cc.length }) : null, /* @__PURE__ */ import_react20.default.createElement("label", { className: "cmp-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-label" }, "Subject"), /* @__PURE__ */ import_react20.default.createElement("input", { type: "text", className: "cmp-subject", value: draft.subject, maxLength: 300, disabled: Boolean(busy), onChange: (e) => change({ subject: e.target.value }) })), /* @__PURE__ */ import_react20.default.createElement(Files, { request, value: draft.files, onChange: (files) => change({ files }), disabled: Boolean(busy), dropped })) : /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-label" }, "To"), /* @__PURE__ */ import_react20.default.createElement("b", { className: "cmp-who" }, view.who), view.page ? /* @__PURE__ */ import_react20.default.createElement("a", { className: "cmp-link", href: view.page, target: "_blank", rel: "noopener noreferrer" }, "Open the conversation", /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "external", size: 12 })) : null)),
+    [aside, missing].filter(Boolean).map((t) => /* @__PURE__ */ import_react20.default.createElement("p", { className: "cmp-say", role: "status", key: t }, t)),
+    /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-sheet" }, /* @__PURE__ */ import_react20.default.createElement(
       "textarea",
       {
         className: "cmp-text",
@@ -66722,137 +67473,20 @@ function ComposeCard({ request, onLeave, inline = false }) {
         disabled: Boolean(busy),
         onChange: (e) => change(view.email ? { body: e.target.value } : { text: e.target.value })
       }
-    ), view.wrote ? /* @__PURE__ */ import_react15.default.createElement(TheirEmail, { request, wrote: view.wrote }) : null),
-    error2 ? /* @__PURE__ */ import_react15.default.createElement("p", { className: "cmp-say bad", role: "alert" }, error2) : null,
-    asking2 ? /* @__PURE__ */ import_react15.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
+    ), view.wrote ? /* @__PURE__ */ import_react20.default.createElement(TheirEmail, { request, wrote: view.wrote }) : null),
+    error2 ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "cmp-say bad", role: "alert" }, error2) : null,
+    asking2 ? /* @__PURE__ */ import_react20.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
       e.preventDefault();
-      if (words6.trim()) ask(words6.trim());
-    } }, /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-quick" }, QUICK.map((q) => /* @__PURE__ */ import_react15.default.createElement("button", { key: q, type: "button", disabled: Boolean(busy), onClick: () => ask(q) }, q))), /* @__PURE__ */ import_react15.default.createElement("div", { className: "cmp-ask-row" }, /* @__PURE__ */ import_react15.default.createElement("input", { type: "text", autoFocus: true, "aria-label": "What should Hax change?", placeholder: "What should Hax change?", maxLength: 400, value: words6, disabled: Boolean(busy), onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "hjs-btn", disabled: Boolean(busy), onClick: () => setAsking(false) }, "Back"), /* @__PURE__ */ import_react15.default.createElement("button", { type: "submit", className: "hjs-btn pri", disabled: Boolean(busy) || !words6.trim() }, busy === "ask" ? "Asking\u2026" : "Ask Hax"))) : /* @__PURE__ */ import_react15.default.createElement("footer", { className: "cmp-foot" }, /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: () => setAsking(true) }, "Ask Hax to change it"), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: discard }, "Discard"), /* @__PURE__ */ import_react15.default.createElement("span", { className: "cmp-state" }, stop ?? (edit ? /* @__PURE__ */ import_react15.default.createElement(import_react15.default.Fragment, null, "Changed by you. ", /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-undo", disabled: Boolean(busy), onClick: () => {
+      if (words5.trim()) ask(words5.trim());
+    } }, /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-quick" }, QUICK.map((q) => /* @__PURE__ */ import_react20.default.createElement("button", { key: q, type: "button", disabled: Boolean(busy), onClick: () => ask(q) }, q))), /* @__PURE__ */ import_react20.default.createElement("div", { className: "cmp-ask-row" }, /* @__PURE__ */ import_react20.default.createElement("input", { type: "text", autoFocus: true, "aria-label": "What should Hax change?", placeholder: "What should Hax change?", maxLength: 400, value: words5, disabled: Boolean(busy), onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "hjs-btn", disabled: Boolean(busy), onClick: () => setAsking(false) }, "Back"), /* @__PURE__ */ import_react20.default.createElement("button", { type: "submit", className: "hjs-btn pri", disabled: Boolean(busy) || !words5.trim() }, busy === "ask" ? "Asking\u2026" : "Ask Hax"))) : /* @__PURE__ */ import_react20.default.createElement("footer", { className: "cmp-foot" }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: () => setAsking(true) }, "Ask Hax to change it"), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: discard }, "Discard"), /* @__PURE__ */ import_react20.default.createElement("span", { className: "cmp-state" }, stop ?? (edit ? /* @__PURE__ */ import_react20.default.createElement(import_react20.default.Fragment, null, "Changed by you. ", /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-undo", disabled: Boolean(busy), onClick: () => {
       keep(request.id, null);
       setDraft(startOf(request));
-    } }, "Put it back")) : view.from ? `From ${view.from}` : "")), /* @__PURE__ */ import_react15.default.createElement("button", { type: "button", className: "cmp-send", disabled: Boolean(busy) || Boolean(stop), onClick: send }, busy === "send" ? "Sending\u2026" : view.send, /* @__PURE__ */ import_react15.default.createElement(Icon2, { name: "send", size: 15 })))
+    } }, "Put it back")) : view.from ? `From ${view.from}` : "")), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "cmp-send", disabled: Boolean(busy) || Boolean(stop), onClick: send }, busy === "send" ? "Sending\u2026" : view.send, /* @__PURE__ */ import_react20.default.createElement(Icon2, { name: "send", size: 15 })))
   );
 }
 
-// app/Bot.jsx
-var import_react16 = __toESM(require("react"), 1);
-
-// app/bots.js
-var TONE_COLOURS = Object.freeze({
-  violet: ["#A585EA", "#7D5CC6", "#E9DFFF", "#C7B0F8"],
-  teal: ["#3FB8A6", "#268878", "#CFF7EF", "#7FDACA"],
-  coral: ["#F0826A", "#C65A43", "#FFE3DB", "#FFB4A2"],
-  gold: ["#E8B048", "#B9832A", "#FFF0CC", "#F8D27C"],
-  rose: ["#E57BA6", "#B9527D", "#FFE0EC", "#F6ABC9"],
-  moss: ["#8DB35B", "#658A36", "#E9F6D4", "#BEDA90"],
-  slate: ["#9AA6B2", "#6F7B88", "#E6EDF3", "#C3CDD7"]
-});
-var toneOf = (tone) => TONE_COLOURS[tone] ?? TONE_COLOURS.slate;
-var WEARS = {
-  code: ['<path d="M16 14 11.500 6.500M32 14l4.500-7.500" stroke="B" stroke-width="2.800" stroke-linecap="round"/><circle cx="11" cy="6" r="3" fill="D"/><circle cx="37" cy="6" r="3" fill="D"/>', ""],
-  data: ['<path d="M15 14V9M24 14V4.500M33 14V7" stroke="B" stroke-width="4.200" stroke-linecap="round"/><path d="M24 4.500V9" stroke="D" stroke-width="4.200" stroke-linecap="round"/>', ""],
-  office: ['<path d="M7 26V22a17 15 0 0 1 34 0v4" fill="none" stroke="B" stroke-width="3.200"/>', '<rect x="3.500" y="22" width="6.500" height="11" rx="3.200" fill="D"/><rect x="38" y="22" width="6.500" height="11" rx="3.200" fill="D"/><path d="M41 33c0 5-5 6.500-9.500 6.500" fill="none" stroke="D" stroke-width="2.400" stroke-linecap="round"/>'],
-  public: ["", '<path d="M24 3 45 10.500 24 18 3 10.500z" fill="B"/><path d="M24 3 45 10.500 24 18z" fill="D" opacity=".350"/><path d="M41 12v8" stroke="D" stroke-width="2.200" stroke-linecap="round"/><circle cx="41" cy="21.500" r="2.200" fill="D"/>'],
-  hands: ["", '<path d="M8.500 17.500a15.500 13.500 0 0 1 31 0z" fill="D"/><path d="M20.500 4.700h7v12.800h-7z" fill="B"/><rect x="4.500" y="15.500" width="39" height="4.400" rx="2.200" fill="B"/>'],
-  clean: ["", '<path d="M38 2.500l1.900 5.100 5.100 1.900-5.100 1.900L38 16.500l-1.900-5.100L31 9.500l5.100-1.900z" fill="D"/><circle cx="29.500" cy="6" r="1.700" fill="D"/>'],
-  care: ['<path d="M24 14v-3" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<path d="M24 12.500c-4-2.600-6-4.500-6-6.900a3 3 0 0 1 6-1.200 3 3 0 0 1 6 1.200c0 2.400-2 4.300-6 6.900z" fill="D"/>'],
-  teach: ["", '<circle cx="18" cy="27" r="6.300" fill="none" stroke="D" stroke-width="1.900"/><circle cx="30" cy="27" r="6.300" fill="none" stroke="D" stroke-width="1.900"/>'],
-  money: ['<path d="M24 14v-3" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="7" r="5.300" fill="D"/><path d="M24 4.500v5" stroke="B" stroke-width="2" stroke-linecap="round"/>'],
-  sell: ["", '<path d="M33 9.500 44 4v14l-11-4.500z" fill="D"/><rect x="28.500" y="8.500" width="5" height="6" rx="1.500" fill="B"/>'],
-  design: ["", '<path d="M8 15.500C8 8.500 16 5 25 5.500S41 11 40 15.500c-6 2.500-26 2.500-32 0z" fill="B"/><path d="M27 5.500l2-3.500" stroke="B" stroke-width="2.600" stroke-linecap="round"/>'],
-  food: ["", '<path d="M13 17v-3.500a5.500 5.500 0 0 1 2-10.500 9 6 0 0 1 18 0 5.500 5.500 0 0 1 2 10.500V17z" fill="D"/><path d="M13 15h22" stroke="B" stroke-width="2"/>'],
-  shop: ['<path d="M17 14V10a7 7 0 0 1 14 0v4" fill="none" stroke="D" stroke-width="2.800"/>', ""],
-  move: ["", '<path d="M10 15.500C10 9 16 6 23 6s13 3 13 9.500z" fill="B"/><path d="M28 13.500h15a2 2 0 0 1 0 4H28z" fill="D"/>'],
-  guard: ["", '<path d="M24 3l8 2.500v5c0 4-3.500 6-8 7.500-4.500-1.500-8-3.500-8-7.500v-5z" fill="D"/>'],
-  people: ["", '<path d="M27 3h13a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-6l-4.500 3.500V14A4 4 0 0 1 23 10V7a4 4 0 0 1 4-4z" fill="D"/>'],
-  science: ['<path d="M24 14V9" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="7" r="2.600" fill="D"/><ellipse cx="24" cy="7" rx="9" ry="3.600" fill="none" stroke="D" stroke-width="1.700" transform="rotate(-18 24 7)"/>'],
-  write: ["", '<path d="M31 17C32 9 37 4 45 2.500 45 10 40 15.500 31 17z" fill="D"/><path d="M29.500 19 40 7.500" stroke="B" stroke-width="1.700" stroke-linecap="round"/>'],
-  night: ["", '<path d="M39.500 14.500A7.500 7.500 0 1 1 34 2.500a6 6 0 0 0 5.500 12z" fill="D"/>'],
-  scout: ['<path d="M24 14V9.500" stroke="B" stroke-width="3" stroke-linecap="round"/>', '<circle cx="24" cy="6" r="3.300" fill="none" stroke="D" stroke-width="2.400"/>']
-};
-var EYES = {
-  open: '<circle cx="18" cy="27" r="2.700"/><circle cx="30" cy="27" r="2.700"/>',
-  rest: '<path d="M15.200 27.500h5.600M27.200 27.500h5.600" fill="none" stroke="C" stroke-width="2.300" stroke-linecap="round" opacity=".700"/>',
-  asks: '<circle cx="18" cy="26.500" r="3.700"/><circle cx="30" cy="26.500" r="3.700"/>'
-};
-var toneVars = (agent) => !agent || agent.id === "hax" ? {} : { "--who": toneOf(agent.tone)[0], "--who-deep": toneOf(agent.tone)[1], "--on-who": "#14171B" };
-function botSvg({ look = "scout", tone = "slate", mood = "open", size = 48 } = {}) {
-  const [a, b, c, d] = toneOf(tone), [behind, front] = WEARS[look] ?? WEARS.scout;
-  const paint2 = (s) => s.replace(/="A"/g, `="${a}"`).replace(/="B"/g, `="${b}"`).replace(/="C"/g, `="${c}"`).replace(/="D"/g, `="${d}"`);
-  return paint2(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 48 48">${behind}<rect x="4" y="24" width="5" height="9" rx="2.500" fill="B"/><rect x="39" y="24" width="5" height="9" rx="2.500" fill="B"/><rect x="7" y="13" width="34" height="29" rx="10" fill="A"/><path d="M7 32v0a10 10 0 0 0 10 10h14a10 10 0 0 0 10-10v3a10 10 0 0 1-10 10H17A10 10 0 0 1 7 35z" fill="B"/><rect x="11.500" y="19.500" width="25" height="15" rx="7.500" fill="#14171B"/><g class="bot-eyes" fill="C">${EYES[mood] ?? EYES.open}</g>${front}</svg>`);
-}
-var botUrl = (options) => `url("data:image/svg+xml,${encodeURIComponent(botSvg(options))}")`;
-
-// app/agent-chats.js
-var UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
-var CHAT = new RegExp(`^agent-([a-z][a-z0-9-]*)-${UUID}$`);
-var AGENT_PLACE = "hj-agent";
-var sameWords = (a, b) => !b || String(a ?? "").trim().toLowerCase() === String(b).trim().toLowerCase();
-var calledName = (agent) => String(agent?.team_name || agent?.name || agent?.id || "");
-var agentPlace = (id) => `${AGENT_PLACE}:${id}`;
-var agentOfPlace = (key) => String(key ?? "").startsWith(`${AGENT_PLACE}:`) ? String(key).slice(AGENT_PLACE.length + 1) : null;
-var agentOfSession = (sessionId) => CHAT.exec(String(sessionId ?? ""))?.[1] ?? null;
-var samePath = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").replace(/\/+$/, "");
-function agentLineIds({ list: list2 = null, workspaces = null, workspace = null, currentId = null } = {}) {
-  const agent = agentOfSession(currentId);
-  if (!agent) return [];
-  const archived = new Set(workspaces?.archivedSessionIds ?? []);
-  return Object.values(list2?.byId ?? {}).filter((s) => s && s.id !== currentId && agentOfSession(s.id) === agent && s.blank !== true && !archived.has(s.id)).filter((s) => !workspace || !s.cwd || samePath(s.cwd, workspace)).sort((a, b) => (Number(a.updatedAt) || 0) - (Number(b.updatedAt) || 0) || String(a.id).localeCompare(String(b.id))).map((s) => s.id);
-}
-function agentOnScreen(list2) {
-  const shown = Object.values(list2?.byId ?? {}).filter((s) => (s?.retainedBy?.mainView ?? 0) > 0);
-  return shown.length ? agentOfSession(shown.sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0].id) : null;
-}
-function agentRows({ team = null, list: list2 = null, statuses = null } = {}) {
-  const chats = {};
-  for (const s of Object.values(list2?.byId ?? {})) {
-    const id = agentOfSession(s?.id);
-    if (!id) continue;
-    const st = typeof statuses?.get === "function" ? statuses.get(s.id) : statuses?.[s.id];
-    const row = chats[id] ??= { running: false, asks: false, unread: false };
-    row.running ||= Boolean(st?.running ?? s.running);
-    row.asks ||= Boolean(st?.pendingInteraction);
-    row.unread ||= Boolean(st?.completionUnread);
-  }
-  return (team?.roster?.agents ?? []).filter((a) => a && a.state !== "removed").map((a) => {
-    const c = chats[a.id] ?? {};
-    const state5 = c.asks ? "asks" : c.running ? "working" : c.unread ? "new" : a.state === "paused" ? "paused" : "";
-    return { id: a.id, name: calledName(a), role: sameWords(calledName(a), a.name) ? "" : String(a.name ?? a.id), look: a.look, tone: a.tone, state: state5, says: { asks: "Has a question for you", working: "Working", new: "New reply", paused: "Paused" }[state5] ?? "" };
-  });
-}
-async function openAgentChat(agent, { fresh: fresh2 = false } = {}) {
-  const r = await globalThis.fetch("/haxjobs/agent-chat", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ agent, ...fresh2 ? { fresh: fresh2 } : {} }) });
-  const out = await r.json().catch(() => null);
-  if (!r.ok || !out?.ok) throw new Error(out?.error || "the chat did not open");
-  return out;
-}
-var jobsRead = null;
-var jobsBy = /* @__PURE__ */ new Map();
-function whoHas(data, appId) {
-  if (!appId) return null;
-  if (jobsRead !== data?.jobteam) {
-    jobsRead = data?.jobteam;
-    jobsBy = new Map([...jobsRead?.found ?? [], ...jobsRead?.jobs ?? []].map((j) => [j.app_id, String(j.agent ?? "").replace(/^hax-track-/, "")]));
-  }
-  const id = jobsBy.get(appId);
-  return (data?.team?.agents ?? []).find((a) => a.id === id && a.state !== "removed") ?? null;
-}
-
-// app/Bot.jsx
-function Bot({ agent, size = 28, mood = "open" }) {
-  const hax = !agent || agent.id === "hax";
-  const svg = (0, import_react16.useMemo)(() => hax ? "" : botSvg({ look: agent.look, tone: agent.tone, mood, size }), [hax, agent?.look, agent?.tone, mood, size]);
-  if (hax) return /* @__PURE__ */ import_react16.default.createElement(Mark, { size });
-  return /* @__PURE__ */ import_react16.default.createElement("span", { className: `hj-bot is-${mood}`, "aria-hidden": "true", style: { display: "inline-block", flex: "none", width: size, height: size, lineHeight: 0 }, dangerouslySetInnerHTML: { __html: svg } });
-}
-function Who({ agent, named = false }) {
-  if (!agent) return null;
-  return /* @__PURE__ */ import_react16.default.createElement("span", { className: "who", style: toneVars(agent), title: `${calledName(agent)} has this` }, /* @__PURE__ */ import_react16.default.createElement(Bot, { agent, size: 16 }), named ? /* @__PURE__ */ import_react16.default.createElement("span", null, calledName(agent)) : /* @__PURE__ */ import_react16.default.createElement("span", { className: "who-sr" }, calledName(agent)));
-}
-var whoRow = (agent) => agent ? { "data-who": agent.id, style: toneVars(agent) } : {};
-
 // app/v3/NeedsYou.jsx
-var import_react21 = __toESM(require("react"), 1);
+var import_react25 = __toESM(require("react"), 1);
 
 // app/v3/plain.js
 var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -66901,7 +67535,7 @@ function foldFailures(rows2 = []) {
 }
 
 // app/markdown.jsx
-var import_react17 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 var TICK = String.fromCharCode(96);
 var SAFE = /^(https?:|mailto:|#)/i;
 var safeHref = (href) => SAFE.test(String(href ?? "").trim()) ? String(href).trim() : null;
@@ -66915,13 +67549,13 @@ function Inline({ text: text2 }) {
   while (m = re.exec(source)) {
     if (m.index > at2) out.push(source.slice(at2, m.index));
     const token = m[0];
-    if (token.startsWith(TICK)) out.push(/* @__PURE__ */ import_react17.default.createElement("code", { key: key++, className: "hx-md-code" }, token.slice(1, -1)));
-    else if (token.startsWith("**")) out.push(/* @__PURE__ */ import_react17.default.createElement("strong", { key: key++ }, token.slice(2, -2)));
-    else if (token.startsWith("*") || token.startsWith("_")) out.push(/* @__PURE__ */ import_react17.default.createElement("em", { key: key++ }, token.slice(1, -1)));
+    if (token.startsWith(TICK)) out.push(/* @__PURE__ */ import_react21.default.createElement("code", { key: key++, className: "hx-md-code" }, token.slice(1, -1)));
+    else if (token.startsWith("**")) out.push(/* @__PURE__ */ import_react21.default.createElement("strong", { key: key++ }, token.slice(2, -2)));
+    else if (token.startsWith("*") || token.startsWith("_")) out.push(/* @__PURE__ */ import_react21.default.createElement("em", { key: key++ }, token.slice(1, -1)));
     else {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
       const href = link ? safeHref(link[2]) : null;
-      if (href) out.push(/* @__PURE__ */ import_react17.default.createElement("a", { key: key++, href, target: "_blank", rel: "noreferrer noopener" }, link[1]));
+      if (href) out.push(/* @__PURE__ */ import_react21.default.createElement("a", { key: key++, href, target: "_blank", rel: "noreferrer noopener" }, link[1]));
       else out.push(token);
     }
     at2 = m.index + token.length;
@@ -67006,12 +67640,12 @@ function parseBlocks(src) {
 }
 function inlineLines(text2) {
   const parts2 = String(text2 ?? "").split("\n");
-  return parts2.flatMap((part, i) => [/* @__PURE__ */ import_react17.default.createElement(Inline, { key: "t" + i, text: part }), i === parts2.length - 1 ? null : /* @__PURE__ */ import_react17.default.createElement("br", { key: "b" + i })]);
+  return parts2.flatMap((part, i) => [/* @__PURE__ */ import_react21.default.createElement(Inline, { key: "t" + i, text: part }), i === parts2.length - 1 ? null : /* @__PURE__ */ import_react21.default.createElement("br", { key: "b" + i })]);
 }
 function CodeBlock({ code = "", lang = "text", meta = "" }) {
-  const [copied, setCopied] = (0, import_react17.useState)(false);
-  const [wrap, setWrap] = (0, import_react17.useState)(false);
-  const timer2 = (0, import_react17.useRef)(null);
+  const [copied, setCopied] = (0, import_react21.useState)(false);
+  const [wrap, setWrap] = (0, import_react21.useState)(false);
+  const timer2 = (0, import_react21.useRef)(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
@@ -67021,30 +67655,30 @@ function CodeBlock({ code = "", lang = "text", meta = "" }) {
     } catch {
     }
   };
-  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hx-code" + (wrap ? " wrap" : "") }, /* @__PURE__ */ import_react17.default.createElement("div", { className: "hx-code-head" }, /* @__PURE__ */ import_react17.default.createElement("span", { className: "hx-code-lang" }, lang === "text" ? "code" : lang, meta ? /* @__PURE__ */ import_react17.default.createElement("span", { className: "hx-code-meta" }, " ", meta) : null), /* @__PURE__ */ import_react17.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: () => setWrap(!wrap) }, wrap ? "No wrap" : "Wrap"), /* @__PURE__ */ import_react17.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: copy }, copied ? "Copied" : "Copy")), /* @__PURE__ */ import_react17.default.createElement("pre", null, /* @__PURE__ */ import_react17.default.createElement("code", null, code)));
+  return /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-code" + (wrap ? " wrap" : "") }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-code-head" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-code-lang" }, lang === "text" ? "code" : lang, meta ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "hx-code-meta" }, " ", meta) : null), /* @__PURE__ */ import_react21.default.createElement("span", { className: "grow" }), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: () => setWrap(!wrap) }, wrap ? "No wrap" : "Wrap"), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "hx-code-btn", onClick: copy }, copied ? "Copied" : "Copy")), /* @__PURE__ */ import_react21.default.createElement("pre", null, /* @__PURE__ */ import_react21.default.createElement("code", null, code)));
 }
 function Markdown({ text: text2 = "", compact = false }) {
-  const blocks = (0, import_react17.useMemo)(() => parseBlocks(text2), [text2]);
+  const blocks = (0, import_react21.useMemo)(() => parseBlocks(text2), [text2]);
   if (!text2 || !String(text2).trim()) return null;
-  return /* @__PURE__ */ import_react17.default.createElement("div", { className: "hx-md" + (compact ? " compact" : "") }, blocks.map((b, i) => {
-    if (b.type === "code") return /* @__PURE__ */ import_react17.default.createElement(CodeBlock, { key: i, code: b.code, lang: b.lang, meta: b.meta });
+  return /* @__PURE__ */ import_react21.default.createElement("div", { className: "hx-md" + (compact ? " compact" : "") }, blocks.map((b, i) => {
+    if (b.type === "code") return /* @__PURE__ */ import_react21.default.createElement(CodeBlock, { key: i, code: b.code, lang: b.lang, meta: b.meta });
     if (b.type === "heading") {
       const Tag = "h" + Math.min(6, Math.max(2, b.level));
-      return /* @__PURE__ */ import_react17.default.createElement(Tag, { key: i, className: "hx-md-heading" }, inlineLines(b.text));
+      return /* @__PURE__ */ import_react21.default.createElement(Tag, { key: i, className: "hx-md-heading" }, inlineLines(b.text));
     }
-    if (b.type === "rule") return /* @__PURE__ */ import_react17.default.createElement("hr", { key: i, className: "hx-md-rule" });
-    if (b.type === "quote") return /* @__PURE__ */ import_react17.default.createElement("blockquote", { key: i, className: "hx-md-quote" }, inlineLines(b.text));
-    if (b.type === "table") return /* @__PURE__ */ import_react17.default.createElement("div", { key: i, className: "hx-md-tablewrap" }, /* @__PURE__ */ import_react17.default.createElement("table", { className: "hx-md-table" }, /* @__PURE__ */ import_react17.default.createElement("thead", null, /* @__PURE__ */ import_react17.default.createElement("tr", null, b.head.map((h, n) => /* @__PURE__ */ import_react17.default.createElement("th", { key: n }, inlineLines(h))))), /* @__PURE__ */ import_react17.default.createElement("tbody", null, b.rows.map((row, n) => /* @__PURE__ */ import_react17.default.createElement("tr", { key: n }, row.map((cell, m) => /* @__PURE__ */ import_react17.default.createElement("td", { key: m }, inlineLines(cell))))))));
+    if (b.type === "rule") return /* @__PURE__ */ import_react21.default.createElement("hr", { key: i, className: "hx-md-rule" });
+    if (b.type === "quote") return /* @__PURE__ */ import_react21.default.createElement("blockquote", { key: i, className: "hx-md-quote" }, inlineLines(b.text));
+    if (b.type === "table") return /* @__PURE__ */ import_react21.default.createElement("div", { key: i, className: "hx-md-tablewrap" }, /* @__PURE__ */ import_react21.default.createElement("table", { className: "hx-md-table" }, /* @__PURE__ */ import_react21.default.createElement("thead", null, /* @__PURE__ */ import_react21.default.createElement("tr", null, b.head.map((h, n) => /* @__PURE__ */ import_react21.default.createElement("th", { key: n }, inlineLines(h))))), /* @__PURE__ */ import_react21.default.createElement("tbody", null, b.rows.map((row, n) => /* @__PURE__ */ import_react21.default.createElement("tr", { key: n }, row.map((cell, m) => /* @__PURE__ */ import_react21.default.createElement("td", { key: m }, inlineLines(cell))))))));
     if (b.type === "list") {
       const Tag = b.ordered ? "ol" : "ul";
-      return /* @__PURE__ */ import_react17.default.createElement(Tag, { key: i, className: "hx-md-list" }, b.items.map((item, n) => /* @__PURE__ */ import_react17.default.createElement("li", { key: n }, inlineLines(item))));
+      return /* @__PURE__ */ import_react21.default.createElement(Tag, { key: i, className: "hx-md-list" }, b.items.map((item, n) => /* @__PURE__ */ import_react21.default.createElement("li", { key: n }, inlineLines(item))));
     }
-    return /* @__PURE__ */ import_react17.default.createElement("p", { key: i, className: "hx-md-p" }, inlineLines(b.text));
+    return /* @__PURE__ */ import_react21.default.createElement("p", { key: i, className: "hx-md-p" }, inlineLines(b.text));
   }));
 }
 
 // app/v3/side.js
-var import_react18 = require("react");
+var import_react22 = require("react");
 
 // app/v3/ask.js
 var REF_KINDS = Object.freeze(["job", "need", "update", "model", "rule", "bank", "track", "run", "permission", "place"]);
@@ -67204,17 +67838,17 @@ function nearestRefs(nodes, refOf) {
   return out;
 }
 function trimQuote(text2, max = MAX_QUOTE) {
-  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean18) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean18.length <= max) return clean18;
-  const cut = clean18.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean20 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean20) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean20.length <= max) return clean20;
+  const cut = clean20.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function trimQuestion(text2, max = MAX_QUESTION) {
-  const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-  if (!clean18) return "";
-  if (!Number.isFinite(max) || max <= 0 || clean18.length <= max) return clean18;
-  const cut = clean18.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
+  const clean20 = String(text2 ?? "").replace(/\r\n?/g, "\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!clean20) return "";
+  if (!Number.isFinite(max) || max <= 0 || clean20.length <= max) return clean20;
+  const cut = clean20.slice(0, Math.max(1, max - 1)).replace(/\s+$/u, "");
   return `${cut}\u2026`;
 }
 function quoteLines(text2) {
@@ -67235,39 +67869,39 @@ function selectionSnapshot({ text: text2 = "", refs = [], editable = false, inRo
   if (editable || !inRoot) return null;
   const quote = trimQuote(text2);
   if (!quote) return null;
-  const list2 = [];
+  const list3 = [];
   for (const item of Array.isArray(refs) ? refs : []) {
     const raw = typeof item === "string" ? item : item?.ref;
     const parsed = parseRef(raw);
-    if (!parsed || list2.some((r) => r.ref === parsed.raw)) continue;
+    if (!parsed || list3.some((r) => r.ref === parsed.raw)) continue;
     const label = cleanLabel(typeof item === "object" ? item?.label : "") || describeRef(parsed.raw);
-    list2.push({ ref: parsed.raw, label });
+    list3.push({ ref: parsed.raw, label });
   }
-  if (!list2.length) return null;
-  return { quote, refs: list2 };
+  if (!list3.length) return null;
+  return { quote, refs: list3 };
 }
 function formatAskEnvelope({ quote = "", refs = [], question = "", context = "", max = ANSWER_MAX } = {}) {
   const cleanQuote = trimQuote(quote);
   const cleanQuestion = trimQuestion(question);
   if (!cleanQuote || !cleanQuestion) return "";
-  const list2 = [];
+  const list3 = [];
   for (const item of Array.isArray(refs) ? refs : []) {
     const raw = typeof item === "string" ? item : item?.ref;
     const parsed = parseRef(raw);
-    if (!parsed || list2.some((r) => r.ref === parsed.raw)) continue;
+    if (!parsed || list3.some((r) => r.ref === parsed.raw)) continue;
     const label = cleanLabel(typeof item === "object" ? item?.label : "") || describeRef(parsed.raw);
-    list2.push({ ref: parsed.raw, label });
+    list3.push({ ref: parsed.raw, label });
   }
-  if (!list2.length) return "";
+  if (!list3.length) return "";
   const limit = Number.isFinite(max) && max > 0 ? max : ANSWER_MAX;
-  const shown = list2.slice(0, MAX_ENVELOPE_REFS);
+  const shown = list3.slice(0, MAX_ENVELOPE_REFS);
   let quoteText = cleanQuote;
   let refsShown = shown;
   let body = "";
   const composeHead = (quoteNow, refsNow) => {
     const label = cleanLabel(context) || contextLabel(refsNow);
     const lines = [`[Quoted from ${label}]`, quoteLines(quoteNow), ...refsNow.map((r) => `[ref: ${r.ref}]`)];
-    if (list2.length > refsNow.length) lines.push(`[refs omitted: ${list2.length - refsNow.length} more]`);
+    if (list3.length > refsNow.length) lines.push(`[refs omitted: ${list3.length - refsNow.length} more]`);
     return lines.join("\n");
   };
   while (refsShown.length > 1 && composeHead(quoteText, refsShown).length + 3 > limit) refsShown = refsShown.slice(0, -1);
@@ -67326,32 +67960,32 @@ var remembered = () => {
     return null;
   }
 };
-var state3 = { chat: null, chats: [], page: false, loaded: false };
-var listeners7 = /* @__PURE__ */ new Set();
+var state4 = { chat: null, chats: [], page: false, loaded: false };
+var listeners8 = /* @__PURE__ */ new Set();
 var set2 = (next) => {
-  state3 = { ...state3, ...next };
+  state4 = { ...state4, ...next };
   if ("chat" in next) {
     try {
-      if (state3.chat) globalThis.sessionStorage?.setItem(KEY, JSON.stringify(state3.chat));
+      if (state4.chat) globalThis.sessionStorage?.setItem(KEY, JSON.stringify(state4.chat));
       else globalThis.sessionStorage?.removeItem(KEY);
     } catch {
     }
   }
-  for (const l of [...listeners7]) l();
+  for (const l of [...listeners8]) l();
 };
-var same2 = (list2, chat) => list2.filter((c) => c.sessionId !== chat.sessionId);
+var same2 = (list3, chat) => list3.filter((c) => c.sessionId !== chat.sessionId);
 var sideChat = {
   subscribe(l) {
-    listeners7.add(l);
-    return () => listeners7.delete(l);
+    listeners8.add(l);
+    return () => listeners8.delete(l);
   },
-  get: () => state3,
+  get: () => state4,
   /** The panel says whether a page is on screen: beside Hax's own chat there is no side chat. */
   setPage(page) {
-    if (state3.page !== page) set2({ page });
+    if (state4.page !== page) set2({ page });
   },
   open(chat) {
-    set2({ chat, chats: [chat, ...same2(state3.chats, chat)] });
+    set2({ chat, chats: [chat, ...same2(state4.chats, chat)] });
   },
   close() {
     set2({ chat: null });
@@ -67359,11 +67993,11 @@ var sideChat = {
   /** Today's side chats. One left open before a reload opens again while it is still today's. */
   async load() {
     const out = await call("GET");
-    const chats = Array.isArray(out.chats) ? out.chats : [], was = state3.chat ?? remembered();
+    const chats = Array.isArray(out.chats) ? out.chats : [], was = state4.chat ?? remembered();
     set2({ chats, loaded: true, chat: chats.find((c) => c.sessionId === was?.sessionId) ?? null });
   }
 };
-var useSide = () => (0, import_react18.useSyncExternalStore)(sideChat.subscribe, sideChat.get);
+var useSide = () => (0, import_react22.useSyncExternalStore)(sideChat.subscribe, sideChat.get);
 async function call(method, body) {
   const r = await globalThis.fetch("/haxjobs/side", { method, headers: { accept: "application/json", ...body ? { "content-type": "application/json" } : {} }, ...body ? { body: JSON.stringify(body) } : {} });
   const out = await r.json().catch(() => null);
@@ -67383,58 +68017,47 @@ async function askAbout({ quote, refs, question, context }) {
 }
 
 // app/v3/need-actions.js
-var words3 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+var words2 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 var MENU_LABEL = { done: "I have dealt with this", later: "Keep the job for later" };
 function isOffer(item) {
-  return Boolean(item?.app_id) && (item?.mail?.kind === "offer" || /^offer not answered/i.test(words3(item?.urgent_why)) || /^an offer\b/i.test(words3(item?.title)));
+  return Boolean(item?.app_id) && (item?.mail?.kind === "offer" || /^offer not answered/i.test(words2(item?.urgent_why)) || /^an offer\b/i.test(words2(item?.title)));
 }
 function needWords(item = {}) {
   const f = item.framed;
-  const title = words3(f?.ask) || words3(item.ask) || words3(item.title || item.say || item.work);
-  const say = words3(f?.why) || words3(item.full) || words3(item.say);
-  return { title, say: say && say !== title ? say : "" };
+  const title = words2(f?.ask) || words2(item.ask) || words2(item.title || item.say || item.work);
+  const say2 = words2(f?.why) || words2(item.full) || words2(item.say);
+  return { title, say: say2 && say2 !== title ? say2 : "" };
 }
 function needActions(item = {}) {
-  const plain = (Array.isArray(item.answers) ? item.answers : []).filter((a) => words3(a?.label ?? a?.reply));
-  const framed = (Array.isArray(item.framed?.options) ? item.framed.options : []).slice(0, 2).map((o, i) => ({ label: words3(o?.label), reply: words3(o?.reply), primary: i === 0 })).filter((o) => o.label && o.reply);
-  const aside = (a) => Object.hasOwn(MENU_LABEL, words3(a.label).toLowerCase());
+  const plain = (Array.isArray(item.answers) ? item.answers : []).filter((a) => words2(a?.label ?? a?.reply));
+  const framed = (Array.isArray(item.framed?.options) ? item.framed.options : []).slice(0, 2).map((o, i) => ({ label: words2(o?.label), reply: words2(o?.reply), primary: i === 0 })).filter((o) => o.label && o.reply);
+  const aside = (a) => Object.hasOwn(MENU_LABEL, words2(a.label).toLowerCase());
   const ranked = plain.filter((a) => !aside(a)).sort((a, b) => Number(b.primary === true) - Number(a.primary === true));
   const main = framed.length ? framed : ranked.length ? ranked.slice(0, 2) : plain.slice(0, 1);
-  const more = plain.filter((a) => !main.includes(a)).map((a) => ({ ...a, menu: MENU_LABEL[words3(a.label).toLowerCase()] ?? words3(a.label ?? a.reply) }));
+  const more = plain.filter((a) => !main.includes(a)).map((a) => ({ ...a, menu: MENU_LABEL[words2(a.label).toLowerCase()] ?? words2(a.label ?? a.reply) }));
   return { main, more, offer: isOffer(item) };
 }
 
 // app/v3/approval-focus.js
-var KEY2 = "__HAXJOBS_OPEN_APPROVAL__";
+var approvalArtifactId = (id) => id ? `approval:${String(id)}` : null;
 function focusApproval(id) {
-  const value = id ? String(id) : null;
-  if (value) globalThis[KEY2] = value;
-  try {
-    globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-approval", { detail: { id: value } }));
-  } catch {
+  const value = approvalArtifactId(id);
+  if (value) {
+    openArtifact(value);
+    refreshArtifacts().catch(() => {
+    });
   }
   try {
     goPlace("hj-hax");
   } catch {
   }
 }
-function takeApprovalFocus() {
-  const id = globalThis[KEY2] ?? null;
-  if (id) {
-    try {
-      delete globalThis[KEY2];
-    } catch {
-      globalThis[KEY2] = null;
-    }
-  }
-  return id;
-}
 
 // app/v3/NeedsYou.jsx
 var import_needs2 = __toESM(require_needs(), 1);
 
 // app/v3/SendCards.jsx
-var import_react19 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 var folded = /* @__PURE__ */ new Set();
 var asking = /* @__PURE__ */ new Set();
 var FOLD_AFTER = 6e3;
@@ -67443,15 +68066,15 @@ var openAddress = (url) => {
   if (webAddress(url)) globalThis.open?.(url, "_blank", "noopener,noreferrer");
 };
 function Card({ tone = "", hot = false, dashed = false, icon, ask, why, when, soon: soon2 = false, children = null }) {
-  return /* @__PURE__ */ import_react19.default.createElement("div", { className: `ny-card${hot ? " hot" : ""}${dashed ? " dashed" : ""}` }, /* @__PURE__ */ import_react19.default.createElement("div", { className: "ny-card-line" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: `ny-card-ic ${tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react19.default.createElement(Icon2, { name: icon, size: 14 })), /* @__PURE__ */ import_react19.default.createElement("span", { className: "ny-card-main" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "ny-card-ask" }, ask), /* @__PURE__ */ import_react19.default.createElement("span", { className: "ny-card-why" }, why)), when ? /* @__PURE__ */ import_react19.default.createElement("span", { className: `ny-card-when${soon2 ? " amber" : ""}` }, when) : null), children ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "ny-card-body" }, children) : null);
+  return /* @__PURE__ */ import_react23.default.createElement("div", { className: `ny-card${hot ? " hot" : ""}${dashed ? " dashed" : ""}` }, /* @__PURE__ */ import_react23.default.createElement("div", { className: "ny-card-line" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: `ny-card-ic ${tone}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: icon, size: 14 })), /* @__PURE__ */ import_react23.default.createElement("span", { className: "ny-card-main" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "ny-card-ask" }, ask), /* @__PURE__ */ import_react23.default.createElement("span", { className: "ny-card-why" }, why)), when ? /* @__PURE__ */ import_react23.default.createElement("span", { className: `ny-card-when${soon2 ? " amber" : ""}` }, when) : null), children ? /* @__PURE__ */ import_react23.default.createElement("div", { className: "ny-card-body" }, children) : null);
 }
 function GoneSendCard({ card, onSay, sayForm = null }) {
-  const words6 = sendCardWords(card);
-  const [error2, setError] = (0, import_react19.useState)("");
-  const [busy, setBusy] = (0, import_react19.useState)(false);
-  const [, redraw] = (0, import_react19.useState)(0);
+  const words5 = sendCardWords(card);
+  const [error2, setError] = (0, import_react23.useState)("");
+  const [busy, setBusy] = (0, import_react23.useState)(false);
+  const [, redraw] = (0, import_react23.useState)(0);
   const checking = asking.has(card.request_id);
-  (0, import_react19.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     if (card.state !== "sent" || folded.has(card.request_id)) return void 0;
     const timer2 = setTimeout(() => {
       folded.add(card.request_id);
@@ -67492,14 +68115,14 @@ function GoneSendCard({ card, onSay, sayForm = null }) {
   };
   if (card.state === "sent" && folded.has(card.request_id)) return null;
   if (checking && ["ran_out", "yes_ran_out", "not_sent"].includes(card.state)) {
-    return /* @__PURE__ */ import_react19.default.createElement(Card, { tone: "blue", icon: "send", ask: words6.ask, why: "Checking the form is still filled in." }, /* @__PURE__ */ import_react19.default.createElement("p", { className: "ny-card-working", role: "status" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "ny-spin", "aria-hidden": "true" }), "About a minute. Nothing is sent."));
+    return /* @__PURE__ */ import_react23.default.createElement(Card, { tone: "blue", icon: "send", ask: words5.ask, why: "Checking the form is still filled in." }, /* @__PURE__ */ import_react23.default.createElement("p", { className: "ny-card-working", role: "status" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "ny-spin", "aria-hidden": "true" }), "About a minute. Nothing is sent."));
   }
   const settled = !["sending", "sent"].includes(card.state);
-  return /* @__PURE__ */ import_react19.default.createElement(Card, { tone: words6.tone, hot: words6.hot, dashed: words6.dashed, icon: words6.icon, ask: words6.ask, why: words6.why, when: words6.when }, words6.say ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "ny-card-say" }, words6.say) : null, words6.working ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "ny-card-working", role: "status" }, /* @__PURE__ */ import_react19.default.createElement("span", { className: "ny-spin", "aria-hidden": "true" }), words6.working) : null, words6.actions.length ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "ny-card-acts" }, words6.actions.map((a) => /* @__PURE__ */ import_react19.default.createElement("button", { key: a.id, type: "button", className: `btn small ${a.primary ? "primary" : "ghost"}`, disabled: busy, onClick: () => run(a.id) }, a.label))) : null, sayForm?.(card), error2 ? /* @__PURE__ */ import_react19.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, error2) : null, settled ? /* @__PURE__ */ import_react19.default.createElement("div", { className: "ny-card-foot" }, /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "link quiet", onClick: () => onSay(card) }, "Say something else"), /* @__PURE__ */ import_react19.default.createElement("button", { type: "button", className: "link quiet", disabled: busy, onClick: () => call2({ action: "put_away", request_id: card.request_id }) }, "Put it away")) : null);
+  return /* @__PURE__ */ import_react23.default.createElement(Card, { tone: words5.tone, hot: words5.hot, dashed: words5.dashed, icon: words5.icon, ask: words5.ask, why: words5.why, when: words5.when }, words5.say ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "ny-card-say" }, words5.say) : null, words5.working ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "ny-card-working", role: "status" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "ny-spin", "aria-hidden": "true" }), words5.working) : null, words5.actions.length ? /* @__PURE__ */ import_react23.default.createElement("div", { className: "ny-card-acts" }, words5.actions.map((a) => /* @__PURE__ */ import_react23.default.createElement("button", { key: a.id, type: "button", className: `btn small ${a.primary ? "primary" : "ghost"}`, disabled: busy, onClick: () => run(a.id) }, a.label))) : null, sayForm?.(card), error2 ? /* @__PURE__ */ import_react23.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, error2) : null, settled ? /* @__PURE__ */ import_react23.default.createElement("div", { className: "ny-card-foot" }, /* @__PURE__ */ import_react23.default.createElement("button", { type: "button", className: "link quiet", onClick: () => onSay(card) }, "Say something else"), /* @__PURE__ */ import_react23.default.createElement("button", { type: "button", className: "link quiet", disabled: busy, onClick: () => call2({ action: "put_away", request_id: card.request_id }) }, "Put it away")) : null);
 }
 
 // app/v3/LeadCards.jsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react24 = __toESM(require("react"), 1);
 
 // app/jobs.js
 var JOB_TAB_IDS = Object.freeze(["new", "worth", "ready", "sent", "back", "later", "aside"]);
@@ -67628,8 +68251,8 @@ var EMPTY_TABS = JOB_TAB_IDS.map((id) => Object.freeze({ id, label: JOB_TAB_LABE
 var asList3 = (value) => Array.isArray(value) ? value : [];
 var textOf = (value) => typeof value === "string" ? value.trim() : "";
 var lowerFirst = (value) => value ? value[0].toLowerCase() + value.slice(1) : value;
-function shapeJobs(read4) {
-  const src = read4 && typeof read4 === "object" && !Array.isArray(read4) ? read4 : {};
+function shapeJobs(read3) {
+  const src = read3 && typeof read3 === "object" && !Array.isArray(read3) ? read3 : {};
   const rawTabs = asList3(src.tabs);
   const tabs = JOB_TAB_IDS.map((id) => {
     const raw = rawTabs.find((t) => t && typeof t === "object" && t.id === id);
@@ -67656,11 +68279,11 @@ function tabEmpty(tab) {
 }
 function watchSummary(watch) {
   if (!watch || typeof watch !== "object" || Array.isArray(watch) || watch.in_use === false) return null;
-  const read4 = watch.read && typeof watch.read === "object" && !Array.isArray(watch.read) ? watch.read : {};
+  const read3 = watch.read && typeof watch.read === "object" && !Array.isArray(watch.read) ? watch.read : {};
   const counts = [];
-  if (Number.isFinite(Number(read4.boards))) counts.push(`${Number(read4.boards)} boards`);
-  if (Number.isFinite(Number(read4.sites))) counts.push(`${Number(read4.sites)} employers' sites`);
-  if (Number.isFinite(Number(read4.notices))) counts.push(`${Number(read4.notices)} notices`);
+  if (Number.isFinite(Number(read3.boards))) counts.push(`${Number(read3.boards)} boards`);
+  if (Number.isFinite(Number(read3.sites))) counts.push(`${Number(read3.sites)} employers' sites`);
+  if (Number.isFinite(Number(read3.notices))) counts.push(`${Number(read3.notices)} notices`);
   return {
     last: textOf(watch.last_run_when) ? `Last looked ${textOf(watch.last_run_when)}` : "Not looked yet",
     read: counts.join(", "),
@@ -67756,8 +68379,8 @@ function trackSteps(role, { people = true } = {}) {
 function endedLabel(ended) {
   if (!ended || typeof ended !== "object") return "";
   if (textOf(ended.label)) return textOf(ended.label);
-  const words6 = { rejected: "Rejected", closed: "Closed", held: "Put aside", not_for_me: "Not for me" };
-  return words6[ended.kind] || "Ended";
+  const words5 = { rejected: "Rejected", closed: "Closed", held: "Put aside", not_for_me: "Not for me" };
+  return words5[ended.kind] || "Ended";
 }
 function whenText(value) {
   if (typeof value !== "string") return "";
@@ -68007,16 +68630,16 @@ function canMarkSent(role) {
   return Boolean(textOf(role?.app_id)) && !role?.ended && stageN(role) === 4;
 }
 function assessSummary(assess, steps) {
-  const list2 = asList3(steps).length ? asList3(steps) : asList3(assess?.steps);
-  if (!list2.length) return "";
+  const list3 = asList3(steps).length ? asList3(steps) : asList3(assess?.steps);
+  if (!list3.length) return "";
   const stoppedAt = textOf(assess?.stopped_at);
-  const stopped = list2.find((s) => stepResult(s).key === "fail") || (stoppedAt ? list2.find((s) => s?.step === stoppedAt) : null);
+  const stopped = list3.find((s) => stepResult(s).key === "fail") || (stoppedAt ? list3.find((s) => s?.step === stoppedAt) : null);
   if (stopped) {
     const detail = textOf(stopped.detail).replace(/[.\s]+$/, "");
     return detail ? `Checked against your record and your rules. Stopped at ${stepLabel(stopped)}: ${detail}.` : `Checked against your record and your rules. Stopped at ${stepLabel(stopped)}.`;
   }
-  const passed = list2.filter((s) => stepResult(s).key === "pass").length;
-  const doubts = list2.filter((s) => stepResult(s).key === "warn").length;
+  const passed = list3.filter((s) => stepResult(s).key === "pass").length;
+  const doubts = list3.filter((s) => stepResult(s).key === "warn").length;
   const parts2 = [];
   if (passed) parts2.push(`${passed} ${passed === 1 ? "step" : "steps"} passed`);
   if (doubts) parts2.push(`${doubts} with a doubt`);
@@ -68049,8 +68672,8 @@ function fieldLabel(key) {
   const raw = String(key ?? "").trim();
   if (!raw) return "";
   if (FIELD_LABELS[raw]) return FIELD_LABELS[raw];
-  const words6 = raw.replace(/[_-]+/g, " ").trim();
-  return words6 ? words6[0].toUpperCase() + words6.slice(1) : "";
+  const words5 = raw.replace(/[_-]+/g, " ").trim();
+  return words5 ? words5[0].toUpperCase() + words5.slice(1) : "";
 }
 function afterEvents(role) {
   const out = [];
@@ -68106,7 +68729,7 @@ function safeUrl(url) {
 }
 
 // app/v3/caseView.js
-var clean4 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean5 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var cleanMultiline = (v) => typeof v === "string" ? v.replace(/\r\n/g, "\n").trim() : "";
 var asList4 = (v) => Array.isArray(v) ? v : [];
 var READINESS_WORDS = Object.freeze({
@@ -68121,12 +68744,12 @@ var READINESS_WORDS = Object.freeze({
   critic_reject: "Critic did not advance"
 });
 function readinessWord(state5) {
-  const key = clean4(state5);
+  const key = clean5(state5);
   if (!key) return READINESS_WORDS.no_case;
   return READINESS_WORDS[key] || "Case needs a look";
 }
 function readinessTone(state5) {
-  const key = clean4(state5);
+  const key = clean5(state5);
   if (key === "ready") return "ok";
   if (key === "no_case" || key === "not_pursuing") return "muted";
   return "warn";
@@ -68134,7 +68757,7 @@ function readinessTone(state5) {
 var TIER_WORDS = Object.freeze({ full: "Full case", quick: "Quick case" });
 var DECISION_WORDS = Object.freeze({ pursue: "Pursue", hold: "Hold", set_aside: "Set aside" });
 function channelWord(channel) {
-  const key = clean4(channel).toLowerCase();
+  const key = clean5(channel).toLowerCase();
   if (!key) return "";
   if (key === "mail" || key === "email" || key === "gmail") return "Email";
   if (key === "linkedin") return "LinkedIn";
@@ -68144,7 +68767,7 @@ function channelWord(channel) {
   return key.charAt(0).toUpperCase() + key.slice(1);
 }
 function channelIcon(channel) {
-  const key = clean4(channel).toLowerCase();
+  const key = clean5(channel).toLowerCase();
   if (key === "linkedin" || key === "message" || key === "dm" || key === "phone" || key === "call" || key === "referral") return "people";
   return "mail";
 }
@@ -68160,7 +68783,7 @@ var JOB_STATE_WORDS = Object.freeze({
   closed: "Closed"
 });
 function jobStateWord(state5) {
-  const key = clean4(state5);
+  const key = clean5(state5);
   if (!key) return "";
   return JOB_STATE_WORDS[key] || key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, " ");
 }
@@ -68171,11 +68794,11 @@ var numOf = (v) => {
 };
 function shapeLead(lead) {
   if (!lead || typeof lead !== "object") return null;
-  const channel = clean4(lead.channel);
-  const sender = clean4(lead.sender);
-  const organisation = clean4(lead.organisation);
-  const receivedAt = clean4(lead.received_at);
-  const messageRef = clean4(lead.message_ref);
+  const channel = clean5(lead.channel);
+  const sender = clean5(lead.sender);
+  const organisation = clean5(lead.organisation);
+  const receivedAt = clean5(lead.received_at);
+  const messageRef = clean5(lead.message_ref);
   if (!channel && !sender && !organisation && !receivedAt && !messageRef) return null;
   return {
     channel,
@@ -68192,8 +68815,8 @@ function shapeAudit(hc, ready) {
   const raw = hc?.audit && typeof hc.audit === "object" ? hc.audit : null;
   const state5 = ready?.audit && typeof ready.audit === "object" ? ready.audit : null;
   const present = Boolean(raw) || state5?.present === true;
-  const verdict = clean4(raw?.verdict) || clean4(state5?.verdict);
-  const checkedAt = clean4(raw?.checked_at) || clean4(state5?.checked_at);
+  const verdict = clean5(raw?.verdict) || clean5(state5?.verdict);
+  const checkedAt = clean5(raw?.checked_at) || clean5(state5?.checked_at);
   return {
     present,
     current: state5?.current === true,
@@ -68211,7 +68834,7 @@ function shapeCritic(hc, ready) {
   const present = Boolean(raw) || state5?.present === true;
   const advance = typeof raw?.advance === "boolean" ? raw.advance : typeof state5?.advance === "boolean" ? state5.advance : null;
   const probability = numOf(raw?.probability) ?? numOf(state5?.probability);
-  const checkedAt = clean4(raw?.checked_at) || clean4(state5?.checked_at);
+  const checkedAt = clean5(raw?.checked_at) || clean5(state5?.checked_at);
   return {
     present,
     current: state5?.current === true,
@@ -68230,10 +68853,10 @@ function shapeCritic(hc, ready) {
 function shapeEvidence(item, index) {
   return {
     key: `ev-${index}`,
-    needId: clean4(item?.need_id),
+    needId: clean5(item?.need_id),
     claim: cleanMultiline(item?.claim),
-    cites: asList4(item?.cites).map(clean4).filter(Boolean),
-    qualifier: clean4(item?.qualifier),
+    cites: asList4(item?.cites).map(clean5).filter(Boolean),
+    qualifier: clean5(item?.qualifier),
     gap: cleanMultiline(item?.gap)
   };
 }
@@ -68243,15 +68866,15 @@ function caseView(hiringCase, lead = null) {
   const ready = hc?.ready && typeof hc.ready === "object" ? hc.ready : null;
   const hasCase = Boolean(held);
   const leadInfo = shapeLead(lead ?? held?.lead);
-  const state5 = clean4(ready?.state) || (hasCase ? "needs_audit" : "no_case");
-  const reasons = asList4(ready?.reasons).map(clean4).filter(Boolean);
+  const state5 = clean5(ready?.state) || (hasCase ? "needs_audit" : "no_case");
+  const reasons = asList4(ready?.reasons).map(clean5).filter(Boolean);
   const show = hasCase || Boolean(leadInfo) || state5 !== "no_case";
   if (!show) return null;
   const evidence = hasCase ? asList4(held.evidence).map(shapeEvidence).filter((e) => e.claim) : [];
   const needs2 = hasCase ? asList4(held.needs).map((n, i) => ({
-    id: clean4(n?.id) || `n${i + 1}`,
-    need: clean4(n?.need),
-    source: clean4(n?.source)
+    id: clean5(n?.id) || `n${i + 1}`,
+    need: clean5(n?.need),
+    source: clean5(n?.source)
   })).filter((n) => n.need) : [];
   const needIds = new Set(needs2.map((n) => n.id));
   const shapedNeeds = needs2.map((n) => ({ ...n, evidence: evidence.filter((e) => e.needId === n.id) }));
@@ -68259,16 +68882,16 @@ function caseView(hiringCase, lead = null) {
   const gaps = hasCase ? asList4(held.gaps).map((g, i) => ({
     key: `gap-${i}`,
     gap: cleanMultiline(g?.gap),
-    handling: clean4(g?.handling),
-    question: clean4(g?.question)
+    handling: clean5(g?.handling),
+    question: clean5(g?.question)
   })).filter((g) => g.gap) : [];
-  const questions = hasCase ? asList4(held.questions).map((q, i) => typeof q === "string" ? { key: `q-${i}`, question: clean4(q), why: "" } : { key: `q-${i}`, question: clean4(q?.question), why: clean4(q?.why) }).filter((q) => q.question) : [];
+  const questions = hasCase ? asList4(held.questions).map((q, i) => typeof q === "string" ? { key: `q-${i}`, question: clean5(q), why: "" } : { key: `q-${i}`, question: clean5(q?.question), why: clean5(q?.why) }).filter((q) => q.question) : [];
   const sources = hasCase ? asList4(held.sources).map((s, i) => ({
     key: `src-${i}`,
-    title: clean4(s?.title) || clean4(s?.url) || "Source",
+    title: clean5(s?.title) || clean5(s?.url) || "Source",
     url: safeUrl(s?.url),
-    readAt: clean4(s?.read_at),
-    readWhen: whenText(clean4(s?.read_at)),
+    readAt: clean5(s?.read_at),
+    readWhen: whenText(clean5(s?.read_at)),
     quote: cleanMultiline(s?.quote)
   })).filter((s) => s.title || s.url) : [];
   const objections = hasCase ? asList4(held.objections).map((o, i) => ({
@@ -68283,8 +68906,8 @@ function caseView(hiringCase, lead = null) {
     cover: cleanMultiline(draftRaw.cover),
     cvNotes: cleanMultiline(draftRaw.cv_notes)
   };
-  const tier = clean4(held?.tier) || clean4(ready?.tier);
-  const decision = clean4(held?.decision) || clean4(ready?.decision);
+  const tier = clean5(held?.tier) || clean5(ready?.tier);
+  const decision = clean5(held?.decision) || clean5(ready?.decision);
   const meta = [TIER_WORDS[tier], DECISION_WORDS[decision]].filter(Boolean).join(" \xB7 ");
   return {
     hasCase,
@@ -68296,9 +68919,9 @@ function caseView(hiringCase, lead = null) {
     meta,
     tier,
     decision,
-    negativeReason: clean4(held?.negative_reason),
-    employer: clean4(held?.employer),
-    role: clean4(held?.role),
+    negativeReason: clean5(held?.negative_reason),
+    employer: clean5(held?.employer),
+    role: clean5(held?.role),
     lead: leadInfo,
     positioning: cleanMultiline(held?.positioning),
     narrative: cleanMultiline(held?.narrative),
@@ -68312,20 +68935,20 @@ function caseView(hiringCase, lead = null) {
     draft,
     audit: shapeAudit(hc, ready),
     critic: shapeCritic(hc, ready),
-    caseSha: clean4(hc?.case_sha) || clean4(ready?.case_sha)
+    caseSha: clean5(hc?.case_sha) || clean5(ready?.case_sha)
   };
 }
 function leadRows(leadsRead) {
   const rows2 = Array.isArray(leadsRead?.leads) ? leadsRead.leads : Array.isArray(leadsRead) ? leadsRead : [];
-  return rows2.filter((r) => r && typeof r === "object" && clean4(r.app_id)).map((r) => {
+  return rows2.filter((r) => r && typeof r === "object" && clean5(r.app_id)).map((r) => {
     const lead = shapeLead(r.lead);
     const readiness = r.case_ready && typeof r.case_ready === "object" ? r.case_ready : r.hiring_case?.ready && typeof r.hiring_case.ready === "object" ? r.hiring_case.ready : r.readiness && typeof r.readiness === "object" ? r.readiness : null;
-    const state5 = clean4(readiness?.state) || clean4(r.ready_state) || "";
-    const track = r.track && typeof r.track === "object" ? clean4(r.track.name) : clean4(r.track);
+    const state5 = clean5(readiness?.state) || clean5(r.ready_state) || "";
+    const track = r.track && typeof r.track === "object" ? clean5(r.track.name) : clean5(r.track);
     return {
-      appId: clean4(r.app_id),
-      company: clean4(r.company) || "This employer",
-      role: clean4(r.role) || "",
+      appId: clean5(r.app_id),
+      company: clean5(r.company) || "This employer",
+      role: clean5(r.role) || "",
       url: safeUrl(r.url),
       lead,
       channelWord: lead?.channelWord || "Lead",
@@ -68335,16 +68958,16 @@ function leadRows(leadsRead) {
       receivedAt: lead?.receivedAt || "",
       receivedWhen: lead?.receivedWhen || "",
       messageRef: lead?.messageRef || "",
-      jobState: clean4(r.state),
+      jobState: clean5(r.state),
       jobStateWord: jobStateWord(r.state),
       readinessState: state5,
       readinessWord: state5 ? readinessWord(state5) : "",
       readinessTone: state5 ? readinessTone(state5) : "",
       ready: readiness?.ready === true,
-      reasons: asList4(readiness?.reasons).map(clean4).filter(Boolean),
-      agent: clean4(r.agent),
+      reasons: asList4(readiness?.reasons).map(clean5).filter(Boolean),
+      agent: clean5(r.agent),
       track,
-      updatedAt: clean4(r.updated_at)
+      updatedAt: clean5(r.updated_at)
     };
   });
 }
@@ -68357,18 +68980,18 @@ function RecruiterLeads() {
   const state5 = useV3();
   const data = state5.data;
   const errors = state5.errors || {};
-  const [busyId, setBusyId] = (0, import_react20.useState)(null);
-  const [tasks, setTasks] = (0, import_react20.useState)({});
-  const [errs, setErrs] = (0, import_react20.useState)({});
-  const rows2 = (0, import_react20.useMemo)(() => leadRows(data.leads), [data.leads]);
-  const heldIds = (0, import_react20.useMemo)(() => {
-    const list2 = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : [];
-    return new Set(list2.map((h) => h && h.id).filter(Boolean));
+  const [busyId, setBusyId] = (0, import_react24.useState)(null);
+  const [tasks, setTasks] = (0, import_react24.useState)({});
+  const [errs, setErrs] = (0, import_react24.useState)({});
+  const rows2 = (0, import_react24.useMemo)(() => leadRows(data.leads), [data.leads]);
+  const heldIds = (0, import_react24.useMemo)(() => {
+    const list3 = Array.isArray(data.holds) ? data.holds : Array.isArray(data.holds?.holds) ? data.holds.holds : [];
+    return new Set(list3.map((h) => h && h.id).filter(Boolean));
   }, [data.holds]);
   const visible = rows2.filter((lead) => !heldIds.has(lead.appId));
   if (data.leads == null && !errors.leads) return null;
   if (errors.leads) {
-    return /* @__PURE__ */ import_react20.default.createElement("section", { className: "ny-group ny-leads", "aria-label": "Recruiter leads" }, /* @__PURE__ */ import_react20.default.createElement("style", null, import_leads.default), /* @__PURE__ */ import_react20.default.createElement("h3", { className: "ny-group-head" }, "Recruiter leads"), /* @__PURE__ */ import_react20.default.createElement("p", { className: "ny-lead-error", role: "alert" }, "Could not read the recruiter leads."));
+    return /* @__PURE__ */ import_react24.default.createElement("section", { className: "ny-group ny-leads", "aria-label": "Recruiter leads" }, /* @__PURE__ */ import_react24.default.createElement("style", null, import_leads.default), /* @__PURE__ */ import_react24.default.createElement("h3", { className: "ny-group-head" }, "Recruiter leads"), /* @__PURE__ */ import_react24.default.createElement("p", { className: "ny-lead-error", role: "alert" }, "Could not read the recruiter leads."));
   }
   if (!visible.length) return null;
   const getReady = async (lead) => {
@@ -68407,14 +69030,14 @@ function RecruiterLeads() {
       setBusyId(null);
     }
   };
-  return /* @__PURE__ */ import_react20.default.createElement("section", { className: "ny-group ny-leads", "aria-label": "Recruiter leads" }, /* @__PURE__ */ import_react20.default.createElement("style", null, import_leads.default), /* @__PURE__ */ import_react20.default.createElement("h3", { className: "ny-group-head" }, "Recruiter leads"), /* @__PURE__ */ import_react20.default.createElement("div", { className: "ny-lead-list" }, visible.map((lead) => {
+  return /* @__PURE__ */ import_react24.default.createElement("section", { className: "ny-group ny-leads", "aria-label": "Recruiter leads" }, /* @__PURE__ */ import_react24.default.createElement("style", null, import_leads.default), /* @__PURE__ */ import_react24.default.createElement("h3", { className: "ny-group-head" }, "Recruiter leads"), /* @__PURE__ */ import_react24.default.createElement("div", { className: "ny-lead-list" }, visible.map((lead) => {
     const busy = Boolean(busyId && String(busyId).startsWith(`${lead.appId}:`));
     const starting = busyId === `${lead.appId}:ready`;
     const task = tasks[lead.appId] || null;
     const err = errs[lead.appId] || "";
     const title = lead.role ? `${lead.role} at ${lead.company}` : lead.company;
     const disabled = busy || Boolean(task);
-    return /* @__PURE__ */ import_react20.default.createElement("div", { key: lead.appId, className: `ny-lead${task ? " is-working" : ""}` }, /* @__PURE__ */ import_react20.default.createElement("span", { className: "ny-lead-avatar", "aria-hidden": "true" }, initialsOf(lead.sender || lead.company || "?")), /* @__PURE__ */ import_react20.default.createElement("div", { className: "ny-lead-copy" }, /* @__PURE__ */ import_react20.default.createElement("strong", { className: "ny-lead-title" }, lead.company), lead.role ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "ny-lead-role" }, lead.role) : null, lead.ready && !task ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "ny-lead-state" }, lead.readinessWord || "Ready for you to name") : null, task ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "ny-lead-note", role: "status" }, task.sessionId ? /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "link", onClick: () => openDeskRun(task.sessionId) }, "Watch Hax get it ready") : `Hax is getting ${lead.company} ready.`) : null, err ? /* @__PURE__ */ import_react20.default.createElement("p", { className: "ny-lead-error", role: "alert" }, err) : null), /* @__PURE__ */ import_react20.default.createElement("div", { className: "ny-lead-acts" }, /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "btn primary small", disabled, onClick: () => getReady(lead), "aria-label": `Get ${title} ready` }, starting ? "Starting\u2026" : "Get it ready"), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openJob(lead.appId), "aria-label": `Open ${title}` }, "Open"), /* @__PURE__ */ import_react20.default.createElement("button", { type: "button", className: "link quiet", disabled, onClick: () => putAside(lead), "aria-label": `Put ${title} aside` }, "Put aside")));
+    return /* @__PURE__ */ import_react24.default.createElement("div", { key: lead.appId, className: `ny-lead${task ? " is-working" : ""}` }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "ny-lead-avatar", "aria-hidden": "true" }, initialsOf(lead.sender || lead.company || "?")), /* @__PURE__ */ import_react24.default.createElement("div", { className: "ny-lead-copy" }, /* @__PURE__ */ import_react24.default.createElement("strong", { className: "ny-lead-title" }, lead.company), lead.role ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "ny-lead-role" }, lead.role) : null, lead.ready && !task ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "ny-lead-state" }, lead.readinessWord || "Ready for you to name") : null, task ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "ny-lead-note", role: "status" }, task.sessionId ? /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "link", onClick: () => openDeskRun(task.sessionId) }, "Watch Hax get it ready") : `Hax is getting ${lead.company} ready.`) : null, err ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "ny-lead-error", role: "alert" }, err) : null), /* @__PURE__ */ import_react24.default.createElement("div", { className: "ny-lead-acts" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "btn primary small", disabled, onClick: () => getReady(lead), "aria-label": `Get ${title} ready` }, starting ? "Starting\u2026" : "Get it ready"), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "link quiet", onClick: () => openJob(lead.appId), "aria-label": `Open ${title}` }, "Open"), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "link quiet", disabled, onClick: () => putAside(lead), "aria-label": `Put ${title} aside` }, "Put aside")));
   })));
 }
 
@@ -68422,15 +69045,15 @@ function RecruiterLeads() {
 var KIND_LABEL2 = { yes: "Approve", question: "Answer", errand: "Your task", note: "Note" };
 var GROUPS2 = [["now", "Now"], ["week", "This week"], ["later", "Later"]];
 function needWhy(item = {}) {
-  const words6 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
-  const title = words6(item.title || item.work);
-  if (words6(item.stale)) return `Out of date: ${words6(item.stale)}`;
-  const when = words6(item.when);
+  const words5 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  const title = words5(item.title || item.work);
+  if (words5(item.stale)) return `Out of date: ${words5(item.stale)}`;
+  const when = words5(item.when);
   for (const v of [item.urgent_why, item.say, item.work]) {
-    const w = words6(v);
+    const w = words5(v);
     if (w && w !== title && !(when && w === when) && !/^overdue \d+ days?$/i.test(w)) return plainWords(w);
   }
-  return [words6(item.source_word), words6(item.kind_label) || KIND_LABEL2[item.kind] || ""].filter(Boolean).join(", ");
+  return [words5(item.source_word), words5(item.kind_label) || KIND_LABEL2[item.kind] || ""].filter(Boolean).join(", ");
 }
 async function answerForYouNeed(need, answer2, { setReply: setReply2, openPaper } = {}) {
   if (!need || !answer2) return { ok: false };
@@ -68494,14 +69117,14 @@ async function needBeside(need, question) {
   return true;
 }
 async function replyForYouNeed(need, text2) {
-  const clean18 = String(text2 ?? "").trim();
-  if (!clean18) return { ok: false };
+  const clean20 = String(text2 ?? "").trim();
+  if (!clean20) return { ok: false };
   if (String(need.id).startsWith("question:")) {
     const q = parseQuestionId(need.id);
     if (!q) return { ok: false };
-    await answerQuestion({ ...q, text: clean18 });
+    await answerQuestion({ ...q, text: clean20 });
   } else {
-    if (!await needBeside(need, clean18)) await sendReply(clean18, homeSession.chosen());
+    if (!await needBeside(need, clean20)) await sendReply(clean20, homeSession.chosen());
   }
   await reloadV3(["foryou", "today"]);
   return { ok: true };
@@ -68523,10 +69146,10 @@ function undoArgs(need, answer2, result) {
 }
 var ON_TOP = '[role="dialog"], [role="alertdialog"], .scrim, .hjs-scrim, .v3-snack, .ny-button';
 function useClickAway(box, close) {
-  const closeRef = (0, import_react21.useRef)(close);
+  const closeRef = (0, import_react25.useRef)(close);
   closeRef.current = close;
   const on = Boolean(close);
-  (0, import_react21.useEffect)(() => {
+  (0, import_react25.useEffect)(() => {
     if (!on) return void 0;
     const press = (event) => {
       if (!box.current?.contains(event.target) && !event.target?.closest?.(ON_TOP)) closeRef.current?.();
@@ -68549,8 +69172,8 @@ var setQueueOpen = (open3) => {
   for (const w of watchers) w(open3);
 };
 function useQueueOpen() {
-  const [open3, setOpen] = (0, import_react21.useState)(queueOpen);
-  (0, import_react21.useEffect)(() => {
+  const [open3, setOpen] = (0, import_react25.useState)(queueOpen);
+  (0, import_react25.useEffect)(() => {
     watchers.add(setOpen);
     setOpen(queueOpen);
     return () => {
@@ -68564,7 +69187,7 @@ function ReviewApproval({ request, onOpen }) {
   const view = compose ? composeView(request) : approvalView(request);
   const why = compose ? [view.subject, view.who].filter(Boolean).join(" \xB7 ") || view.why : view.sub;
   const tag = compose ? "Draft" : view.tag;
-  return /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-card hot" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-card-line" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: `ny-card-ic ${compose ? "blue" : "amber"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: compose ? "mail" : "lock", size: 14 })), /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-card-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "ny-card-ask" }, view.title), why ? /* @__PURE__ */ import_react21.default.createElement("span", { className: "ny-card-why" }, why) : null), /* @__PURE__ */ import_react21.default.createElement("span", { className: "ny-card-when amber" }, tag)), /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-card-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-card-acts" }, /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "btn small primary", onClick: onOpen }, "Review in Hax"))));
+  return /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-card hot" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-card-line" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: `ny-card-ic ${compose ? "blue" : "amber"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: compose ? "mail" : "lock", size: 14 })), /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-card-main" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "ny-card-ask" }, view.title), why ? /* @__PURE__ */ import_react25.default.createElement("span", { className: "ny-card-why" }, why) : null), /* @__PURE__ */ import_react25.default.createElement("span", { className: "ny-card-when amber" }, tag)), /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-card-body" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-card-acts" }, /* @__PURE__ */ import_react25.default.createElement("button", { type: "button", className: "btn small primary", onClick: onOpen }, "Review in Hax"))));
 }
 function NeedsButton() {
   const state5 = useV3();
@@ -68575,7 +69198,7 @@ function NeedsButton() {
     if (timed && globalThis.Notification?.permission === "default") globalThis.Notification.requestPermission?.();
     globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-needs", { detail: { toggle: true } }));
   };
-  return /* @__PURE__ */ import_react21.default.createElement(
+  return /* @__PURE__ */ import_react25.default.createElement(
     "button",
     {
       type: "button",
@@ -68584,10 +69207,10 @@ function NeedsButton() {
       "aria-expanded": open3,
       "aria-label": `Needs you: ${count} ${count === 1 ? "thing" : "things"}${urgent ? `, ${urgent} urgent` : ""}`
     },
-    /* @__PURE__ */ import_react21.default.createElement("style", null, import_needs2.default),
-    /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "you", size: 15 }),
-    /* @__PURE__ */ import_react21.default.createElement("span", { className: "hax-header-label" }, "Needs you"),
-    count ? /* @__PURE__ */ import_react21.default.createElement("b", null, count) : null
+    /* @__PURE__ */ import_react25.default.createElement("style", null, import_needs2.default),
+    /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "you", size: 15 }),
+    /* @__PURE__ */ import_react25.default.createElement("span", { className: "hax-header-label" }, "Needs you"),
+    count ? /* @__PURE__ */ import_react25.default.createElement("b", null, count) : null
   );
 }
 var answered = 0;
@@ -68610,30 +69233,30 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
   const sends = Array.isArray(state5.data.approvals?.sends) ? state5.data.approvals.sends : [];
   const { count } = needsWaitingCount(state5.data);
   const waitingYes = approvalCount + sends.filter((c) => c.state === "ran_out" || c.state === "yes_ran_out").length;
-  const [open3, setOpen] = (0, import_react21.useState)(false);
-  const sideRef = (0, import_react21.useRef)(null);
+  const [open3, setOpen] = (0, import_react25.useState)(false);
+  const sideRef = (0, import_react25.useRef)(null);
   useClickAway(sideRef, open3 && !embedded ? () => setOpen(false) : null);
-  const [openId, setOpenId] = (0, import_react21.useState)(null);
-  const [showAll, setShowAll] = (0, import_react21.useState)(false);
-  const [showAway, setShowAway] = (0, import_react21.useState)(false);
-  const [showStale, setShowStale] = (0, import_react21.useState)(false);
-  const [showOver, setShowOver] = (0, import_react21.useState)(false);
-  const [replies2, setReplies] = (0, import_react21.useState)({});
-  const [askingId, setAskingId] = (0, import_react21.useState)(null);
-  const [moreId, setMoreId] = (0, import_react21.useState)(null);
-  const [askText, setAskText] = (0, import_react21.useState)("");
-  const [sentToHax, setSentToHax] = (0, import_react21.useState)(() => /* @__PURE__ */ new Set());
-  const [itemNotes, setItemNotes] = (0, import_react21.useState)({});
-  const [note, setNote] = (0, import_react21.useState)(null);
-  const [paper, setPaper] = (0, import_react21.useState)(null);
-  const [busy, setBusy] = (0, import_react21.useState)(false);
-  const bodyRef = (0, import_react21.useRef)(null);
-  (0, import_react21.useEffect)(() => {
+  const [openId, setOpenId] = (0, import_react25.useState)(null);
+  const [showAll, setShowAll] = (0, import_react25.useState)(false);
+  const [showAway, setShowAway] = (0, import_react25.useState)(false);
+  const [showStale, setShowStale] = (0, import_react25.useState)(false);
+  const [showOver, setShowOver] = (0, import_react25.useState)(false);
+  const [replies2, setReplies] = (0, import_react25.useState)({});
+  const [askingId, setAskingId] = (0, import_react25.useState)(null);
+  const [moreId, setMoreId] = (0, import_react25.useState)(null);
+  const [askText, setAskText] = (0, import_react25.useState)("");
+  const [sentToHax, setSentToHax] = (0, import_react25.useState)(() => /* @__PURE__ */ new Set());
+  const [itemNotes, setItemNotes] = (0, import_react25.useState)({});
+  const [note, setNote] = (0, import_react25.useState)(null);
+  const [paper, setPaper] = (0, import_react25.useState)(null);
+  const [busy, setBusy] = (0, import_react25.useState)(false);
+  const bodyRef = (0, import_react25.useRef)(null);
+  (0, import_react25.useEffect)(() => {
     if (embedded) return void 0;
     setQueueOpen(open3);
     return () => setQueueOpen(false);
   }, [open3, embedded]);
-  (0, import_react21.useEffect)(() => {
+  (0, import_react25.useEffect)(() => {
     if (!focus?.nonce || focus.nonce === answered) return;
     answered = focus.nonce;
     if (focus.toggle) {
@@ -68885,11 +69508,11 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
       setBusy(false);
     }
   };
-  const sentLine = (id) => sideChat.get().page ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "fy-sent ny-sent", role: "status" }, "Hax has this, beside the page.") : /* @__PURE__ */ import_react21.default.createElement("p", { className: "fy-sent ny-sent", role: "status" }, "Sent to Hax. ", /* @__PURE__ */ import_react21.default.createElement("button", { className: "link", type: "button", onClick: () => goPlace("hj-hax") }, "Open Hax"));
-  const askForm = (item) => /* @__PURE__ */ import_react21.default.createElement("form", { className: "reply ny-ask", onSubmit: (e) => {
+  const sentLine = (id) => sideChat.get().page ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "fy-sent ny-sent", role: "status" }, "Hax has this, beside the page.") : /* @__PURE__ */ import_react25.default.createElement("p", { className: "fy-sent ny-sent", role: "status" }, "Sent to Hax. ", /* @__PURE__ */ import_react25.default.createElement("button", { className: "link", type: "button", onClick: () => goPlace("hj-hax") }, "Open Hax"));
+  const askForm = (item) => /* @__PURE__ */ import_react25.default.createElement("form", { className: "reply ny-ask", onSubmit: (e) => {
     e.preventDefault();
     askHax(item);
-  } }, /* @__PURE__ */ import_react21.default.createElement(
+  } }, /* @__PURE__ */ import_react25.default.createElement(
     "input",
     {
       value: askText,
@@ -68898,22 +69521,22 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
       autoFocus: true,
       "aria-label": `Ask Hax about ${cleanLabel(item.title || item.id, 60)}`
     }
-  ), /* @__PURE__ */ import_react21.default.createElement("button", { className: "btn small primary", type: "submit", disabled: !askText.trim() || busy }, "Send"));
+  ), /* @__PURE__ */ import_react25.default.createElement("button", { className: "btn small primary", type: "submit", disabled: !askText.trim() || busy }, "Send"));
   const needCardBody = (item) => {
     const { main, more, offer } = needActions(item);
-    const { say } = needWords(item);
+    const { say: say2 } = needWords(item);
     const value = replies2[item.id] ?? "";
     const sent = sentToHax.has(item.id);
     const err = itemNotes[item.id];
     const open4 = moreId === item.id;
-    const row = (label, onClick) => /* @__PURE__ */ import_react21.default.createElement("button", { key: label, className: "ny-more-row", type: "button", disabled: busy, onClick: () => {
+    const row = (label, onClick) => /* @__PURE__ */ import_react25.default.createElement("button", { key: label, className: "ny-more-row", type: "button", disabled: busy, onClick: () => {
       setMoreId(null);
       onClick();
     } }, label);
-    return /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body" }, say ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say" }, plainWords(say)) : null, !item.framed && item.more ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say" }, plainWords(item.more)) : null, !item.framed && item.meanwhile ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say" }, plainWords(item.meanwhile)) : null, sent ? sentLine(item.id) : main.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-acts" }, main.map((a, i) => /* @__PURE__ */ import_react21.default.createElement("button", { key: `${item.id}-a-${i}`, type: "button", disabled: busy, className: `btn small ${i === 0 ? "primary" : "ghost"}`, onClick: () => answer2(item, a) }, a?.label ?? a?.reply ?? "Send"))) : null, item.reply_hint ? /* @__PURE__ */ import_react21.default.createElement("form", { className: "reply", onSubmit: (e) => {
+    return /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-body" }, say2 ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say" }, plainWords(say2)) : null, !item.framed && item.more ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say" }, plainWords(item.more)) : null, !item.framed && item.meanwhile ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say" }, plainWords(item.meanwhile)) : null, sent ? sentLine(item.id) : main.length ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-acts" }, main.map((a, i) => /* @__PURE__ */ import_react25.default.createElement("button", { key: `${item.id}-a-${i}`, type: "button", disabled: busy, className: `btn small ${i === 0 ? "primary" : "ghost"}`, onClick: () => answer2(item, a) }, a?.label ?? a?.reply ?? "Send"))) : null, item.reply_hint ? /* @__PURE__ */ import_react25.default.createElement("form", { className: "reply", onSubmit: (e) => {
       e.preventDefault();
       submitReply(item);
-    } }, /* @__PURE__ */ import_react21.default.createElement(
+    } }, /* @__PURE__ */ import_react25.default.createElement(
       "input",
       {
         value,
@@ -68921,11 +69544,11 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
         placeholder: item.reply_hint,
         "aria-label": item.reply_hint
       }
-    ), /* @__PURE__ */ import_react21.default.createElement("button", { className: "btn small primary", type: "submit", disabled: !value.trim() || busy }, "Send")) : null, askingId === item.id ? askForm(item) : null, err ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, err) : null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-foot ny-foot" }, askingId === item.id ? /* @__PURE__ */ import_react21.default.createElement("span", null) : /* @__PURE__ */ import_react21.default.createElement("button", { className: "link quiet", type: "button", onClick: () => toggleAsk(item) }, "Say something else"), /* @__PURE__ */ import_react21.default.createElement("button", { className: "link quiet", type: "button", "aria-expanded": open4, onClick: () => setMoreId(open4 ? null : item.id) }, "More ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12, className: open4 ? "is-up" : "" }))), open4 ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-more", role: "group", "aria-label": "More for this card" }, row(goLabel(item.go), () => followGo(item)), more.map((a) => row(a.menu, () => answer2(item, a))), offer ? row("Note that I accepted the offer", () => answerOffer(item, "accepted")) : null, offer ? row("Note that I turned the offer down", () => answerOffer(item, "declined")) : null, row("Remind me tomorrow", () => snooze(item, 24)), row("Remind me next week", () => snooze(item, 168)), row("Put it away until I bring it back", () => putAway(item))) : null);
+    ), /* @__PURE__ */ import_react25.default.createElement("button", { className: "btn small primary", type: "submit", disabled: !value.trim() || busy }, "Send")) : null, askingId === item.id ? askForm(item) : null, err ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, err) : null, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-foot ny-foot" }, askingId === item.id ? /* @__PURE__ */ import_react25.default.createElement("span", null) : /* @__PURE__ */ import_react25.default.createElement("button", { className: "link quiet", type: "button", onClick: () => toggleAsk(item) }, "Say something else"), /* @__PURE__ */ import_react25.default.createElement("button", { className: "link quiet", type: "button", "aria-expanded": open4, onClick: () => setMoreId(open4 ? null : item.id) }, "More ", /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "chev", size: 12, className: open4 ? "is-up" : "" }))), open4 ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-more", role: "group", "aria-label": "More for this card" }, row(goLabel(item.go), () => followGo(item)), more.map((a) => row(a.menu, () => answer2(item, a))), offer ? row("Note that I accepted the offer", () => answerOffer(item, "accepted")) : null, offer ? row("Note that I turned the offer down", () => answerOffer(item, "declined")) : null, row("Remind me tomorrow", () => snooze(item, 24)), row("Remind me next week", () => snooze(item, 168)), row("Put it away until I bring it back", () => putAway(item))) : null);
   };
   const needCard = (item) => {
     const expanded = openId === item.id, has = whoHas(getV3().data, item.app_id);
-    return /* @__PURE__ */ import_react21.default.createElement("div", { key: item.id, ...whoRow(has), "data-need-id": item.id, className: `need${expanded ? " open" : ""}${item.urgent ? " urgent" : ""}`, ...refAttrs(needRef(item.id), `Needs you \xB7 Need: ${cleanLabel(item.title || item.say || item.work || item.id, 90)}`) }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "need-line", type: "button", "aria-expanded": expanded, onClick: () => openItem(item) }, /* @__PURE__ */ import_react21.default.createElement("span", { className: `ny-ic${item.urgent ? " is-urgent" : ""}`, "aria-hidden": "true" }, has ? /* @__PURE__ */ import_react21.default.createElement(Who, { agent: has }) : /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: item.source_icon, size: 14 })), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, plainWords(needWords(item).title)), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, needWhy(item))), item.when ? /* @__PURE__ */ import_react21.default.createElement("span", { className: `need-when${item.urgent ? " urgent-text" : ""}` }, item.when) : null), expanded ? needCardBody(item) : null);
+    return /* @__PURE__ */ import_react25.default.createElement("div", { key: item.id, ...whoRow(has), "data-need-id": item.id, className: `need${expanded ? " open" : ""}${item.urgent ? " urgent" : ""}`, ...refAttrs(needRef(item.id), `Needs you \xB7 Need: ${cleanLabel(item.title || item.say || item.work || item.id, 90)}`) }, /* @__PURE__ */ import_react25.default.createElement("button", { className: "need-line", type: "button", "aria-expanded": expanded, onClick: () => openItem(item) }, /* @__PURE__ */ import_react25.default.createElement("span", { className: `ny-ic${item.urgent ? " is-urgent" : ""}`, "aria-hidden": "true" }, has ? /* @__PURE__ */ import_react25.default.createElement(Who, { agent: has }) : /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: item.source_icon, size: 14 })), /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-main" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-ask" }, plainWords(needWords(item).title)), /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-work" }, needWhy(item))), item.when ? /* @__PURE__ */ import_react25.default.createElement("span", { className: `need-when${item.urgent ? " urgent-text" : ""}` }, item.when) : null), expanded ? needCardBody(item) : null);
   };
   const leadsReading = state5.data.leads == null && !state5.errors?.leads;
   const nothing = !approvalCount && !active.length && !sends.length && !waitingLeads(state5.data).length && !leadsReading && !state5.errors?.leads;
@@ -68933,22 +69556,22 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
   const sendItem = (card) => ({ id: `send:${card.request_id}`, title: `${card.employer || "This employer"}: ${card.role || card.app_id}` });
   const sayForm = (card) => {
     const item = sendItem(card);
-    return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, askingId === item.id ? askForm(item) : null, sentToHax.has(item.id) ? sentLine(item.id) : null, itemNotes[item.id] ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[item.id]) : null);
+    return /* @__PURE__ */ import_react25.default.createElement(import_react25.default.Fragment, null, askingId === item.id ? askForm(item) : null, sentToHax.has(item.id) ? sentLine(item.id) : null, itemNotes[item.id] ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[item.id]) : null);
   };
   const first = new Set([...board.needsGroups.now, ...board.needsGroups.week, ...board.needsGroups.later].slice(0, 3).map((n) => n.id).concat(openId ?? []));
-  const cards = /* @__PURE__ */ import_react21.default.createElement("div", { className: embedded ? "tm-needs fy-body" : "needs-side-body fy-body", ref: bodyRef }, /* @__PURE__ */ import_react21.default.createElement("style", null, import_needs2.default), note ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "fy-note", role: "alert" }, note) : null, approvalCount || sends.length ? /* @__PURE__ */ import_react21.default.createElement("section", { className: "ny-group ny-approvals", "aria-label": "Waiting for your yes" }, /* @__PURE__ */ import_react21.default.createElement("h3", { className: "ny-group-head" }, "Waiting for your yes"), /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-approval-list" }, approvals.map((req) => /* @__PURE__ */ import_react21.default.createElement(ReviewApproval, { key: req.id, request: req, onOpen: () => {
+  const cards = /* @__PURE__ */ import_react25.default.createElement("div", { className: embedded ? "tm-needs fy-body" : "needs-side-body fy-body", ref: bodyRef }, /* @__PURE__ */ import_react25.default.createElement("style", null, import_needs2.default), note ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "fy-note", role: "alert" }, note) : null, approvalCount || sends.length ? /* @__PURE__ */ import_react25.default.createElement("section", { className: "ny-group ny-approvals", "aria-label": "Waiting for your yes" }, /* @__PURE__ */ import_react25.default.createElement("h3", { className: "ny-group-head" }, "Waiting for your yes"), /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-approval-list" }, approvals.map((req) => /* @__PURE__ */ import_react25.default.createElement(ReviewApproval, { key: req.id, request: req, onOpen: () => {
     if (!embedded) setOpen(false);
     focusApproval(req.id);
-  } })), sends.map((card) => /* @__PURE__ */ import_react21.default.createElement(GoneSendCard, { key: card.request_id, card, onSay: (c) => toggleAsk(sendItem(c)), sayForm })))) : null, nothing ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-nothing" }, /* @__PURE__ */ import_react21.default.createElement("h3", null, "Nothing needs you"), /* @__PURE__ */ import_react21.default.createElement("p", null, "Anything that needs you will show here.")) : null, paper ? /* @__PURE__ */ import_react21.default.createElement("section", { className: "fy-paper", "aria-label": paper.title }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-paper-head" }, /* @__PURE__ */ import_react21.default.createElement("strong", null, paper.title), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "iconbtn", "aria-label": "Close the paper", onClick: () => setPaper(null) }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "close", size: 14 }))), /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-paper-text fold-md" }, /* @__PURE__ */ import_react21.default.createElement(Markdown, { text: String(paper.text || "").replace(/<!--[\s\S]*?-->/g, "") }))) : null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-groups" }, GROUPS2.map(([id, label]) => {
-    const list2 = embedded && !showAll ? (board.needsGroups[id] ?? []).filter((n) => first.has(n.id)) : board.needsGroups[id] ?? [];
-    if (!list2.length) return null;
-    return /* @__PURE__ */ import_react21.default.createElement("section", { key: id, className: "ny-group", "aria-label": label }, /* @__PURE__ */ import_react21.default.createElement("h3", { className: "ny-group-head" }, label), /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, list2.map(needCard)));
-  }), embedded && !showAll && active.length > first.size ? /* @__PURE__ */ import_react21.default.createElement("button", { className: "link", type: "button", onClick: () => setShowAll(true) }, "Show all ", active.length) : null, /* @__PURE__ */ import_react21.default.createElement(RecruiterLeads, null), board.needsPutAway.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowAway((v) => !v) }, showAway ? "Hide" : "Show", " ", board.needsPutAway.length, " put away for now ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showAway ? board.needsPutAway.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { className: "need away", key: need.id, ...refAttrs(needRef(need.id), `Needs you \xB7 Put away: ${cleanLabel(need.title || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, [need.source_word, need.kind_label || KIND_LABEL2[need.kind] || "Waiting"].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-acts" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "btn small ghost", type: "button", onClick: () => bringBack(need) }, "Bring it back"), /* @__PURE__ */ import_react21.default.createElement("button", { className: "link quiet", type: "button", onClick: () => toggleAsk(need) }, "Ask Hax")), askingId === need.id ? askForm(need) : null, sentToHax.has(need.id) ? sentLine(need.id) : null, itemNotes[need.id] ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[need.id]) : null))) : null) : null, over.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", "aria-expanded": showOver, onClick: () => setShowOver((v) => !v) }, showOver ? "Hide" : "Show", " ", over.length, " that no longer appl", over.length === 1 ? "ies" : "y", " ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showOver ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, over.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, plainWords(need.title || need.work)), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, need.aside)))))) : null) : null, staleReplies.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowStale((v) => !v) }, showStale ? "Hide" : "Show", " ", staleReplies.length, " older repl", staleReplies.length === 1 ? "y" : "ies", " set aside ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showStale ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, staleReplies.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, need.when ? `From ${need.when}` : "Older reply")), /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say" }, "Kept out of your list because it is more than two weeks old. Open the job or ask Hax if you want to act on it."))))) : null) : null));
+  } })), sends.map((card) => /* @__PURE__ */ import_react25.default.createElement(GoneSendCard, { key: card.request_id, card, onSay: (c) => toggleAsk(sendItem(c)), sayForm })))) : null, nothing ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-nothing" }, /* @__PURE__ */ import_react25.default.createElement("h3", null, "Nothing needs you"), /* @__PURE__ */ import_react25.default.createElement("p", null, "Anything that needs you will show here.")) : null, paper ? /* @__PURE__ */ import_react25.default.createElement("section", { className: "fy-paper", "aria-label": paper.title }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "fy-paper-head" }, /* @__PURE__ */ import_react25.default.createElement("strong", null, paper.title), /* @__PURE__ */ import_react25.default.createElement("button", { type: "button", className: "iconbtn", "aria-label": "Close the paper", onClick: () => setPaper(null) }, /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "close", size: 14 }))), /* @__PURE__ */ import_react25.default.createElement("div", { className: "fy-paper-text fold-md" }, /* @__PURE__ */ import_react25.default.createElement(Markdown, { text: String(paper.text || "").replace(/<!--[\s\S]*?-->/g, "") }))) : null, /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-groups" }, GROUPS2.map(([id, label]) => {
+    const list3 = embedded && !showAll ? (board.needsGroups[id] ?? []).filter((n) => first.has(n.id)) : board.needsGroups[id] ?? [];
+    if (!list3.length) return null;
+    return /* @__PURE__ */ import_react25.default.createElement("section", { key: id, className: "ny-group", "aria-label": label }, /* @__PURE__ */ import_react25.default.createElement("h3", { className: "ny-group-head" }, label), /* @__PURE__ */ import_react25.default.createElement("div", { className: "fy-list" }, list3.map(needCard)));
+  }), embedded && !showAll && active.length > first.size ? /* @__PURE__ */ import_react25.default.createElement("button", { className: "link", type: "button", onClick: () => setShowAll(true) }, "Show all ", active.length) : null, /* @__PURE__ */ import_react25.default.createElement(RecruiterLeads, null), board.needsPutAway.length ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react25.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowAway((v) => !v) }, showAway ? "Hide" : "Show", " ", board.needsPutAway.length, " put away for now ", /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "chev", size: 12 })), showAway ? board.needsPutAway.map((need) => /* @__PURE__ */ import_react25.default.createElement("div", { className: "need away", key: need.id, ...refAttrs(needRef(need.id), `Needs you \xB7 Put away: ${cleanLabel(need.title || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-work" }, [need.source_word, need.kind_label || KIND_LABEL2[need.kind] || "Waiting"].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-acts" }, /* @__PURE__ */ import_react25.default.createElement("button", { className: "btn small ghost", type: "button", onClick: () => bringBack(need) }, "Bring it back"), /* @__PURE__ */ import_react25.default.createElement("button", { className: "link quiet", type: "button", onClick: () => toggleAsk(need) }, "Ask Hax")), askingId === need.id ? askForm(need) : null, sentToHax.has(need.id) ? sentLine(need.id) : null, itemNotes[need.id] ? /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[need.id]) : null))) : null) : null, over.length ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react25.default.createElement("button", { className: "link putaway", type: "button", "aria-expanded": showOver, onClick: () => setShowOver((v) => !v) }, showOver ? "Hide" : "Show", " ", over.length, " that no longer appl", over.length === 1 ? "ies" : "y", " ", /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "chev", size: 12 })), showOver ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "fy-list" }, over.map((need) => /* @__PURE__ */ import_react25.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-ask" }, plainWords(need.title || need.work)), /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-work" }, need.aside)))))) : null) : null, staleReplies.length ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react25.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowStale((v) => !v) }, showStale ? "Hide" : "Show", " ", staleReplies.length, " older repl", staleReplies.length === 1 ? "y" : "ies", " set aside ", /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "chev", size: 12 })), showStale ? /* @__PURE__ */ import_react25.default.createElement("div", { className: "fy-list" }, staleReplies.map((need) => /* @__PURE__ */ import_react25.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react25.default.createElement("span", { className: "need-work" }, need.when ? `From ${need.when}` : "Older reply")), /* @__PURE__ */ import_react25.default.createElement("p", { className: "need-say" }, "Kept out of your list because it is more than two weeks old. Open the job or ask Hax if you want to act on it."))))) : null) : null));
   if (embedded) return cards;
   const fromPageEdge = (el) => {
     if (el) el.style.left = `${el.closest(".hj3")?.getBoundingClientRect().left ?? 0}px`;
   };
-  return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-dim", ref: fromPageEdge, "aria-hidden": "true" }), /* @__PURE__ */ import_react21.default.createElement("aside", { className: "needs-side", ref: sideRef, role: "complementary", "aria-label": "Needs you" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-head" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-title" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "needs-side-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Mark, { size: 20 })), /* @__PURE__ */ import_react21.default.createElement("div", null, /* @__PURE__ */ import_react21.default.createElement("h2", null, "Needs you"), count ? /* @__PURE__ */ import_react21.default.createElement("p", null, queueSummary(count, waitingYes)) : null)), /* @__PURE__ */ import_react21.default.createElement("button", { className: "iconbtn", type: "button", onClick: () => setOpen(false), "aria-label": "Close Needs you", title: "Close" }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "close", size: 15 }))), cards));
+  return /* @__PURE__ */ import_react25.default.createElement(import_react25.default.Fragment, null, /* @__PURE__ */ import_react25.default.createElement("div", { className: "needs-dim", ref: fromPageEdge, "aria-hidden": "true" }), /* @__PURE__ */ import_react25.default.createElement("aside", { className: "needs-side", ref: sideRef, role: "complementary", "aria-label": "Needs you" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "needs-side-head" }, /* @__PURE__ */ import_react25.default.createElement("div", { className: "needs-side-title" }, /* @__PURE__ */ import_react25.default.createElement("span", { className: "needs-side-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react25.default.createElement(Mark, { size: 20 })), /* @__PURE__ */ import_react25.default.createElement("div", null, /* @__PURE__ */ import_react25.default.createElement("h2", null, "Needs you"), count ? /* @__PURE__ */ import_react25.default.createElement("p", null, queueSummary(count, waitingYes)) : null)), /* @__PURE__ */ import_react25.default.createElement("button", { className: "iconbtn", type: "button", onClick: () => setOpen(false), "aria-label": "Close Needs you", title: "Close" }, /* @__PURE__ */ import_react25.default.createElement(Icon2, { name: "close", size: 15 }))), cards));
 }
 function decidedWords(req, decision, out) {
   if (decision !== "allow") return "Declined. Hax was told you said no.";
@@ -68957,856 +69580,107 @@ function decidedWords(req, decision, out) {
   return out?.told ? "Yes recorded. Hax has been told." : "Approved. A one-time approval was issued for this action.";
 }
 
-// app/v3/ApprovalDock.jsx
-var RECENT = 60 * 60 * 1e3;
-function ExpiredApproval({ request, onAskAgain }) {
-  const view = approvalView(request);
-  return /* @__PURE__ */ import_react22.default.createElement("section", { className: "hjs-approval hj-approval-expired", role: "region", "aria-label": `Expired: ${view.title}` }, /* @__PURE__ */ import_react22.default.createElement("div", { className: "hjs-approval-top" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "hjs-approval-lead" }, "Your approval", /* @__PURE__ */ import_react22.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), approvalKind(request), /* @__PURE__ */ import_react22.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react22.default.createElement("span", { className: "hjs-approval-status is-expired" }, /* @__PURE__ */ import_react22.default.createElement(Icon2, { name: "fail", size: 12 }), "Expired")), /* @__PURE__ */ import_react22.default.createElement("div", { className: "hjs-approval-body" }, /* @__PURE__ */ import_react22.default.createElement("h3", null, view.title), /* @__PURE__ */ import_react22.default.createElement("p", { className: "hjs-approval-sub" }, "Expired \xB7 nothing happened"), /* @__PURE__ */ import_react22.default.createElement("p", { className: "hjs-approval-note" }, "The card ran out at ", clock(request.expires_at), ". Nothing was sent or changed.")), ["submit", "declaration"].includes(request.type) ? /* @__PURE__ */ import_react22.default.createElement("div", { className: "hjs-approval-foot" }, /* @__PURE__ */ import_react22.default.createElement("span", { className: "hjs-approval-sp" }), /* @__PURE__ */ import_react22.default.createElement("button", { type: "button", className: "hjs-btn", onClick: onAskAgain }, "Ask Hax again")) : null);
+// app/v3/ApprovalArtifact.jsx
+var import_settings = __toESM(require_settings(), 1);
+var import_needs3 = __toESM(require_needs(), 1);
+var isComposeArtifact = (artifact, request) => artifact?.compose === true || isCompose(request);
+var refreshAfterDecision = () => Promise.allSettled([
+  reloadV3(["approvals", "foryou", "today", "hub"]),
+  refreshArtifacts()
+]);
+function requestOf(artifact) {
+  const request = artifact?.approval;
+  return request && typeof request === "object" && !Array.isArray(request) ? request : null;
 }
-function ApprovalDock() {
+function approvalArtifactTitle(artifact = null) {
+  const request = requestOf(artifact);
+  if (!request) return String(artifact?.title ?? "");
+  return isComposeArtifact(artifact, request) ? composeView(request).title : approvalView(request).title;
+}
+function ApprovalShelfCard({ artifact = null, onOpen = null } = {}) {
+  const request = requestOf(artifact);
+  const [open3, fold] = useFold2(`artifact:${artifact?.id ?? "approval"}`, true);
+  if (!artifact?.id || !request) return null;
+  const compose = isComposeArtifact(artifact, request);
+  const view = compose ? composeView(request) : approvalView(request);
+  const kind = artifactLabelOf(artifact);
+  const expiry = approvalExpiryWords(artifact.expires_at ?? request.expires_at);
+  const line = compose ? [view.subject, view.who].filter(Boolean).join(" \xB7 ") || view.why : view.sub;
+  return /* @__PURE__ */ import_react26.default.createElement("article", { className: "hjf hjf-card hjj hja-approval-card", "data-hj-artifact-card": artifact.id, "aria-label": view.title }, /* @__PURE__ */ import_react26.default.createElement(
+    CardHead,
+    {
+      over: /* @__PURE__ */ import_react26.default.createElement(import_react26.default.Fragment, null, /* @__PURE__ */ import_react26.default.createElement("span", null, kind), /* @__PURE__ */ import_react26.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react26.default.createElement("span", null, "Hax")),
+      status: { label: "Waiting for you", tone: "yours", state: "pending" },
+      title: view.title,
+      name: view.title,
+      onTitle: onOpen,
+      titleHint: "Open the approval",
+      open: open3,
+      onFold: fold
+    }
+  ), open3 ? /* @__PURE__ */ import_react26.default.createElement("div", { className: "hja-approval-card-body", onClick: (event) => {
+    if (!event.target.closest("button, a")) onOpen?.();
+  } }, line ? /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-approval-card-say" }, line) : null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-approval-card-meta" }, [expiry || "Single use", "Cannot be cancelled"].join(" \xB7 "))) : null);
+}
+function lapsedApprovalLine(listed2 = null) {
+  if (!listed2 || !listed2.state || listed2.state === "pending") return "";
+  if (listed2.state === "expired") return `It ran out${clock(listed2.expires_at) ? ` at ${clock(listed2.expires_at)}` : ""}. Nothing was sent or changed.`;
+  if (listed2.state === "declined") return `It was declined${clock(listed2.declined_at) ? ` at ${clock(listed2.declined_at)}` : ""}.`;
+  if (listed2.state === "granted" || listed2.state === "spent" || listed2.state === "active") return "It was already approved.";
+  return "It is no longer waiting.";
+}
+function ApprovalArtifactSheet({ artifact = null, onClose = null } = {}) {
   const state5 = useV3();
-  const [chosen, setChosen] = (0, import_react22.useState)(null);
-  const [, redraw] = (0, import_react22.useState)(0);
-  const pending3 = state5.data.approvals?.pending ?? [];
-  const request = pending3.find((r) => r.id === chosen) ?? pending3[0] ?? null;
-  const requests = Array.isArray(state5.data.approvals?.requests) ? state5.data.approvals.requests : [];
-  const now = Date.now();
-  const expired = !request ? requests.filter((r) => r?.state === "expired" && Number.isFinite(Date.parse(r.expires_at)) && now - Date.parse(r.expires_at) >= 0 && now - Date.parse(r.expires_at) < RECENT).sort((a, b) => Date.parse(b.expires_at) - Date.parse(a.expires_at))[0] ?? null : null;
-  (0, import_react22.useEffect)(() => {
-    const open3 = (event) => {
-      const id = takeApprovalFocus() ?? event?.detail?.id;
-      if (id) {
-        setChosen(String(id));
-        redraw((n) => n + 1);
-      }
-    };
-    globalThis.addEventListener?.("haxjobs:open-approval", open3);
-    globalThis.addEventListener?.("haxjobs:open-card", open3);
-    return () => {
-      globalThis.removeEventListener?.("haxjobs:open-approval", open3);
-      globalThis.removeEventListener?.("haxjobs:open-card", open3);
-    };
-  }, []);
-  (0, import_react22.useEffect)(() => {
-    const id = takeApprovalFocus();
-    if (id) setChosen(String(id));
-  }, []);
-  if (!request && !expired) return null;
+  const [asking2, setAsking] = (0, import_react26.useState)(false);
+  const request = requestOf(artifact);
+  if (!artifact?.id || !request) return null;
+  const compose = isComposeArtifact(artifact, request);
+  const view = compose ? composeView(request) : approvalView(request);
+  const kind = artifactLabelOf(artifact) || approvalKind(request);
+  const listed2 = Array.isArray(state5?.data?.approvals?.requests) ? state5.data.approvals.requests.find((row) => row?.id === request.id) ?? null : null;
+  const lapsedLine = lapsedApprovalLine(listed2);
   const decide = async (req, decision, extra = null) => {
     const out = await approvalOwner({ action: "decide", request_id: req.id, decision, ...extra || {} });
-    await reloadV3(["approvals", "foryou", "today", "hub"]);
+    await refreshAfterDecision();
     showUndo({ text: decidedWords(req, decision, out) });
+    return out;
+  };
+  const asked = () => {
+    showUndo({ text: "Asked Hax to change it. A new card will follow." });
+    void refreshAfterDecision();
   };
   const askAgain = async (req) => {
+    if (asking2) return;
+    setAsking(true);
     try {
       const out = await approvalOwner({ action: "ask_again", request_id: req.id });
-      showUndo({ text: out.told ? "Asked Hax to check the form. A new card will follow." : "Hax could not be told. Ask it in the chat to check the form again." });
-    } catch (e) {
-      showUndo({ text: String(e?.message ?? e) });
-    }
-    await reloadV3(["approvals"]).catch(() => {
-    });
-    redraw((n) => n + 1);
-  };
-  const count = pending3.length;
-  return /* @__PURE__ */ import_react22.default.createElement("section", { className: "hj-approval-dock", "aria-label": "Waiting for your yes" }, /* @__PURE__ */ import_react22.default.createElement("style", null, import_settings.default), count > 1 ? /* @__PURE__ */ import_react22.default.createElement("p", { className: "hj-approval-count" }, "1 of ", count, " waiting for you") : null, request ? isCompose(request) ? /* @__PURE__ */ import_react22.default.createElement(ComposeCard, { key: request.id, request, inline: true }) : /* @__PURE__ */ import_react22.default.createElement(ApprovalCard, { key: request.id, request, inline: true, onAllow: (r, extra) => decide(r, "allow", extra), onDecline: (r) => decide(r, "decline"), onAsked: () => {
-    showUndo({ text: "Asked Hax to change it. A new card will follow." });
-    setChosen(null);
-    reloadV3(["approvals"]).catch(() => {
-    });
-    redraw((n) => n + 1);
-  } }) : expired ? /* @__PURE__ */ import_react22.default.createElement(ExpiredApproval, { request: expired, onAskAgain: () => askAgain(expired) }) : null);
-}
-
-// app/LiveLine.jsx
-var import_react24 = __toESM(require("react"), 1);
-var import_react_dom = require("react-dom");
-
-// app/WorkArea.jsx
-var import_react23 = __toESM(require("react"), 1);
-
-// app/turn-fold.js
-function foldRows(rows2, { open: open3 = false, closed = true, keep: keep2 = "answer" } = {}) {
-  if (open3) return rows2.map(() => "");
-  if (keep2 === "all") {
-    const at2 = closed ? rows2.length : rows2.findLastIndex((r) => r.says);
-    return rows2.map((r, i) => r.says || i > at2 ? "" : "all");
-  }
-  const last = rows2.findLastIndex((r) => r.says);
-  const kept3 = new Set(last >= 0 ? rows2[last].cards ?? [] : []);
-  const out = rows2.map(() => "");
-  for (let i = rows2.length - 1; i >= 0; i -= 1) {
-    const row = rows2[i];
-    if (i === last || !closed && i > last) continue;
-    const own2 = (row.cards ?? []).filter((c) => !kept3.has(c));
-    for (const c of own2) kept3.add(c);
-    out[i] = own2.length ? "card" : "all";
-  }
-  return out;
-}
-function foldedCount(rows2, { open: open3 = false, keep: keep2 = "answer" } = {}) {
-  if (open3 || keep2 === "all") return 0;
-  return Math.max(0, rows2.filter((r) => r.says).length - 1);
-}
-var ROWS = (turn) => ["[data-step-process]", '[data-chat-flow-kind="assistant-step"]', '[data-chat-flow-kind="tool-call"]'].map((kind) => `[data-chat-turn="${turn}"]${kind}`).join(", ");
-function turnRows(flow, turn) {
-  return [...flow.querySelectorAll(ROWS(Number(turn)))].filter((el) => !el.parentElement?.closest("[data-step-process]")).map((el) => {
-    const said = el.getAttribute("data-chat-flow-kind") === "assistant-step" && !el.hasAttribute("data-step-process") && el.getAttribute("data-chat-group-part") !== "reasoning";
-    return { el, says: said && Boolean(el.textContent.trim()), cards: said ? [...el.querySelectorAll("[data-hj-fence]")].map((c) => c.getAttribute("data-hj-card") || c.getAttribute("data-hj-fence")) : [] };
-  });
-}
-function applyFold(flow, turn, options) {
-  const rows2 = turnRows(flow, turn);
-  foldRows(rows2, options).forEach((mark, i) => {
-    const { el } = rows2[i];
-    if ((el.getAttribute("data-hj-tucked") ?? "") === mark) return;
-    if (mark) el.setAttribute("data-hj-tucked", mark);
-    else el.removeAttribute("data-hj-tucked");
-  });
-  return foldedCount(rows2, options);
-}
-
-// app/WorkArea.jsx
-var import_work_area = __toESM(require_work_area(), 1);
-var import_hax_spin = __toESM(require_hax_spin(), 1);
-var ensureStyle = () => pageStyle("hj-work-css", import_work_area.default + import_hax_spin.default);
-function Steps({ steps, closed }) {
-  if (!steps.length) return null;
-  return /* @__PURE__ */ import_react23.default.createElement("ol", { className: "hj-work-steps" }, steps.map((step, i) => {
-    const done2 = step.status === "completed";
-    const now = !closed && step.status === "in_progress";
-    const word = done2 ? STEP_WORD.completed : closed ? "Not done" : STEP_WORD[step.status] ?? STEP_WORD.pending;
-    return /* @__PURE__ */ import_react23.default.createElement("li", { key: `${i}-${step.content}`, className: done2 ? "is-completed" : now ? "is-in_progress" : "is-pending", "aria-current": now ? "step" : void 0 }, now ? /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-spin", "aria-hidden": "true" }) : /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-work-dot", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "check", size: 11 }) : null), /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-work-text" }, step.content), closed && !done2 ? /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-work-left" }, "Not done") : /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-sr" }, word));
-  }));
-}
-function useElapsed(startedAt, running) {
-  const [now, setNow] = (0, import_react23.useState)(() => Date.now());
-  (0, import_react23.useEffect)(() => {
-    if (!running) return void 0;
-    const timer2 = setInterval(() => setNow(Date.now()), 1e3);
-    return () => clearInterval(timer2);
-  }, [running]);
-  return startedAt ? Math.max(1e3, now - startedAt) : null;
-}
-function PlanCard({ plan }) {
-  const { steps, intro } = planForTurn(plan, planTurnOf(plan));
-  const elapsed = useElapsed(plan?.startedAt ?? null, true);
-  if (!steps.length) return null;
-  ensureStyle();
-  const view = workAreaView({ steps, intro });
-  const current2 = steps.find((s) => s.status === "in_progress")?.content ?? "";
-  const took = elapsed ? `${Math.floor(elapsed / 6e4)}:${String(Math.floor(elapsed / 1e3) % 60).padStart(2, "0")}` : null;
-  return /* @__PURE__ */ import_react23.default.createElement("section", { className: "hj-plan", "aria-label": "What Hax is doing" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-sr", role: "status", "aria-live": "polite" }, `Hax is working on ${current2 || view.title}`), /* @__PURE__ */ import_react23.default.createElement("div", { className: "hj-plan-top" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-plan-topline" }, /* @__PURE__ */ import_react23.default.createElement("span", null, "Live work"), /* @__PURE__ */ import_react23.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react23.default.createElement("span", null, "Hax")), /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-plan-status" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-plan-dot", "aria-hidden": "true" }), "Working")), /* @__PURE__ */ import_react23.default.createElement("header", { className: "hj-plan-head" }, /* @__PURE__ */ import_react23.default.createElement("h3", { className: "hj-plan-title" }, view.title), /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-work-meta" }, view.meta, took ? ` \xB7 ${took}` : "")), /* @__PURE__ */ import_react23.default.createElement(Steps, { steps, closed: false }));
-}
-var clock2 = (ms) => ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
-function useFold(at2, turn, { open: open3, closed, keep: keep2 }) {
-  const [tucked, setTucked] = (0, import_react23.useState)(0);
-  (0, import_react23.useEffect)(() => {
-    const flow = at2.current?.closest("[data-chat-flow]") ?? at2.current?.closest('[data-slot="conversation.chat.flow"]');
-    if (!flow || turn === void 0) return void 0;
-    let frame = 0;
-    const run = () => {
-      frame = 0;
-      setTucked(applyFold(flow, turn, { open: open3, closed, keep: keep2 }));
-    };
-    run();
-    if (typeof MutationObserver !== "function") return void 0;
-    const watch = new MutationObserver(() => {
-      frame ||= requestAnimationFrame(run);
-    });
-    watch.observe(flow, { childList: true, subtree: !closed });
-    return () => {
-      watch.disconnect();
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [turn, open3, closed, keep2]);
-  return tucked;
-}
-function WorkAreaNode({ node, turnProcess, sessionId }) {
-  const plan = (0, import_react23.useSyncExternalStore)(subscribePlan, readPlan, readPlan);
-  const history = useHistoryReadOnly();
-  const historyPlan = useHistoryPlan();
-  const team = useV3().data?.team?.agents;
-  const at2 = (0, import_react23.useRef)(null);
-  const turn = node?.location?.kind === "turn" || node?.location?.kind === "step" ? node.location.turn : void 0;
-  const number = node?.data?.turn ?? turn?.turn;
-  const { steps, intro, close } = planForTurn(history ? historyPlan : plan, number);
-  const closed = turn?.status === "closed";
-  const reason = turn?.end?.data?.reason?.kind;
-  const tookMs = closed && turn?.start && turn?.end ? Math.max(1e3, turn.end.time - turn.start.time) : null;
-  const view = workAreaView({ steps, intro, closed, stopped: reason === "aborted" || reason === "interrupted", failed: reason === "error", tookMs });
-  const chat = chatSettings();
-  const latest = !history && planTurnOf(plan) === number;
-  const usual = staysOpen(chat, { closed: closed || Boolean(close), latest: closed ? latest : true });
-  const [pressed, setPressed] = (0, import_react23.useState)(null);
-  const open3 = pressed ?? usual;
-  const setOpen = (next) => setPressed(typeof next === "function" ? next(open3) : next);
-  const tucked = useFold(at2, number, { open: open3, closed, keep: chat.keep });
-  const theirs = Boolean(closed && turnProcess?.foldable && turnProcess?.hasContent);
-  (0, import_react23.useEffect)(() => {
-    if (theirs && turnProcess.open !== open3) turnProcess.setOpen(open3);
-  }, [theirs, open3]);
-  const canOpen = tucked > 0 || !closed && pressed === true || closed && (theirs || steps.length > 0 || node?.data?.toolCallCount > 0);
-  ensureStyle();
-  const quiet = !closed && !turnProcess?.hasContent && !tucked;
-  const id = agentOfSession(sessionId);
-  const agent = id ? (team ?? []).find((a) => a.id === id) ?? { id, name: id } : null;
-  const ended = view.meta ? `${view.title}${view.state === "stopped" || view.state === "failed" ? ", " : " in "}${view.meta}` : view.title;
-  const slight = closed && view.state === "done" && !tucked && !steps.length && (tookMs ?? 0) < 3e4;
-  const label = closed ? ended : tucked ? `${tucked} earlier update${tucked === 1 ? "" : "s"}` : "Earlier updates";
-  return /* @__PURE__ */ import_react23.default.createElement("div", { className: `hj-who is-${view.state}`, "data-hj-work-turn": number, ref: at2, hidden: quiet || void 0 }, /* @__PURE__ */ import_react23.default.createElement("div", { className: "hj-who-line" }, /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-who-mark" }, /* @__PURE__ */ import_react23.default.createElement(Bot, { agent, size: 28 })), /* @__PURE__ */ import_react23.default.createElement("b", null, agent ? calledName(agent) : "Hax"), closed ? /* @__PURE__ */ import_react23.default.createElement("time", null, clock2(turn?.end?.time)) : null, canOpen ? /* @__PURE__ */ import_react23.default.createElement("button", { type: "button", className: `hj-who-fold${slight ? " is-quiet" : ""}`, "aria-expanded": open3, onClick: () => setOpen((v) => !v), title: open3 ? "Hide the updates" : "Show the updates" }, label, /* @__PURE__ */ import_react23.default.createElement(Icon2, { name: "chev", size: 12, className: open3 ? "is-up" : "" })) : closed && view.state !== "done" ? /* @__PURE__ */ import_react23.default.createElement("span", { className: "hj-who-said" }, ended) : null), closed && open3 ? /* @__PURE__ */ import_react23.default.createElement(Steps, { steps, closed: true }) : null);
-}
-
-// app/LiveLine.jsx
-var import_live_line = __toESM(require_live_line(), 1);
-var SEAT = "[data-chat-running]:not([data-holding])";
-var GROUP = "[data-step-process]";
-var clean5 = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
-var ensureStyle2 = () => pageStyle("hj-live-css", import_live_line.default);
-var stepWords = (text2) => clean5(text2).replace(/\s*(?:Failed|Stopped)$/, "").replace(/^(?:[A-Z][a-z]*(?: [a-z]+)*\s*\u00d7\s*\d+|Tool calls?|Run commands?|Run code|Code|Web)\s*(?=[A-Z])/, "");
-function groupWords(names) {
-  const list2 = [...new Set(names.map(clean5).filter(Boolean))];
-  if (!list2.length) return "Thought it through";
-  return `${list2[0]}${list2.length > 1 ? `, and ${list2.length - 1} more step${list2.length === 2 ? "" : "s"}` : ""}`;
-}
-function useSeat(active) {
-  const [seat, setSeat] = (0, import_react24.useState)(null);
-  (0, import_react24.useEffect)(() => {
-    if (!active || typeof MutationObserver !== "function") return void 0;
-    ensureStyle2();
-    const look = () => {
-      const at2 = [...document.querySelectorAll(SEAT)].at(-1) ?? null;
-      setSeat((was) => was === at2 ? was : at2);
-      const groups = [...document.querySelectorAll(GROUP)];
-      const last = at2 ? groups.at(-1) : null;
-      const spoken = [...document.querySelectorAll('[data-chat-flow-kind="assistant-step"]')].filter((el) => !el.closest(GROUP)).at(-1) ?? null;
-      for (const g of groups) {
-        const live = g === last && !(spoken && g.compareDocumentPosition(spoken) & 4);
-        if (live !== g.hasAttribute("data-hj-live")) g.toggleAttribute("data-hj-live", live);
-        const label = groupWords([...g.querySelectorAll('[data-chat-flow-kind="tool-call"]')].map((row) => stepWords(row.querySelector("[data-disclosure-row]")?.textContent)));
-        const button = g.querySelector(":scope > div > button");
-        const words6 = button?.querySelector(":scope > span:last-child");
-        if (words6 && words6.getAttribute("data-hj-label") !== label) {
-          words6.setAttribute("data-hj-label", label);
-          button.setAttribute("aria-label", label);
-        }
-      }
-    };
-    look();
-    const watch = new MutationObserver(look);
-    watch.observe(document.body, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [active]);
-  return seat;
-}
-function Line({ plan, startedAt }) {
-  const elapsed = useElapsed(startedAt, true);
-  const words6 = liveWords(plan);
-  const open3 = () => {
-    document.querySelector(`${GROUP}[data-hj-live] > div > button`)?.click();
-  };
-  return /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "hj-live", onClick: open3, title: "Show the steps" }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "hj-live-dots", "aria-hidden": "true" }, /* @__PURE__ */ import_react24.default.createElement("i", null), /* @__PURE__ */ import_react24.default.createElement("i", null), /* @__PURE__ */ import_react24.default.createElement("i", null)), /* @__PURE__ */ import_react24.default.createElement("span", { className: "hj-live-words", key: words6 }, words6), elapsed ? /* @__PURE__ */ import_react24.default.createElement("span", { className: "hj-live-time" }, tookWords(elapsed)) : null, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "chevR", size: 12 }));
-}
-function LiveLineDock({ useProjection }) {
-  const plan = typeof useProjection === "function" ? useProjection("haxjobs.plan") : void 0;
-  const history = useHistoryReadOnly();
-  const seat = useSeat(!history);
-  if (history || !seat || plan?.running !== true) return null;
-  return (0, import_react_dom.createPortal)(/* @__PURE__ */ import_react24.default.createElement("div", { className: "hj-foot" }, /* @__PURE__ */ import_react24.default.createElement(PlanCard, { plan }), /* @__PURE__ */ import_react24.default.createElement(Line, { plan, startedAt: plan.startedAt ?? null })), seat);
-}
-
-// app/artifact-host.jsx
-var import_react28 = __toESM(require("react"), 1);
-
-// app/artifact-store.js
-var import_react25 = require("react");
-var initial = { loaded: false, loading: false, error: null, artifacts: [], traces: [], openId: null, at: null };
-var state4 = initial;
-var listeners8 = /* @__PURE__ */ new Set();
-var emit5 = () => {
-  state4 = { ...state4 };
-  for (const fn of [...listeners8]) {
-    try {
-      fn();
-    } catch {
-    }
-  }
-};
-function subscribeArtifacts(fn) {
-  listeners8.add(fn);
-  return () => listeners8.delete(fn);
-}
-function artifactSnapshot() {
-  return state4;
-}
-function useArtifacts() {
-  return (0, import_react25.useSyncExternalStore)(subscribeArtifacts, artifactSnapshot, artifactSnapshot);
-}
-async function readArtifacts() {
-  if (typeof globalThis.fetch !== "function") throw new Error("the page cannot read artifacts");
-  const r = await globalThis.fetch("/haxjobs/artifacts", { headers: { accept: "application/json" } });
-  const body = await r.json().catch(() => null);
-  if (!r.ok || body?.ok === false) throw new Error(body?.error || `the artifacts could not be read (${r.status})`);
-  return body;
-}
-function take(body) {
-  return {
-    loaded: true,
-    loading: false,
-    error: null,
-    artifacts: Array.isArray(body?.artifacts) ? body.artifacts : [],
-    traces: Array.isArray(body?.traces) ? body.traces : [],
-    at: body?.at ?? null
-  };
-}
-async function loadArtifacts({ force = false } = {}) {
-  if (state4.loading) return state4;
-  if (state4.loaded && !force) return state4;
-  state4 = { ...state4, loading: true, error: null };
-  emit5();
-  try {
-    const body = await readArtifacts();
-    state4 = { ...state4, ...take(body) };
-  } catch (error2) {
-    state4 = { ...state4, loading: false, error: String(error2?.message ?? error2) };
-  }
-  emit5();
-  return state4;
-}
-async function refreshArtifacts() {
-  if (state4.loading) return state4;
-  return loadArtifacts({ force: true });
-}
-function openArtifact(id) {
-  const value = typeof id === "string" && id ? id : null;
-  if (state4.openId === value) return;
-  state4 = { ...state4, openId: value };
-  emit5();
-}
-function closeArtifact() {
-  if (state4.openId === null) return;
-  state4 = { ...state4, openId: null };
-  emit5();
-}
-
-// app/artifact-format.js
-var KIND_WORD = Object.freeze({
-  plan: "Plan",
-  question: "Question",
-  approval: "Approval",
-  draft: "Draft email",
-  job: "Job",
-  live: "Live work",
-  watch: "Watch",
-  team: "Team",
-  receipt: "Receipt",
-  reference: "Reference",
-  start: "Start"
-});
-var artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? "Artifact");
-function shelfArtifacts(artifacts = [], renderers = {}) {
-  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
-    const entry = renderers?.[a?.kind];
-    return a?.active === true && (typeof entry === "function" || typeof entry?.Card === "function");
-  });
-}
-function versionsOf(record) {
-  const list2 = Array.isArray(record?.versions) ? record.versions : [];
-  return [...list2].sort((a, b) => Number(b.version) - Number(a.version));
-}
-function recentTrace(traces = [], { now = Date.now(), withinMs = 10 * 60 * 1e3 } = {}) {
-  const list2 = Array.isArray(traces) ? traces : [];
-  const last = list2.at(-1);
-  if (!last) return null;
-  const at2 = Date.parse(last.at ?? "");
-  if (!Number.isFinite(at2) || now - at2 > withinMs) return null;
-  return last;
-}
-var lineLabel = (key, next, prev) => {
-  if (key === "title") return "Title";
-  if (key === "goal") return "Goal";
-  if (key === "why") return "Why";
-  if (key === "review") return "Review date";
-  if (key.startsWith("step:") || key.startsWith("when:")) {
-    const id = key.slice(key.indexOf(":") + 1);
-    const found = [...next?.steps ?? [], ...prev?.steps ?? []].find((s) => s.id === id);
-    const what = key.startsWith("step:") ? "Step" : "When";
-    return found?.label ? `${what}: ${found.label}` : what;
-  }
-  return key;
-};
-var linesDiff = (prev, next) => {
-  const a = prev?.lines;
-  const b = next?.lines;
-  if (!a || !b || typeof a !== "object" || typeof b !== "object") return [];
-  const keys = [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])];
-  return keys.filter((key) => String(a[key] ?? "") !== String(b[key] ?? "")).map((key) => ({
-    label: lineLabel(key, next, prev),
-    from: a[key] ?? null,
-    to: b[key] ?? null
-  }));
-};
-var FIELD_ROWS = [["title", "Title"], ["goal", "Goal"], ["status", "Status"], ["next", "Next step"]];
-function versionDiff(previous, next) {
-  if (!previous || !next) return [];
-  const hasLines = previous.lines && next.lines && typeof previous.lines === "object" && typeof next.lines === "object";
-  if (hasLines) {
-    const rows3 = linesDiff(previous, next);
-    if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "") && !rows3.some((row) => row.label === "Review date")) {
-      rows3.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
-    }
-    return rows3;
-  }
-  const rows2 = [];
-  const seen = new Set(rows2.map((row) => row.label));
-  for (const [key, label] of FIELD_ROWS) {
-    if (seen.has(label)) continue;
-    if (String(previous?.[key] ?? "") !== String(next?.[key] ?? "")) rows2.push({ label, from: previous?.[key] ?? null, to: next?.[key] ?? null });
-  }
-  if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "")) rows2.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
-  return rows2;
-}
-function snapshotOfPlan(s) {
-  if (!s) return null;
-  const steps = (s.parts ?? []).flatMap((p) => p.steps ?? []);
-  const unique3 = [...new Map(steps.map((x) => [x.id, x])).values()];
-  const yours = unique3.filter((x) => x.who === "you");
-  const hax = unique3.filter((x) => x.who !== "you" && !x.yes);
-  const yes = unique3.filter((x) => x.yes);
-  const all2 = [...new Map([...yours, ...hax, ...yes].map((x) => [x.id, x])).values()];
-  const mine = s.status === "agreed" ? yours.find((x) => x.once && x.mark && !x.done?.count) ?? null : null;
-  const next = mine ?? all2.find((x) => !x.done?.count) ?? null;
-  return {
-    title: s.title,
-    goal: s.goal,
-    status: s.status,
-    version: s.version,
-    next: next?.label ?? null,
-    steps: all2.slice(0, 20).map((x) => ({ id: x.id, label: x.label, who: x.who, yes: Boolean(x.yes), done: Boolean(x.done?.count) })),
-    review: { on: s.review?.on ?? null, due: Boolean(s.review?.due) },
-    look: { open: Boolean(s.look?.open), verdict: s.look?.verdict ?? null },
-    proposed: s.proposed ? { version: s.proposed.version, title: s.proposed.title, ready: Boolean(s.proposed.ready) } : null,
-    lines: s.lines ?? null
-  };
-}
-
-// app/plan.jsx
-var import_react27 = __toESM(require("react"), 1);
-
-// app/v3/Fold.jsx
-var import_react26 = __toESM(require("react"), 1);
-var place = (key) => `haxjobs.fold.${getV3().person?.id ?? ""}.${key}`;
-function kept2(key) {
-  try {
-    const v = globalThis.localStorage?.getItem(place(key));
-    return v === null || v === void 0 ? null : v === "1";
-  } catch {
-    return null;
-  }
-}
-function useFold2(key, start = true) {
-  const [chosen, setChosen] = (0, import_react26.useState)({ key, open: kept2(key) });
-  const mine = chosen.key === key ? chosen.open : kept2(key);
-  const open3 = mine ?? start;
-  return [open3, () => {
-    setChosen({ key, open: !open3 });
-    try {
-      globalThis.localStorage?.setItem(place(key), open3 ? "0" : "1");
-    } catch {
-    }
-  }];
-}
-function CardHead({ over, status = null, title, name, onTitle, titleHint, open: open3, onFold, children = null }) {
-  const statusMark = status?.icon ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: status.icon, size: 12 }) : status?.state === "running" ? /* @__PURE__ */ import_react26.default.createElement("span", { className: "hjj-status-dot", "aria-hidden": "true" }) : status?.state === "pending" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "wait", size: 12 }) : status?.state === "done" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "check", size: 12 }) : status?.state === "failed" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "fail", size: 12 }) : null;
-  return /* @__PURE__ */ import_react26.default.createElement("header", { className: "hjj-head", onClick: (e) => {
-    if (!e.target.closest("button, a")) onFold();
-  } }, /* @__PURE__ */ import_react26.default.createElement("div", null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "hjj-co" }, /* @__PURE__ */ import_react26.default.createElement("span", { className: "hjj-top" }, over), status ? /* @__PURE__ */ import_react26.default.createElement("span", { className: `hjj-status is-${status.tone || "quiet"}` }, statusMark, status.label) : null), /* @__PURE__ */ import_react26.default.createElement("h3", null, /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", onClick: onTitle, title: titleHint }, title)), children), /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "hjj-fold", "aria-expanded": open3, "aria-label": `${open3 ? "Fold" : "Open"} ${name}`, title: open3 ? "Fold" : "Open", onClick: onFold }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "chev", size: 16, className: open3 ? "is-up" : "" })));
-}
-
-// app/plan.jsx
-var plainError = (error2) => {
-  const t = String(error2?.message ?? error2).replace(/^(strategy|improve): /, "");
-  return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "That did not go through.";
-};
-var endDot = (text2) => /[.!?]$/.test(text2) ? text2 : `${text2}.`;
-function usePress() {
-  const [busy, setBusy] = (0, import_react27.useState)(false);
-  const [error2, setError] = (0, import_react27.useState)(null);
-  const press = async (body) => {
-    if (busy) return false;
-    setBusy(true);
-    setError(null);
-    try {
-      const out = await planOwner(body);
-      await reloadV3(["plan", "foryou"]);
-      if (out?.unkept) showUndo({ text: "Your choice is saved. It could not be added to your record." });
-      else if (out?.told === false) showUndo({ text: "Saved. Hax could not be reached just now, so send a message when you are ready." });
-      else if (out?.also?.length) showUndo({ text: `Also paused, because it builds on this: ${out.also.join(", ")}` });
-      return out ?? true;
-    } catch (e) {
-      setError(plainError(e));
-      reloadV3(["plan"]).catch(() => {
-      });
-      return false;
+      showUndo({ text: out?.told ? "Asked Hax to check the form. A new card will follow." : "Hax could not be told. Ask it in the chat to check the form again." });
+    } catch (error2) {
+      showUndo({ text: String(error2?.message ?? error2) });
     } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error: error2, press };
-}
-var seenKey = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
-function useChanged(strategy) {
-  let seen = null;
-  try {
-    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey(strategy.id)) ?? "null");
-  } catch {
-    seen = null;
-  }
-  const next = seenNext(seen, strategy);
-  (0, import_react27.useEffect)(() => {
-    try {
-      globalThis.localStorage?.setItem(seenKey(strategy.id), JSON.stringify(next));
-    } catch {
-    }
-  }, [strategy.id, next.base, next.latest]);
-  return changedLines(strategy, next);
-}
-function ConnectionCheck() {
-  const [busy, setBusy] = (0, import_react27.useState)(false);
-  const [note, setNote] = (0, import_react27.useState)(null);
-  const check = async () => {
-    if (busy) return;
-    setBusy(true);
-    setNote(null);
-    try {
-      await reloadV3(["plan", "connections"]);
-      const browser = getV3().data.connections?.browser;
-      setNote(browser?.connected ? "Chrome is connected." : browser?.profile === "HaxjobsDev" ? "Checked just now. The development app uses its temporary browser." : "Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep it open, then try again.");
-    } catch {
-      setNote("Could not check Chrome just now. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-connect-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "btn small primary", disabled: busy, onClick: check }, busy ? "Checking\u2026" : "Check again"), note ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-connect-note", role: "status" }, note) : null);
-}
-function Requirements({ s }) {
-  if (!s.requirements?.length) return null;
-  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-connect hjp-reqs", "aria-label": "What this plan needs" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What this plan needs"), /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-req-list" }, s.requirements.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.key, className: `hjp-req is-${x.state}` }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-req-head" }, /* @__PURE__ */ import_react27.default.createElement("b", null, x.label), /* @__PURE__ */ import_react27.default.createElement("span", null, REQUIREMENT_WORD[x.state] ?? x.state)), x.detail ? /* @__PURE__ */ import_react27.default.createElement("p", null, x.detail) : null, x.action && x.action !== x.detail ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-req-action" }, x.action) : null))), s.requirements.some((x) => x.kind === "connection" && x.state === "missing") ? /* @__PURE__ */ import_react27.default.createElement(ConnectionCheck, null) : null);
-}
-function Words({ k, changed, children }) {
-  if (!(k in changed)) return children;
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, changed[k] ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("s", null, changed[k]), " ") : null, /* @__PURE__ */ import_react27.default.createElement("ins", null, children));
-}
-function Fold({ tone = "", children, action = null }) {
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: `hjp-fold ${tone}`, "data-hj-live": "" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-said" }, children), action);
-}
-var Link = ({ children, ...props }) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-link", ...props }, children);
-var Problem = ({ text: text2 }) => text2 ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-alert", role: "alert" }, text2) : null;
-function Waiting() {
-  const { errors } = useV3();
-  return errors.plan ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card" }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "This could not be opened just now."), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
-  }) }, "Try again"))) : /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card hjf-pending", role: "status" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-pending-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react27.default.createElement("span", null, "Opening\u2026"));
-}
-function Decide({ s, press, busy, children = null }) {
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: `hjp-waits is-${s.waits.for}` }, s.waits.says) : null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, s.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null, s.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, children, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me")));
-}
-function AskHax({ words: words6, children }) {
-  const [state5, setState] = (0, import_react27.useState)("");
-  const send = async () => {
-    setState("sending");
-    try {
-      await sendReply(words6, homeSession.chosen());
-      setState("sent");
-    } catch {
-      setState("failed");
-    }
-  };
-  return /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: state5 === "sending" || state5 === "sent", onClick: send }, state5 === "sent" ? "Asked" : state5 === "failed" ? "That did not send. Try again" : children);
-}
-function Did({ s, mark, about = null, children }) {
-  const { busy, error: error2, press } = usePress();
-  const [proof, setProof] = (0, import_react27.useState)(null);
-  const did = async (choice = null) => {
-    const out = await press({ action: "did", id: s.id, name: mark.name, about, ...choice ? { choice } : {} });
-    if (out?.proof) setProof({ id: out.proof, choice });
-  };
-  const undo = async () => {
-    if (await press({ action: "undid", id: s.id, proof: proof.id })) setProof(null);
-  };
-  return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-did" }, proof ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", { role: "status" }, proof.choice ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "You chose: ", /* @__PURE__ */ import_react27.default.createElement("b", null, proof.choice)) : "Counted"), /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: undo }, "Undo")) : mark.choices ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, mark.choices.map((c) => /* @__PURE__ */ import_react27.default.createElement("button", { key: c, type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => did(c) }, c))) : /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, "aria-label": `Count one: ${mark.label}`, onClick: () => did() }, children ?? "Count one"), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function ChangeDecide({ s, children = null }) {
-  const { busy, error: error2, press } = usePress();
-  const p = s.proposed;
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, p.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: `hjp-waits is-${p.waits.for}` }, p.waits.for === "hax" ? "Hax is still working on this change." : p.waits.says) : null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, p.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: p.version }) }, busy ? "Saving\u2026" : "Agree") : null, p.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish the waiting change to "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => press({ action: "drop_change", id: s.id, version: p.version }) }, "Keep my plan"), children), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function ChangeCard({ s }) {
-  const [open3, fold] = useFold2(`plan:${s.id}:change:${s.proposed.version}`);
-  const read4 = () => openPlan(s.id);
-  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp hjp-change", "data-hj-live": "", "aria-label": `Hax wants to change this plan: ${s.title}` }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: standing(s).words, tone: standing(s).tone, state: standing(s).tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjj-facts" }, "Your plan carries on as it is until you agree.")), open3 ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: read4 }, "See the full plan"))) : null);
-}
-function Counts({ look }) {
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("dl", { className: "hjp-counts" }, look.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react27.default.createElement("dt", null, x.label, x.expected ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-expect" }, ", we hoped for ", x.expected) : null), /* @__PURE__ */ import_react27.default.createElement("dd", null, x.count)))), /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, look.cost.join(". "), "."), look.shared.map((x) => /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note", key: x }, x)), look.owner_runs?.total ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "Your own requests: ", look.owner_runs.total, " ", look.owner_runs.total === 1 ? "run" : "runs", ", ", look.owner_runs.actions, " recorded ", look.owner_runs.actions === 1 ? "action" : "actions", ". They are kept separate from this plan.") : null);
-}
-function LookDecide({ s }) {
-  const { busy, error: error2, press } = usePress();
-  const [record, setRecord] = (0, import_react27.useState)(true);
-  const [hours, setHours] = (0, import_react27.useState)("");
-  const { look } = s;
-  const decide = (choice) => press({ action: "decide", id: s.id, version: s.version, choice, hours, record });
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-suggests" }, "Hax suggests: ", /* @__PURE__ */ import_react27.default.createElement("b", null, look.proposal_words.toLowerCase()), "."), /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-more" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Record this look back"), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-tick" }, /* @__PURE__ */ import_react27.default.createElement("input", { type: "checkbox", checked: record, onChange: (e) => setRecord(e.target.checked) }), /* @__PURE__ */ import_react27.default.createElement("span", null, "Add this to my record, for me only: ", look.learnt)), /* @__PURE__ */ import_react27.default.createElement("small", null, "The plan keeps its own note of this look back either way, and Hax can read it."), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "Hours you put in, if you know", /* @__PURE__ */ import_react27.default.createElement("input", { type: "number", min: "0", max: "1000", step: "0.5", inputMode: "decimal", value: hours, onChange: (e) => setHours(e.target.value) }))), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, look.choices.map(([choice, words6], i) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: choice, className: `hjf-btn ${i === 0 ? "primary" : i === 1 ? "ghost" : "quiet"}`, disabled: busy, onClick: () => decide(choice) }, words6))), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function LookBack({ s }) {
-  const marks = markList(s);
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react27.default.createElement("p", null, /* @__PURE__ */ import_react27.default.createElement("b", null, s.look.title, "."), " ", s.look.because), /* @__PURE__ */ import_react27.default.createElement(Counts, { look: s.look }), marks.length ? /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-marks" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Something not counted yet?"), marks.map((mark) => /* @__PURE__ */ import_react27.default.createElement("div", { key: mark.name }, /* @__PURE__ */ import_react27.default.createElement("span", null, mark.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark })))) : null, /* @__PURE__ */ import_react27.default.createElement(LookDecide, { s }));
-}
-function LegacyPlanLine({ id: asked = "" }) {
-  const { data } = useV3();
-  const { id } = splitCardId(asked);
-  if (!data.plan) return /* @__PURE__ */ import_react27.default.createElement(Fold, null, "Opening the plan\u2026");
-  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
-  if (!s) return /* @__PURE__ */ import_react27.default.createElement(Fold, { action: /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan() }, "Open plans") }, "A plan from earlier in our talk");
-  return /* @__PURE__ */ import_react27.default.createElement(Fold, { action: /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan(s.id) }, "Open plan") }, "Plan: ", /* @__PURE__ */ import_react27.default.createElement("b", null, s.title));
-}
-function Steps2({ icon, title, steps, tone = "", more = 0 }) {
-  if (!steps.length) return null;
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: `jd-why ${tone}` }, /* @__PURE__ */ import_react27.default.createElement("h4", null, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react27.default.createElement("ul", null, steps.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.id }, x.label, x.when ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.when) : null)), more ? /* @__PURE__ */ import_react27.default.createElement("li", { className: "is-more" }, "and ", more, " more ", more === 1 ? "step" : "steps") : null));
-}
-function PlanCard2({ s }) {
-  return changeStage(s) === "ready" ? /* @__PURE__ */ import_react27.default.createElement(ChangeCard, { s }) : /* @__PURE__ */ import_react27.default.createElement(RunningCard, { s });
-}
-function PlanAnatomy({ s, mine, read: read4, readLabel = "Open the plan" }) {
-  const groups = stepGroups(s);
-  const all2 = [...groups.you, ...groups.hax, ...groups.yes];
-  const steps = all2.filter((x, i) => all2.findIndex((y) => y.id === x.id) === i).slice(0, 3);
-  const next = mine || steps.find((x) => !x.done?.count) || null;
-  if (!s.goal && !steps.length) return null;
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjk-plan" }, s.goal ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjk-plan-sum" }, endDot(s.goal)) : null, next ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjk-next" }, /* @__PURE__ */ import_react27.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react27.default.createElement("strong", null, next.label)) : null, steps.length > 1 ? /* @__PURE__ */ import_react27.default.createElement("ol", { className: "hjk-steps" }, steps.map((x) => {
-    const done2 = Boolean(x.done?.count);
-    const now = x === mine;
-    return /* @__PURE__ */ import_react27.default.createElement("li", { key: x.id, className: done2 ? "is-done" : now ? "is-current" : "is-waiting" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjk-step-mark", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "check", size: 12 }) : now ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjk-step-dot" }) : /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "clock", size: 12 })), /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("strong", null, x.label), /* @__PURE__ */ import_react27.default.createElement("small", null, x.who === "you" ? "You" : "Hax")));
-  })) : null, typeof read4 === "function" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjk-open", onClick: read4 }, readLabel, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "arrow", size: 14 })) : null);
-}
-function RunningCard({ s }) {
-  const { busy, error: error2, press } = usePress();
-  const changed = Object.keys(useChanged(s)).length;
-  const stands = standing(s);
-  const [open3, fold] = useFold2(`plan:${s.id}:${s.status}`, stands.tone === "yours" || s.status === "paused");
-  const read4 = () => openPlan(s.id);
-  const canUndo = s.undo && (s.undo.action === "agree" || s.undo.action === "end" || s.undo.action === "update" && s.status === "draft");
-  const undo = canUndo ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "undo", id: s.id, version: s.version, change_id: s.undo.id }) }, "Undo") : null;
-  const looking = s.status === "agreed" && Boolean(s.look?.open);
-  const g = stepGroups(s);
-  const mine = yoursNow(s);
-  const once = (x) => x.once && s.status !== "draft" ? { ...x, when: x.chose ? `You chose: ${x.chose}` : x.done?.count ? "Done" : "Once" } : x;
-  const readAll = /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: read4 }, "Read it all");
-  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp", "data-hj-live": "", "aria-label": s.title }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine, read: read4 })), !open3 ? null : looking ? /* @__PURE__ */ import_react27.default.createElement(LookBack, { s }) : /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, changed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-changed" }, "Hax changed ", changed, " ", changed === 1 ? "line" : "lines", " since you last read this. They are marked in the whole plan. ", undo) : null, /* @__PURE__ */ import_react27.default.createElement(Requirements, { s }), /* @__PURE__ */ import_react27.default.createElement("div", { className: "jd-whys" }, /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "you", title: "You do", steps: g.you.filter((x) => x !== mine).map(once) }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "play", title: "Hax does", steps: g.hax.map(once), more: g.more, tone: "is-good" }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "lock", title: "Only with your yes", steps: g.yes.map(({ id, label }) => ({ id, label })), tone: "is-worry" }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "guide", title: "Could hold it back", steps: s.status === "ended" ? [] : s.unsure.slice(0, 1).map((label) => ({ id: label, label })), tone: "is-unknown" })), s.status === "agreed" ? /* @__PURE__ */ import_react27.default.createElement("dl", { className: "hjp-counts" }, s.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react27.default.createElement("dt", null, x.label), /* @__PURE__ */ import_react27.default.createElement("dd", null, x.count ?? 0)))) : null, mine ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hjj-foot" }, /* @__PURE__ */ import_react27.default.createElement("p", null, s.status === "draft" ? s.waits?.says ?? "Nothing starts until you agree." : s.status === "agreed" ? judgeWords(s) : s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : "Nothing in it runs."), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjj-acts" }, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me") : null, s.status === "agreed" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "pause", id: s.id, version: s.version }) }, "Pause") : null, readAll, s.status === "paused" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "resume", id: s.id, version: s.version }) }, "Start again") : null, s.status === "draft" && s.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, s.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null))), open3 && s.proposed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-undo" }, "Hax is still working on a change to this plan.") : null, open3 && undo && !changed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-undo" }, undo, " ", s.undo.action === "agree" ? "your yes" : "the last change") : null, /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function DraftDecide({ s }) {
-  const { busy, error: error2, press } = usePress();
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement(Decide, { s, press, busy }), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function PlanHistory({ artifact, current: current2 }) {
-  const versions2 = versionsOf(artifact);
-  return /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history hja-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "History"), versions2.length ? /* @__PURE__ */ import_react27.default.createElement("ol", { className: "hja-versions" }, versions2.map((v) => {
-    const diff = versionDiff(v.snapshot, current2 ?? v.snapshot);
-    return /* @__PURE__ */ import_react27.default.createElement("li", { key: `${v.version}-${v.at}` }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-version-head" }, /* @__PURE__ */ import_react27.default.createElement("b", null, "Version ", v.version), /* @__PURE__ */ import_react27.default.createElement("span", null, versionWords(v.at))), /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-version-say" }, v.summary || "Plan shown"), diff.length ? /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hja-diff" }, diff.map((row) => /* @__PURE__ */ import_react27.default.createElement("li", { key: row.label }, /* @__PURE__ */ import_react27.default.createElement("b", null, row.label), " ", row.from ? /* @__PURE__ */ import_react27.default.createElement("s", null, row.from) : /* @__PURE__ */ import_react27.default.createElement("span", { className: "hja-none" }, "Not set"), " ", /* @__PURE__ */ import_react27.default.createElement("ins", null, row.to ?? "Removed")))) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-same" }, "Same as the plan now."));
-  })) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-same" }, "No earlier versions yet."));
-}
-function PlanShelfCard({ artifact, onOpen }) {
-  const { data, errors } = useV3();
-  const id = splitCardId(artifact?.ref?.id ?? "").id;
-  const [open3, fold] = useFold2(`artifact:${artifact?.id ?? id}`, true);
-  (0, import_react27.useEffect)(() => {
-    if (!data.plan) reloadV3(["plan"]).catch(() => {
-    });
-  }, [id, Boolean(data.plan)]);
-  if (!artifact) return null;
-  if (!data.plan) return errors.plan ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card hja-plan-missing" }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "This plan could not be read just now.")) : null;
-  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
-  if (!s || !LIVE.includes(s.status)) return null;
-  const stands = standing(s);
-  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp hja-plan-card", "data-hj-artifact-card": artifact.id, "aria-label": s.title }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: onOpen, titleHint: "Open the plan", open: open3, onFold: fold }), open3 ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-plan-card-body", onClick: (e) => {
-    if (!e.target.closest("button, a")) onOpen?.();
-  } }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine: yoursNow(s), read: onOpen, readLabel: "Open details" })) : null);
-}
-function PlanArtifactSheet({ artifact, onClose = null }) {
-  const { data, errors } = useV3();
-  const id = artifact?.ref?.id ?? "";
-  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null;
-  (0, import_react27.useEffect)(() => {
-    if (!data.plan) reloadV3(["plan"]).catch(() => {
-    });
-  }, [id, Boolean(data.plan)]);
-  (0, import_react27.useEffect)(() => {
-    if (data.plan && (!s || !LIVE.includes(s.status))) onClose?.();
-  }, [Boolean(data.plan), id, s?.status]);
-  (0, import_react27.useEffect)(() => {
-    if (s) refreshArtifacts().catch(() => {
-    });
-  }, [s?.version, s?.status, Boolean(s?.look?.open), s?.proposed?.version]);
-  if (!data.plan && !errors.plan) return /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-wait", role: "status" }, "Opening the plan\u2026");
-  if (!data.plan && errors.plan) return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-plan-wait" }, /* @__PURE__ */ import_react27.default.createElement("p", null, "This plan could not be read just now."), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
-  }) }, "Try again"));
-  if (!s || !LIVE.includes(s.status)) return null;
-  const snap2 = snapshotOfPlan(s);
-  const mine = yoursNow(s);
-  const line = s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : judgeWords(s);
-  const openFull = () => {
-    onClose?.();
-    openPlan(s.id);
-  };
-  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hja-plan-sheet", "data-hj-artifact-sheet": artifact.id }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine, read: null }), s.look?.open ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "Looking back" }, /* @__PURE__ */ import_react27.default.createElement(LookBack, { s })) : null, s.proposed ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "A change to this plan" }, /* @__PURE__ */ import_react27.default.createElement("h3", { className: "hja-plan-h" }, changeStage(s) === "ready" ? "Hax wants to change this plan" : "Hax is still working on a change"), changeStage(s) === "ready" ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s })) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, "Your plan carries on as it is until you agree.")) : null, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "Your decision on this plan" }, !s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, "Nothing starts until you agree.") : null, /* @__PURE__ */ import_react27.default.createElement(DraftDecide, { s })) : null, mine ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, !s.look?.open && !s.proposed && s.status !== "draft" && line ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, line) : null, /* @__PURE__ */ import_react27.default.createElement(PlanHistory, { artifact, current: snap2 }), /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hja-plan-foot" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: openFull }, "Open plan", /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "arrow", size: 14 }))));
-}
-function Question({ q }) {
-  const { busy, error: error2, press } = usePress();
-  const [typing, setTyping] = (0, import_react27.useState)(false);
-  const [words6, setWords] = (0, import_react27.useState)(q.better ?? "");
-  const say = (decision, more = {}) => press({ action: "answer", id: q.id, decision, ...more });
-  if (q.answered) {
-    const undo = q.answered.can_undo ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "unanswer", id: q.id }) }, "Undo") : null;
-    return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement(Fold, { tone: q.answered.now ? "is-on" : "", action: undo }, q.answered.now ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Your record now says: ", /* @__PURE__ */ import_react27.default.createElement("b", null, q.answered.now)) : q.now ? "Your record stays as it was" : "Left out of your record"), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-  }
-  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjf hjf-card hjp-card", "data-hj-live": "", "aria-label": q.question }, /* @__PURE__ */ import_react27.default.createElement("h3", null, q.question), q.better || q.now ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-two" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react27.default.createElement("p", null, q.now ?? "Nothing yet")), q.better ? /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react27.default.createElement("p", null, q.better)) : null) : null, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, q.matters), typing ? /* @__PURE__ */ import_react27.default.createElement("form", { onSubmit: (e) => {
-    e.preventDefault();
-    if (words6.trim()) say("changed", { words: words6 });
-  } }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field" }, "How should it read?", /* @__PURE__ */ import_react27.default.createElement("textarea", { rows: 3, value: words6, autoFocus: true, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !words6.trim() }, "Save my words"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setTyping(false) }, "Cancel"))) : /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, q.better ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => say("yes") }, "Yes, that is right") : null, q.can_say ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => setTyping(true) }, "Not quite") : null, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => say("no") }, q.now ? "Leave it as it is" : "Leave it out")), !q.better ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Tell Hax in your own words, in the message box.") : null, /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
-}
-function QuestionsCard({ ids = [] }) {
-  const { data } = useV3();
-  if (!data.plan) return /* @__PURE__ */ import_react27.default.createElement(Waiting, null);
-  const list2 = data.plan.questions.filter((q) => ids.length ? ids.includes(q.id) : !q.answered);
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack", "data-hj-fence": "improve" }, list2.length ? list2.map((q) => /* @__PURE__ */ import_react27.default.createElement(Question, { key: q.id, q })) : /* @__PURE__ */ import_react27.default.createElement(Fold, { tone: "is-on" }, "No questions about your record are waiting"));
-}
-var usePlanOpen = () => (0, import_react27.useSyncExternalStore)(subscribePlanOpen, planOpen, planOpen);
-function PlanButton() {
-  const { data } = useV3();
-  if (usePlanOpen() !== null || !(data.plan?.strategies ?? []).some((s) => LIVE.includes(s.status))) return null;
-  return /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "foryou", onClick: () => openPlan() }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "plan", size: 14 }), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hax-header-label" }, "Plans"));
-}
-function Row({ s, line, note = null, tone = "", edit = null, children }) {
-  const [asking2, setAsking] = (0, import_react27.useState)(false);
-  const [words6, setWords] = (0, import_react27.useState)("");
-  const [error2, setError] = (0, import_react27.useState)(null);
-  const send = async (e) => {
-    e.preventDefault();
-    if (!words6.trim()) return;
-    try {
-      await sendReply(changeMessage(s.title, line, words6), homeSession.chosen());
+      await refreshAfterDecision();
       setAsking(false);
-      setWords("");
-      setError(null);
-      showUndo({ text: "Sent to Hax. The page changes when Hax has rewritten it." });
-    } catch {
-      setError("That did not send. Try again.");
     }
   };
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-row" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-text" }, children), edit, asking2 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: send }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field" }, "What should be different here?", /* @__PURE__ */ import_react27.default.createElement("textarea", { rows: 2, autoFocus: true, value: words6, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: !words6.trim() }, "Send to Hax"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setAsking(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null), /* @__PURE__ */ import_react27.default.createElement("aside", { className: `${note ? "has-note" : ""} ${tone}` }, note ? /* @__PURE__ */ import_react27.default.createElement("div", null, note) : null, line && s.status !== "ended" && !asking2 ? /* @__PURE__ */ import_react27.default.createElement(Link, { "aria-label": `Change: ${line}`, onClick: () => setAsking(true) }, "Change") : null));
-}
-function When({ s, step, changed }) {
-  const { busy, error: error2, press } = usePress();
-  const [open3, setOpen] = (0, import_react27.useState)(false);
-  const [days, setDays] = (0, import_react27.useState)(step.time?.days ?? []);
-  const [at2, setAt] = (0, import_react27.useState)(step.time?.at ?? "08:00");
-  const words6 = /* @__PURE__ */ import_react27.default.createElement(Words, { k: `when:${step.id}`, changed }, step.when);
-  if (!step.time || s.status === "ended") return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-when" }, step.who === "you" ? "You. " : "", words6);
-  const start = () => {
-    setDays(step.time.days);
-    setAt(step.time.at);
-    setOpen(!open3);
-  };
-  const save3 = async (e) => {
-    e.preventDefault();
-    if (await press({ action: "when", id: s.id, version: s.version, step: step.id, days, at: at2 })) setOpen(false);
-  };
-  return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-when" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: start }, words6), open3 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-days", role: "group", "aria-label": "Days" }, DAYS.map(([d, name]) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: d, "aria-pressed": days.includes(d), onClick: () => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]) }, name))), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "At", /* @__PURE__ */ import_react27.default.createElement("input", { type: "time", required: true, value: at2, onChange: (e) => setAt(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !days.length || !at2 }, "Save"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null);
-}
-function ReviewDay({ s, changed }) {
-  const { busy, error: error2, press } = usePress();
-  const [open3, setOpen] = (0, import_react27.useState)(false);
-  const [on, setOn] = (0, import_react27.useState)(s.review.on ?? "");
-  const save3 = async (e) => {
-    e.preventDefault();
-    if (await press({ action: "review_on", id: s.id, version: s.version, on })) setOpen(false);
-  };
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("p", null, "We read this again on ", s.status === "ended" || s.status === "change" ? /* @__PURE__ */ import_react27.default.createElement(Words, { k: "review", changed }, dayWords(s.review.on)) : /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: () => {
-    setOn(s.review.on ?? "");
-    setOpen(!open3);
-  } }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "review", changed: "review" in changed ? { review: dayWords(changed.review) || null } : {} }, dayWords(s.review.on) || "a day we have not picked")), "."), open3 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "Look again on", /* @__PURE__ */ import_react27.default.createElement("input", { type: "date", required: true, value: on, onChange: (e) => setOn(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !on }, "Save"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null);
-}
-var SURE = { high: "Hax is confident in this", medium: "Hax is fairly sure of this", low: "Hax is not sure of this yet" };
-function Pages({ s, questions, person }) {
-  const stage = changeStage(s);
-  const [asked, setAsked] = (0, import_react27.useState)(null);
-  if (!stage) return /* @__PURE__ */ import_react27.default.createElement(Sheet, { s, questions, person });
-  const show = asked ?? (stage === "ready" ? "change" : "now");
-  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-versions", role: "group", "aria-label": "Which version to read" }, [["change", "With the change"], ["now", "As it runs now"]].map(([id, words6]) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: id, "aria-pressed": show === id, onClick: () => setAsked(id) }, words6))), show === "change" ? /* @__PURE__ */ import_react27.default.createElement(Sheet, { key: "change", s: asChanged(s), questions, person, change: s }) : /* @__PURE__ */ import_react27.default.createElement(Sheet, { key: "now", s, questions, person }));
-}
-function Sheet({ s, questions, person, change = null }) {
-  const { busy, error: error2, press } = usePress();
-  const seen = useChanged(s);
-  const changed = change ? changeMarks(change) : seen;
-  const go2 = (action, more = {}) => press({ action, id: s.id, version: s.version, ...more });
-  const running = s.status === "agreed" || s.status === "paused";
-  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjp-sheet" }, /* @__PURE__ */ import_react27.default.createElement("h1", { tabIndex: -1 }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "title", changed }, s.title)), change ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This is how the plan would read. What is new is marked, and nothing changes until you agree.") : null, questions.length ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, questions.map((q) => /* @__PURE__ */ import_react27.default.createElement(Question, { key: q.id, q }))) : null, s.look?.open ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-look", "aria-label": "Looking back" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, s.look.title), /* @__PURE__ */ import_react27.default.createElement("p", null, s.look.because), /* @__PURE__ */ import_react27.default.createElement(Counts, { look: s.look }), /* @__PURE__ */ import_react27.default.createElement(LookDecide, { s })) : null, /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: s.goal, note: s.status === "paused" ? "Paused. Nothing in it runs until you start it again." : running && !s.look?.open ? judgeWords(s) : null }, /* @__PURE__ */ import_react27.default.createElement("p", null, "We are going for this: ", /* @__PURE__ */ import_react27.default.createElement("b", null, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "goal", changed }, endDot(s.goal))))), /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: s.why.says, note: s.why.trial ? "A trial, to find out" : SURE[s.why.sure] }, /* @__PURE__ */ import_react27.default.createElement("p", null, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "why", changed }, s.why.says)), s.why.sources.length ? /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-sources" }, s.why.sources.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.url }, /* @__PURE__ */ import_react27.default.createElement("a", { href: x.url, target: "_blank", rel: "noreferrer noopener" }, x.title), ", ", dayWords(x.date)))) : null, s.why.seen.map((x) => /* @__PURE__ */ import_react27.default.createElement("p", { key: x }, endDot(x)))), s.relies.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What it rests on" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "Why it suits you"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.relies.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react27.default.createElement(Requirements, { s }), s.parts.map((p) => /* @__PURE__ */ import_react27.default.createElement("section", { key: p.name }, /* @__PURE__ */ import_react27.default.createElement("h2", null, p.name), p.steps.map((x) => /* @__PURE__ */ import_react27.default.createElement(
-    Row,
+  return /* @__PURE__ */ import_react26.default.createElement("article", { className: "hja-approval-sheet", "data-hj-artifact-sheet": artifact.id, "data-hj-artifact-kind": kind }, /* @__PURE__ */ import_react26.default.createElement("style", null, import_settings.default + import_needs3.default), lapsedLine ? /* @__PURE__ */ import_react26.default.createElement("section", { className: "hja-approval-lapsed", role: "status", "aria-label": view.title }, /* @__PURE__ */ import_react26.default.createElement("h3", null, view.title), /* @__PURE__ */ import_react26.default.createElement("p", null, lapsedLine), ["submit", "declaration"].includes(request.type) ? /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: asking2, onClick: () => void askAgain(request) }, asking2 ? "Asking Hax\u2026" : "Ask Hax again") : null) : compose ? /* @__PURE__ */ import_react26.default.createElement(ComposeCard, { key: request.id, request, inline: true }) : /* @__PURE__ */ import_react26.default.createElement(
+    ApprovalCard,
     {
-      key: x.id,
-      s,
-      line: x.label,
-      tone: x.yes ? "is-ask" : "",
-      note: x.yes ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Nothing goes out without your yes, every time.", x.done?.count ? /* @__PURE__ */ import_react27.default.createElement("b", null, x.done.count, " so far") : null) : x.done?.count ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, x.done.count, " so far"), x.done.says) : null
-    },
-    /* @__PURE__ */ import_react27.default.createElement("p", { className: x.yes ? "is-yes" : "" }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: `step:${x.id}`, changed }, x.label)),
-    /* @__PURE__ */ import_react27.default.createElement(When, { s, step: x, changed }),
-    x.blocked_run ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
-    x.run && x.run.status !== "blocked" && x.run.outcome ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Last attempt: ", x.run.outcome) : null,
-    !running && x.choices ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "You choose: ", x.choices.join(" or ")) : null,
-    running && x.who === "you" && x.mark && !s.signs.some((sign2) => sign2.mark === x.mark) ? /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: x.mark, label: x.label, choices: x.choices } }, "I did this") : null
-  )))), s.unsure.length || s.cannot_yet.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What could hold it back" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What could hold it back"), /* @__PURE__ */ import_react27.default.createElement("ul", null, [...s.unsure, ...s.cannot_yet].map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, s.not_when.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What we leave out" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What we leave out"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.not_when.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react27.default.createElement("section", null, /* @__PURE__ */ import_react27.default.createElement("h2", null, "How we will both know it is working"), s.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement(Row, { key: x.id, s, note: running ? /* @__PURE__ */ import_react27.default.createElement("b", null, x.count ?? 0, " so far") : null }, /* @__PURE__ */ import_react27.default.createElement("p", null, x.label, x.expect ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-expect" }, ", about ", expectWords(x.expect)) : null), x.mark ? /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: x.mark, label: x.label } }) : null))), /* @__PURE__ */ import_react27.default.createElement(Row, { s, note: null }, /* @__PURE__ */ import_react27.default.createElement(ReviewDay, { s, changed }), s.review.change_if.length ? /* @__PURE__ */ import_react27.default.createElement("p", null, "We change it if: ", listWords(s.review.change_if)) : null, s.review.stop_if.length ? /* @__PURE__ */ import_react27.default.createElement("p", null, "We stop if: ", listWords(s.review.stop_if)) : null), s.builds_on.length ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This builds on ", s.builds_on.join(" and "), ".") : null, /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hjp-sign" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Hax"), change ? "Suggested this change" : /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Suggested ", dayWords(s.suggested_at))), /* @__PURE__ */ import_react27.default.createElement("div", null, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement(Decide, { s, press, busy }) : null, change ? /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s: change }) : null, running ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, person), "Agreed ", dayWords(s.agreed_at), s.status === "paused" ? ", paused now" : "", /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => go2(s.status === "paused" ? "resume" : "pause") }, s.status === "paused" ? "Start again" : "Pause this"), s.status === "paused" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => go2("refuse") }, "Put it aside") : null)) : null, s.status === "ended" ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, person), endedWord(s)) : null, s.status === "paused" && s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-waits" }, s.waits.says) : null)), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }), change ? null : /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "What has changed"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.changes.map((c) => /* @__PURE__ */ import_react27.default.createElement("li", { key: c.id }, c.says, " ", /* @__PURE__ */ import_react27.default.createElement("span", null, dayWords(c.at)), s.undo?.id === c.id ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => go2("undo", { change_id: c.id }) }, "Undo") : null)))));
-}
-var ACTION_WORDS = { job_get_ready: "get it ready", job_apply: "apply for me", prepare_role: "prepare this role", check_role: "check this role", onboard_pack: "get it ready", walk_application: "walk me through it", prepare_interview: "prepare me", lead_ready: "get the lead ready", way_start: "start the way in", way_change: "change the way in", way_ask: "ask about it", person_ask: "ask about them" };
-var STATUS_WORDS = { blocked: "blocked", open: "in progress", done: "done", acted: "did some work", incomplete: "stopped early" };
-function OwnRequests({ list: list2 }) {
-  if (!list2?.length) return null;
-  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-own", "aria-label": "Your own requests" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "Your own requests"), /* @__PURE__ */ import_react27.default.createElement("ul", null, list2.map((r) => /* @__PURE__ */ import_react27.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react27.default.createElement("b", null, ACTION_WORDS[r.action] ?? String(r.action ?? "work").replace(/_/g, " ")), r.role ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, " for ", /* @__PURE__ */ import_react27.default.createElement("span", null, r.name || r.role)) : null, /* @__PURE__ */ import_react27.default.createElement("small", null, STATUS_WORDS[r.status] ?? r.status, r.outcome ? `: ${r.outcome}` : "", " ", r.actions ? `(${r.actions} recorded ${r.actions === 1 ? "action" : "actions"})` : "")))));
-}
-function AllPlans({ list: list2, own: own2 = [] }) {
-  const live = list2.filter((s) => LIVE.includes(s.status));
-  const over = list2.filter((s) => !LIVE.includes(s.status));
-  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-all" }, /* @__PURE__ */ import_react27.default.createElement("h1", { tabIndex: -1 }, "Your plans"), live.length ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, live.map((s) => /* @__PURE__ */ import_react27.default.createElement(PlanCard2, { key: s.id, s }))) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "There is no plan yet. Ask Hax how to get the job you want, and one starts here."), over.length ? /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Stopped or put aside (", over.length, ")"), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, over.map((s) => /* @__PURE__ */ import_react27.default.createElement(PlanCard2, { key: s.id, s })))) : null, /* @__PURE__ */ import_react27.default.createElement(OwnRequests, { list: own2 }));
-}
-function PlanPage() {
-  const { data, person } = useV3();
-  const asked = usePlanOpen();
-  const ref = (0, import_react27.useRef)(null);
-  const strategies = data.plan?.strategies ?? [];
-  const s = planShown(strategies, asked);
-  (0, import_react27.useEffect)(() => {
-    const before = document.activeElement;
-    return () => {
-      if (before?.isConnected) before.focus?.({ preventScroll: true });
-    };
-  }, []);
-  (0, import_react27.useEffect)(() => {
-    if (!ref.current) return;
-    ref.current.scrollTop = 0;
-    ref.current.querySelector("h1")?.focus({ preventScroll: true });
-  }, [s?.id]);
-  return /* @__PURE__ */ import_react27.default.createElement("aside", { className: "hjp-page", "aria-label": s ? s.title : "Your plans", ref, onKeyDown: (e) => {
-    if (e.key === "Escape" && !e.target.closest("form")) {
-      if (s) openPlan();
-      else closePlan();
+      key: request.id,
+      request,
+      inline: true,
+      onAllow: (req, extra) => decide(req, "allow", extra),
+      onDecline: (req) => decide(req, "decline"),
+      onAsked: asked
     }
-  } }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-bar" }, s ? /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan() }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "back", size: 13 }), " All plans") : /* @__PURE__ */ import_react27.default.createElement("span", null), /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: closePlan }, "Close")), !data.plan ? /* @__PURE__ */ import_react27.default.createElement(Waiting, null) : s ? /* @__PURE__ */ import_react27.default.createElement(Pages, { key: s.id, s, questions: data.plan.questions.filter((q) => !q.answered), person: person.first }) : /* @__PURE__ */ import_react27.default.createElement(AllPlans, { list: strategies, own: data.plan.own_requests ?? [] }));
+  ), /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-approval-note" }, "This came from the host and waits for your real decision. Hax cannot approve, decline or cancel it."));
 }
 
 // app/artifact-host.jsx
 var import_artifact_host = __toESM(require_artifact_host(), 1);
 var import_hax_tokens = __toESM(require_hax_tokens(), 1);
 var ARTIFACT_RENDERERS = Object.freeze({
-  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet }
+  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
+  approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet }
 });
 var refreshAfterTurn = () => {
   refreshArtifacts().then(() => reloadV3(["plan"]).catch(() => {
@@ -69818,21 +69692,21 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
   const state5 = useArtifacts();
   const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
   const sessionId = seat ?? told;
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const running = typeof useSessionStatus === "function" ? useSessionStatus((s) => {
     if (!sessionId) return false;
     const st = typeof s?.get === "function" ? s.get(sessionId) : s?.[sessionId];
     return st?.running === true;
   }) : null;
-  const mine = Boolean(sessionId) && ownSession({ list: list2, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
-  const wasRunning = (0, import_react28.useRef)(false);
-  (0, import_react28.useEffect)(() => {
+  const mine = Boolean(sessionId) && ownSession({ list: list3, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
+  const wasRunning = (0, import_react27.useRef)(false);
+  (0, import_react27.useEffect)(() => {
     if (!mine) return;
     loadArtifacts().catch(() => {
     });
   }, [mine]);
-  (0, import_react28.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     if (!mine) return void 0;
     const refresh2 = () => {
       refreshArtifacts().catch(() => {
@@ -69845,7 +69719,7 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
       globalThis.removeEventListener?.("focus", refresh2);
     };
   }, [mine]);
-  (0, import_react28.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     if (!mine) {
       wasRunning.current = false;
       return;
@@ -69857,11 +69731,11 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
   const visible = shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS);
   const trace2 = recentTrace(state5.traces);
   if (!visible.length && !trace2 && !state5.error) return null;
-  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hj3 hja-shelf-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-shelf", "aria-label": "Artifacts" }, visible.map((artifact) => {
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hj3 hja-shelf-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId }, /* @__PURE__ */ import_react27.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-shelf", "aria-label": "Artifacts" }, visible.map((artifact) => {
     const Card5 = ARTIFACT_RENDERERS[artifact.kind]?.Card;
     if (typeof Card5 !== "function") return null;
-    return /* @__PURE__ */ import_react28.default.createElement(Card5, { key: artifact.id, artifact, onOpen: () => openArtifact(artifact.id) });
-  }), trace2 ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-trace", role: "status" }, trace2.text) : null, state5.error && !visible.length ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-trace hja-trace-bad", role: "status" }, "Artifacts could not be read just now. ", /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hja-link", onClick: () => {
+    return /* @__PURE__ */ import_react27.default.createElement(Card5, { key: artifact.id, artifact, onOpen: () => openArtifact(artifact.id) });
+  }), trace2 ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-trace", role: "status" }, trace2.text) : null, state5.error && !visible.length ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-trace hja-trace-bad", role: "status" }, "Artifacts could not be read just now. ", /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hja-link", onClick: () => {
     refreshArtifacts().catch(() => {
     });
   } }, "Try again")) : null));
@@ -69872,13 +69746,33 @@ function ArtifactSheet({ usePanelInfo } = {}) {
   const activePanel = typeof usePanelInfo === "function" ? usePanelInfo((s) => s?.activePanelId ?? null) : null;
   const record = state5.openId ? state5.artifacts.find((a) => a.id === state5.openId) ?? null : null;
   const onConversation = activePanel === null;
-  const closeRef = (0, import_react28.useRef)(null);
-  const wasOpen = (0, import_react28.useRef)(false);
-  (0, import_react28.useEffect)(() => {
-    if (!state5.openId) return;
-    if (!record || record.active !== true) closeArtifact();
-  }, [state5.openId, record?.id, record?.active]);
-  (0, import_react28.useEffect)(() => {
+  const closeRef = (0, import_react27.useRef)(null);
+  const wasOpen = (0, import_react27.useRef)(false);
+  const probed = (0, import_react27.useRef)(null);
+  (0, import_react27.useEffect)(() => {
+    if (!state5.openId) {
+      probed.current = null;
+      return;
+    }
+    if (record && record.active === true) {
+      probed.current = null;
+      return;
+    }
+    if (record && record.active !== true) {
+      closeArtifact();
+      return;
+    }
+    if (!state5.loaded || state5.loading) return;
+    if (probed.current === state5.openId) {
+      closeArtifact();
+      return;
+    }
+    probed.current = state5.openId;
+    refreshArtifacts().catch(() => {
+      closeArtifact();
+    });
+  }, [state5.openId, record?.id, record?.active, state5.loaded, state5.loading]);
+  (0, import_react27.useEffect)(() => {
     if (!record || !record.active || !onConversation) return void 0;
     const before = globalThis.document?.activeElement ?? null;
     wasOpen.current = true;
@@ -69903,7 +69797,310 @@ function ArtifactSheet({ usePanelInfo } = {}) {
   const Sheet2 = ARTIFACT_RENDERERS[record.kind]?.Sheet;
   if (typeof Sheet2 !== "function") return null;
   const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, "-")}`;
-  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hj3 hja-overlay", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact": record.id }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-scrim", onClick: closeArtifact, "aria-hidden": "true" }), /* @__PURE__ */ import_react28.default.createElement("aside", { className: "hja-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, /* @__PURE__ */ import_react28.default.createElement("header", { className: "hja-sheet-head" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-sheet-title" }, /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-sheet-kind" }, artifactKindLabel(record.kind), /* @__PURE__ */ import_react28.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react28.default.createElement("h2", { id: titleId }, record.title)), /* @__PURE__ */ import_react28.default.createElement("button", { ref: closeRef, type: "button", className: "hja-close", onClick: closeArtifact, "aria-label": "Close artifact" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "close", size: 15 }))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-sheet-body" }, /* @__PURE__ */ import_react28.default.createElement(Sheet2, { artifact: record, onClose: closeArtifact }))));
+  const title = record.kind === "approval" ? approvalArtifactTitle(record) || record.title : record.title;
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hj3 hja-overlay", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact": record.id }, /* @__PURE__ */ import_react27.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-scrim", onClick: closeArtifact, "aria-hidden": "true" }), /* @__PURE__ */ import_react27.default.createElement("aside", { className: "hja-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, /* @__PURE__ */ import_react27.default.createElement("header", { className: "hja-sheet-head" }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-sheet-title" }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-sheet-kind" }, artifactLabelOf(record), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react27.default.createElement("h2", { id: titleId }, title)), /* @__PURE__ */ import_react27.default.createElement("button", { ref: closeRef, type: "button", className: "hja-close", onClick: closeArtifact, "aria-label": "Close artifact" }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "close", size: 15 }))), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-sheet-body" }, /* @__PURE__ */ import_react27.default.createElement(Sheet2, { artifact: record, onClose: closeArtifact }))));
+}
+
+// app/v3/HaxQuestion.jsx
+var import_react28 = __toESM(require("react"), 1);
+
+// app/v3/question-card.js
+var QUESTION_KIND = "question";
+var MAX_WORDS = 2e3;
+var isObject2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var clean6 = (value) => typeof value === "string" ? value.trim() : "";
+var list = (value) => Array.isArray(value) ? value : [];
+function isQuestionRecord(record) {
+  return Boolean(record) && record.kind === QUESTION_KIND && typeof record.id === "string" && record.id !== "";
+}
+function questionOptions(question) {
+  return list(question?.options).filter((option) => option && typeof option.label === "string" && option.label.trim() !== "").map((option) => ({ label: option.label, description: clean6(option.description) }));
+}
+function questionRecords(artifacts = [], sessionId = null) {
+  return list(artifacts).filter((record) => isQuestionRecord(record) && (sessionId == null || record.session_id === sessionId)).map((record, index) => ({ record, index })).sort((a, b) => String(a.record.created_at ?? "").localeCompare(String(b.record.created_at ?? "")) || a.index - b.index).map((entry) => entry.record);
+}
+function openPages(artifacts, sessionId, wantLive) {
+  const pages = [];
+  for (const record of questionRecords(artifacts, sessionId)) {
+    if (record.state !== "open" || record.active === false) continue;
+    const live = record.waiting === true;
+    if (live !== wantLive) continue;
+    const answers = isObject2(record.answers) ? record.answers : {};
+    for (const question of list(record.questions)) {
+      const id = clean6(question?.id);
+      if (id && Object.hasOwn(answers, id)) continue;
+      pages.push({
+        key: `${record.id}:${id || String(pages.length)}`,
+        recordId: record.id,
+        questionId: id,
+        question: typeof question?.question === "string" ? question.question.trim() : "",
+        options: questionOptions(question),
+        index: pages.length,
+        waiting: live
+      });
+    }
+  }
+  return pages;
+}
+function liveQuestionPages(artifacts = [], sessionId = null) {
+  return openPages(artifacts, sessionId, true);
+}
+function staleQuestionPages(artifacts = [], sessionId = null) {
+  return openPages(artifacts, sessionId, false);
+}
+function questionStateLabel(state5) {
+  if (state5 === "open") return "Waiting for you";
+  if (state5 === "answered") return "Answered";
+  if (state5 === "skipped") return "Skipped";
+  if (state5 === "cancelled") return "Cancelled";
+  return "Question";
+}
+function questionHistory(artifacts = [], sessionId = null) {
+  const rows2 = [];
+  for (const record of questionRecords(artifacts, sessionId)) {
+    if (record.state === "open") continue;
+    const answers = isObject2(record.answers) ? record.answers : {};
+    const fallback = record.state === "answered" || record.state === "skipped" || record.state === "cancelled" ? record.state : "cancelled";
+    for (const question of list(record.questions)) {
+      const id = clean6(question?.id);
+      const answer2 = id && isObject2(answers[id]) ? answers[id] : null;
+      const state5 = answer2?.state === "answered" || answer2?.state === "skipped" || answer2?.state === "cancelled" ? answer2.state : fallback;
+      rows2.push({
+        key: `${record.id}:${id || String(rows2.length)}`,
+        recordId: record.id,
+        questionId: id,
+        question: typeof question?.question === "string" ? question.question.trim() : "",
+        state: state5,
+        stateLabel: questionStateLabel(state5),
+        selected: list(answer2?.selected).filter((label) => typeof label === "string" && label !== ""),
+        words: clean6(answer2?.words),
+        at: clean6(answer2?.at) || clean6(record.updated_at) || clean6(record.created_at)
+      });
+    }
+  }
+  return rows2.map((row, index) => ({ row, index })).sort((a, b) => String(b.row.at ?? "").localeCompare(String(a.row.at ?? "")) || a.index - b.index).map((entry) => entry.row);
+}
+function answerWords(row = {}) {
+  const chosen = list(row?.selected).filter((label) => typeof label === "string" && label !== "").join(", ");
+  const words5 = clean6(row?.words);
+  if (chosen && words5) return `${chosen}. In their own words: ${words5}`;
+  if (chosen) return chosen;
+  if (words5) return words5;
+  if (row?.state === "skipped") return "Skipped, no answer.";
+  if (row?.state === "cancelled") return "Cancelled, no answer.";
+  return "No answer recorded.";
+}
+function answerQuestionAction({ recordId, questionId = "", selected = [], words: words5 = "" } = {}) {
+  const id = clean6(recordId);
+  if (!id) return null;
+  const chosen = [];
+  for (const label of list(selected)) {
+    if (typeof label !== "string" || label.trim() === "") continue;
+    if (!chosen.includes(label)) chosen.push(label);
+  }
+  const own2 = clean6(words5).slice(0, MAX_WORDS);
+  if (!chosen.length && !own2) return null;
+  const action = { action: "answer_question", id, selected: chosen, words: own2 };
+  const qid = clean6(questionId);
+  if (qid) action.question_id = qid;
+  return action;
+}
+function skipQuestionAction(recordId, questionId = "") {
+  const id = clean6(recordId);
+  if (!id) return null;
+  const action = { action: "skip_question", id };
+  const qid = clean6(questionId);
+  if (qid) action.question_id = qid;
+  return action;
+}
+function cancelQuestionAction(recordId) {
+  const id = clean6(recordId);
+  return id ? { action: "cancel_question", id } : null;
+}
+
+// app/v3/HaxQuestion.jsx
+var import_hax_question = __toESM(require_hax_question(), 1);
+var clean7 = (value) => typeof value === "string" ? value.trim() : "";
+var titleIdOf = (page) => `hjq-title-${String(page?.key ?? "").replace(/[^A-Za-z0-9_-]/g, "-")}`;
+var say = (error2) => clean7(String(error2?.message ?? error2)) || "That did not go through. Try again.";
+var emptyDraft = () => ({ selected: null, words: "" });
+function StatusChip({ waiting }) {
+  return waiting ? /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-status" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you") : /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-status is-stale" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "clock", size: 12 }), "Hax stopped waiting");
+}
+function Topline({ waiting }) {
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-top" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-topline" }, /* @__PURE__ */ import_react28.default.createElement("span", null, "Hax's question"), /* @__PURE__ */ import_react28.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react28.default.createElement("span", null, "Hax")), /* @__PURE__ */ import_react28.default.createElement(StatusChip, { waiting }));
+}
+function Pager({ index, count, onIndex }) {
+  if (count <= 1) return null;
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-pager", role: "group", "aria-label": "Open questions" }, /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index - 1), disabled: index <= 0, "aria-label": "Previous question" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "back", size: 13 }), /* @__PURE__ */ import_react28.default.createElement("span", null, "Previous")), /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-count", "aria-live": "polite" }, index + 1, " / ", count), /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index + 1), disabled: index >= count - 1, "aria-label": "Next question" }, /* @__PURE__ */ import_react28.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "arrow", size: 13 })));
+}
+function OptionList({ options, selected = null, disabled = false, onPick = null, readOnly = false }) {
+  return /* @__PURE__ */ import_react28.default.createElement("ol", { className: "hjq-options", "aria-label": readOnly ? "Options Hax offered" : "Answers" }, options.map((option, index) => /* @__PURE__ */ import_react28.default.createElement("li", { key: `${index}-${option.label}` }, readOnly ? /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-option is-readonly" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1), /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null)) : /* @__PURE__ */ import_react28.default.createElement(
+    "button",
+    {
+      type: "button",
+      className: `hjq-option${selected === option.label ? " is-on" : ""}`,
+      "aria-pressed": selected === option.label,
+      disabled,
+      onClick: () => onPick(selected === option.label ? null : option.label)
+    },
+    /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1),
+    /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null),
+    /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-tick", "aria-hidden": "true" }, selected === option.label ? /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "check", size: 14 }) : null)
+  ))));
+}
+function EarlierQuestions({ rows: rows2 }) {
+  if (!rows2.length) return null;
+  return /* @__PURE__ */ import_react28.default.createElement("details", { className: "hjq-earlier" }, /* @__PURE__ */ import_react28.default.createElement("summary", null, "Earlier questions (", rows2.length, ")"), /* @__PURE__ */ import_react28.default.createElement("ul", null, rows2.map((row) => /* @__PURE__ */ import_react28.default.createElement("li", { key: row.key }, /* @__PURE__ */ import_react28.default.createElement("p", { className: "hjq-earlier-q" }, row.question), /* @__PURE__ */ import_react28.default.createElement("p", { className: "hjq-earlier-a" }, row.state === "answered" ? /* @__PURE__ */ import_react28.default.createElement(import_react28.default.Fragment, null, /* @__PURE__ */ import_react28.default.createElement("b", null, row.stateLabel), " ", /* @__PURE__ */ import_react28.default.createElement("span", null, answerWords(row))) : /* @__PURE__ */ import_react28.default.createElement("span", null, answerWords(row)))))));
+}
+function usePaging(pages, resetKey = null) {
+  const [cursor, setCursor] = (0, import_react28.useState)({ key: null, at: 0 });
+  const held = cursor.key ? pages.findIndex((page2) => page2.key === cursor.key) : -1;
+  const index = held >= 0 ? held : Math.min(cursor.at, Math.max(0, pages.length - 1));
+  const page = pages[index] ?? null;
+  const goTo = (next) => {
+    if (next >= 0 && next < pages.length) setCursor({ key: pages[next].key, at: next });
+  };
+  (0, import_react28.useEffect)(() => {
+    if (resetKey !== null) setCursor({ key: null, at: 0 });
+  }, [resetKey]);
+  return { index, page, goTo };
+}
+function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
+  const state5 = useArtifacts();
+  const sessionId = matched?.sessionId ?? seat ?? null;
+  const pages = liveQuestionPages(state5.artifacts, sessionId);
+  const history = questionHistory(state5.artifacts, sessionId);
+  const { index, page, goTo } = usePaging(pages, sessionId);
+  const [drafts, setDrafts] = (0, import_react28.useState)({});
+  const [busy, setBusy] = (0, import_react28.useState)(null);
+  const [error2, setError] = (0, import_react28.useState)(null);
+  const pageKey = page?.key ?? null;
+  (0, import_react28.useEffect)(() => {
+    setError(null);
+  }, [pageKey]);
+  if (!page) return null;
+  const draft = drafts[page.key] ?? emptyDraft();
+  const change = (patch) => setDrafts((prev) => ({ ...prev, [page.key]: { ...prev[page.key] ?? emptyDraft(), ...patch } }));
+  const canSend2 = Boolean(draft.selected) || draft.words.trim() !== "";
+  const act2 = async (kind, body) => {
+    if (busy) return;
+    if (!body) {
+      setError("Choose an answer or write your own words first.");
+      return;
+    }
+    setBusy(kind);
+    setError(null);
+    try {
+      await artifactAction(body);
+      setDrafts((prev) => {
+        if (!(page.key in prev)) return prev;
+        const next = { ...prev };
+        delete next[page.key];
+        return next;
+      });
+    } catch (err) {
+      setError(say(err));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const answer2 = () => act2("answer", answerQuestionAction({
+    recordId: page.recordId,
+    questionId: page.questionId,
+    selected: draft.selected ? [draft.selected] : [],
+    words: draft.words
+  }));
+  const skip = () => act2("skip", skipQuestionAction(page.recordId, page.questionId));
+  const cancel = () => act2("cancel", cancelQuestionAction(page.recordId));
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-seat", "data-hax-question": page.key }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react28.default.createElement("section", { className: "hjq-card", role: "group", "aria-labelledby": titleIdOf(page), "aria-busy": busy !== null }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react28.default.createElement(Topline, { waiting: true })), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react28.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react28.default.createElement(OptionList, { options: page.options, selected: draft.selected, disabled: busy !== null, onPick: (label) => change({ selected: label }) }) : null, /* @__PURE__ */ import_react28.default.createElement("label", { className: "hjq-own" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "hjq-own-label" }, "Or answer in my own words"), /* @__PURE__ */ import_react28.default.createElement(
+    "textarea",
+    {
+      className: "hjq-own-text",
+      rows: 2,
+      maxLength: MAX_WORDS,
+      value: draft.words,
+      disabled: busy !== null,
+      placeholder: "Type your answer",
+      onChange: (event) => change({ words: event.target.value })
+    }
+  ))), error2 ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react28.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Skip this question. Hax carries on with what it has.", onClick: skip }, busy === "skip" ? "Skipping\u2026" : "Skip"), /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Cancel this ask. Hax carries on with what it has.", onClick: cancel }, busy === "cancel" ? "Cancelling\u2026" : "Cancel"), /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-send", disabled: busy !== null || !canSend2, onClick: answer2 }, busy === "answer" ? "Sending\u2026" : "Send answer")))), /* @__PURE__ */ import_react28.default.createElement(EarlierQuestions, { rows: history }));
+}
+function HaxQuestionStale({ sessionId: seat = null } = {}) {
+  const state5 = useArtifacts();
+  const pages = staleQuestionPages(state5.artifacts, seat);
+  const history = questionHistory(state5.artifacts, seat);
+  const { index, page, goTo } = usePaging(pages, seat);
+  const [busy, setBusy] = (0, import_react28.useState)(false);
+  const [error2, setError] = (0, import_react28.useState)(null);
+  const pageKey = page?.key ?? null;
+  (0, import_react28.useEffect)(() => {
+    setError(null);
+  }, [pageKey]);
+  if (!page) return null;
+  const putAside = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await artifactAction(cancelQuestionAction(page.recordId));
+    } catch (err) {
+      setError(say(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-stale-host", "data-hax-question-stale": page.key }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react28.default.createElement("section", { className: "hjq-card hjq-card-stale", role: "group", "aria-labelledby": titleIdOf(page) }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react28.default.createElement(Topline, { waiting: false })), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react28.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react28.default.createElement(OptionList, { options: page.options, readOnly: true }) : null, /* @__PURE__ */ import_react28.default.createElement("p", { className: "hjq-stale-say", role: "status" }, "Hax is no longer waiting for this answer. The turn ended or the app restarted, so a reply here cannot reach Hax. Reply in the message box below, or ask Hax to ask again.")), error2 ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react28.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy, title: "Put this old question aside. Nothing is sent and Hax is not waiting.", onClick: putAside }, busy ? "Putting aside\u2026" : "Put it aside")))), /* @__PURE__ */ import_react28.default.createElement(EarlierQuestions, { rows: history }));
+}
+
+// app/question-carriers.js
+var QUESTION_INTERACTION_KIND = "haxjobs-question";
+var QUESTION_PRECEDENCE = 3;
+function questionCarrierKey(sessionId) {
+  return `${QUESTION_INTERACTION_KIND}:${sessionId}`;
+}
+function questionCarrier(sessionId) {
+  return { key: questionCarrierKey(sessionId), kind: QUESTION_INTERACTION_KIND, sessionId };
+}
+function selectQuestionInteraction(pendingInteraction) {
+  return pendingInteraction?.kind === QUESTION_INTERACTION_KIND ? pendingInteraction : null;
+}
+function liveQuestionSessions(artifacts = []) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const record of Array.isArray(artifacts) ? artifacts : []) {
+    if (record?.kind !== "question" || record.state !== "open" || record.active === false || record.waiting !== true) continue;
+    if (typeof record.session_id === "string" && record.session_id) ids.add(record.session_id);
+  }
+  return ids;
+}
+function syncQuestionCarriers({ artifacts = [], published, register, withdraw }) {
+  const wanted = liveQuestionSessions(artifacts);
+  let added = 0;
+  let removed = 0;
+  for (const [sessionId, entry] of [...published.entries()]) {
+    if (wanted.has(sessionId)) continue;
+    withdraw(entry);
+    published.delete(sessionId);
+    removed += 1;
+  }
+  for (const sessionId of wanted) {
+    if (published.has(sessionId)) continue;
+    const carrier = questionCarrier(sessionId);
+    const dispose = register(carrier, async () => {
+    });
+    published.set(sessionId, { carrier, dispose });
+    added += 1;
+  }
+  return { added, removed };
+}
+function clearQuestionCarriers(published, withdraw) {
+  let removed = 0;
+  for (const entry of [...published.values()]) {
+    withdraw(entry);
+    removed += 1;
+  }
+  published.clear();
+  return removed;
 }
 
 // app/fences.jsx
@@ -69923,8 +70120,8 @@ function dayKey3(instant) {
   const year = part("year"), month = part("month"), day3 = part("day");
   return year && month && day3 ? `${year}-${month}-${day3}` : null;
 }
-function leadLineIds({ list: list2 = null, workspaces = null, workspace = null, currentId = null, homeId = null } = {}) {
-  const byId = list2?.byId ?? {};
+function leadLineIds({ list: list3 = null, workspaces = null, workspace = null, currentId = null, homeId = null } = {}) {
+  const byId = list3?.byId ?? {};
   if (!currentId) return [];
   const ws = appWorkspace(workspaces?.items, workspace);
   const archived = new Set(workspaces?.archivedSessionIds ?? []);
@@ -70403,7 +70600,7 @@ function safeUrl2(url) {
     return null;
   }
 }
-var clean6 = (value) => typeof value === "string" ? scrubText(value) : "";
+var clean8 = (value) => typeof value === "string" ? scrubText(value) : "";
 var WORK_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 function workRoute(reach) {
   if (!reach || typeof reach !== "object") return null;
@@ -70414,21 +70611,21 @@ function workRoute(reach) {
     const url = safeUrl2(reach.socials?.[key]);
     if (url) socials[key] = url;
   }
-  const best = clean6(reach.best_label || reach.best);
-  const why = clean6(reach.why);
+  const best = clean8(reach.best_label || reach.best);
+  const why = clean8(reach.why);
   if (!email && !Object.keys(socials).length && !best) return null;
-  return { email, socials, best, best_label: clean6(reach.best_label) || BEST_WORDS[clean6(reach.best)] || best, why };
+  return { email, socials, best, best_label: clean8(reach.best_label) || BEST_WORDS[clean8(reach.best)] || best, why };
 }
 var BEST_WORDS = Object.freeze({ email: "Email", linkedin_message: "LinkedIn message", linkedin_request: "LinkedIn connection request", event: "At an event", referral: "Through someone you know" });
 var cleanOrNull = (value) => {
-  const text2 = clean6(value);
+  const text2 = clean8(value);
   return text2 || null;
 };
 var asList5 = (value) => Array.isArray(value) ? value : [];
-var textList = (value) => asList5(value).map(clean6).filter(Boolean);
-var unique = (list2) => [...new Set(list2.filter(Boolean))];
+var textList = (value) => asList5(value).map(clean8).filter(Boolean);
+var unique = (list3) => [...new Set(list3.filter(Boolean))];
 var validDate = (value) => {
-  const text2 = clean6(value).slice(0, 10);
+  const text2 = clean8(value).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text2)) return null;
   const [y, m, d] = text2.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
@@ -70436,7 +70633,7 @@ var validDate = (value) => {
 };
 var normKey = (value) => String(value ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 var slugKey2 = (value) => normKey(value).replace(/\s+/g, "-");
-var titleWords = (value) => clean6(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+var titleWords = (value) => clean8(value).split(/[_\s-]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 function todayInZone(now = /* @__PURE__ */ new Date(), zone = "UTC") {
   return dayIn(zone, now);
 }
@@ -70472,7 +70669,7 @@ function roleList2(roles2) {
 function roleMapOf2(roles2) {
   const map = /* @__PURE__ */ new Map();
   for (const row of roleList2(roles2)) {
-    const id = clean6(row.app_id ?? row.id);
+    const id = clean8(row.app_id ?? row.id);
     if (!id) continue;
     map.set(id, { app_id: id, company: cleanOrNull(row.company), role: cleanOrNull(row.role) });
   }
@@ -70513,27 +70710,27 @@ function jobRefOf(appId, role) {
   };
 }
 function shapePerson(contact, rolesById, today) {
-  const id = clean6(contact?.id);
+  const id = clean8(contact?.id);
   if (!id) return null;
   const rawName = cleanOrNull(contact.name);
-  const role = clean6(contact.role);
-  const company = clean6(contact.company);
-  const rawKind = clean6(contact.kind).toLowerCase() || "other";
-  const rawStage = clean6(contact.stage).toLowerCase();
+  const role = clean8(contact.role);
+  const company = clean8(contact.company);
+  const rawKind = clean8(contact.kind).toLowerCase() || "other";
+  const rawStage = clean8(contact.stage).toLowerCase();
   const stage = stageOf(rawStage);
   const found = contact.found && typeof contact.found === "object" ? contact.found : {};
-  const foundVia = clean6(found.via).toLowerCase();
+  const foundVia = clean8(found.via).toLowerCase();
   const foundViaLabel = FOUND_VIA_LABELS[foundVia] ?? (foundVia ? titleWords(foundVia) : "");
   const nextRaw = contact.next && typeof contact.next === "object" ? contact.next : null;
-  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean8(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
   const next = nextRaw && (nextAction || nextDue) ? { action: nextAction, due: nextDue } : null;
-  const appIds = unique(asList5(contact.apps).map(clean6).filter(Boolean));
+  const appIds = unique(asList5(contact.apps).map(clean8).filter(Boolean));
   const jobs = appIds.map((appId) => jobRefOf(appId, rolesById.get(appId) ?? null));
   const rawHistory = asList5(contact.history).map((entry, index) => ({
     index,
-    rawStage: clean6(entry?.stage).toLowerCase(),
-    at: clean6(entry?.at)
+    rawStage: clean8(entry?.stage).toLowerCase(),
+    at: clean8(entry?.at)
   }));
   rawHistory.sort((a, b) => (a.at || "").localeCompare(b.at || "") || a.index - b.index);
   const history = rawHistory.map((entry) => {
@@ -70547,7 +70744,7 @@ function shapePerson(contact, rolesById, today) {
   const research = asList5(contact.research).map((r) => ({
     on: validDate(r?.on) || cleanOrNull(r?.on),
     url: safeUrl2(r?.url),
-    what: clean6(r?.what)
+    what: clean8(r?.what)
   })).filter((r) => r.what);
   return {
     id,
@@ -70562,7 +70759,7 @@ function shapePerson(contact, rolesById, today) {
     stageLabel: stage.stageLabel,
     wayStep: stage.wayStep,
     connected: contact.connected === true,
-    why: clean6(found.reason),
+    why: clean8(found.reason),
     foundVia,
     foundViaLabel,
     foundOn: validDate(found.on) || cleanOrNull(found.on),
@@ -70579,24 +70776,24 @@ function shapePerson(contact, rolesById, today) {
   };
 }
 function shapeAgency(branch, rolesById) {
-  const id = clean6(branch?.id);
-  const agency = clean6(branch?.agency);
-  const branchName = clean6(branch?.branch);
+  const id = clean8(branch?.id);
+  const agency = clean8(branch?.agency);
+  const branchName = clean8(branch?.branch);
   if (!id && !agency && !branchName) return null;
-  const statusRaw = clean6(branch?.registration?.status).toLowerCase();
+  const statusRaw = clean8(branch?.registration?.status).toLowerCase();
   const status = Object.hasOwn(REG_LABELS, statusRaw) ? statusRaw : "none";
   const reg = branch?.registration && typeof branch.registration === "object" ? branch.registration : {};
   const documents = textList(reg.documents_asked ?? reg.documents);
   const calls = asList5(branch?.calls).map((call2) => {
     if (!call2 || typeof call2 !== "object") return null;
     const date = validDate(call2.date) || cleanOrNull(call2.date);
-    return { date, said: clean6(call2.said), nextStep: clean6(call2.next_step ?? call2.nextStep) || null };
+    return { date, said: clean8(call2.said), nextStep: clean8(call2.next_step ?? call2.nextStep) || null };
   }).filter(Boolean);
   let lastCall = null;
   for (const call2 of calls) if (call2.date && (!lastCall || call2.date >= lastCall)) lastCall = call2.date;
   const seen = /* @__PURE__ */ new Set();
   const putForward = [];
-  for (const appId of asList5(branch?.put_forward ?? branch?.putForward).map(clean6).filter(Boolean)) {
+  for (const appId of asList5(branch?.put_forward ?? branch?.putForward).map(clean8).filter(Boolean)) {
     if (seen.has(appId)) continue;
     seen.add(appId);
     putForward.push(jobRefOf(appId, rolesById.get(appId) ?? null));
@@ -70606,7 +70803,7 @@ function shapeAgency(branch, rolesById) {
     id: id || slugKey2(`${agency} ${branchName}`),
     agency,
     branch: branchName,
-    label: clean6(`${agency} ${branchName}`) || agency || branchName,
+    label: clean8(`${agency} ${branchName}`) || agency || branchName,
     desks: textList(branch?.desks),
     checkedOn: validDate(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn) || cleanOrNull(branch?.checked_on ?? branch?.checked_at ?? branch?.checkedOn),
     checkedUrl: safeUrl2(branch?.checked_url ?? branch?.checkedUrl),
@@ -70624,32 +70821,32 @@ function shapeAgency(branch, rolesById) {
 }
 function shapeWay(raw, rolesById, day3) {
   if (!raw || typeof raw !== "object") return null;
-  const appId = clean6(raw.app_id);
+  const appId = clean8(raw.app_id);
   if (!appId) return null;
   const role = rolesById.get(appId) ?? null;
-  const company = clean6(raw.company ?? role?.company) || null;
-  const title = clean6(raw.role ?? raw.title ?? role?.role) || null;
+  const company = clean8(raw.company ?? role?.company) || null;
+  const title = clean8(raw.role ?? raw.title ?? role?.role) || null;
   const trackRaw = raw.track && typeof raw.track === "object" ? raw.track : null;
-  const track = trackRaw && clean6(trackRaw.id) ? {
-    id: clean6(trackRaw.id),
-    name: clean6(trackRaw.name) || clean6(trackRaw.id),
-    agent: clean6(trackRaw.agent) || `hax-track-${clean6(trackRaw.id)}`
+  const track = trackRaw && clean8(trackRaw.id) ? {
+    id: clean8(trackRaw.id),
+    name: clean8(trackRaw.name) || clean8(trackRaw.id),
+    agent: clean8(trackRaw.agent) || `hax-track-${clean8(trackRaw.id)}`
   } : null;
   const planRaw = raw.plan && typeof raw.plan === "object" ? raw.plan : null;
   const nextRaw = planRaw?.next && typeof planRaw.next === "object" ? planRaw.next : raw.next && typeof raw.next === "object" ? raw.next : null;
-  const nextAction = nextRaw ? clean6(nextRaw.action) : "";
+  const nextAction = nextRaw ? clean8(nextRaw.action) : "";
   const nextDue = nextRaw ? validDate(nextRaw.due) : null;
-  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean6(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
+  const next = nextAction || nextDue ? { action: nextAction, due: nextDue, actor: clean8(nextRaw?.actor) || (nextRaw?.owner === true ? "owner" : "agent"), owner: nextRaw?.owner === true } : null;
   const binnedRaw = raw.binned && typeof raw.binned === "object" ? raw.binned : null;
-  const state5 = ["binned", "closed"].includes(clean6(raw.state)) ? clean6(raw.state) : "open";
-  const channel = clean6(planRaw?.channel);
+  const state5 = ["binned", "closed"].includes(clean8(raw.state)) ? clean8(raw.state) : "open";
+  const channel = clean8(planRaw?.channel);
   const plan = planRaw ? {
     firstContact: cleanOrNull(planRaw.first_contact ?? planRaw.first),
     channel,
     channelLabel: CHANNEL_LABELS[channel] ?? (channel ? titleWords(channel) : ""),
-    opener: clean6(planRaw.opener),
-    openerReason: clean6(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
-    why: clean6(planRaw.why),
+    opener: clean8(planRaw.opener),
+    openerReason: clean8(planRaw.opener_reason ?? planRaw.why ?? planRaw.reason),
+    why: clean8(planRaw.why),
     next,
     decidedOn: validDate(planRaw.decided_on) || cleanOrNull(planRaw.decided_on),
     decidedBy: cleanOrNull(planRaw.decided_by)
@@ -70658,21 +70855,21 @@ function shapeWay(raw, rolesById, day3) {
   const openedOn = validDate(raw.opened_on) || cleanOrNull(raw.opened_on);
   const history = asList5(raw.history).map((h) => ({
     on: validDate(h?.on) || cleanOrNull(h?.on),
-    at: clean6(h?.at),
-    by: clean6(h?.by),
-    what: clean6(h?.what),
-    reason: clean6(h?.reason)
+    at: clean8(h?.at),
+    by: clean8(h?.by),
+    what: clean8(h?.what),
+    reason: clean8(h?.reason)
   })).filter((h) => h.what);
-  const personIds = unique(asList5(raw.people).map(clean6).filter(Boolean));
+  const personIds = unique(asList5(raw.people).map(clean8).filter(Boolean));
   return {
     app_id: appId,
     company,
     title,
     track,
-    agent: clean6(raw.agent) || track?.agent || "hax",
+    agent: clean8(raw.agent) || track?.agent || "hax",
     openedOn,
     state: state5,
-    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean6(binnedRaw.reason), by: clean6(binnedRaw.by) } : null,
+    binned: binnedRaw ? { on: validDate(binnedRaw.on) || cleanOrNull(binnedRaw.on), reason: clean8(binnedRaw.reason), by: clean8(binnedRaw.by) } : null,
     plan,
     next,
     due,
@@ -70753,15 +70950,15 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
   const provisionalCompanies = [...companyRows.values()];
   const shapedEvents = eventList(events).map((raw, index) => {
     if (!raw || typeof raw !== "object") return null;
-    const name = clean6(raw.name);
-    const dateText = clean6(raw.date_text ?? raw.dateText);
+    const name = clean8(raw.name);
+    const dateText = clean8(raw.date_text ?? raw.dateText);
     const date = validDate(raw.date);
-    const time = clean6(raw.time);
-    const slug = clean6(raw.slug);
+    const time = clean8(raw.time);
+    const slug = clean8(raw.slug);
     const folder = cleanOrNull(raw.folder);
-    const id = clean6(raw.id) || (date && slug ? `${date}-${slug}` : slug || date || `event-${index + 1}`);
+    const id = clean8(raw.id) || (date && slug ? `${date}-${slug}` : slug || date || `event-${index + 1}`);
     const speakers = textList(raw.speakers);
-    const speakersNote = clean6(raw.speakers_note ?? raw.speakersNote);
+    const speakersNote = clean8(raw.speakers_note ?? raw.speakersNote);
     const sponsors = textList(raw.sponsors);
     const shaped = {
       id,
@@ -70770,7 +70967,7 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
       time,
       when: [dateText || date, time].filter(Boolean).join(", "),
       name,
-      venue: clean6(raw.venue),
+      venue: clean8(raw.venue),
       link: safeUrl2(raw.link),
       listing: safeUrl2(raw.listing),
       speakers,
@@ -70778,14 +70975,14 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
       sponsors,
       hiring: cleanOrNull(raw.hiring),
       hires: raw.hires === true ? true : raw.hires === false ? false : null,
-      why: clean6(raw.why),
-      details: clean6(raw.details),
+      why: clean8(raw.why),
+      details: clean8(raw.details),
       cost: cleanOrNull(raw.cost),
       foundVia: cleanOrNull(raw.found_via ?? raw.foundVia),
       foundOn: validDate(raw.found_on ?? raw.foundOn) || cleanOrNull(raw.found_on ?? raw.foundOn),
       slug,
       folder,
-      files: asList5(raw.files).map((file) => ({ name: clean6(file?.name), title: clean6(file?.title) })).filter((file) => file.name || file.title),
+      files: asList5(raw.files).map((file) => ({ name: clean8(file?.name), title: clean8(file?.title) })).filter((file) => file.name || file.title),
       past: Boolean(date && day3 && date < day3),
       companyIds: [],
       people: []
@@ -70804,7 +71001,7 @@ function shapeNetwork({ people, roles: roles2, agencies, events, wayins, today }
   const eventsPast = shapedEvents.filter((event) => event.past);
   const jobIds = [];
   const addJobId = (id) => {
-    const appId = clean6(id);
+    const appId = clean8(id);
     if (appId && !jobIds.includes(appId)) jobIds.push(appId);
   };
   for (const person of persons) for (const appId of person.appIds) addJobId(appId);
@@ -70906,9 +71103,9 @@ function titleFromAppId(appId, company) {
   let s = String(appId || "").replace(/^\d{4}-\d{2}-\d{2}-/, "");
   const slug = String(company || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   if (slug && s.startsWith(`${slug}-`)) s = s.slice(slug.length + 1);
-  const words6 = s.split("-").filter(Boolean).map((w) => /^(ai|ml|it|ui|ux|hr|bi|qa|llm)$/.test(w) ? w.toUpperCase() : w);
-  if (!words6.length) return "";
-  const text2 = words6.join(" ");
+  const words5 = s.split("-").filter(Boolean).map((w) => /^(ai|ml|it|ui|ux|hr|bi|qa|llm)$/.test(w) ? w.toUpperCase() : w);
+  if (!words5.length) return "";
+  const text2 = words5.join(" ");
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 }
 function initials(s) {
@@ -70953,8 +71150,8 @@ function filtersOf(p) {
   return out;
 }
 function filterOptions(rows2 = []) {
-  const list2 = Array.isArray(rows2) ? rows2 : [];
-  return FILTERS.map((f) => ({ ...f, count: list2.filter((r) => r?.filters?.has?.(f.id)).length })).filter((f) => f.id === "all" || f.count > 0);
+  const list3 = Array.isArray(rows2) ? rows2 : [];
+  return FILTERS.map((f) => ({ ...f, count: list3.filter((r) => r?.filters?.has?.(f.id)).length })).filter((f) => f.id === "all" || f.count > 0);
 }
 function rowSecondLine(p) {
   if (!p || typeof p !== "object") return "";
@@ -71026,8 +71223,8 @@ function shapePeople(network, { ways = [], holds: holds2 = [], today = "" } = {}
   rows2.sort((a, b) => order[a.group] - order[b.group] || (a.due || "9999").localeCompare(b.due || "9999") || a.displayName.localeCompare(b.displayName));
   return rows2;
 }
-function currentPerson(list2 = [], selected = null) {
-  const items = Array.isArray(list2) ? list2 : [];
+function currentPerson(list3 = [], selected = null) {
+  const items = Array.isArray(list3) ? list3 : [];
   return items.find((r) => r.id === selected) || items.find((r) => r.group !== "closed" && r.group !== "stale") || items.find((r) => r.group !== "closed") || items[0] || null;
 }
 function rowWord(p) {
@@ -71064,12 +71261,12 @@ function wayStep(p) {
   return i < 0 ? 1 : i + 1;
 }
 function summarisePeople(rows2 = [], today = "") {
-  const list2 = Array.isArray(rows2) ? rows2.filter(Boolean) : [];
-  const count = (key) => list2.filter((r) => r.group === key).length;
-  const overdue = list2.filter((r) => r.group === "stale" || r.group === "waiting" && r.due && today && r.due < today).length;
+  const list3 = Array.isArray(rows2) ? rows2.filter(Boolean) : [];
+  const count = (key) => list3.filter((r) => r.group === key).length;
+  const overdue = list3.filter((r) => r.group === "stale" || r.group === "waiting" && r.due && today && r.due < today).length;
   const groups = { due: count("due"), talking: count("talking"), waiting: count("waiting"), stale: count("stale"), start: count("start"), closed: count("closed") };
   return {
-    people: list2.length,
+    people: list3.length,
     dueNow: groups.due,
     overdue,
     talking: groups.talking,
@@ -71119,10 +71316,10 @@ function whyWords(why) {
 }
 
 // app/v3/mailPlaces.js
-var clean7 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean9 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var asList6 = (value) => Array.isArray(value) ? value : [];
 var httpUrl = (value) => {
-  const s = clean7(value);
+  const s = clean9(value);
   return /^https?:\/\//i.test(s) ? s : null;
 };
 var KIND_LABEL3 = Object.freeze({
@@ -71136,7 +71333,7 @@ var KIND_LABEL3 = Object.freeze({
 });
 var KIND_ORDER = ["offer", "interview", "task", "reply", "acknowledged", "rejection", "unknown"];
 function mailKindLabel(kind) {
-  const k = clean7(kind);
+  const k = clean9(kind);
   if (!k) return "Email";
   if (KIND_LABEL3[k]) return KIND_LABEL3[k];
   return k.split("_").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
@@ -71149,16 +71346,16 @@ function kindsWords(kinds) {
 }
 function mailJobRows(mail = []) {
   return asList6(mail).filter((x) => x && typeof x === "object").map((x, i) => ({
-    id: clean7(x.id) || `mail-${i}`,
-    kind: clean7(x.kind) || "unknown",
-    kindLabel: clean7(x.kind_label) || mailKindLabel(x.kind),
-    subject: clean7(x.subject) || clean7(x.kind_label) || "Email",
-    fromName: clean7(x.from?.name) || "Someone",
-    fromDomain: clean7(x.from?.domain),
-    when: clean7(x.when),
-    on: clean7(x.on),
-    deadline: clean7(x.deadline),
-    deadlineWhen: clean7(x.deadline_when),
+    id: clean9(x.id) || `mail-${i}`,
+    kind: clean9(x.kind) || "unknown",
+    kindLabel: clean9(x.kind_label) || mailKindLabel(x.kind),
+    subject: clean9(x.subject) || clean9(x.kind_label) || "Email",
+    fromName: clean9(x.from?.name) || "Someone",
+    fromDomain: clean9(x.from?.domain),
+    when: clean9(x.when),
+    on: clean9(x.on),
+    deadline: clean9(x.deadline),
+    deadlineWhen: clean9(x.deadline_when),
     attachments: Math.max(0, Number(x.attachments) || 0),
     url: httpUrl(x.open_url)
   })).reverse();
@@ -71166,27 +71363,27 @@ function mailJobRows(mail = []) {
 function mailPeopleRows(people = [], roles2 = null) {
   const lookup = roles2 && typeof roles2 === "object" && roles2.roles && typeof roles2.roles === "object" ? roles2.roles : roles2 && typeof roles2 === "object" ? roles2 : {};
   const labelOf = (appId) => {
-    const id = clean7(appId);
+    const id = clean9(appId);
     const r = lookup[id];
-    const company = clean7(r?.company), role = clean7(r?.role);
+    const company = clean9(r?.company), role = clean9(r?.role);
     if (role) return company ? `${company} \xB7 ${role}` : role;
     return titleFromAppId(id, company) || id;
   };
-  return asList6(people).filter((p) => p && typeof p === "object" && clean7(p.name)).map((p) => {
-    const name = clean7(p.name);
-    const words6 = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
+  return asList6(people).filter((p) => p && typeof p === "object" && clean9(p.name)).map((p) => {
+    const name = clean9(p.name);
+    const words5 = name.replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+/).filter(Boolean);
     return {
-      id: clean7(p.id) || `mail-sender:${clean7(p.domain)}:${name}`,
+      id: clean9(p.id) || `mail-sender:${clean9(p.domain)}:${name}`,
       name,
-      domain: clean7(p.domain),
-      initials: words6.slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?",
+      domain: clean9(p.domain),
+      initials: words5.slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?",
       messages: Math.max(0, Number(p.messages) || 0),
       kinds: p.kinds && typeof p.kinds === "object" ? p.kinds : {},
       kindsText: kindsWords(p.kinds),
-      lastOn: clean7(p.last_on),
-      lastWhen: clean7(p.last_when),
-      lastSubject: clean7(p.last_subject),
-      apps: asList6(p.apps).map((id) => ({ id: clean7(id), label: labelOf(id) })).filter((a) => a.id)
+      lastOn: clean9(p.last_on),
+      lastWhen: clean9(p.last_when),
+      lastSubject: clean9(p.last_subject),
+      apps: asList6(p.apps).map((id) => ({ id: clean9(id), label: labelOf(id) })).filter((a) => a.id)
     };
   }).sort((a, b) => String(b.lastOn).localeCompare(String(a.lastOn)) || a.name.localeCompare(b.name));
 }
@@ -71203,8 +71400,8 @@ function mailActivityView(activity = null) {
     unsorted: Number(raw.unsorted) || 0
   };
   const days = asList6(activity.days).filter((d) => d && typeof d === "object").map((d) => ({
-    on: clean7(d.on),
-    when: clean7(d.when) || clean7(d.on),
+    on: clean9(d.on),
+    when: clean9(d.when) || clean9(d.on),
     read: Number(d.read) || 0,
     noise: Number(d.noise) || 0,
     tied: Number(d.tied) || 0,
@@ -71221,7 +71418,7 @@ function mailActivityView(activity = null) {
 }
 
 // app/v3/job.js
-var clean8 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean10 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var asList7 = (v) => Array.isArray(v) ? v : [];
 var V3_TABS = Object.freeze([
   Object.freeze({ id: "decide", label: "To decide", loads: ["new", "worth"], main: true, about: "Found by the watch, and the checked roles worth a look." }),
@@ -71233,7 +71430,7 @@ var V3_TABS = Object.freeze([
 ]);
 var NEEDS2 = /for you|looks wrong|needs an account|referees needed|their task|question for you|your turn/i;
 function shortStatus(answer2) {
-  const a = clean8(answer2);
+  const a = clean10(answer2);
   if (!a) return "";
   const rules = [
     [/^found( by the watch)?; not checked yet/i, () => ""],
@@ -71267,7 +71464,7 @@ function shortStatus(answer2) {
   return first.length <= 26 ? first : "";
 }
 function shortPlace(place3) {
-  const parts2 = clean8(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !isSavedCountry(p));
+  const parts2 = clean10(place3).split(/\s*[\/|;]\s*/).flatMap((p) => p.split(/\s*,\s*/)).map((p) => p.trim()).filter((p) => p && !isSavedCountry(p));
   const seen = /* @__PURE__ */ new Set();
   return parts2.filter((p) => {
     const k = p.toLowerCase();
@@ -71277,7 +71474,7 @@ function shortPlace(place3) {
   }).slice(0, 2).join(", ");
 }
 function shortPay(pay) {
-  const p = clean8(String(pay ?? "")).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
+  const p = clean10(String(pay ?? "")).replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   if (/^\d+(\.\d+)?$/.test(p)) {
     const n = Number(p), c = currency();
     if (!c) return n < 100 ? `${n.toFixed(2)} an hour` : n.toLocaleString("en-GB");
@@ -71298,14 +71495,14 @@ function rowWhen(row, today) {
   const now = Date.UTC(day3.getUTCFullYear(), day3.getUTCMonth(), day3.getUTCDate());
   let when = null;
   let what = "Found";
-  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean8(row.answer));
+  const sent = /^sent (\d{1,2}) (\w{3})/i.exec(clean10(row.answer));
   if (sent && MONTH_AT[sent[2].toLowerCase()] != null) {
     let t = Date.UTC(day3.getUTCFullYear(), MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
     if (t > now) t = Date.UTC(day3.getUTCFullYear() - 1, MONTH_AT[sent[2].toLowerCase()], Number(sent[1]));
     when = t;
     what = "Sent";
-  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean8(row.found?.on))) {
-    const [y, m, d] = clean8(row.found.on).slice(0, 10).split("-").map(Number);
+  } else if (/^\d{4}-\d{2}-\d{2}/.test(clean10(row.found?.on))) {
+    const [y, m, d] = clean10(row.found.on).slice(0, 10).split("-").map(Number);
     when = Date.UTC(y, m - 1, d);
   }
   if (when == null) return null;
@@ -71325,13 +71522,13 @@ function rowStatus(row, { running = null, queued = false, taskLabel = "", way = 
   const flags = asList7(row.flags).filter((f) => f && typeof f === "object");
   const hots = flags.filter((f) => flagHot(f));
   const hot = hots.find((f) => /^clos/i.test(String(f.label ?? ""))) || hots[0];
-  const answer2 = clean8(row.answer) || clean8(row.state);
-  const full = [answer2, ...flags.map((f) => clean8(f.label))].filter(Boolean).join(" \xB7 ");
-  if (hot && row.tab === "aside") return { kind: "quiet", label: clean8(hot.label), title: full || clean8(hot.label) };
-  if (hot) return { kind: "urgent", label: clean8(hot.label), title: full || clean8(hot.label), urgent: true };
+  const answer2 = clean10(row.answer) || clean10(row.state);
+  const full = [answer2, ...flags.map((f) => clean10(f.label))].filter(Boolean).join(" \xB7 ");
+  if (hot && row.tab === "aside") return { kind: "quiet", label: clean10(hot.label), title: full || clean10(hot.label) };
+  if (hot) return { kind: "urgent", label: clean10(hot.label), title: full || clean10(hot.label), urgent: true };
   const short = shortStatus(answer2);
   if (row.verdict === "SKIP" || row.tab === "aside") return { kind: short ? "quiet" : "none", label: short, title: full || answer2 || "Not for you" };
-  if (way && !row.ended && ["packed", "sent"].includes(clean8(row.stage).toLowerCase())) {
+  if (way && !row.ended && ["packed", "sent"].includes(clean10(row.stage).toLowerCase())) {
     const people = jobPeopleStatus(way) === "People to find" ? "" : jobPeopleStatus(way);
     if (people) {
       const label = short && short !== people ? `${short} \xB7 ${people}` : people;
@@ -71344,7 +71541,7 @@ function rowStatus(row, { running = null, queued = false, taskLabel = "", way = 
 }
 var capFirst = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 function stateWords(input, { closesShown = true } = {}) {
-  let s = clean8(input);
+  let s = clean10(input);
   if (!s) return "";
   if (closesShown) s = s.replace(/\s*The advert closes\s+[^.]*\.?/gi, "");
   s = s.replace(/\bsource\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "");
@@ -71361,7 +71558,7 @@ function stateWords(input, { closesShown = true } = {}) {
     [/\bIts form has a question that may rule you out;\s*Hax reads it when it checks it\.?/gi, "Its form may rule you out."],
     [/\bIt is already in your search\.?/gi, "Already in your search."]
   ];
-  s = s.replace(/\bChecked (?:against you|today):\s*(worth applying|worth a look|not for you)\.?/gi, (_m2, words6) => `${capFirst(words6)}.`);
+  s = s.replace(/\bChecked (?:against you|today):\s*(worth applying|worth a look|not for you)\.?/gi, (_m2, words5) => `${capFirst(words5)}.`);
   for (const [re, out] of swaps) s = s.replace(re, out);
   return s.replace(/\s+/g, " ").replace(/\s+([,.;:])/g, "$1").replace(/([.;])\s*\./g, "$1").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
 }
@@ -71375,10 +71572,10 @@ var V3_TAB_BY_REAL = Object.freeze({
   aside: "Put aside"
 });
 function tabLabel(role) {
-  const id = clean8(role?.tab).toLowerCase();
+  const id = clean10(role?.tab).toLowerCase();
   if (V3_TAB_BY_REAL[id]) return V3_TAB_BY_REAL[id];
   if (role?.ended) return "Put aside";
-  const stage = clean8(role?.stage).toLowerCase();
+  const stage = clean10(role?.stage).toLowerCase();
   if (stage === "found" || stage === "checked") return "To decide";
   if (stage === "drafted" || stage === "packed") return "Getting ready";
   if (stage === "sent") return "Sent";
@@ -71386,37 +71583,37 @@ function tabLabel(role) {
   return "";
 }
 function foundFact(value) {
-  return clean8(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
+  return clean10(String(value ?? "")).replace(/[,;]?\s*source\s+not\s+recorded\b/gi, "").replace(/[,;]?\s*not\s+recorded\b/gi, "").replace(/^[\s,;.]+|[\s,;]+$/g, "").trim();
 }
 function leadPersonForJob(way, people, appId = "") {
-  const list2 = asList7(people).filter((p) => p && typeof p === "object");
-  if (!list2.length) return null;
-  const action = clean8(way?.next?.action);
+  const list3 = asList7(people).filter((p) => p && typeof p === "object");
+  if (!list3.length) return null;
+  const action = clean10(way?.next?.action);
   if (action) {
-    const named = list2.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()));
+    const named = list3.find((p) => p.name && action.toLowerCase().includes(String(p.name).toLowerCase()));
     if (named) return named;
-    const contactId = clean8(way?.next?.contact_id);
+    const contactId = clean10(way?.next?.contact_id);
     if (contactId) {
-      const hit = list2.find((p) => p.id === contactId);
+      const hit = list3.find((p) => p.id === contactId);
       if (hit) return hit;
     }
   }
-  const talking = list2.find((p) => !p.binned && p.stageKey === "talking");
+  const talking = list3.find((p) => !p.binned && p.stageKey === "talking");
   if (talking) return talking;
-  const firstId = clean8(way?.plan?.first_contact);
+  const firstId = clean10(way?.plan?.first_contact);
   if (firstId) {
-    const hit = list2.find((p) => p.id === firstId);
+    const hit = list3.find((p) => p.id === firstId);
     if (hit) return hit;
   }
-  return list2.find((p) => p.wayJob?.first && (!appId || p.wayJob.appId === appId)) || list2[0];
+  return list3.find((p) => p.wayJob?.first && (!appId || p.wayJob.appId === appId)) || list3[0];
 }
 function gateRow(gate) {
   const result = stepResult(gate);
   return {
-    id: clean8(gate?.gate) || clean8(gate?.id) || clean8(gate?.label) || "gate",
-    label: clean8(gate?.label) || clean8(gate?.gate) || "Gate",
+    id: clean10(gate?.gate) || clean10(gate?.id) || clean10(gate?.label) || "gate",
+    label: clean10(gate?.label) || clean10(gate?.gate) || "Gate",
     result,
-    detail: clean8(gate?.detail),
+    detail: clean10(gate?.detail),
     contested: contestedWords(gate)
   };
 }
@@ -71428,10 +71625,10 @@ function checksOf(role) {
     const contested = contestedWords(step) || gates.map((g) => g.contested).filter(Boolean)[0] || "";
     return {
       key: `${step?.step ?? "step"}-${index}`,
-      step: clean8(step?.step),
+      step: clean10(step?.step),
       label: stepLabel(step),
       result,
-      detail: clean8(step?.detail),
+      detail: clean10(step?.detail),
       meta: stepMeta(step),
       record: recordOf(step),
       gates,
@@ -71440,7 +71637,7 @@ function checksOf(role) {
       showDispute: result.key === "fail" && !contested
     };
   });
-  const pastScore = ["packed", "drafted", "sent", "heard_back", "closed"].includes(clean8(role?.stage).toLowerCase());
+  const pastScore = ["packed", "drafted", "sent", "heard_back", "closed"].includes(clean10(role?.stage).toLowerCase());
   const failedStep = !pastScore ? steps.find((s) => s.result.key === "fail" && !s.contested) ?? null : null;
   const failedGate = failedStep ? failedStep.gates.find((g) => g.result.key === "fail" && !g.contested) ?? null : null;
   const contestedStep = pastScore ? null : steps.find((s) => s.result.key === "fail" && s.contested) ?? null;
@@ -71455,15 +71652,15 @@ function checksOf(role) {
 }
 var ALONE = Object.freeze(["cover.md", "outreach.md"]);
 function discardable(role, papers) {
-  const waiting = !role?.ended && ["checked", "drafted", "packed"].includes(clean8(role?.stage).toLowerCase());
+  const waiting = !role?.ended && ["checked", "drafted", "packed"].includes(clean10(role?.stage).toLowerCase());
   const names = waiting ? papers.map((p) => p.name) : [];
   const last = waiting && role.discarded && typeof role.discarded === "object" ? role.discarded : null;
   const back = last && !(last.paper ? names.includes(last.paper) : names.length) ? { words: `You discarded ${last.paper === "cover.md" ? "the cover letter" : last.paper === "outreach.md" ? "the note to a person" : "what Hax prepared"}${last.at ? ` on ${whenText(last.at)}` : ""}.`, one: Boolean(last.paper) } : null;
   return { alone: names.filter((n) => ALONE.includes(n)), all: names.some((n) => ["cv.md", "cover.md", "answers.md", "SEND.md"].includes(n)), back };
 }
 function actionsOf(role) {
-  if (!role || typeof role !== "object" || !clean8(role.app_id)) return [];
-  const stage = clean8(role.stage).toLowerCase();
+  if (!role || typeof role !== "object" || !clean10(role.app_id)) return [];
+  const stage = clean10(role.stage).toLowerCase();
   const ended = Boolean(role.ended);
   const packed = stage === "packed";
   if (ended) return [{ id: "restore", label: "Bring it back", op: "job_restore", kind: "instant", primary: true }];
@@ -71488,8 +71685,8 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
   if (!role || typeof role !== "object") return null;
   const ended = role.ended && typeof role.ended === "object" ? role.ended : null;
   const endedWhen = ended && ended.on ? whenText(ended.on) : "";
-  const rawState = clean8(role.state) || clean8(row?.answer);
-  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Job family" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: clean8(f.value).replace(/^(?:closes|closed)\s+/i, "") } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).map((f) => /^(pay|salary)$/i.test(String(f.label ?? "")) ? { ...f, value: shortPay(f.value) } : f).filter((f) => {
+  const rawState = clean10(role.state) || clean10(row?.answer);
+  const facts = shapeFacts(role, row).filter((f) => !/^(not given|not set|not known|unknown|none|n\/a|undefined)$/i.test(String(f.value ?? "").trim())).map((f) => /^(track|path)$/i.test(String(f.label ?? "")) ? { ...f, label: "Job family" } : f).map((f) => /^found$/i.test(String(f.label ?? "")) ? { ...f, value: foundFact(f.value) } : f).map((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")) ? { ...f, value: clean10(f.value).replace(/^(?:closes|closed)\s+/i, "") } : f).map((f) => /^(where|place)$/i.test(String(f.label ?? "")) && /[\/|;]/.test(String(f.value ?? "")) ? { ...f, value: shortPlace(f.value) || f.value } : f).map((f) => /^(pay|salary)$/i.test(String(f.label ?? "")) ? { ...f, value: shortPay(f.value) } : f).filter((f) => {
     const value = String(f.value ?? "").trim();
     return value && !/^(not given|not set|not known|unknown|none|n\/a|undefined|not recorded)$/i.test(value);
   });
@@ -71505,16 +71702,16 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
   const steps = assessSteps(role);
   const checks = checksOf(role);
   const papers = outPapers(role);
-  const linked = asList7(role.linked).filter((l) => l && typeof l === "object" && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(l.app_id ?? "")) && clean8(l.words)).map((l) => ({ appId: clean8(l.app_id), words: clean8(l.words), reason: clean8(l.reason) }));
+  const linked = asList7(role.linked).filter((l) => l && typeof l === "object" && /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(String(l.app_id ?? "")) && clean10(l.words)).map((l) => ({ appId: clean10(l.app_id), words: clean10(l.words), reason: clean10(l.reason) }));
   const story = storyLines(role).filter((st) => !linked.some((l) => l.words === st.text));
   const isLead = Boolean(role.lead) || Boolean(role.hiring_case?.case);
   const actions = isLead ? actionsOf(role).filter((a) => a.id !== "check") : actionsOf(role);
   const rawFlags = asList7(role.flags).length ? asList7(role.flags) : asList7(row?.flags);
-  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean8(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean8(f.kind), label: clean8(f.label), hot: flagHot(f) })).filter((f) => f.label);
+  const flags = rawFlags.map((f) => typeof f === "string" ? { label: clean10(f) } : f && typeof f === "object" ? f : null).filter(Boolean).map((f) => ({ kind: clean10(f.kind), label: clean10(f.label), hot: flagHot(f) })).filter((f) => f.label);
   return {
-    appId: clean8(role.app_id),
-    company: clean8(role.company) || clean8(row?.company) || "This employer",
-    role: clean8(role.role) || clean8(row?.role) || clean8(role.app_id),
+    appId: clean10(role.app_id),
+    company: clean10(role.company) || clean10(row?.company) || "This employer",
+    role: clean10(role.role) || clean10(row?.role) || clean10(role.app_id),
     url: safeUrl(role.url),
     pathName,
     facts,
@@ -71551,7 +71748,7 @@ function jobView(role, row = null, lines = [], way = null, { people = true } = {
     actions,
     lead: isLead,
     caseReady: role.hiring_case?.ready ?? null,
-    notChecked: !isLead && !ended && clean8(role.stage).toLowerCase() === "found" && steps.length === 0,
+    notChecked: !isLead && !ended && clean10(role.stage).toLowerCase() === "found" && steps.length === 0,
     foundText: foundLine,
     peopleWords: jobPeopleStatus(way)
   };
@@ -71579,7 +71776,7 @@ function checkCount(view) {
   return { passed: keys.filter((k) => k === "pass").length, shown: keys.filter((k) => k !== "todo").length, all: keys.length };
 }
 function unscored(text2) {
-  const t = clean8(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
+  const t = clean10(text2).replace(/\s+(?:and|so)\s+(?:the\s+)?(?:[A-Z]|\w+(?:\s+part)?)\s+(?:is|at|scores?)\s+(?:at\s+)?\d+ of \d+[^,.;]*/g, "").replace(/([£$€¥])(\d+)\.(\d)(?!\d)/g, "$1$2.$30");
   const said = t.replace(/,?\s+so [A-Z] is unknown\b/g, "").replace(/\bthe model (records|shows|has)\b/gi, (_, v) => `your record ${v === "records" ? "has" : v}`);
   const parts2 = said.split(/(?:,\s+|;\s+)(?=(?:but|so|scoring|and|which|rather)\b)|;\s+/);
   const kept3 = parts2.filter((p) => !/\bscor(?:e|es|ed|ing)\b|\bpoints\b|\bfull marks\b|\bgate\b|\b\d+ of \d+\b(?! (?:requirements|dated|duties))/i.test(p));
@@ -71587,42 +71784,42 @@ function unscored(text2) {
   return out ? out[0].toUpperCase() + out.slice(1) : "";
 }
 function brief(text2, most = 120) {
-  const t = clean8(text2).split(/(?<=[a-z])\.\s+(?=[A-Z])/)[0].replace(/[\s.]+$/, "");
+  const t = clean10(text2).split(/(?<=[a-z])\.\s+(?=[A-Z])/)[0].replace(/[\s.]+$/, "");
   if (t.length <= most) return t;
   const at2 = Math.max(t.lastIndexOf(", ", most), t.lastIndexOf("; ", most));
   return at2 > 40 ? t.slice(0, at2) : `${t.slice(0, t.lastIndexOf(" ", most))}\u2026`;
 }
 function fitFromChecks(role) {
   const data = {};
-  for (const step of assessSteps(role)) if (step?.record?.data && typeof step.record.data === "object") data[clean8(step.step)] = step.record.data;
+  for (const step of assessSteps(role)) if (step?.record?.data && typeof step.record.data === "object") data[clean10(step.step)] = step.record.data;
   const gates = asList7(data.gates?.gates);
   const gate = (id) => gates.find((g) => g?.gate === id);
   const good = [], worry = [], unknown = [];
   const rate = gate("rate");
-  if (rate?.result === "pass" && clean8(rate.detail)) {
-    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean8(rate.rule))?.[0];
+  if (rate?.result === "pass" && clean10(rate.detail)) {
+    const line = /[£$€¥]\d+(?:\.\d+)?/.exec(clean10(rate.rule))?.[0];
     good.push(`${shortPay(rate.detail)}${line ? `, over your ${line} line` : ""}`);
   }
   const hours = gate("hours");
-  const shift = clean8(data.facts?.schedule?.quote).replace(/[\s.]+$/, "");
-  if (hours?.result === "pass" && clean8(hours.detail)) good.push(shift && shift.length <= 60 ? `${clean8(hours.detail)}: ${shift}` : clean8(hours.detail));
-  const asks = asList7(data.evidence?.requirements).filter((r) => clean8(r?.text));
+  const shift = clean10(data.facts?.schedule?.quote).replace(/[\s.]+$/, "");
+  if (hours?.result === "pass" && clean10(hours.detail)) good.push(shift && shift.length <= 60 ? `${clean10(hours.detail)}: ${shift}` : clean10(hours.detail));
+  const asks = asList7(data.evidence?.requirements).filter((r) => clean10(r?.text));
   const met = asks.filter((r) => r.state === "met");
   if (asks.length > 1 && met.length / asks.length >= 0.6) good.push(met.length === asks.length ? `Your record covers all ${asks.length} things it asks for` : `Your record covers ${met.length} of the ${asks.length} things it asks for`);
   else if (asks.length === 1 && met.length === 1) good.push("Your record covers what it asks for");
   else if (asks.length > 1) worry.push(`Your record covers ${met.length} of the ${asks.length} things it asks for`);
   for (const r of asList7(data.against?.reasons)) {
     if (r?.fact === "part:R" && rate?.result === "pass") continue;
-    const words6 = brief(unscored(r?.text));
-    if (words6) worry.push(words6);
+    const words5 = brief(unscored(r?.text));
+    if (words5) worry.push(words5);
   }
   const gap = asks.find((r) => r.state && r.state !== "met");
   if (gap && worry.length < 3) worry.push(`Not on your record yet: ${brief(gap.text, 90)}`);
   const told = worry.join(" ").toLowerCase();
   for (const q of asList7(data.score?.open_questions)) {
-    const words6 = clean8(q);
-    const about = /hours|contract|shift|pay|place|site/i.exec(words6)?.[0]?.toLowerCase();
-    if (words6 && !(about && new RegExp(`\\bno\\b[^.]*${about}|${about}[^.]*(?:unclear|unknown|not (?:say|given|posted|stated))`).test(told))) unknown.push(words6[0].toUpperCase() + words6.slice(1));
+    const words5 = clean10(q);
+    const about = /hours|contract|shift|pay|place|site/i.exec(words5)?.[0]?.toLowerCase();
+    if (words5 && !(about && new RegExp(`\\bno\\b[^.]*${about}|${about}[^.]*(?:unclear|unknown|not (?:say|given|posted|stated))`).test(told))) unknown.push(words5[0].toUpperCase() + words5.slice(1));
   }
   return { good: good.slice(0, 3), worry: worry.slice(0, 3), unknown: unknown.slice(0, 2), shown: good.length + worry.length > 0 };
 }
@@ -71670,8 +71867,8 @@ function fitForReading(md) {
       inHeader = false;
       const title = raw.replace(/^##\s+/, "").trim();
       dropping = DROP_SECTION.test(title);
-      const words6 = cleanLine(title).replace(/\s*\(.*?\)\s*$/, "");
-      if (!dropping) out.push(`## ${HEADING_WORDS[words6.toLowerCase()] || words6}`);
+      const words5 = cleanLine(title).replace(/\s*\(.*?\)\s*$/, "");
+      if (!dropping) out.push(`## ${HEADING_WORDS[words5.toLowerCase()] || words5}`);
       continue;
     }
     if (inHeader) continue;
@@ -71764,8 +71961,8 @@ async function runJobAction(action, appId, { runStop = null, after = async () =>
 }
 
 // app/v3/jobs-view.js
-var clean9 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
-var list = (v) => Array.isArray(v) ? v : [];
+var clean11 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var list2 = (v) => Array.isArray(v) ? v : [];
 var plural2 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var LISTS = Object.freeze({
   found: { load: "new", title: "New finds", about: "Found by the watch. Hax checks each one before it asks you anything.", empty: "No new finds waiting to be checked." },
@@ -71783,12 +71980,12 @@ function closesIn(row, now = Date.now()) {
   return t === null || t < now ? null : Math.ceil((t - now) / 864e5);
 }
 function decisions({ ready = [], worth = [] } = {}, busy = () => false, now = Date.now()) {
-  const rank = (r) => clean9(r.stage).toLowerCase() === "packed" ? 0 : 1;
+  const rank = (r) => clean11(r.stage).toLowerCase() === "packed" ? 0 : 1;
   const soon2 = (r) => {
     const t = closesAt(r);
     return t !== null && t >= now ? t : Infinity;
   };
-  return [...list(ready), ...list(worth)].filter((r) => r?.app_id && !r.ended && !busy(r.app_id) && !/^kept for later/i.test(clean9(r.answer)) && clean9(r.stage).toLowerCase() !== "drafted").sort((a, b) => rank(a) - rank(b) || (soon2(a) === soon2(b) ? 0 : soon2(a) - soon2(b)) || (Number(b.score) || 0) - (Number(a.score) || 0));
+  return [...list2(ready), ...list2(worth)].filter((r) => r?.app_id && !r.ended && !busy(r.app_id) && !/^kept for later/i.test(clean11(r.answer)) && clean11(r.stage).toLowerCase() !== "drafted").sort((a, b) => rank(a) - rank(b) || (soon2(a) === soon2(b) ? 0 : soon2(a) - soon2(b)) || (Number(b.score) || 0) - (Number(a.score) || 0));
 }
 function jobsLine({ decide = 0, back = 0, sent = 0, working = 0, fresh: fresh2 = 0 } = {}) {
   const lead = decide ? `${plural2(decide, "job")} ${decide === 1 ? "wants" : "want"} your answer` : fresh2 ? `${plural2(fresh2, "new role")} to check` : working ? "Hax is checking your next role" : back ? `${plural2(back, "reply")} ${back === 1 ? "is" : "are"} in` : "Your job queue is clear";
@@ -71802,11 +71999,11 @@ function jobsLine({ decide = 0, back = 0, sent = 0, working = 0, fresh: fresh2 =
     ].filter(Boolean).join(" ")
   };
 }
-var askOf2 = (row) => clean9(row?.stage).toLowerCase() === "packed" ? "Ready to go. Shall I apply?" : "Worth applying for?";
+var askOf = (row) => clean11(row?.stage).toLowerCase() === "packed" ? "Ready to go. Shall I apply?" : "Worth applying for?";
 function cardFacts(row, now = Date.now()) {
   const days = closesIn(row, now);
   const out = [shortPlace(row?.place), shortPay(row?.pay)].filter(Boolean).map((text2) => ({ text: text2, soon: false }));
-  if (days !== null && clean9(row?.closes_when)) out.push({ text: days <= 1 ? days <= 0 ? "Closes today" : "Closes tomorrow" : clean9(row.closes_when), soon: days <= 3 });
+  if (days !== null && clean11(row?.closes_when)) out.push({ text: days <= 1 ? days <= 0 ? "Closes today" : "Closes tomorrow" : clean11(row.closes_when), soon: days <= 3 });
   return out;
 }
 function rowActions2(row, which) {
@@ -71818,7 +72015,7 @@ function rowActions2(row, which) {
 }
 function stretches(rows2, today = /* @__PURE__ */ new Date()) {
   const groups = [["This week", 7], ["The week before", 14], ["This month", 31], ["Longer ago", Infinity]].map(([label, upTo]) => ({ label, upTo, rows: [] }));
-  for (const row of list(rows2)) {
+  for (const row of list2(rows2)) {
     const m = /(\d+) days? ago/.exec(rowAge(row, today).title);
     const days = m ? Number(m[1]) : /today/.test(rowAge(row, today).title) ? 0 : Infinity;
     groups.find((g) => days < g.upTo || g.upTo === Infinity).rows.push(row);
@@ -71826,52 +72023,52 @@ function stretches(rows2, today = /* @__PURE__ */ new Date()) {
   return groups.filter((g) => g.rows.length);
 }
 function findRows(rows2, typed) {
-  const words6 = clean9(typed).toLowerCase().split(" ").filter(Boolean);
-  if (!words6.length) return list(rows2);
-  return list(rows2).filter((r) => {
-    const all2 = [r.company, r.role, r.place, r.path_name].map(clean9).join(" ").toLowerCase();
-    return words6.every((w) => all2.includes(w));
+  const words5 = clean11(typed).toLowerCase().split(" ").filter(Boolean);
+  if (!words5.length) return list2(rows2);
+  return list2(rows2).filter((r) => {
+    const all2 = [r.company, r.role, r.place, r.path_name].map(clean11).join(" ").toLowerCase();
+    return words5.every((w) => all2.includes(w));
   });
 }
-var day2 = (v) => clean9(v).slice(0, 10);
-var subjectKey = (v) => clean9(v).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "").toLowerCase();
+var day2 = (v) => clean11(v).slice(0, 10);
+var subjectKey = (v) => clean11(v).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "").toLowerCase();
 function eventWords2(e) {
-  const text2 = (clean9(e.text) || clean9(e.kind)).replace(/\s*Owner, \d{4}-\d{2}-\d{2}:.*$/, "").replace(/\.$/, "");
+  const text2 = (clean11(e.text) || clean11(e.kind)).replace(/\s*Owner, \d{4}-\d{2}-\d{2}:.*$/, "").replace(/\.$/, "");
   const offer = /^Offer: (accepted|declined)\b/i.exec(text2) ?? /^\w+: Offer (accepted|declined) by the owner/i.exec(text2);
   return offer ? offer[1].toLowerCase() === "accepted" ? "You accepted the offer" : "You turned the offer down" : text2;
 }
 function jobStory({ story = [], after = [], mail = [] } = {}) {
-  let lines = list(story).map((s, i) => ({ key: `s${i}`, on: day2(s.on), when: clean9(s.when), text: clean9(s.text), rank: i })).filter((s) => s.text);
+  let lines = list2(story).map((s, i) => ({ key: `s${i}`, on: day2(s.on), when: clean11(s.when), text: clean11(s.text), rank: i })).filter((s) => s.text);
   for (let at2; (at2 = lines.findIndex((s, i) => /^no longer kept/i.test(s.text) && lines[i - 1]?.on === s.on && /^kept for later/i.test(lines[i - 1].text))) > 0; ) lines.splice(at2 - 1, 2);
   const drop = (test) => {
     const at2 = lines.findIndex(test);
     if (at2 >= 0) lines = lines.filter((_, i) => i !== at2);
   };
   const events = [], bySubject = /* @__PURE__ */ new Map();
-  for (const [i, e] of list(after).entries()) {
+  for (const [i, e] of list2(after).entries()) {
     const text2 = eventWords2(e);
     if (!text2) continue;
-    drop((s) => s.text === clean9(e.text) || s.on === day2(e.on) && (e.event === "interview/scheduled" && /^interview scheduled/i.test(s.text) || e.event === "outcome/recorded" && /^offer/i.test(s.text) && /offer/i.test(text2)));
+    drop((s) => s.text === clean11(e.text) || s.on === day2(e.on) && (e.event === "interview/scheduled" && /^interview scheduled/i.test(s.text) || e.event === "outcome/recorded" && /^offer/i.test(s.text) && /offer/i.test(text2)));
     if (e.subject) bySubject.set(subjectKey(e.subject), text2);
-    events.push({ key: `e${i}`, on: day2(e.on), when: clean9(e.when), text: text2, subject: subjectKey(e.subject), rank: 100 + i });
+    events.push({ key: `e${i}`, on: day2(e.on), when: clean11(e.when), text: text2, subject: subjectKey(e.subject), rank: 100 + i });
   }
   const mails = [], seen = /* @__PURE__ */ new Set();
-  for (const [i, m] of list(mail).entries()) {
+  for (const [i, m] of list2(mail).entries()) {
     const subject = subjectKey(m.subject), once = `${day2(m.on)}|${subject}`;
     if (seen.has(once)) continue;
     seen.add(once);
-    const said = bySubject.get(subject) || (m.kind === "unknown" ? "" : clean9(m.kindLabel));
-    const title = clean9(m.subject).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "");
-    mails.push({ key: `m${m.id ?? i}`, on: day2(m.on), when: clean9(m.when), text: said || title, more: said ? title : "", from: clean9(m.fromName), url: m.url, mail: true, subject, deadline: clean9(m.deadlineWhen) || clean9(m.deadline), rank: 200 - i });
+    const said = bySubject.get(subject) || (m.kind === "unknown" ? "" : clean11(m.kindLabel));
+    const title = clean11(m.subject).replace(/^(?:(?:re|fwd?|fw)\s*:\s*|\[external\]\s*)+/i, "");
+    mails.push({ key: `m${m.id ?? i}`, on: day2(m.on), when: clean11(m.when), text: said || title, more: said ? title : "", from: clean11(m.fromName), url: m.url, mail: true, subject, deadline: clean11(m.deadlineWhen) || clean11(m.deadline), rank: 200 - i });
   }
   const kept3 = events.filter((e) => !e.subject || !mails.some((m) => m.subject === e.subject));
   return [...lines, ...kept3, ...mails].sort((a, b) => a.on === b.on ? b.rank - a.rank : a.on < b.on ? 1 : -1);
 }
 function nextStep(path) {
-  const step = list(path?.steps).find((s) => s && !["done", "skipped"].includes(String(s.status || "pending")));
+  const step = list2(path?.steps).find((s) => s && !["done", "skipped"].includes(String(s.status || "pending")));
   if (!step) return null;
   const actor = String(step.actor || "").toLowerCase();
-  const label = clean9(step.label).split(/;\s+/)[0];
+  const label = clean11(step.label).split(/;\s+/)[0];
   if (!label) return null;
   return { label, yours: ["owner", "you"].includes(actor) || step.status === "waiting_owner", asks: Boolean(step.approval), blocked: step.status === "blocked" };
 }
@@ -71898,10 +72095,10 @@ function PaperSheet({ paper, onClose, attrs = {}, onDiscard = null, busy = false
 var paperTitle = (p) => p.name === "SEND.md" ? "How to send it" : p.title;
 
 // app/v3/JobDeck.jsx
-var clean10 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
-var read3 = /* @__PURE__ */ new Map();
+var clean12 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var read2 = /* @__PURE__ */ new Map();
 function useRole(appId) {
-  const [view, setView] = (0, import_react30.useState)(() => read3.get(appId) ?? null);
+  const [view, setView] = (0, import_react30.useState)(() => read2.get(appId) ?? null);
   const at2 = (0, import_react30.useRef)(appId);
   const again = (0, import_react30.useCallback)(async () => {
     if (!appId) return null;
@@ -71909,7 +72106,7 @@ function useRole(appId) {
       const r = await loadRole(appId);
       if (!r || typeof r !== "object" || r.error && !r.stage) throw new Error(r?.error || "not read");
       const v = jobView({ ...r, app_id: r.app_id || appId });
-      read3.set(appId, v);
+      read2.set(appId, v);
       if (at2.current === appId) setView(v);
       return v;
     } catch {
@@ -71919,7 +72116,7 @@ function useRole(appId) {
   }, [appId]);
   (0, import_react30.useEffect)(() => {
     at2.current = appId;
-    setView(read3.get(appId) ?? null);
+    setView(read2.get(appId) ?? null);
     again();
     return () => {
       at2.current = null;
@@ -71943,7 +72140,7 @@ function Card2({ row, act: act2, busy, error: error2 }) {
   const papers = (view?.papers ?? []).filter((p) => p.name !== "SEND.md");
   const actions = actionsOf(row), yes = actions.find((a) => a.primary), no = actions.find((a) => a.id === "aside");
   const has = whoHas(getV3().data, row.app_id);
-  return /* @__PURE__ */ import_react30.default.createElement("article", { className: "jd-card", "aria-label": `${clean10(row.role)} at ${clean10(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react30.default.createElement("header", null, /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-co" }, clean10(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react30.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react30.default.createElement("h3", null, clean10(row.role) || "Role"), /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react30.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react30.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react30.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react30.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react30.default.createElement("footer", null, /* @__PURE__ */ import_react30.default.createElement("p", null, askOf2(row)), /* @__PURE__ */ import_react30.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react30.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
+  return /* @__PURE__ */ import_react30.default.createElement("article", { className: "jd-card", "aria-label": `${clean12(row.role)} at ${clean12(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react30.default.createElement("header", null, /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-co" }, clean12(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react30.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react30.default.createElement("h3", null, clean12(row.role) || "Role"), /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react30.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react30.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react30.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react30.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react30.default.createElement("footer", null, /* @__PURE__ */ import_react30.default.createElement("p", null, askOf(row)), /* @__PURE__ */ import_react30.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react30.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
 }
 function JobDeck({ rows: rows2, reload, runStop }) {
   const [front, setFront] = (0, import_react30.useState)(null);
@@ -71969,34 +72166,34 @@ function JobDeck({ rows: rows2, reload, runStop }) {
   return /* @__PURE__ */ import_react30.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react30.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react30.default.createElement(Card2, { key: row.app_id, row, act: act2, busy, error: error2 })), rest.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react30.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react30.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react30.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", onClick: () => {
     setError(null);
     setFront(r.app_id);
-  } }, /* @__PURE__ */ import_react30.default.createElement("b", null, clean10(r.role)), /* @__PURE__ */ import_react30.default.createElement("span", null, [clean10(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react30.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
+  } }, /* @__PURE__ */ import_react30.default.createElement("b", null, clean12(r.role)), /* @__PURE__ */ import_react30.default.createElement("span", null, [clean12(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react30.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
 }
 
 // app/v3/chat-job.js
-var clean11 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean13 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var BRING_BACK = Object.freeze({ id: "not_later", label: "Bring it back", op: "not_later", kind: "instant" });
 var OUT = /* @__PURE__ */ new Set(["Sent", "Replies", "Replied"]);
 function factsOf(view) {
-  const facts = (view.headerFacts ?? []).map((f) => ({ text: clean11(f.value), soon: false }));
+  const facts = (view.headerFacts ?? []).map((f) => ({ text: clean13(f.value), soon: false }));
   const closes = (view.aboutFacts ?? []).find((f) => /^(closes?|closing|close date|deadline)$/i.test(String(f.label ?? "")));
-  if (closes && !view.ended && !OUT.has(view.tabLabel)) facts.push({ text: `Closes ${clean11(closes.value)}`, soon: (view.flags ?? []).some((f) => f.hot && /^clos/i.test(f.label)) });
+  if (closes && !view.ended && !OUT.has(view.tabLabel)) facts.push({ text: `Closes ${clean13(closes.value)}`, soon: (view.flags ?? []).some((f) => f.hot && /^clos/i.test(f.label)) });
   return facts.filter((f) => f.text);
 }
 function chatJob(view) {
   const actions = view.actions ?? [];
-  const kept3 = !view.ended && /^kept for later/i.test(clean11(view.stateText));
+  const kept3 = !view.ended && /^kept for later/i.test(clean13(view.stateText));
   const yes = kept3 ? BRING_BACK : actions.find((a) => a.primary) ?? null;
   const no = kept3 ? null : actions.find((a) => a.id === "aside") ?? null;
-  const aside = Boolean(view.ended) && /^not for (you|me)/i.test(clean11(view.ended.words));
+  const aside = Boolean(view.ended) && /^not for (you|me)/i.test(clean13(view.ended.words));
   const alert = view.checks?.alert ? alertWords(view.checks.alert) : "";
   const asks = { apply: "Ready to go. Shall I apply?", ready: "Worth applying for?", check: "I have not checked this one yet." };
   const ask = view.ended || kept3 || alert ? "" : asks[yes?.id] ?? "";
   const undecided = Boolean(yes) && !view.ended && !kept3;
   const last = undecided || kept3 || aside ? [] : jobStory({ story: view.story, after: view.after, mail: view.mail }).slice(0, 2);
   const header = Array.isArray(view.headerFacts) ? view.headerFacts : [];
-  const where = clean11((header.find((f) => /^(where|place|location)$/i.test(String(f.label ?? ""))) || {}).value);
+  const where = clean13((header.find((f) => /^(where|place|location)$/i.test(String(f.label ?? ""))) || {}).value);
   const facts = factsOf(view).filter((f) => f.text !== where);
-  const stands = kept3 ? "Kept for later" : aside ? "Put aside" : view.ended ? [clean11(view.ended.words), clean11(view.ended.when)].filter(Boolean).join(", ") : alert || statusLine(view) || clean11(view.stageLabel);
+  const stands = kept3 ? "Kept for later" : aside ? "Put aside" : view.ended ? [clean13(view.ended.words), clean13(view.ended.when)].filter(Boolean).join(", ") : alert || statusLine(view) || clean13(view.stageLabel);
   const summary = last.length ? last.join(" ") : ask || stands;
   return {
     yes,
@@ -72004,7 +72201,7 @@ function chatJob(view) {
     later: undecided && Boolean(no),
     ask,
     stands,
-    short: aside ? "Put aside" : view.ended ? "Ended" : kept3 ? "Kept for later" : alert ? "Stopped" : clean11(view.tabLabel) || clean11(view.stageLabel),
+    short: aside ? "Put aside" : view.ended ? "Ended" : kept3 ? "Kept for later" : alert ? "Stopped" : clean13(view.tabLabel) || clean13(view.stageLabel),
     facts,
     where,
     summary,
@@ -72569,19 +72766,19 @@ function harnessWords({ version = "", tried = [], candidate = null } = {}) {
   const own2 = "What HaxJobs is built on. It keeps its own copy, so an update of the DeepSeek app does not change it.";
   const ready = tried.filter((t) => t.ready).at(-1);
   const newest = tried.at(-1);
-  let words6 = own2;
+  let words5 = own2;
   if (newest) {
-    words6 = !ready ? `${own2} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.` : `${own2} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? "" : ` ${newest.version} is not ready yet.`}`;
+    words5 = !ready ? `${own2} Newer ones have been tried up to ${newest.version}, and none is ready for HaxJobs yet.` : `${own2} ${ready.version} has been tried and is ready for a coming version of HaxJobs.${ready === newest ? "" : ` ${newest.version} is not ready yet.`}`;
   }
   if (candidate?.selected) {
-    words6 += ` DSH ${candidate.selected} is a candidate for development and is selected for HaxjobsDev. The live app stays on DSH ${version || "the proven release"}.`;
+    words5 += ` DSH ${candidate.selected} is a candidate for development and is selected for HaxjobsDev. The live app stays on DSH ${version || "the proven release"}.`;
   }
-  return words6;
+  return words5;
 }
 function searchSettings(query) {
-  const words6 = String(query ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
-  if (!words6.length) return { rows: [], sections: [] };
-  const has = (text2) => words6.every((w) => text2.includes(w));
+  const words5 = String(query ?? "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+  if (!words5.length) return { rows: [], sections: [] };
+  const has = (text2) => words5.every((w) => text2.includes(w));
   const rows2 = SETTINGS_INDEX.filter((r) => has(`${r.title} ${r.keywords.join(" ")} ${settingsSection(r.section).label}`));
   const sections = SETTINGS_SECTIONS.filter((s) => has(`${s.title} ${s.label} ${s.sub} ${s.keywords.join(" ")}`));
   return { rows: rows2, sections };
@@ -72592,7 +72789,7 @@ var import_react36 = __toESM(require("react"), 1);
 
 // app/v3/connectors.js
 var MONTHS4 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var clean12 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean14 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var asList8 = (value) => Array.isArray(value) ? value : [];
 function lastReadLabel(iso2) {
   const ms = Date.parse(String(iso2 ?? ""));
@@ -72682,7 +72879,7 @@ function permissionGroups(policy = null) {
   return groups.map((g) => {
     const tools = rows2.filter((t) => t.group === g.id);
     const values = new Set(tools.map((t) => t.value));
-    return { id: g.id, label: clean12(g.label), note: clean12(g.note), tools, value: values.size === 1 ? [...values][0] : null };
+    return { id: g.id, label: clean14(g.label), note: clean14(g.note), tools, value: values.size === 1 ? [...values][0] : null };
   });
 }
 
@@ -72706,12 +72903,12 @@ function Mark2({ big = false }) {
 function ChromeLogo() {
   return /* @__PURE__ */ import_react36.default.createElement("svg", { className: "conn-chrome-logo", viewBox: "0 0 48 48", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ import_react36.default.createElement("defs", null, /* @__PURE__ */ import_react36.default.createElement("linearGradient", { id: "hj-chrome-red", x1: "3.2173", y1: "15", x2: "44.7812", y2: "15", gradientUnits: "userSpaceOnUse" }, /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "0", stopColor: "#d93025" }), /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "1", stopColor: "#ea4335" })), /* @__PURE__ */ import_react36.default.createElement("linearGradient", { id: "hj-chrome-yellow", x1: "20.7219", y1: "47.6791", x2: "41.5039", y2: "11.6837", gradientUnits: "userSpaceOnUse" }, /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "0", stopColor: "#fcc934" }), /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "1", stopColor: "#fbbc04" })), /* @__PURE__ */ import_react36.default.createElement("linearGradient", { id: "hj-chrome-green", x1: "26.5981", y1: "46.5015", x2: "5.8161", y2: "10.506", gradientUnits: "userSpaceOnUse" }, /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "0", stopColor: "#1e8e3e" }), /* @__PURE__ */ import_react36.default.createElement("stop", { offset: "1", stopColor: "#34a853" }))), /* @__PURE__ */ import_react36.default.createElement("circle", { cx: "24", cy: "23.9947", r: "12", fill: "#fff" }), /* @__PURE__ */ import_react36.default.createElement("path", { d: "M24,12H44.7812a23.9939,23.9939,0,0,0-41.5639.0029L13.6079,30l.0093-.0024A11.9852,11.9852,0,0,1,24,12Z", fill: "url(#hj-chrome-red)" }), /* @__PURE__ */ import_react36.default.createElement("circle", { cx: "24", cy: "24", r: "9.5", fill: "#1a73e8" }), /* @__PURE__ */ import_react36.default.createElement("path", { d: "M34.3913,30.0029,24.0007,48A23.994,23.994,0,0,0,44.78,12.0031H23.9989l-.0025.0093A11.985,11.985,0,0,1,34.3913,30.0029Z", fill: "url(#hj-chrome-yellow)" }), /* @__PURE__ */ import_react36.default.createElement("path", { d: "M13.6086,30.0031,3.218,12.006A23.994,23.994,0,0,0,24.0025,48L34.3931,30.0029l-.0067-.0068a11.9852,11.9852,0,0,1-20.7778.007Z", fill: "url(#hj-chrome-green)" }));
 }
-function StatusChip({ status }) {
+function StatusChip2({ status }) {
   return /* @__PURE__ */ import_react36.default.createElement("span", { className: `conn-chip tone-${status.tone}` }, status.tone === "ok" ? /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "check", size: 12 }) : null, status.label);
 }
 function ConnectorList({ status, error: error2, onOpen, connections, onCheck, checking = false, checkNote = null }) {
   const openWord = status.key === "connected" ? "Open Gmail" : status.key === "reconnect" ? "Reconnect Gmail" : status.key === "none" || status.key === "not_connected" || status.key === "not_set_up" ? "Set up Gmail" : "Open Gmail";
-  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first conn-page", "aria-label": "Connectors" }, /* @__PURE__ */ import_react36.default.createElement(PaneHeader, { title: "Connectors", sub: "Connections that let Hax read and act in your world. You choose what each one may do, tool by tool." }), error2 ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "empty-line", role: "alert" }, error2) : null, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-cards" }, /* @__PURE__ */ import_react36.default.createElement("article", { className: "conn-card conn-summary" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-top" }, /* @__PURE__ */ import_react36.default.createElement("span", { className: "conn-mark big conn-mark-chrome", "aria-hidden": "true" }, /* @__PURE__ */ import_react36.default.createElement(ChromeLogo, null)), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-title" }, /* @__PURE__ */ import_react36.default.createElement("h3", null, "Chrome"), /* @__PURE__ */ import_react36.default.createElement(StatusChip, { status: { tone: connections?.browser?.connected ? "ok" : "muted", label: connections?.browser ? connections.browser.connected ? "Connected" : "Not connected" : "Reading\u2026" } })), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-summary-desc" }, "Hax uses your own Chrome for site forms, sign-in and applications. It acts in the HaxJobs tab group only."), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-meta" }, /* @__PURE__ */ import_react36.default.createElement("span", null, connections?.browser ? connections.browser.connected ? `${connections.browser.name || "Chrome"} is ready. One browser is shared by every plan that needs it.` : connections.browser.help : "Checking Chrome\u2026")), checkNote ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-check-note", role: "status" }, checkNote) : null), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "btn small ghost conn-open", onClick: onCheck, disabled: checking }, checking ? "Checking\u2026" : "Check again")), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-foot" }, /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "shield", size: 12 }), " Hax never sees your passwords. Every sign-in, application and declaration still needs your yes."), /* @__PURE__ */ import_react36.default.createElement("span", null, "Chrome and the HaxJobs extension"))), /* @__PURE__ */ import_react36.default.createElement("article", { className: "conn-card conn-summary" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-top" }, /* @__PURE__ */ import_react36.default.createElement(Mark2, { big: true }), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-title" }, /* @__PURE__ */ import_react36.default.createElement("h3", null, "Gmail"), /* @__PURE__ */ import_react36.default.createElement(StatusChip, { status })), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-summary-desc" }, "Read replies and job alerts, sort them into your search and tell you what needs you."), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-meta" }, status.connected ? /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, status.lastRead ? /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "clock", size: 12 }), " Last read ", status.lastRead) : /* @__PURE__ */ import_react36.default.createElement("span", null, "Connected, nothing read yet"), status.records !== null ? /* @__PURE__ */ import_react36.default.createElement("span", null, status.records, " message", status.records === 1 ? "" : "s", " kept") : null) : /* @__PURE__ */ import_react36.default.createElement("span", null, status.detail || status.accountText))), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "btn small primary conn-open", onClick: onOpen }, openWord, " ", /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "arrow", size: 12 }))), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-foot" }, /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "shield", size: 12 }), " Hax reads mail; it never replies, deletes or marks mail. Every write needs your yes."), /* @__PURE__ */ import_react36.default.createElement("span", null, "Sign-in with Google")))), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-foot" }, "Gmail and Chrome are the connectors HaxJobs has today."));
+  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first conn-page", "aria-label": "Connectors" }, /* @__PURE__ */ import_react36.default.createElement(PaneHeader, { title: "Connectors", sub: "Connections that let Hax read and act in your world. You choose what each one may do, tool by tool." }), error2 ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "empty-line", role: "alert" }, error2) : null, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-cards" }, /* @__PURE__ */ import_react36.default.createElement("article", { className: "conn-card conn-summary" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-top" }, /* @__PURE__ */ import_react36.default.createElement("span", { className: "conn-mark big conn-mark-chrome", "aria-hidden": "true" }, /* @__PURE__ */ import_react36.default.createElement(ChromeLogo, null)), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-title" }, /* @__PURE__ */ import_react36.default.createElement("h3", null, "Chrome"), /* @__PURE__ */ import_react36.default.createElement(StatusChip2, { status: { tone: connections?.browser?.connected ? "ok" : "muted", label: connections?.browser ? connections.browser.connected ? "Connected" : "Not connected" : "Reading\u2026" } })), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-summary-desc" }, "Hax uses your own Chrome for site forms, sign-in and applications. It acts in the HaxJobs tab group only."), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-meta" }, /* @__PURE__ */ import_react36.default.createElement("span", null, connections?.browser ? connections.browser.connected ? `${connections.browser.name || "Chrome"} is ready. One browser is shared by every plan that needs it.` : connections.browser.help : "Checking Chrome\u2026")), checkNote ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-check-note", role: "status" }, checkNote) : null), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "btn small ghost conn-open", onClick: onCheck, disabled: checking }, checking ? "Checking\u2026" : "Check again")), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-foot" }, /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "shield", size: 12 }), " Hax never sees your passwords. Every sign-in, application and declaration still needs your yes."), /* @__PURE__ */ import_react36.default.createElement("span", null, "Chrome and the HaxJobs extension"))), /* @__PURE__ */ import_react36.default.createElement("article", { className: "conn-card conn-summary" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-top" }, /* @__PURE__ */ import_react36.default.createElement(Mark2, { big: true }), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-title" }, /* @__PURE__ */ import_react36.default.createElement("h3", null, "Gmail"), /* @__PURE__ */ import_react36.default.createElement(StatusChip2, { status })), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-summary-desc" }, "Read replies and job alerts, sort them into your search and tell you what needs you."), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-meta" }, status.connected ? /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, status.lastRead ? /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "clock", size: 12 }), " Last read ", status.lastRead) : /* @__PURE__ */ import_react36.default.createElement("span", null, "Connected, nothing read yet"), status.records !== null ? /* @__PURE__ */ import_react36.default.createElement("span", null, status.records, " message", status.records === 1 ? "" : "s", " kept") : null) : /* @__PURE__ */ import_react36.default.createElement("span", null, status.detail || status.accountText))), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "btn small primary conn-open", onClick: onOpen }, openWord, " ", /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "arrow", size: 12 }))), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-summary-foot" }, /* @__PURE__ */ import_react36.default.createElement("span", null, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "shield", size: 12 }), " Hax reads mail; it never replies, deletes or marks mail. Every write needs your yes."), /* @__PURE__ */ import_react36.default.createElement("span", null, "Sign-in with Google")))), /* @__PURE__ */ import_react36.default.createElement("p", { className: "conn-foot" }, "Gmail and Chrome are the connectors HaxJobs has today."));
 }
 function GmailOverview({ status, mail, policy, busy, note, confirmOff, setConfirmOff, connect, disconnect }) {
   const tools = overviewTools(policy);
@@ -72865,7 +73062,7 @@ function YouConnectors() {
   if (!connector) {
     return /* @__PURE__ */ import_react36.default.createElement(import_react36.default.Fragment, null, /* @__PURE__ */ import_react36.default.createElement("style", null, import_connectors2.default), /* @__PURE__ */ import_react36.default.createElement(ConnectorList, { status, error: state5.errors.mail, onOpen: () => setYouConnector("gmail"), connections, onCheck: checkConnections, checking, checkNote }));
   }
-  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first conn-page conn-detail", "aria-label": "Gmail connector" }, /* @__PURE__ */ import_react36.default.createElement("style", null, import_connectors2.default), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "link conn-back", onClick: () => setYouConnector(null) }, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "back", size: 14 }), " Connectors"), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head" }, /* @__PURE__ */ import_react36.default.createElement(Mark2, { big: true }), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head-eyebrow" }, "Connector"), /* @__PURE__ */ import_react36.default.createElement("h2", null, "Gmail"), /* @__PURE__ */ import_react36.default.createElement("p", null, "By Google \xB7 Read replies, sort mail and tell you what needs you")), /* @__PURE__ */ import_react36.default.createElement(StatusChip, { status })), /* @__PURE__ */ import_react36.default.createElement("div", { className: "tabs conn-tabs", role: "tablist", "aria-label": "Gmail connector" }, /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "overview", className: `tab${tab === "overview" ? " on" : ""}`, onClick: () => setTab("overview") }, "Overview"), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "permissions", className: `tab${tab === "permissions" ? " on" : ""}`, onClick: () => setTab("permissions") }, "Permissions")), state5.errors.mail && tab === "overview" && !mail ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "empty-line", role: "alert" }, state5.errors.mail) : null, tab === "overview" ? /* @__PURE__ */ import_react36.default.createElement(
+  return /* @__PURE__ */ import_react36.default.createElement("section", { className: "plan-sec first conn-page conn-detail", "aria-label": "Gmail connector" }, /* @__PURE__ */ import_react36.default.createElement("style", null, import_connectors2.default), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", className: "link conn-back", onClick: () => setYouConnector(null) }, /* @__PURE__ */ import_react36.default.createElement(Icon2, { name: "back", size: 14 }), " Connectors"), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head" }, /* @__PURE__ */ import_react36.default.createElement(Mark2, { big: true }), /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head-main" }, /* @__PURE__ */ import_react36.default.createElement("div", { className: "conn-head-eyebrow" }, "Connector"), /* @__PURE__ */ import_react36.default.createElement("h2", null, "Gmail"), /* @__PURE__ */ import_react36.default.createElement("p", null, "By Google \xB7 Read replies, sort mail and tell you what needs you")), /* @__PURE__ */ import_react36.default.createElement(StatusChip2, { status })), /* @__PURE__ */ import_react36.default.createElement("div", { className: "tabs conn-tabs", role: "tablist", "aria-label": "Gmail connector" }, /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "overview", className: `tab${tab === "overview" ? " on" : ""}`, onClick: () => setTab("overview") }, "Overview"), /* @__PURE__ */ import_react36.default.createElement("button", { type: "button", role: "tab", "aria-selected": tab === "permissions", className: `tab${tab === "permissions" ? " on" : ""}`, onClick: () => setTab("permissions") }, "Permissions")), state5.errors.mail && tab === "overview" && !mail ? /* @__PURE__ */ import_react36.default.createElement("p", { className: "empty-line", role: "alert" }, state5.errors.mail) : null, tab === "overview" ? /* @__PURE__ */ import_react36.default.createElement(
     GmailOverview,
     {
       status,
@@ -72885,7 +73082,7 @@ function YouConnectors() {
 var import_react37 = __toESM(require("react"), 1);
 var import_credentials = __toESM(require_credentials(), 1);
 var errorText = (error2) => String(error2?.message ?? error2 ?? "Something went wrong.");
-var sortEntries = (list2) => [...list2].sort((a, b) => primaryHost(a).localeCompare(primaryHost(b), "en-GB") || a.name.localeCompare(b.name));
+var sortEntries = (list3) => [...list3].sort((a, b) => primaryHost(a).localeCompare(primaryHost(b), "en-GB") || a.name.localeCompare(b.name));
 var splitHosts = (text2) => String(text2 ?? "").split(/[\s,]+/).map((h) => h.trim()).filter(Boolean);
 async function copyToClipboard(text2) {
   try {
@@ -72936,10 +73133,10 @@ function CredentialsTab() {
     setLoading(true);
     try {
       const out = await read("credentials");
-      const list2 = sortEntries(Array.isArray(out?.entries) ? out.entries : []);
-      setEntries(list2);
+      const list3 = sortEntries(Array.isArray(out?.entries) ? out.entries : []);
+      setEntries(list3);
       setError(null);
-      return list2;
+      return list3;
     } catch (err) {
       setError(errorText(err));
       return null;
@@ -73095,13 +73292,13 @@ function CredentialsTab() {
         ...form.value ? { value: form.value, made: form.generated ? "generated" : "owner_set" } : {}
       };
       const out = await credentialOwner(body);
-      const list2 = await load();
+      const list3 = await load();
       const saved2 = out?.entry?.name || name;
       setSelected(saved2);
       setForm(null);
       hideReveal();
       setNotice(form.mode === "add" ? "Password saved." : "Changes saved.");
-      if (!(list2 || []).some((e) => e.name === saved2)) setSelected(null);
+      if (!(list3 || []).some((e) => e.name === saved2)) setSelected(null);
     } catch (err) {
       setForm((f) => f ? { ...f, busy: false, error: errorText(err).replace(/^haxjobs:/, "").trim() } : f);
     }
@@ -73112,10 +73309,10 @@ function CredentialsTab() {
     try {
       await credentialOwner({ action: "remove", name: current2.name });
       const gone = current2.name;
-      const list2 = await load();
+      const list3 = await load();
       setConfirmDelete(null);
       hideReveal();
-      setSelected(list2?.length ? list2[0].name : null);
+      setSelected(list3?.length ? list3[0].name : null);
       setNotice(`Deleted ${gone}.`);
     } catch (err) {
       showNote(`Could not delete it: ${errorText(err)}`);
@@ -73186,9 +73383,9 @@ var import_react38 = __toESM(require("react"), 1);
 
 // app/v3/team.js
 var STOP_REASONS = /* @__PURE__ */ new Set(["cancelled", "canceled", "interrupted", "stopped", "aborted", "user"]);
-var clean13 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean15 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var clip4 = (value, max = 200) => {
-  const s = clean13(value);
+  const s = clean15(value);
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}\u2026` : s;
 };
 var APP_ID = /^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)+$/i;
@@ -73224,12 +73421,12 @@ var FILE_WORDS = {
 };
 var APP_ID_LIKE = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+$/i;
 function plainTarget(target2) {
-  const t = clean13(target2);
+  const t = clean15(target2);
   if (!t || APP_ID_LIKE.test(t) || !/[a-z0-9]/i.test(t)) return "";
   if (/[\\/]/.test(t) || /\.(md|json|jsonl|ya?ml|txt|mjs|js)$/i.test(t)) {
     const base = t.split(/[\\/]/).filter(Boolean).pop() ?? "";
-    const words6 = FILE_WORDS[base.toLowerCase()] ?? base.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim();
-    return /[a-z0-9]/i.test(words6) ? words6 : "";
+    const words5 = FILE_WORDS[base.toLowerCase()] ?? base.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").trim();
+    return /[a-z0-9]/i.test(words5) ? words5 : "";
   }
   return t.replace(/[-_]+/g, " ");
 }
@@ -73250,17 +73447,17 @@ var VERB_FAMILY = [
   [/^(brief|next)/i, "Read the brief"]
 ];
 function verbSay(verb) {
-  const v = clean13(verb);
+  const v = clean15(verb);
   if (!v) return "Worked";
   if (VERB_SAY[v]) return VERB_SAY[v];
-  for (const [re, say] of VERB_FAMILY) if (re.test(v)) return say;
+  for (const [re, say2] of VERB_FAMILY) if (re.test(v)) return say2;
   return titleCase(v);
 }
 var NOW_SAY = [[/^Read\b/, "Reading"], [/^Checked/, "Checking"], [/^Looked/, "Looking"], [/^Wrote/, "Writing"], [/^Worked/, "Working"], [/^Matched/, "Matching"], [/^Searched/, "Searching"], [/^Ran\b/, "Running"], [/^Changed/, "Changing"], [/^Asked/, "Asking"], [/^Researched/, "Researching"], [/^Put\b/, "Putting"], [/^Went/, "Going"], [/^Opened/, "Opening"], [/^Filled/, "Filling"], [/^Used/, "Using"]];
 function doingWords2(action) {
-  const say = verbSay(action?.verb);
-  for (const [re, now] of NOW_SAY) if (re.test(say)) return say.replace(re, now);
-  return say;
+  const say2 = verbSay(action?.verb);
+  for (const [re, now] of NOW_SAY) if (re.test(say2)) return say2.replace(re, now);
+  return say2;
 }
 function groupActions(actions) {
   const out = [];
@@ -73276,8 +73473,8 @@ function groupActions(actions) {
   return out.map((g) => {
     const shown = g.targets.slice(0, 3);
     const rest = g.targets.length - shown.length;
-    const list2 = shown.length ? `: ${shown.join(", ")}${rest > 0 ? ` and ${rest} more` : ""}` : g.count > 1 ? ` (${g.count} times)` : "";
-    return { say: clip4(`${g.verb}${list2}`, 140), failed: g.failed };
+    const list3 = shown.length ? `: ${shown.join(", ")}${rest > 0 ? ` and ${rest} more` : ""}` : g.count > 1 ? ` (${g.count} times)` : "";
+    return { say: clip4(`${g.verb}${list3}`, 140), failed: g.failed };
   });
 }
 function workerOf(preset) {
@@ -73316,7 +73513,7 @@ function doingNow(task, state5, worker) {
   const running = steps.find((s) => s?.status === "in_progress");
   const last = [...steps].reverse().find((s) => s?.status === "completed") ?? steps[steps.length - 1];
   const step = running ?? last;
-  const stepText = clean13(step?.content ?? step?.text);
+  const stepText = clean15(step?.content ?? step?.text);
   if (state5 === "waiting") return "Waiting for you";
   if (stepText && (state5 === "running" || state5 === "done" || state5 === "stopped")) return stepText;
   if (state5 === "running") return "Working";
@@ -73364,16 +73561,16 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
     task
   };
 }
-function sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds = /* @__PURE__ */ new Set(), tracks = [] } = {}) {
+function sessionRows({ list: list3, workspaces, statuses, workspace, stoppedIds = /* @__PURE__ */ new Set(), tracks = [] } = {}) {
   const ws = appWorkspace(workspaces?.items, workspace);
   const archived = new Set(workspaces?.archivedSessionIds ?? []);
-  const byId = list2?.byId ?? {};
-  const ids = ws ? ws.sessionIds ?? [] : workspace ? [] : list2?.ids ?? Object.keys(byId);
+  const byId = list3?.byId ?? {};
+  const ids = ws ? ws.sessionIds ?? [] : workspace ? [] : list3?.ids ?? Object.keys(byId);
   const statusOf2 = (id) => typeof statuses?.get === "function" ? statuses.get(id) : statuses?.[id];
   const trackNames = /* @__PURE__ */ new Map();
   const titleTracks = /* @__PURE__ */ new Map();
   for (const t of Array.isArray(tracks) ? tracks : []) if (t && t.id) {
-    const name = clean13(t.name) || titleCase(t.id);
+    const name = clean15(t.name) || titleCase(t.id);
     trackNames.set(String(t.id), name);
     titleTracks.set(`${name} agent`.toLowerCase(), { trackId: String(t.id), trackName: name });
   }
@@ -73382,12 +73579,12 @@ function sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds 
     const summary = byId[id];
     if (!summary || summary.blank === true || archived.has(id)) continue;
     if (summary.origin === "subagent" || summary.origin === "side" || isSideSession(id)) continue;
-    const task = workTaskOf(summary, list2, id);
+    const task = workTaskOf(summary, list3, id);
     const preset = summary.projectionValues?.agentPreset ?? summary.agentPreset ?? summary.preset ?? task?.preset ?? "hax";
     let worker = workerOf(preset);
     let trackName = worker.kind === "track" ? trackNames.get(worker.trackId) ?? titleCase(worker.trackId) : null;
     if (worker.kind !== "track") {
-      const byTitle = titleTracks.get(clean13(summary.title).toLowerCase());
+      const byTitle = titleTracks.get(clean15(summary.title).toLowerCase());
       if (byTitle) {
         worker = { kind: "track", trackId: byTitle.trackId, preset };
         trackName = byTitle.trackName;
@@ -73399,34 +73596,34 @@ function sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds 
   return rows2.sort((a, b) => b.updatedAt - a.updatedAt || String(a.id).localeCompare(String(b.id)));
 }
 function leadSessionId(rows2, homeId = null) {
-  const list2 = Array.isArray(rows2) ? rows2 : [];
-  const alive = (id) => list2.some((r) => r.id === id);
+  const list3 = Array.isArray(rows2) ? rows2 : [];
+  const alive = (id) => list3.some((r) => r.id === id);
   if (homeId && alive(homeId)) return homeId;
-  const main = list2.find((r) => r.current);
+  const main = list3.find((r) => r.current);
   if (main) return main.id;
-  const hax = list2.filter((r) => r.worker.kind === "hax");
+  const hax = list3.filter((r) => r.worker.kind === "hax");
   return hax[0]?.id ?? null;
 }
-function waysFrom(read4) {
-  const list2 = Array.isArray(read4?.ways) ? read4.ways : [];
-  return list2.filter((w) => w && typeof w === "object" && w.app_id && w.state !== "binned" && w.state !== "closed");
+function waysFrom(read3) {
+  const list3 = Array.isArray(read3?.ways) ? read3.ways : [];
+  return list3.filter((w) => w && typeof w === "object" && w.app_id && w.state !== "binned" && w.state !== "closed");
 }
 function wayWorkOf(way) {
-  const company = clean13(way?.company) || "Unknown employer";
-  const role = clean13(way?.role);
-  const agentName = clean13(way?.track?.name) ? `${clean13(way.track.name)} agent` : "Hax";
+  const company = clean15(way?.company) || "Unknown employer";
+  const role = clean15(way?.role);
+  const agentName = clean15(way?.track?.name) ? `${clean15(way.track.name)} agent` : "Hax";
   return {
     key: `way:${way?.app_id ?? ""}`,
     kind: "wayin",
     id: way?.app_id ?? "",
     app_id: way?.app_id ?? "",
     title: `People: ${company}${role ? `, ${role}` : ""}`,
-    summary: clean13(way?.next?.action) || "Find the people behind the job",
+    summary: clean15(way?.next?.action) || "Find the people behind the job",
     agentName,
-    trackId: clean13(way?.track?.id) || null,
+    trackId: clean15(way?.track?.id) || null,
     company,
     role: role || null,
-    due: clean13(way?.next?.due) || null,
+    due: clean15(way?.next?.due) || null,
     overdue: way?.overdue === true,
     state: "open"
   };
@@ -73442,7 +73639,7 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
   const haxRun = haxRuns[0] ?? null;
   const leadState = !lead ? "listening" : lead.state === "running" ? "working" : lead.state === "waiting" ? "waiting" : "listening";
   const haxState = leadState === "listening" && haxRun ? haxRun.state === "waiting" ? "waiting" : "working" : leadState;
-  const haxRunDoing = haxRun ? haxRuns.length === 1 ? clean13(haxRun.title) || clean13(haxRun.doing) || "Working" : `${haxRuns.length} runs working` : null;
+  const haxRunDoing = haxRun ? haxRuns.length === 1 ? clean15(haxRun.title) || clean15(haxRun.doing) || "Working" : `${haxRuns.length} runs working` : null;
   const haxBase = haxRunDoing || (!lead ? "Listening for your next word" : lead.state === "running" ? lead.doing : lead.state === "waiting" ? "Waiting for you" : "Your lead");
   const trackList = Array.isArray(tracks) ? tracks : [];
   const activeIds = new Set(trackList.filter((t) => t && t.id && t.removed !== true && t.proposed !== true && t.state !== "proposed").map((t) => String(t.id)));
@@ -73460,19 +73657,19 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
     if (t.proposed === true || t.state === "proposed") continue;
     seen.add(id);
     const match = sessions.filter((r) => r.worker.kind === "track" && r.worker.trackId === id).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
-    const name = clean13(t.agent_name ?? t.agentName) || `${clean13(t.name) || titleCase(id)} agent`;
+    const name = clean15(t.agent_name ?? t.agentName) || `${clean15(t.name) || titleCase(id)} agent`;
     const state5 = match ? match.state === "running" ? "working" : match.state === "waiting" ? "waiting" : "quiet" : t.state === "working" || t.state === "waiting" ? t.state : "quiet";
     const wayWork = work.filter((w) => w.trackId === id);
     const owned = jobWork.filter((w) => w.trackId === id);
     const ownedText = owned.length === 1 ? owned[0].title : `${owned.length} jobs owned`;
     const rowWork = [...wayWork, ...owned];
-    const doing = match && (match.state === "running" || match.state === "waiting") ? match.doing : rowWork.length ? rowWork.length === 1 ? rowWork[0].title : owned.length ? ownedText : `${rowWork.length} jobs owned` : match ? match.time ? `Last ran ${match.time}` : "" : clean13(t.now) || (state5 === "quiet" ? "No runs yet" : STATE_WORD[state5]);
+    const doing = match && (match.state === "running" || match.state === "waiting") ? match.doing : rowWork.length ? rowWork.length === 1 ? rowWork[0].title : owned.length ? ownedText : `${rowWork.length} jobs owned` : match ? match.time ? `Last ran ${match.time}` : "" : clean15(t.now) || (state5 === "quiet" ? "No runs yet" : STATE_WORD[state5]);
     trackRows.push({
       key: `track:${id}`,
       kind: "track",
       id,
       name,
-      tag: clean13(t.name) || titleCase(id),
+      tag: clean15(t.name) || titleCase(id),
       tagId: id,
       doing,
       state: state5,
@@ -73509,16 +73706,16 @@ function teamRoster({ rows: rows2 = [], tracks = [], leadId = null, ways = [], j
   const proposed = trackList.filter((t) => t && t.id && t.removed !== true && (t.proposed === true || t.state === "proposed")).map((t) => ({
     key: `proposed:${t.id}`,
     id: String(t.id),
-    name: clean13(t.name) || titleCase(t.id),
-    note: clean13(t.note) || "A new track and its track agent start only when you say yes. Not now leaves it out.",
+    name: clean15(t.name) || titleCase(t.id),
+    note: clean15(t.note) || "A new track and its track agent start only when you say yes. Not now leaves it out.",
     // Plan 037 Block 1: show how the proposed track and its agent would work before the owner agrees.
-    aim: clean13(t.aim) || "",
-    branches: Array.isArray(t.branches) ? t.branches.map(clean13).filter(Boolean) : [],
-    profiles: Array.isArray(t.profiles) ? t.profiles.map(clean13).filter(Boolean) : [],
-    why: clean13(t.why) || "",
-    how: clean13(t.how) || "",
-    rules: Array.isArray(t.rules) ? t.rules.map(clean13).filter(Boolean) : [],
-    sources: Array.isArray(t.sources) ? t.sources.map(clean13).filter(Boolean) : []
+    aim: clean15(t.aim) || "",
+    branches: Array.isArray(t.branches) ? t.branches.map(clean15).filter(Boolean) : [],
+    profiles: Array.isArray(t.profiles) ? t.profiles.map(clean15).filter(Boolean) : [],
+    why: clean15(t.why) || "",
+    how: clean15(t.how) || "",
+    rules: Array.isArray(t.rules) ? t.rules.map(clean15).filter(Boolean) : [],
+    sources: Array.isArray(t.sources) ? t.sources.map(clean15).filter(Boolean) : []
   }));
   return { hax, tracks: trackRows, proposed };
 }
@@ -73565,7 +73762,7 @@ function messagesBetween(events = [], { agentName = "the agent", writer = "Hax",
   const out = [];
   const seen = /* @__PURE__ */ new Set();
   const push = (time, from, text2, to = agentName) => {
-    const cleanText2 = clean13(text2);
+    const cleanText2 = clean15(text2);
     if (!cleanText2 || /^<system-reminder>/i.test(cleanText2) || /^Instructions from:/i.test(cleanText2)) return;
     if (/^The following workspace instructions/i.test(cleanText2) || /^The following information describes your current session/i.test(cleanText2)) return;
     const key = `${time}|${from}|${cleanText2.slice(0, 80)}`;
@@ -73582,7 +73779,7 @@ function messagesBetween(events = [], { agentName = "the agent", writer = "Hax",
       for (const m of Array.isArray(data.inserted) ? data.inserted : []) {
         const text2 = textBlocks(m?.content ?? m);
         if (!text2) continue;
-        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean13(text2)) ? "Helper" : writer;
+        const from = /^Background subagent|^Subagent|^A subagent/i.test(clean15(text2)) ? "Helper" : writer;
         push(e.time, from, text2);
       }
     } else if (e.type === "agent/message" || e.type === "session/message") {
@@ -73599,7 +73796,7 @@ function outcomeOf(events = []) {
   let last = "";
   for (const e of Array.isArray(events) ? events : []) {
     if (!e || typeof e !== "object" || e.type !== "assistant/message") continue;
-    const text2 = clean13(textBlocks(e.data?.message?.content ?? e.data?.content));
+    const text2 = clean15(textBlocks(e.data?.message?.content ?? e.data?.content));
     if (text2 && !/^<system-reminder>/i.test(text2)) last = text2;
   }
   if (!last) return null;
@@ -73615,11 +73812,11 @@ function helpersOf(events = []) {
     if (!e || typeof e !== "object") continue;
     if (e.type !== "subagent/catalog" && e.type !== "subagent/descriptor") continue;
     const d = e.data ?? {};
-    const label = clean13(d.label ?? d.name ?? "A helper");
-    const name = clean13(d.name ?? d.label ?? "helper");
+    const label = clean15(d.label ?? d.name ?? "A helper");
+    const name = clean15(d.name ?? d.label ?? "helper");
     if (seen.has(label)) continue;
     seen.add(label);
-    const bits = [clean13(d.mode), clean13(d.provider)].filter(Boolean);
+    const bits = [clean15(d.mode), clean15(d.provider)].filter(Boolean);
     out.push({ name, what: bits.length ? `${label} \xB7 ${bits.join(" \xB7 ")}` : label });
   }
   return out.slice(0, 10);
@@ -73634,7 +73831,7 @@ function filesOf(events = []) {
     const name = String(d.name ?? "");
     if (!/(write|edit|apply_patch|multi_edit|create)/i.test(name)) continue;
     const args = toolArgs({ ...d, args: d.arguments ?? d.args });
-    const path = clean13(args?.file_path ?? args?.path ?? args?.file ?? "");
+    const path = clean15(args?.file_path ?? args?.path ?? args?.file ?? "");
     if (!path || seen.has(path)) continue;
     seen.add(path);
     out.push(path);
@@ -73651,15 +73848,15 @@ function actionsFromEvents(events = []) {
     const name = String(d.name ?? "");
     if (!name || name === "run_code" || name === "todo_write") continue;
     const args = toolArgs({ ...d, args: d.arguments ?? d.args });
-    let say = "";
+    let say2 = "";
     try {
-      say = clean13(toolSay(name, args)?.say);
+      say2 = clean15(toolSay(name, args)?.say);
     } catch {
-      say = "";
+      say2 = "";
     }
-    if (!say) say = clean13(String(name).replace(/^mcp__[a-z]+__/, "").replace(/[_-]+/g, " ")) || "Tool call";
+    if (!say2) say2 = clean15(String(name).replace(/^mcp__[a-z]+__/, "").replace(/[_-]+/g, " ")) || "Tool call";
     const failed = d.isError === true;
-    out.push({ say: clip4(say, 120), failed, key: bridge ? `bridge:${d.id}:${say}:${failed}` : null });
+    out.push({ say: clip4(say2, 120), failed, key: bridge ? `bridge:${d.id}:${say2}:${failed}` : null });
   }
   const uniq = [];
   const seen = /* @__PURE__ */ new Set();
@@ -73675,7 +73872,7 @@ function stepsOf(task, events = []) {
   const steps = Array.isArray(task?.steps) ? task.steps : [];
   if (steps.length) {
     return steps.map((s) => ({
-      text: clean13(s?.content ?? s?.text) || "Step",
+      text: clean15(s?.content ?? s?.text) || "Step",
       status: s?.status === "completed" ? "done" : s?.status === "in_progress" ? "running" : "todo",
       actions: groupActions((Array.isArray(s?.actions) ? s.actions : []).map((a) => ({
         verb: verbSay(a?.verb),
@@ -73687,15 +73884,15 @@ function stepsOf(task, events = []) {
     }));
   }
   const before = (Array.isArray(task?.before?.actions) ? task.before.actions : []).map((a) => {
-    let say = "";
+    let say2 = "";
     try {
-      const words6 = toolSay(`mcp__hj__${String(a?.verb ?? "")}`, { app_id: a?.target, contact_id: a?.target, name: a?.target });
-      say = clean13(words6?.say);
+      const words5 = toolSay(`mcp__hj__${String(a?.verb ?? "")}`, { app_id: a?.target, contact_id: a?.target, name: a?.target });
+      say2 = clean15(words5?.say);
     } catch {
-      say = "";
+      say2 = "";
     }
-    if (!say) say = `${VERB_SAY[a?.verb] ?? titleCase(a?.verb ?? "Worked")}${a?.target ? `: ${a.target}` : ""}`;
-    return { say: clip4(say, 140), failed: a?.failed === true };
+    if (!say2) say2 = `${VERB_SAY[a?.verb] ?? titleCase(a?.verb ?? "Worked")}${a?.target ? `: ${a.target}` : ""}`;
+    return { say: clip4(say2, 140), failed: a?.failed === true };
   });
   const actions = before.length ? before : actionsFromEvents(events);
   return actions.length ? [{ text: "", status: "done", actions, more: 0 }] : [];
@@ -73711,7 +73908,7 @@ function detailOf({ row, events = [], trackName = null, rawTrail = false, isLead
   const team = helpersOf(events);
   const files = filesOf(events);
   const job = row.item && APP_ID.test(row.item) ? row.item : null;
-  const prompt = clean13(row.task?.prompt);
+  const prompt = clean15(row.task?.prompt);
   const trackLabel = trackName ?? (worker.kind === "track" ? titleCase(worker.trackId) : null);
   const whatFor = worker.kind === "track" ? `The ${agentName} for the ${trackLabel} track: it reads your record and watches this track's branches. Hax assigns work; anything that leaves asks you first.` : isLead ? "Your conversation with Hax: the morning, the one ask, and whatever you bring." : prompt ? clip4(prompt, 520) : job ? `The work on ${job}.` : row.title ? `The work in this session: ${row.title}.` : "The work in this session.";
   const whatMay = worker.kind === "track" ? "Read your folder and the sites for this track; run the checked tools your rules allow; stop and ask through Hax when a step needs your yes. Nothing is sent or submitted unless you named it." : "Read your folder and the sites you have allowed; run the checked tools your rules allow; stop and ask when a step needs your yes. Nothing is sent or submitted unless you named it.";
@@ -74346,7 +74543,7 @@ function V3Frame({ date = "", title, sub, back = null, onBack = null, actions = 
 var import_react41 = __toESM(require("react"), 1);
 
 // app/v3/team-page.js
-var words4 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var words3 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var plural3 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var localTime = (options) => {
   const f = dateFormat("en-GB", options);
@@ -74359,8 +74556,8 @@ var clock3 = localTime({ hour: "2-digit", minute: "2-digit", hour12: false });
 var weekday = localTime({ weekday: "long" });
 var shortDay = localTime({ day: "numeric", month: "long" });
 var listOf = (names) => names.length < 2 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-var jobShort = (job) => words4(job?.company) || words4(job?.role) || "A job";
-var jobLong = (job) => words4(job?.role) && words4(job?.company) ? `${words4(job.role)} at ${words4(job.company)}` : jobShort(job);
+var jobShort = (job) => words3(job?.company) || words3(job?.role) || "A job";
+var jobLong = (job) => words3(job?.role) && words3(job?.company) ? `${words3(job.role)} at ${words3(job.company)}` : jobShort(job);
 var STAGES2 = Object.freeze(["Found", "Checked", "Preparing", "Sent", "Reply"]);
 var PART_WORDS = Object.freeze(["Advert saved", "Checked for you", "CV written for it", "Ready to send", "Sent"]);
 var PART_DOING = Object.freeze(["Saving the advert", "Checking it", "Writing the CV", "Getting it ready to send", "Sending it"]);
@@ -74377,25 +74574,25 @@ function jobNext(job) {
   if (job.stage === 3) return job.sent_at ? `Sent ${shortDay(job.sent_at)}, no answer yet` : "No answer yet";
   if (job.working) return "Being worked on now";
   if (job.yours) return "Needs your yes";
-  if (job.stage === 2) return /^Track agent/i.test(words4(job.next)) ? "Being prepared" : words4(job.next) || "Being prepared";
+  if (job.stage === 2) return /^Track agent/i.test(words3(job.next)) ? "Being prepared" : words3(job.next) || "Being prepared";
   return "Not started yet";
 }
 var WEEK = 7 * 864e5;
 function liveOf(task) {
-  const steps = (Array.isArray(task?.steps) ? task.steps : []).map((s) => ({ text: words4(s?.text), state: s?.status === "completed" ? "done" : s?.status === "in_progress" ? "now" : "next" })).filter((s) => s.text);
+  const steps = (Array.isArray(task?.steps) ? task.steps : []).map((s) => ({ text: words3(s?.text), state: s?.status === "completed" ? "done" : s?.status === "in_progress" ? "now" : "next" })).filter((s) => s.text);
   const at2 = (Array.isArray(task?.steps) ? task.steps : []).find((s) => s?.status === "in_progress");
   const last = (at2?.actions?.length ? at2.actions : steps.length ? [] : task?.before?.actions ?? []).at(-1);
   const detail = last ? doingWords2(last) : "";
   const text2 = steps.find((s) => s.state === "now")?.text || detail || "Thinking";
   return { text: text2, detail: detail === text2 ? "" : detail, steps, done: steps.filter((s) => s.state === "done").length, since: Number(task?.turnAt) || null };
 }
-function teamRows({ team = null, list: list2 = null, statuses = null, read: read4 = null, needs: needs2 = [], approvals = [], next = "", now = Date.now() } = {}) {
+function teamRows({ team = null, list: list3 = null, statuses = null, read: read3 = null, needs: needs2 = [], approvals = [], next = "", now = Date.now() } = {}) {
   const status = (s) => typeof statuses?.get === "function" ? statuses.get(s.id) : statuses?.[s.id];
   const running = (s) => Boolean(status(s)?.running ?? s.running);
-  const taskOf = (s) => s?.projectionValues?.["haxjobs.task"] ?? list2?.projectionsBySession?.[s?.id]?.values?.["haxjobs.task"] ?? null;
-  const sessions = Object.values(list2?.byId ?? {}).filter(Boolean);
-  const jobs = read4?.jobs ?? [], theirs = read4?.theirs ?? {};
-  const week = (read4?.story ?? []).filter((i) => now - Date.parse(i.until) <= WEEK);
+  const taskOf = (s) => s?.projectionValues?.["haxjobs.task"] ?? list3?.projectionsBySession?.[s?.id]?.values?.["haxjobs.task"] ?? null;
+  const sessions = Object.values(list3?.byId ?? {}).filter(Boolean);
+  const jobs = read3?.jobs ?? [], theirs = read3?.theirs ?? {};
+  const week = (read3?.story ?? []).filter((i) => now - Date.parse(i.until) <= WEEK);
   const wanted = [...approvals.map((a) => ({ app_id: a.app_id, title: "Waiting for your yes" })), ...needs2];
   const row = (who2, chat) => {
     const { id } = who2, lead = id === "hax";
@@ -74417,25 +74614,25 @@ function teamRows({ team = null, list: list2 = null, statuses = null, read: read
       jobs: mine.filter((j) => j.group === "open").length,
       waiting: mine.filter((j) => j.group === "wait").length,
       week: { checked: did("check"), sent: did("send"), heard: did("yes") + did("no") },
-      helpers: sessions.filter((s) => s.origin === "subagent" && belongs(s.parentId) && running(s)).map((s) => ({ id: s.id, name: words4(s.title ?? s.displayTitle) || "A helper", live: liveOf(taskOf(s)) })),
+      helpers: sessions.filter((s) => s.origin === "subagent" && belongs(s.parentId) && running(s)).map((s) => ({ id: s.id, name: words3(s.title ?? s.displayTitle) || "A helper", live: liveOf(taskOf(s)) })),
       next: lead ? next : ""
     };
   };
-  return [row({ id: "hax", name: "Hax", role: "Leads your search" }, ""), ...agentRows({ team, list: list2, statuses }).map((a) => row({ id: a.id, name: a.name, role: a.role, look: a.look, tone: a.tone }, a.state))];
+  return [row({ id: "hax", name: "Hax", role: "Leads your search" }, ""), ...agentRows({ team, list: list3, statuses }).map((a) => row({ id: a.id, name: a.name, role: a.role, look: a.look, tone: a.tone }, a.state))];
 }
 function teamLine(rows2, needs2) {
   const busy = rows2.filter((r) => r.state === "working");
   if (rows2.length < 2) return "Hax and no agents yet";
   return [needs2 ? `${needs2} ${needs2 === 1 ? "thing needs" : "things need"} you` : "", busy.length ? `${listOf(busy.map((r) => r.name))} working` : "nobody working right now"].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase());
 }
-function weekLine(read4, now = Date.now()) {
-  const items = (read4?.story ?? []).filter((i) => now - Date.parse(i.until) <= WEEK), n = (kinds) => items.filter((i) => kinds.includes(i.kind)).reduce((sum, i) => sum + i.jobs.length, 0);
+function weekLine(read3, now = Date.now()) {
+  const items = (read3?.story ?? []).filter((i) => now - Date.parse(i.until) <= WEEK), n = (kinds) => items.filter((i) => kinds.includes(i.kind)).reduce((sum, i) => sum + i.jobs.length, 0);
   const parts2 = [[n(["check"]), "checked"], [n(["send"]), "sent"], [n(["yes", "no"]), "heard back"]].filter(([c]) => c).map(([c, w]) => `${c} ${w}`);
   return parts2.length ? `In the last 7 days: ${listOf(parts2)}` : "";
 }
-function itemWords(item, { names = {}, read: read4 = null } = {}) {
+function itemWords(item, { names = {}, read: read3 = null } = {}) {
   const name = (id) => id === "person" ? "You" : names[id] ?? (id === "hax" ? "Hax" : "An agent no longer on your team");
-  const job = (id) => read4?.named?.[id] ?? read4?.jobs?.find((j) => j.app_id === id) ?? null;
+  const job = (id) => read3?.named?.[id] ?? read3?.jobs?.find((j) => j.app_id === id) ?? null;
   const ids = item.jobs ?? [], n = ids.length, first = jobShort(job(ids[0])), who2 = name(item.from);
   const some = n === 1 ? first : n ? `${first} and ${n - 1} more` : "";
   if (item.kind === "check") {
@@ -74447,10 +74644,10 @@ function itemWords(item, { names = {}, read: read4 = null } = {}) {
   if (item.kind === "send") return { title: n === 1 ? "Sent one" : `Sent ${n}`, sub: some, says: `${plural3(n, "application")} sent: ${some}` };
   if (item.kind === "no") return { title: n === 1 ? "Said no" : `${n} said no`, sub: some, says: `${some} said no` };
   if (item.kind === "yes") {
-    const say = REPLY[item.replies?.[ids[0]]] ?? "They wrote back";
-    return { title: n === 1 ? say.replace(/^(Invited you to|Sent you|Made you) /, "").replace(/^./, (c) => c.toUpperCase()) : `${n} wrote back`, sub: some, says: n === 1 ? `${first}: ${say.replace(/^./, (c) => c.toLowerCase())}` : `${some} wrote back` };
+    const say2 = REPLY[item.replies?.[ids[0]]] ?? "They wrote back";
+    return { title: n === 1 ? say2.replace(/^(Invited you to|Sent you|Made you) /, "").replace(/^./, (c) => c.toUpperCase()) : `${n} wrote back`, sub: some, says: n === 1 ? `${first}: ${say2.replace(/^./, (c) => c.toLowerCase())}` : `${some} wrote back` };
   }
-  const to = (item.to ?? []).filter((id) => id !== item.from), text2 = words4(item.text).replace(/^Waiting for your yes, and it runs out on [^:]*\d{2}:\d{2}: /, "Asked for your yes: ");
+  const to = (item.to ?? []).filter((id) => id !== item.from), text2 = words3(item.text).replace(/^Waiting for your yes, and it runs out on [^:]*\d{2}:\d{2}: /, "Asked for your yes: ");
   if (item.kind === "hand") return { title: item.how === "taken" ? "Took a job" : `${item.how === "offered" ? "Offered" : "Gave"} ${to.length ? listOf(to.map(name)) : "it"} a job`, sub: n ? first : text2, says: `${who2} ${item.how === "offered" ? "offered" : item.how === "taken" ? "took over" : "gave"} ${to.length && item.how !== "taken" ? `${listOf(to.map(name))} ` : ""}${n ? first : "a job"}`, text: text2 };
   return { title: to.length ? `To ${listOf(to.map(name))}` : "Note", sub: text2, says: to.length ? `${who2} to ${listOf(to.map(name))}` : `${who2} left a note`, text: text2 };
 }
@@ -74481,7 +74678,7 @@ function laneLayout(story = [], rows2 = [], today = "") {
 }
 var COLUMNS = Object.freeze([["found", "To start"], ["ready", "Getting ready"], ["sent", "Sent, waiting"], ["heard", "Heard back"], ["done", "Finished this week"]]);
 function boardOf(all2 = []) {
-  const jobs = all2.filter((j) => words4(j?.company) || words4(j?.role));
+  const jobs = all2.filter((j) => words3(j?.company) || words3(j?.role));
   const column = (j) => j.group === "done" ? "done" : j.stage >= 4 ? "heard" : j.stage === 3 ? "sent" : j.stage === 2 ? "ready" : "found";
   return COLUMNS.map(([id, label]) => ({ id, label, jobs: jobs.filter((j) => column(j) === id).sort((a, b) => Number(Boolean(b.yours && !b.working)) - Number(Boolean(a.yours && !a.working))) }));
 }
@@ -74556,10 +74753,10 @@ function Moment({ row, pick }) {
   if (row.next) return /* @__PURE__ */ import_react41.default.createElement("span", { className: "tm-moment is-quiet" }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: "clock", size: 15 }), /* @__PURE__ */ import_react41.default.createElement("span", null, /* @__PURE__ */ import_react41.default.createElement("b", null, "Next look for jobs"), /* @__PURE__ */ import_react41.default.createElement("small", null, row.next)));
   return null;
 }
-var Marks = (0, import_react41.memo)(function Marks2({ PLACE, layout, rows: rows2, names, read: read4, picked: picked2, pick, lit: lit2, setLit, shown, fresh: fresh2, only }) {
+var Marks = (0, import_react41.memo)(function Marks2({ PLACE, layout, rows: rows2, names, read: read3, picked: picked2, pick, lit: lit2, setLit, shown, fresh: fresh2, only }) {
   return layout.marks.map(({ item, lane, at: at2 }, i) => {
     if (shown !== null && i >= shown) return null;
-    const w = itemWords(item, { names, read: read4 }), on = picked2?.kind === "item" && picked2.id === item.id;
+    const w = itemWords(item, { names, read: read3 }), on = picked2?.kind === "item" && picked2.id === item.id;
     const near = lit2 && item.jobs.includes(lit2), dim = only && item.from !== only && !(item.to ?? []).includes(only);
     return /* @__PURE__ */ import_react41.default.createElement(
       "button",
@@ -74581,14 +74778,14 @@ var Marks = (0, import_react41.memo)(function Marks2({ PLACE, layout, rows: rows
   });
 });
 var REPLAY = 24;
-function TeamLanes({ rows: rows2, read: read4, names, picked: picked2, pick, lit: lit2, setLit, giving, drop }) {
+function TeamLanes({ rows: rows2, read: read3, names, picked: picked2, pick, lit: lit2, setLit, giving, drop }) {
   const box = (0, import_react41.useRef)(null), atEnd = (0, import_react41.useRef)(true), seen = (0, import_react41.useRef)(null);
-  const layout = (0, import_react41.useMemo)(() => laneLayout(read4?.story, rows2, read4?.today), [read4, rows2.map((r) => r.id).join()]);
+  const layout = (0, import_react41.useMemo)(() => laneLayout(read3?.story, rows2, read3?.today), [read3, rows2.map((r) => r.id).join()]);
   const [shown, setShown] = (0, import_react41.useState)(null), [PLACE, setPlace2] = (0, import_react41.useState)(118);
   const only = picked2?.kind === "agent" && picked2.id !== "hax" ? picked2.id : null;
   const fresh2 = (0, import_react41.useMemo)(() => new Set(seen.current ? layout.marks.map((m) => m.item.id).filter((id) => !seen.current.has(id)) : []), [layout]);
   (0, import_react41.useEffect)(() => {
-    if (read4) seen.current = new Set(layout.marks.map((m) => m.item.id));
+    if (read3) seen.current = new Set(layout.marks.map((m) => m.item.id));
   }, [layout]);
   const toEnd = () => {
     if (box.current && atEnd.current) box.current.scrollLeft = box.current.scrollWidth;
@@ -74622,13 +74819,13 @@ function TeamLanes({ rows: rows2, read: read4, names, picked: picked2, pick, lit
   }, [shown, layout]);
   const height = HEAD + rows2.length * ROW, wide = layout.places * PLACE, y = (lane) => HEAD + lane * ROW + ROW / 2;
   const marks = layout.marks.length;
-  return /* @__PURE__ */ import_react41.default.createElement("section", { className: "tm-panel tm-lanes", "aria-labelledby": "tm-lanes" }, /* @__PURE__ */ import_react41.default.createElement("header", { className: "tm-bar" }, /* @__PURE__ */ import_react41.default.createElement("h2", { id: "tm-lanes" }, "What they are doing"), /* @__PURE__ */ import_react41.default.createElement("p", null, weekLine(read4)), marks > 1 && !still() ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => setShown(shown === null ? Math.max(1, marks - REPLAY) : null) }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: shown === null ? "play" : "stop", size: 12 }), " ", shown === null ? "Replay" : "Stop") : null), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-scroll", ref: box, onScroll: (e) => {
+  return /* @__PURE__ */ import_react41.default.createElement("section", { className: "tm-panel tm-lanes", "aria-labelledby": "tm-lanes" }, /* @__PURE__ */ import_react41.default.createElement("header", { className: "tm-bar" }, /* @__PURE__ */ import_react41.default.createElement("h2", { id: "tm-lanes" }, "What they are doing"), /* @__PURE__ */ import_react41.default.createElement("p", null, weekLine(read3)), marks > 1 && !still() ? /* @__PURE__ */ import_react41.default.createElement("button", { type: "button", className: "link", onClick: () => setShown(shown === null ? Math.max(1, marks - REPLAY) : null) }, /* @__PURE__ */ import_react41.default.createElement(Icon2, { name: shown === null ? "play" : "stop", size: 12 }), " ", shown === null ? "Replay" : "Stop") : null), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-scroll", ref: box, onScroll: (e) => {
     const b = e.currentTarget;
     atEnd.current = b.scrollWidth - b.clientWidth - b.scrollLeft < 24;
-  } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-grid", style: { height } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-crew", style: { paddingTop: HEAD } }, rows2.map((r) => /* @__PURE__ */ import_react41.default.createElement(Member, { key: r.id, row: r, on: picked2?.kind === "agent" && picked2.id === r.id, dim: Boolean(only && only !== r.id), pick, giving, drop }))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-story", style: { width: wide } }, layout.days.map((d) => /* @__PURE__ */ import_react41.default.createElement("div", { key: d.day, className: `tm-day${d.day === read4?.today ? " is-today" : ""}`, style: { left: d.from * PLACE, width: (d.to - d.from + 1) * PLACE } }, /* @__PURE__ */ import_react41.default.createElement("span", null, d.label))), rows2.map((r, i) => /* @__PURE__ */ import_react41.default.createElement("i", { key: r.id, className: `tm-line${only && only !== r.id ? " is-dim" : ""}`, style: { top: y(i), ...toneVars(r) }, "aria-hidden": "true" })), /* @__PURE__ */ import_react41.default.createElement("svg", { className: "tm-links", width: wide, height, "aria-hidden": "true" }, layout.links.filter((l) => shown === null || layout.marks.findIndex((m) => m.item.id === l.item) < shown).map((l) => {
+  } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-grid", style: { height } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-crew", style: { paddingTop: HEAD } }, rows2.map((r) => /* @__PURE__ */ import_react41.default.createElement(Member, { key: r.id, row: r, on: picked2?.kind === "agent" && picked2.id === r.id, dim: Boolean(only && only !== r.id), pick, giving, drop }))), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-story", style: { width: wide } }, layout.days.map((d) => /* @__PURE__ */ import_react41.default.createElement("div", { key: d.day, className: `tm-day${d.day === read3?.today ? " is-today" : ""}`, style: { left: d.from * PLACE, width: (d.to - d.from + 1) * PLACE } }, /* @__PURE__ */ import_react41.default.createElement("span", null, d.label))), rows2.map((r, i) => /* @__PURE__ */ import_react41.default.createElement("i", { key: r.id, className: `tm-line${only && only !== r.id ? " is-dim" : ""}`, style: { top: y(i), ...toneVars(r) }, "aria-hidden": "true" })), /* @__PURE__ */ import_react41.default.createElement("svg", { className: "tm-links", width: wide, height, "aria-hidden": "true" }, layout.links.filter((l) => shown === null || layout.marks.findIndex((m) => m.item.id === l.item) < shown).map((l) => {
     const x = l.at * PLACE + PLACE / 2, down = l.to > l.from, from = y(l.from) + (down ? MARK_H / 2 : -MARK_H / 2), to = y(l.to) + (down ? -7 : 7);
     return /* @__PURE__ */ import_react41.default.createElement("g", { key: l.id, className: `tm-link is-${l.kind}`, style: toneVars(rows2[l.from]) }, /* @__PURE__ */ import_react41.default.createElement("path", { d: `M${x} ${from}V${to}`, pathLength: "1" }), /* @__PURE__ */ import_react41.default.createElement("path", { className: "tip", d: `M${x - 5} ${to + (down ? -6 : 6)}L${x} ${to}L${x + 5} ${to + (down ? -6 : 6)}` }), /* @__PURE__ */ import_react41.default.createElement("circle", { cx: x, cy: y(l.to), r: "3.5" }));
-  })), /* @__PURE__ */ import_react41.default.createElement(Marks, { PLACE, layout, rows: rows2, names, read: read4, picked: picked2, pick, lit: lit2, setLit, shown, fresh: fresh2, only })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-nowcol", style: { paddingTop: HEAD } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-day is-now" }, /* @__PURE__ */ import_react41.default.createElement("span", null, "Now")), rows2.map((r) => /* @__PURE__ */ import_react41.default.createElement("div", { key: r.id, className: only && only !== r.id ? "is-dim" : "", style: { height: ROW, ...toneVars(r) } }, shown === null ? /* @__PURE__ */ import_react41.default.createElement(Moment, { row: r, pick }) : null))))));
+  })), /* @__PURE__ */ import_react41.default.createElement(Marks, { PLACE, layout, rows: rows2, names, read: read3, picked: picked2, pick, lit: lit2, setLit, shown, fresh: fresh2, only })), /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-nowcol", style: { paddingTop: HEAD } }, /* @__PURE__ */ import_react41.default.createElement("div", { className: "tm-day is-now" }, /* @__PURE__ */ import_react41.default.createElement("span", null, "Now")), rows2.map((r) => /* @__PURE__ */ import_react41.default.createElement("div", { key: r.id, className: only && only !== r.id ? "is-dim" : "", style: { height: ROW, ...toneVars(r) } }, shown === null ? /* @__PURE__ */ import_react41.default.createElement(Moment, { row: r, pick }) : null))))));
 }
 
 // app/v3/TeamBoard.jsx
@@ -74664,11 +74861,11 @@ function Column({ column, rowOf, picked: picked2, pick, lit: lit2, setLit, setGi
   const [all2, setAll] = (0, import_react42.useState)(false), n = column.jobs.length;
   return /* @__PURE__ */ import_react42.default.createElement("div", { className: `tm-column${n ? "" : " is-empty"}`, role: "group", "aria-label": `${column.label}, ${n}` }, /* @__PURE__ */ import_react42.default.createElement("h3", null, column.label, n ? /* @__PURE__ */ import_react42.default.createElement("span", null, n) : null), /* @__PURE__ */ import_react42.default.createElement("div", null, (all2 ? column.jobs : column.jobs.slice(0, FIRST)).map((j) => /* @__PURE__ */ import_react42.default.createElement(Card3, { key: j.app_id, job: j, row: rowOf(j.agent), on: picked2?.kind === "job" && picked2.id === j.app_id, lit: lit2 === j.app_id, pick, setLit, setGiving })), !all2 && n > FIRST ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => setAll(true) }, n - FIRST, " more") : null));
 }
-function TeamJobs({ read: read4, rows: rows2, picked: picked2, pick, lit: lit2, setLit, setGiving }) {
+function TeamJobs({ read: read3, rows: rows2, picked: picked2, pick, lit: lit2, setLit, setGiving }) {
   const only = picked2?.kind === "agent" && picked2.id !== "hax" ? picked2.id : null;
-  const jobs = (read4?.jobs ?? []).filter((j) => !only || j.agent === only), rowOf = (id) => rows2.find((r) => r.id === id) ?? rows2[0];
-  if (!read4?.jobs?.length) return null;
-  return /* @__PURE__ */ import_react42.default.createElement("section", { className: "tm-panel tm-board", "aria-labelledby": "tm-jobs" }, /* @__PURE__ */ import_react42.default.createElement("header", { className: "tm-bar" }, /* @__PURE__ */ import_react42.default.createElement("h2", { id: "tm-jobs" }, only ? `${rowOf(only).name}'s jobs` : "Where every job is"), /* @__PURE__ */ import_react42.default.createElement("p", null, only ? "" : rows2.length > 2 && jobs.some((j) => j.group === "open") ? "Drag an open job onto someone above to give it to them" : ""), only ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => pick(null) }, "Show everyone's") : null), read4?.jobs?.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "tm-columns" }, boardOf(jobs).map((c) => /* @__PURE__ */ import_react42.default.createElement(Column, { key: `${c.id}-${only ?? ""}`, column: c, rowOf, picked: picked2, pick, lit: lit2, setLit, setGiving }))) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "tm-none" }, "No jobs yet."));
+  const jobs = (read3?.jobs ?? []).filter((j) => !only || j.agent === only), rowOf = (id) => rows2.find((r) => r.id === id) ?? rows2[0];
+  if (!read3?.jobs?.length) return null;
+  return /* @__PURE__ */ import_react42.default.createElement("section", { className: "tm-panel tm-board", "aria-labelledby": "tm-jobs" }, /* @__PURE__ */ import_react42.default.createElement("header", { className: "tm-bar" }, /* @__PURE__ */ import_react42.default.createElement("h2", { id: "tm-jobs" }, only ? `${rowOf(only).name}'s jobs` : "Where every job is"), /* @__PURE__ */ import_react42.default.createElement("p", null, only ? "" : rows2.length > 2 && jobs.some((j) => j.group === "open") ? "Drag an open job onto someone above to give it to them" : ""), only ? /* @__PURE__ */ import_react42.default.createElement("button", { type: "button", className: "link", onClick: () => pick(null) }, "Show everyone's") : null), read3?.jobs?.length ? /* @__PURE__ */ import_react42.default.createElement("div", { className: "tm-columns" }, boardOf(jobs).map((c) => /* @__PURE__ */ import_react42.default.createElement(Column, { key: `${c.id}-${only ?? ""}`, column: c, rowOf, picked: picked2, pick, lit: lit2, setLit, setGiving }))) : /* @__PURE__ */ import_react42.default.createElement("p", { className: "tm-none" }, "No jobs yet."));
 }
 function StageBar({ job }) {
   return /* @__PURE__ */ import_react42.default.createElement("span", { className: "tm-stage" }, /* @__PURE__ */ import_react42.default.createElement("span", { "aria-hidden": "true" }, STAGES2.map((s, i) => /* @__PURE__ */ import_react42.default.createElement("i", { key: s, className: i <= job.stage ? "on" : "" }))), /* @__PURE__ */ import_react42.default.createElement("small", null, STAGES2[job.stage]));
@@ -74687,13 +74884,13 @@ function TeamOffers({ alone, proposals, picked: picked2, pick, busy, onAdd, onLa
 var import_react43 = __toESM(require("react"), 1);
 
 // app/v3/dashboard.js
-var clean14 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean16 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var asList9 = (v) => Array.isArray(v) ? v : [];
 var num = (v) => Number.isFinite(Number(v)) ? Math.max(0, Number(v)) : 0;
 var MONTHS6 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function shortDay2(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
-  return m ? `${Number(m[3])} ${MONTHS6[Number(m[2]) - 1]}` : clean14(value);
+  return m ? `${Number(m[3])} ${MONTHS6[Number(m[2]) - 1]}` : clean16(value);
 }
 function momentOf(now = Date.now()) {
   const ms = now instanceof Date ? now.getTime() : Number(now);
@@ -74721,14 +74918,14 @@ function momentOf(now = Date.now()) {
 }
 function greetingLine(now, firstName = "") {
   const m = momentOf(now);
-  const name = clean14(firstName);
+  const name = clean16(firstName);
   return { greeting: name ? `${m.greeting}, ${name}` : m.greeting, day: m.day, dateKey: m.dateKey, hour: m.hour };
 }
 function pipeline(jobsRead2 = null, asks = null) {
   const tabs = asList9(jobsRead2?.tabs).filter((t) => t && typeof t === "object");
   const count = (id) => num(tabs.find((t) => t.id === id)?.count);
   const newCount = count("new"), worth = count("worth"), ready = count("ready"), sent = count("sent"), back = count("back"), later = count("later"), aside = count("aside");
-  const packed = asks ? asks.filter((r) => clean14(r?.stage).toLowerCase() === "packed").length : ready;
+  const packed = asks ? asks.filter((r) => clean16(r?.stage).toLowerCase() === "packed").length : ready;
   const answer2 = asks ? asks.length : worth + ready;
   const total = newCount + answer2 + sent + back;
   const tile = (id, label, value, sub, link, tone, icon) => ({
@@ -74762,8 +74959,8 @@ function mailCard(mailRead = null, activityRead = null) {
   const needsReconnect = Boolean(account && account.needs_reconnect === true);
   const lastRead = connected && account?.synced_at ? lastReadLabel(account.synced_at) : null;
   const raw = activityRead?.total && typeof activityRead.total === "object" ? activityRead.total : {};
-  const read4 = num(raw.read), tied = num(raw.tied), unsorted = num(raw.unsorted);
-  const bulk = Math.max(0, read4 - tied - unsorted);
+  const read3 = num(raw.read), tied = num(raw.tied), unsorted = num(raw.unsorted);
+  const bulk = Math.max(0, read3 - tied - unsorted);
   const segments = [
     { key: "tied", label: "tied to jobs", value: tied, tone: "blue" },
     { key: "sort", label: "to sort", value: unsorted, tone: "amber" },
@@ -74775,7 +74972,7 @@ function mailCard(mailRead = null, activityRead = null) {
     needsReconnect,
     gmailReady,
     lastRead,
-    read: read4,
+    read: read3,
     tied,
     unsorted,
     bulk,
@@ -74787,14 +74984,14 @@ function mailCard(mailRead = null, activityRead = null) {
 }
 function watchCard(watchRead = null, now = Date.now()) {
   const today = momentOf(now).dateKey;
-  const lastDay = clean14(watchRead?.last_day);
-  const lastTime = clean14(watchRead?.last_run_when);
+  const lastDay = clean16(watchRead?.last_day);
+  const lastTime = clean16(watchRead?.last_run_when);
   const lastWhen = watchRead?.last_run_when ? lastDay && lastDay !== today ? `${shortDay2(lastDay)} ${lastTime}` : lastTime : null;
   return {
     lastWhen,
     // Plan 048: only someone whose plan looks at job boards has a Watchtower to speak of.
     inUse: watchRead?.in_use !== false,
-    nextWhen: watchRead?.in_use === false ? null : clean14(watchRead?.next_run_when) || null,
+    nextWhen: watchRead?.in_use === false ? null : clean16(watchRead?.next_run_when) || null,
     boards: num(watchRead?.read?.boards),
     found: num(watchRead?.last_found),
     configured: watchRead?.configured !== false,
@@ -74808,12 +75005,12 @@ function signalTiles({ jobs = null, network = null, wayin = null, events = null,
   const overdue = network ? num(network.overdue) : num(wayin?.counts?.overdue);
   const peopleCount = num(network?.people ?? contacts);
   const today = momentOf(now).dateKey;
-  const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean14(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const upcoming = asList9(events?.events).filter((e) => e && typeof e === "object" && clean16(e.date) >= today).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const nextEvent = upcoming[0] || null;
   return [
     { key: "jobs", label: "Jobs", icon: "jobs", value: `${pipe.tiles[1].value} want your answer`, sub: `${pipe.tiles[2].value} sent \xB7 ${pipe.tiles[3].value} replies`, link: { type: "jobs", tab: "decide" }, tone: "blue" },
     { key: "people", label: "People", icon: "people", value: overdue ? `${overdue} overdue` : `${peopleCount} people`, sub: overdue ? `${peopleCount} people in your network` : `${peopleCount} in your network`, link: { type: "network" }, tone: overdue ? "amber" : "blue" },
-    { key: "events", label: "Events", icon: "clock", value: upcoming.length ? `${upcoming.length} coming up` : "None soon", sub: nextEvent ? `${shortDay2(nextEvent.date)} \xB7 ${clean14(nextEvent.name)}` : "Nothing in the next two weeks", link: { type: "network", tab: "events" }, tone: "ink" },
+    { key: "events", label: "Events", icon: "clock", value: upcoming.length ? `${upcoming.length} coming up` : "None soon", sub: nextEvent ? `${shortDay2(nextEvent.date)} \xB7 ${clean16(nextEvent.name)}` : "Nothing in the next two weeks", link: { type: "network", tab: "events" }, tone: "ink" },
     { key: "mail", label: "Mail", icon: "mail", value: mailState.status, sub: mailState.connected && mailState.lastRead ? `Last read ${mailState.lastRead}` : mailState.gmailReady ? "Connect Gmail in You" : "Google sign-in not set up", link: mailState.link, tone: mailState.connected ? "green" : mailState.needsReconnect ? "red" : "ink" },
     { key: "watch", label: "The watch", icon: "eye", value: watchState.nextWhen ? `Next ${watchState.nextWhen}` : "No next look", sub: watchState.lastWhen ? `Last look ${watchState.lastWhen} \xB7 ${watchState.found} new` : "Not looked yet", link: watchState.link, tone: "ink" }
   ];
@@ -74854,30 +75051,30 @@ function heroGreeting2(now, firstName = "", lastSeen = 0) {
   const nowMs = now instanceof Date ? now.getTime() : Number(now);
   const seen = Number(lastSeen);
   const back = seen > 0 && Number.isFinite(nowMs) && nowMs - seen >= 0 && nowMs - seen < 2 * 3600 * 1e3;
-  const name = clean14(firstName);
+  const name = clean16(firstName);
   return { ...g, greeting: back ? name ? `Welcome back, ${name}` : "Welcome back" : g.greeting, back };
 }
 function heroContent({ foryou = null, needs: needs2 = [], approvals = 0 } = {}) {
   const h = foryou && typeof foryou === "object" ? foryou.headline : null;
   const waiting = asList9(needs2).filter((n) => n && typeof n === "object");
   const more = Math.max(0, waiting.length + num(approvals) - 1);
-  if (h && clean14(h.headline)) {
-    const actions = asList9(h.actions).filter((a) => a && clean14(a.label)).slice(0, 2).map((a) => ({ kind: clean14(a.kind), label: clean14(a.label), target: clean14(a.target) }));
-    return { source: "hax", about: clean14(h.about), headline: clean14(h.headline), line: clean14(h.line), actions, more: h.about === "clear" ? 0 : more };
+  if (h && clean16(h.headline)) {
+    const actions = asList9(h.actions).filter((a) => a && clean16(a.label)).slice(0, 2).map((a) => ({ kind: clean16(a.kind), label: clean16(a.label), target: clean16(a.target) }));
+    return { source: "hax", about: clean16(h.about), headline: clean16(h.headline), line: clean16(h.line), actions, more: h.about === "clear" ? 0 : more };
   }
   if (num(approvals) > 0) {
     return { source: "app", about: "approvals", headline: num(approvals) === 1 ? "An approval is waiting for you." : `${num(approvals)} approvals are waiting for you.`, line: "", actions: [{ kind: "needs", label: "Open Needs you", target: "" }], more: Math.max(0, more) };
   }
   const top = waiting[0];
   if (top) {
-    const line = clean14(top.say) && clean14(top.say) !== clean14(top.title) ? clean14(top.say) : clean14(top.work) !== clean14(top.title) ? clean14(top.work) : "";
-    return { source: "app", about: clean14(top.id), headline: clean14(top.title) || clean14(top.work), line, actions: [{ kind: "need", label: "Open it", target: clean14(top.id) }], more };
+    const line = clean16(top.say) && clean16(top.say) !== clean16(top.title) ? clean16(top.say) : clean16(top.work) !== clean16(top.title) ? clean16(top.work) : "";
+    return { source: "app", about: clean16(top.id), headline: clean16(top.title) || clean16(top.work), line, actions: [{ kind: "need", label: "Open it", target: clean16(top.id) }], more };
   }
   return { source: "app", about: "clear", headline: "Nothing needs you right now.", line: "", actions: [], more: 0 };
 }
 function followUps(rows2 = []) {
-  const list2 = asList9(rows2).filter(Boolean);
-  return { shown: list2.filter((r) => r.group === "due").slice(0, 2), late: list2.filter((r) => r.group === "stale").length };
+  const list3 = asList9(rows2).filter(Boolean);
+  return { shown: list3.filter((r) => r.group === "due").slice(0, 2), late: list3.filter((r) => r.group === "stale").length };
 }
 function comingUp({ events = null, needs: needs2 = [], jobs = [], plan = null, now = Date.now(), limit = 4 } = {}) {
   const today = momentOf(now).dateKey;
@@ -74889,20 +75086,20 @@ function comingUp({ events = null, needs: needs2 = [], jobs = [], plan = null, n
   const shift = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   const rows2 = [];
   for (const e of asList9(events?.events)) {
-    const date = clean14(e?.date).slice(0, 10);
+    const date = clean16(e?.date).slice(0, 10);
     if (!date || date < today || date > end) continue;
-    rows2.push({ key: `event:${clean14(e.id) || clean14(e.name)}:${date}`, date, day: date === today ? "Today" : dayOf2(date), title: clean14(e.name), detail: [clean14(e.where || e.location), clean14(e.time)].filter(Boolean).join(", "), link: { type: "network", tab: "events" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
+    rows2.push({ key: `event:${clean16(e.id) || clean16(e.name)}:${date}`, date, day: date === today ? "Today" : dayOf2(date), title: clean16(e.name), detail: [clean16(e.where || e.location), clean16(e.time)].filter(Boolean).join(", "), link: { type: "network", tab: "events" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
   }
   for (const n of asList9(needs2)) {
-    const date = clean14(n?.due).slice(0, 10);
+    const date = clean16(n?.due).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < shift(-7) || date > end) continue;
     const day3 = date === shift(-1) ? "Due yesterday" : date < today ? `Due ${shortDay2(date)}` : date === today ? "Today" : dayOf2(date);
-    rows2.push({ key: `need:${clean14(n.id)}`, date, day: day3, appId: n.app_id ?? null, title: clean14(n.title) || clean14(n.work), detail: "", link: n.app_id ? { type: "job", appId: n.app_id } : { type: "needs" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
+    rows2.push({ key: `need:${clean16(n.id)}`, date, day: day3, appId: n.app_id ?? null, title: clean16(n.title) || clean16(n.work), detail: "", link: n.app_id ? { type: "job", appId: n.app_id } : { type: "needs" }, soon: date <= new Date(Date.parse(`${today}T00:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10) });
   }
   for (const j of asList9(jobs)) {
-    const date = clean14(j?.closes).slice(0, 10);
+    const date = clean16(j?.closes).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || date > end || rows2.some((r) => r.appId && r.appId === j.app_id)) continue;
-    rows2.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? "today" : date === shift(1) ? "tomorrow" : dayOf2(date)}`, title: [clean14(j.company), clean14(j.role)].filter(Boolean).join(", "), detail: "", link: { type: "job", appId: j.app_id }, soon: date <= shift(2) });
+    rows2.push({ key: `closes:${j.app_id}`, date, day: `Closes ${date === today ? "today" : date === shift(1) ? "tomorrow" : dayOf2(date)}`, title: [clean16(j.company), clean16(j.role)].filter(Boolean).join(", "), detail: "", link: { type: "job", appId: j.app_id }, soon: date <= shift(2) });
   }
   for (const step of asList9(plan?.next)) {
     if (step?.who !== "you") continue;
@@ -74911,7 +75108,7 @@ function comingUp({ events = null, needs: needs2 = [], jobs = [], plan = null, n
     const { dateKey: date } = momentOf(at2.getTime());
     if (date < today || date > end) continue;
     const time = dateFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at2);
-    rows2.push({ key: `plan:${clean14(step.strategy)}:${clean14(step.label)}`, date, time, day: date === today ? "Today" : dayOf2(date), title: clean14(step.label), detail: `${time}, yours to do`, link: { type: "plan", id: clean14(step.strategy) }, soon: false });
+    rows2.push({ key: `plan:${clean16(step.strategy)}:${clean16(step.label)}`, date, time, day: date === today ? "Today" : dayOf2(date), title: clean16(step.label), detail: `${time}, yours to do`, link: { type: "plan", id: clean16(step.strategy) }, soon: false });
   }
   rows2.sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? "") || a.title.localeCompare(b.title));
   return rows2.slice(0, limit);
@@ -74927,11 +75124,11 @@ function weekMovement(items = [], now = Date.now()) {
   const week = blank(), last = blank();
   for (const item of asList9(items)) {
     if (!item || typeof item !== "object") continue;
-    const day3 = clean14(item.day) || clean14(item.at).slice(0, 10);
+    const day3 = clean16(item.day) || clean16(item.at).slice(0, 10);
     const at2 = index.get(day3);
     if (at2 === void 0) continue;
     const into = at2 >= 7 ? week : last;
-    const kind = clean14(item.kind);
+    const kind = clean16(item.kind);
     let work = 0;
     if (kind === "watch") {
       into.found += num(item.found);
@@ -74962,25 +75159,25 @@ function Fold2({ label, count = null, open: first = false, children }) {
   const [open3, setOpen] = (0, import_react43.useState)(first);
   return /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-fold" }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", "aria-expanded": open3, onClick: () => setOpen(!open3) }, /* @__PURE__ */ import_react43.default.createElement("span", null, label, count === null ? "" : ` (${count})`), /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: "chev", size: 13, className: open3 ? "is-open" : "" })), open3 ? /* @__PURE__ */ import_react43.default.createElement("div", null, children) : null);
 }
-function Story({ list: list2, names, read: read4, pick }) {
+function Story({ list: list3, names, read: read3, pick }) {
   const [all2, setAll] = (0, import_react43.useState)(false);
-  if (!list2.length) return /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, "Nothing in the last 30 days.");
-  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, (all2 ? list2 : list2.slice(0, ROWS2)).map((item) => {
-    const w = itemWords(item, { names, read: read4 });
-    return /* @__PURE__ */ import_react43.default.createElement("button", { key: item.id, type: "button", className: "tm-feed", onClick: () => pick("item", item.id) }, /* @__PURE__ */ import_react43.default.createElement("small", null, dayWords3(item.day, read4.today), ", ", clock3(item.until)), /* @__PURE__ */ import_react43.default.createElement("b", null, w.says), w.text ? /* @__PURE__ */ import_react43.default.createElement("span", null, w.text) : null);
-  }), !all2 && list2.length > ROWS2 ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "link", onClick: () => setAll(true) }, "Show ", list2.length - ROWS2, " more") : null);
+  if (!list3.length) return /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, "Nothing in the last 30 days.");
+  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, (all2 ? list3 : list3.slice(0, ROWS2)).map((item) => {
+    const w = itemWords(item, { names, read: read3 });
+    return /* @__PURE__ */ import_react43.default.createElement("button", { key: item.id, type: "button", className: "tm-feed", onClick: () => pick("item", item.id) }, /* @__PURE__ */ import_react43.default.createElement("small", null, dayWords3(item.day, read3.today), ", ", clock3(item.until)), /* @__PURE__ */ import_react43.default.createElement("b", null, w.says), w.text ? /* @__PURE__ */ import_react43.default.createElement("span", null, w.text) : null);
+  }), !all2 && list3.length > ROWS2 ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "link", onClick: () => setAll(true) }, "Show ", list3.length - ROWS2, " more") : null);
 }
 function Now({ needsCount, focus, pick, proposals, proposalTitle, onClose }) {
   const other = proposals.filter((p) => p.kind !== "team" && p.kind !== "add"), count = needsCount + other.length;
   return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, onClose ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "tm-close", "aria-label": "Close details", onClick: onClose }, /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: "close", size: 14 })) : null, /* @__PURE__ */ import_react43.default.createElement("h2", null, count ? `${count} ${count === 1 ? "thing needs" : "things need"} you` : "Nothing needs you"), other.map((p) => /* @__PURE__ */ import_react43.default.createElement("button", { key: p.id, type: "button", className: "tm-feed", onClick: () => pick("proposal", p.id) }, /* @__PURE__ */ import_react43.default.createElement("small", { className: "is-asks" }, "Hax suggests a change"), /* @__PURE__ */ import_react43.default.createElement("b", null, proposalTitle(p)))), needsCount ? /* @__PURE__ */ import_react43.default.createElement(NeedsSidebar, { embedded: true, focus }) : null);
 }
 var CANNOT = ["Change another agent's jobs", "Change what Hax knows about you, or the team", "Send an application without your yes"];
-function AgentDetails({ row, agent, read: read4, names, pick, busy, use, tech, actions, when, writer, extras }) {
+function AgentDetails({ row, agent, read: read3, names, pick, busy, use, tech, actions, when, writer, extras }) {
   const [note, setNote] = (0, import_react43.useState)(""), [job, setJob] = (0, import_react43.useState)(""), [error2, setError] = (0, import_react43.useState)("");
   const boards = useV3().data.watch?.in_use !== false;
   const lead = row.id === "hax", paused = row.state === "paused", off = Boolean(busy);
-  const story = (read4?.story ?? []).filter((e) => e.from === row.id || (e.to ?? []).includes(row.id)).reverse();
-  const mine = (read4?.jobs ?? []).filter((j) => j.agent === row.id && j.group === "open"), others = (read4?.jobs ?? []).filter((j) => j.agent !== row.id && j.group === "open");
+  const story = (read3?.story ?? []).filter((e) => e.from === row.id || (e.to ?? []).includes(row.id)).reverse();
+  const mine = (read3?.jobs ?? []).filter((j) => j.agent === row.id && j.group === "open"), others = (read3?.jobs ?? []).filter((j) => j.agent !== row.id && j.group === "open");
   const notes = Array.isArray(agent?.notes) ? agent.notes : [];
   const tryIt = async (run, done2) => {
     setError("");
@@ -74991,11 +75188,11 @@ function AgentDetails({ row, agent, read: read4, names, pick, busy, use, tech, a
   return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-who" }, /* @__PURE__ */ import_react43.default.createElement(Bot, { agent: row, size: 28, mood: moodOf(row) }), /* @__PURE__ */ import_react43.default.createElement("span", null, /* @__PURE__ */ import_react43.default.createElement("h2", null, row.name), /* @__PURE__ */ import_react43.default.createElement("small", null, row.role))), row.need ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead is-asks" }, row.need.title) : null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small primary", onClick: () => goPlace(lead ? "hj-hax" : agentPlace(row.id)) }, "Open chat"), lead ? boards ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => openWatch() }, "The watch") : null : /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, "aria-busy": busy === `state:${row.id}` || void 0, onClick: () => actions.toggle(agent) }, paused ? "Start again" : "Pause"), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off, onClick: () => actions.edit(agent) }, "Edit"))), row.live ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Doing now", row.live.since ? /* @__PURE__ */ import_react43.default.createElement(Elapsed, { since: row.live.since }) : null), row.live.steps.length ? /* @__PURE__ */ import_react43.default.createElement("ol", { className: "tm-steps" }, row.live.steps.map((s, i) => /* @__PURE__ */ import_react43.default.createElement("li", { key: `${i}-${s.text}`, className: `is-${s.state}` }, s.state === "done" ? /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: "check", size: 13 }) : /* @__PURE__ */ import_react43.default.createElement("i", { className: s.state === "now" ? "tm-spin" : "", "aria-hidden": "true" }), /* @__PURE__ */ import_react43.default.createElement("span", null, s.text, s.state === "now" && row.live.detail ? /* @__PURE__ */ import_react43.default.createElement("small", null, row.live.detail) : null)))) : /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, row.live.text), row.about ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "tm-feed", onClick: () => pick("job", row.about.app_id) }, /* @__PURE__ */ import_react43.default.createElement("small", null, "For"), /* @__PURE__ */ import_react43.default.createElement("b", null, jobLong(row.about))) : null) : null, row.helpers.length ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Its helpers"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-steps" }, row.helpers.map((h) => /* @__PURE__ */ import_react43.default.createElement("li", { key: h.id, className: "is-now" }, /* @__PURE__ */ import_react43.default.createElement("i", { className: "tm-spin", "aria-hidden": "true" }), /* @__PURE__ */ import_react43.default.createElement("span", null, h.name, /* @__PURE__ */ import_react43.default.createElement("small", null, h.live.text))))), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, "They stop when the work is done, and can never do more than the agent that started them.")) : null, /* @__PURE__ */ import_react43.default.createElement("h3", null, mine.length ? "Its open jobs" : "Jobs"), mine.length ? mine.slice(0, 5).map((j) => /* @__PURE__ */ import_react43.default.createElement("button", { key: j.app_id, type: "button", className: "tm-feed", onClick: () => pick("job", j.app_id) }, /* @__PURE__ */ import_react43.default.createElement("b", null, jobLong(j)), /* @__PURE__ */ import_react43.default.createElement("small", { className: j.yours && !j.working ? "is-asks" : "" }, jobNext(j)))) : /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, "No open jobs right now."), mine.length > 5 ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, "And ", mine.length - 5, " more on the board.") : null, !lead && !paused && others.length ? /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-row" }, /* @__PURE__ */ import_react43.default.createElement("select", { "aria-label": `Give ${row.name} a job`, value: job, disabled: off, onChange: (e) => setJob(e.target.value) }, /* @__PURE__ */ import_react43.default.createElement("option", { value: "" }, "Give it a job"), others.map((j) => /* @__PURE__ */ import_react43.default.createElement("option", { key: j.app_id, value: j.app_id }, jobLong(j)))), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", disabled: off || !job, onClick: () => tryIt(() => actions.give(job, row.id), () => setJob("")) }, "Give")) : null, error2 ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-error", role: "alert" }, error2) : null, lead ? null : /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "What it does"), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, agent?.purpose), /* @__PURE__ */ import_react43.default.createElement("h3", null, "What it can't do"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-plain" }, CANNOT.map((c) => /* @__PURE__ */ import_react43.default.createElement("li", { key: c }, c))), /* @__PURE__ */ import_react43.default.createElement(Fold2, { label: "Its instructions" }, /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-text" }, agent?.instructions || "No instructions saved yet.")), /* @__PURE__ */ import_react43.default.createElement(Fold2, { label: "Notes for it", count: notes.length }, [...notes].reverse().map((n, i) => /* @__PURE__ */ import_react43.default.createElement("p", { key: `${n.at}-${i}`, className: "tm-note" }, n.text, /* @__PURE__ */ import_react43.default.createElement("small", null, writer(n.who), ", ", when(n.at), n.until ? `. ${n.until < dayKey3(Date.now()) ? "Ended" : "Until"} ${shortDay2(n.until)}` : ""))), /* @__PURE__ */ import_react43.default.createElement("form", { className: "tm-row", onSubmit: (e) => {
     e.preventDefault();
     if (note.trim()) tryIt(() => actions.note(agent, note.trim()), () => setNote(""));
-  } }, /* @__PURE__ */ import_react43.default.createElement("textarea", { rows: 2, maxLength: 1e3, value: note, disabled: off, "aria-label": `A note for ${row.name}`, placeholder: "Something it should know next time", onChange: (e) => setNote(e.target.value) }), /* @__PURE__ */ import_react43.default.createElement("button", { type: "submit", className: "btn small ghost", disabled: off || !note.trim() }, "Save")))), tech ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Technical details"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-plain" }, techWords(use).map((t) => /* @__PURE__ */ import_react43.default.createElement("li", { key: t }, t)))) : null, /* @__PURE__ */ import_react43.default.createElement(Fold2, { label: "What it has done", count: story.length, open: !row.live && !row.need }, /* @__PURE__ */ import_react43.default.createElement(Story, { list: story, names, read: read4, pick })), lead ? extras : null, lead ? null : /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "link quiet tm-remove", disabled: off, onClick: () => actions.remove(agent) }, "Remove from the team"));
+  } }, /* @__PURE__ */ import_react43.default.createElement("textarea", { rows: 2, maxLength: 1e3, value: note, disabled: off, "aria-label": `A note for ${row.name}`, placeholder: "Something it should know next time", onChange: (e) => setNote(e.target.value) }), /* @__PURE__ */ import_react43.default.createElement("button", { type: "submit", className: "btn small ghost", disabled: off || !note.trim() }, "Save")))), tech ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Technical details"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-plain" }, techWords(use).map((t) => /* @__PURE__ */ import_react43.default.createElement("li", { key: t }, t)))) : null, /* @__PURE__ */ import_react43.default.createElement(Fold2, { label: "What it has done", count: story.length, open: !row.live && !row.need }, /* @__PURE__ */ import_react43.default.createElement(Story, { list: story, names, read: read3, pick })), lead ? extras : null, lead ? null : /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "link quiet tm-remove", disabled: off, onClick: () => actions.remove(agent) }, "Remove from the team"));
 }
-function JobDetails({ job, read: read4, rows: rows2, names, pick, busy, actions }) {
+function JobDetails({ job, read: read3, rows: rows2, names, pick, busy, actions }) {
   const [to, setTo] = (0, import_react43.useState)(""), [error2, setError] = (0, import_react43.useState)("");
-  const story = (read4?.story ?? []).filter((e) => e.jobs.includes(job.app_id)).reverse();
+  const story = (read3?.story ?? []).filter((e) => e.jobs.includes(job.app_id)).reverse();
   const has = rows2.find((r) => r.id === job.agent) ?? rows2[0], lines = sheetLines(job);
   const give = async () => {
     setError("");
@@ -75003,19 +75200,19 @@ function JobDetails({ job, read: read4, rows: rows2, names, pick, busy, actions 
     if (out?.ok) setTo("");
     else setError(out?.message || "That did not finish. Try again.");
   };
-  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h2", null, job.role || jobShort(job)), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, job.company), job.stage === void 0 ? null : /* @__PURE__ */ import_react43.default.createElement(StageBar, { job }), job.group ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, job.group === "done" ? "How it ended" : "Next"), /* @__PURE__ */ import_react43.default.createElement("p", { className: `tm-lead${job.yours && !job.working ? " is-asks" : ""}` }, jobNext(job))) : null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small primary", onClick: () => openJob(job.app_id) }, "Open the job")), job.group === "open" ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "How far along it is"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-parts" }, PART_WORDS.map((p, i) => /* @__PURE__ */ import_react43.default.createElement("li", { key: p, className: lines[i] ? `is-${lines[i]}` : "" }, /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: lines[i] === "done" ? "check" : "clock", size: 13 }), lines[i] === "pen" ? `${PART_DOING[i]} now` : lines[i] === "gap" ? `${p}, once you say yes` : p)))) : null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Who has it"), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "tm-feed tm-who", onClick: () => pick("agent", has.id) }, /* @__PURE__ */ import_react43.default.createElement(Bot, { agent: has, size: 20, mood: moodOf(has) }), /* @__PURE__ */ import_react43.default.createElement("span", null, /* @__PURE__ */ import_react43.default.createElement("b", null, has.name), /* @__PURE__ */ import_react43.default.createElement("small", null, has.role))), job.group === "open" && rows2.length > 1 ? /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-row" }, /* @__PURE__ */ import_react43.default.createElement("select", { "aria-label": "Give this job to", value: to, disabled: Boolean(busy), onChange: (e) => setTo(e.target.value) }, /* @__PURE__ */ import_react43.default.createElement("option", { value: "" }, "Give it to someone else"), rows2.filter((r) => r.id !== has.id && r.state !== "paused").map((r) => /* @__PURE__ */ import_react43.default.createElement("option", { key: r.id, value: r.id }, r.name))), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", disabled: Boolean(busy) || !to, onClick: give }, "Give")) : null, error2 ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-error", role: "alert" }, error2) : null, job.why ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "What the check said"), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, job.why)) : null, story.length ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "What happened"), /* @__PURE__ */ import_react43.default.createElement(Story, { list: story, names, read: read4, pick })) : null);
+  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h2", null, job.role || jobShort(job)), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, job.company), job.stage === void 0 ? null : /* @__PURE__ */ import_react43.default.createElement(StageBar, { job }), job.group ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, job.group === "done" ? "How it ended" : "Next"), /* @__PURE__ */ import_react43.default.createElement("p", { className: `tm-lead${job.yours && !job.working ? " is-asks" : ""}` }, jobNext(job))) : null, /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small primary", onClick: () => openJob(job.app_id) }, "Open the job")), job.group === "open" ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "How far along it is"), /* @__PURE__ */ import_react43.default.createElement("ul", { className: "tm-parts" }, PART_WORDS.map((p, i) => /* @__PURE__ */ import_react43.default.createElement("li", { key: p, className: lines[i] ? `is-${lines[i]}` : "" }, /* @__PURE__ */ import_react43.default.createElement(Icon2, { name: lines[i] === "done" ? "check" : "clock", size: 13 }), lines[i] === "pen" ? `${PART_DOING[i]} now` : lines[i] === "gap" ? `${p}, once you say yes` : p)))) : null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Who has it"), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "tm-feed tm-who", onClick: () => pick("agent", has.id) }, /* @__PURE__ */ import_react43.default.createElement(Bot, { agent: has, size: 20, mood: moodOf(has) }), /* @__PURE__ */ import_react43.default.createElement("span", null, /* @__PURE__ */ import_react43.default.createElement("b", null, has.name), /* @__PURE__ */ import_react43.default.createElement("small", null, has.role))), job.group === "open" && rows2.length > 1 ? /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-row" }, /* @__PURE__ */ import_react43.default.createElement("select", { "aria-label": "Give this job to", value: to, disabled: Boolean(busy), onChange: (e) => setTo(e.target.value) }, /* @__PURE__ */ import_react43.default.createElement("option", { value: "" }, "Give it to someone else"), rows2.filter((r) => r.id !== has.id && r.state !== "paused").map((r) => /* @__PURE__ */ import_react43.default.createElement("option", { key: r.id, value: r.id }, r.name))), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", disabled: Boolean(busy) || !to, onClick: give }, "Give")) : null, error2 ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-error", role: "alert" }, error2) : null, job.why ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "What the check said"), /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-lead" }, job.why)) : null, story.length ? /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "What happened"), /* @__PURE__ */ import_react43.default.createElement(Story, { list: story, names, read: read3, pick })) : null);
 }
-function ItemDetails({ item, read: read4, rows: rows2, names, pick }) {
+function ItemDetails({ item, read: read3, rows: rows2, names, pick }) {
   const [all2, setAll] = (0, import_react43.useState)(false);
-  const w = itemWords(item, { names, read: read4 }), from = rows2.find((r) => r.id === item.from) ?? rows2[0], job = (id) => read4?.named?.[id] ?? null;
+  const w = itemWords(item, { names, read: read3 }), from = rows2.find((r) => r.id === item.from) ?? rows2[0], job = (id) => read3?.named?.[id] ?? null;
   const jobs = item.kind === "check" ? [...item.jobs].sort((a, b) => Number(Boolean(job(b)?.kept)) - Number(Boolean(job(a)?.kept))) : item.jobs, first = 15;
-  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, dayWords3(item.day, read4.today), ", ", clock3(item.at), clock3(item.until) !== clock3(item.at) ? ` to ${clock3(item.until)}` : ""), /* @__PURE__ */ import_react43.default.createElement("h2", null, w.says), w.text ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-quote" }, w.text) : null, jobs.length ? /* @__PURE__ */ import_react43.default.createElement("h3", null, jobs.length === 1 ? "The job" : "The jobs") : null, (all2 ? jobs : jobs.slice(0, first)).map((id) => {
+  return /* @__PURE__ */ import_react43.default.createElement(import_react43.default.Fragment, null, /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-hint" }, dayWords3(item.day, read3.today), ", ", clock3(item.at), clock3(item.until) !== clock3(item.at) ? ` to ${clock3(item.until)}` : ""), /* @__PURE__ */ import_react43.default.createElement("h2", null, w.says), w.text ? /* @__PURE__ */ import_react43.default.createElement("p", { className: "tm-quote" }, w.text) : null, jobs.length ? /* @__PURE__ */ import_react43.default.createElement("h3", null, jobs.length === 1 ? "The job" : "The jobs") : null, (all2 ? jobs : jobs.slice(0, first)).map((id) => {
     const j = job(id);
     return /* @__PURE__ */ import_react43.default.createElement("button", { key: id, type: "button", className: "tm-feed", onClick: () => pick("job", id) }, item.kind === "check" ? /* @__PURE__ */ import_react43.default.createElement("small", { className: j?.kept ? "is-kept" : "" }, j?.kept ? "Kept" : "Left out") : null, /* @__PURE__ */ import_react43.default.createElement("b", null, jobLong(j)), item.kind === "check" && j?.why ? /* @__PURE__ */ import_react43.default.createElement("span", null, j.why) : null);
   }), !all2 && jobs.length > first ? /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "link", onClick: () => setAll(true) }, "Show ", jobs.length - first, " more") : null, /* @__PURE__ */ import_react43.default.createElement("h3", null, "Who"), /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "tm-feed tm-who", onClick: () => pick("agent", from.id) }, /* @__PURE__ */ import_react43.default.createElement(Bot, { agent: from, size: 20, mood: moodOf(from) }), /* @__PURE__ */ import_react43.default.createElement("span", null, /* @__PURE__ */ import_react43.default.createElement("b", null, from.name), /* @__PURE__ */ import_react43.default.createElement("small", null, from.role))), /* @__PURE__ */ import_react43.default.createElement("div", { className: "tm-acts" }, /* @__PURE__ */ import_react43.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => goPlace(from.id === "hax" ? "hj-hax" : agentPlace(from.id)) }, "Open its chat")));
 }
 function TeamDetails(props) {
-  const { picked: picked2, pick, rows: rows2, names, read: read4, agents, proposals, proposalCard, usage } = props;
+  const { picked: picked2, pick, rows: rows2, names, read: read3, agents, proposals, proposalCard, usage } = props;
   const box = (0, import_react43.useRef)(null);
   (0, import_react43.useEffect)(() => {
     try {
@@ -75032,11 +75229,11 @@ function TeamDetails(props) {
       return row ? /* @__PURE__ */ import_react43.default.createElement(AgentDetails, { key: id, ...props, row, agent: agents.find((a) => a.id === id), use: usage?.agents?.[id] }) : null;
     }
     if (kind === "job") {
-      const job = read4?.jobs?.find((j) => j.app_id === id), named = read4?.named?.[id];
+      const job = read3?.jobs?.find((j) => j.app_id === id), named = read3?.named?.[id];
       return job || named ? /* @__PURE__ */ import_react43.default.createElement(JobDetails, { key: id, ...props, job: { ...named, ...job, app_id: id } }) : null;
     }
     if (kind === "item") {
-      const item = read4?.story?.find((e) => e.id === id);
+      const item = read3?.story?.find((e) => e.id === id);
       return item ? /* @__PURE__ */ import_react43.default.createElement(ItemDetails, { key: id, ...props, item }) : null;
     }
     if (kind === "proposal") {
@@ -75114,11 +75311,11 @@ function actionError(error2) {
   return `That did not finish. ${plainReason(error2)}`;
 }
 function listNames(values) {
-  const list2 = values.map((value) => cleanText(value)).filter(Boolean);
-  if (!list2.length) return "";
-  if (list2.length === 1) return list2[0];
-  if (list2.length === 2) return `${list2[0]} and ${list2[1]}`;
-  return `${list2.slice(0, -1).join(", ")} and ${list2[list2.length - 1]}`;
+  const list3 = values.map((value) => cleanText(value)).filter(Boolean);
+  if (!list3.length) return "";
+  if (list3.length === 1) return list3[0];
+  if (list3.length === 2) return `${list3[0]} and ${list3[1]}`;
+  return `${list3.slice(0, -1).join(", ")} and ${list3[list3.length - 1]}`;
 }
 function actorWords(actor, agents) {
   const raw = String(actor ?? "");
@@ -75190,11 +75387,11 @@ function proposalView(proposal, agents, kindName = (id) => id) {
       const changes = [];
       for (const [field, label] of FIELD_LABELS2) {
         if (Array.isArray(entry[field])) {
-          const show = (list2) => (field === "kinds" ? (list2 ?? []).map(kindName) : list2 ?? []).join(", "), to = show(entry[field]), from = show(current2?.[field]);
+          const show = (list3) => (field === "kinds" ? (list3 ?? []).map(kindName) : list3 ?? []).join(", "), to = show(entry[field]), from = show(current2?.[field]);
           if (to !== from) changes.push({ label, from, to: to || "any" });
         } else if (entry[field] !== void 0 && typeof entry[field] === "string") {
-          const read4 = (v) => field === "instructions" ? cleanBlock(v) : field === "tone" ? COLOUR_NAMES[v] ?? "" : cleanText(v);
-          const to = read4(entry[field]), from = current2 ? read4(current2[field]) : "";
+          const read3 = (v) => field === "instructions" ? cleanBlock(v) : field === "tone" ? COLOUR_NAMES[v] ?? "" : cleanText(v);
+          const to = read3(entry[field]), from = current2 ? read3(current2[field]) : "";
           if (to && to !== from) changes.push({ label, from, to });
         }
       }
@@ -75417,8 +75614,8 @@ function validateAgentValues(values, { agents = [], exceptIds = [] } = {}) {
 var EDIT_FIELDS = ["team_name", "tone", "kinds", "name", "area", "purpose", "instructions"];
 function lookOf(values, agents = []) {
   const id = values.id || "new", all2 = Array.isArray(agents) ? agents : [];
-  const list2 = all2.some((a) => a.id === id) ? all2.map((a) => a.id === id ? { ...a, ...values, id } : a) : [...all2, { ...values, id, created_at: "9999" }];
-  return agentLooks(list2).get(id);
+  const list3 = all2.some((a) => a.id === id) ? all2.map((a) => a.id === id ? { ...a, ...values, id } : a) : [...all2, { ...values, id, created_at: "9999" }];
+  return agentLooks(list3).get(id);
 }
 function AgentFieldSet({ prefix, values, errors, onChange, refs, agents = [], kinds = [] }) {
   const err = (name) => errors && errors[name] || "";
@@ -75551,28 +75748,28 @@ var READS = ["team", "teamDay", "jobteam", "settings"];
 var LOOK_AGAIN = 1e4;
 function TeamDeskPage({ useSessions, useSessionStatus }) {
   const state5 = useV3();
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   const team = state5.data.team;
   const agents = (0, import_react44.useMemo)(() => Array.isArray(team?.agents) ? team.agents.filter((agent) => agent && typeof agent === "object") : [], [team]);
   const removedAgents = (0, import_react44.useMemo)(() => agents.filter((agent) => agent.state === "removed"), [agents]);
   const proposals = (0, import_react44.useMemo)(() => {
-    const list3 = team?.proposals?.proposals;
-    if (Array.isArray(list3)) return list3.filter((proposal) => proposal && typeof proposal === "object");
+    const list4 = team?.proposals?.proposals;
+    if (Array.isArray(list4)) return list4.filter((proposal) => proposal && typeof proposal === "object");
     return Array.isArray(team?.proposals) ? team.proposals.filter((proposal) => proposal && typeof proposal === "object") : [];
   }, [team]);
   const changes = (0, import_react44.useMemo)(() => Array.isArray(team?.changes) ? team.changes.filter((entry) => entry && typeof entry === "object") : [], [team]);
   const reports = Array.isArray(state5.data.reports?.reports) ? state5.data.reports.reports : [];
-  const read4 = state5.data.teamDay ?? null;
+  const read3 = state5.data.teamDay ?? null;
   const rows2 = (0, import_react44.useMemo)(() => teamRows({
     team,
-    list: list2,
+    list: list3,
     statuses,
-    read: read4,
+    read: read3,
     needs: state5.data.foryou?.truth?.needs ?? [],
     approvals: state5.data.approvals?.pending ?? [],
     next: String(state5.data.watch?.next_run_when ?? "")
-  }), [team, list2, statuses, read4, state5.data.foryou, state5.data.approvals, state5.data.watch]);
+  }), [team, list3, statuses, read3, state5.data.foryou, state5.data.approvals, state5.data.watch]);
   const names = (0, import_react44.useMemo)(() => Object.fromEntries(rows2.map((r) => [r.id, r.name])), [rows2.map((r) => `${r.id}:${r.name}`).join()]);
   const needsCount = needsWaitingCount(state5.data).count;
   const [chosen, setPicked] = (0, import_react44.useState)(null);
@@ -75819,7 +76016,7 @@ function TeamDeskPage({ useSessions, useSessionStatus }) {
   };
   const giveJob = async (jobId, to) => {
     if (busy) return { ok: false, message: "Another change is still saving. Try again in a moment." };
-    if (read4?.jobs?.find((j) => j.app_id === jobId)?.agent === to) return { ok: true };
+    if (read3?.jobs?.find((j) => j.app_id === jobId)?.agent === to) return { ok: true };
     setBusy(`give:${jobId}`);
     setPageError("");
     const has = agents.find((a) => (a.owned_jobs ?? []).includes(jobId)), name = rows2.find((r) => r.id === to)?.name ?? "Hax";
@@ -75876,7 +76073,7 @@ function TeamDeskPage({ useSessions, useSessionStatus }) {
       pick,
       rows: rows2,
       names,
-      read: read4,
+      read: read3,
       agents,
       proposals,
       proposalCard,
@@ -75906,13 +76103,13 @@ function TeamDeskPage({ useSessions, useSessionStatus }) {
     globalThis.addEventListener?.("haxjobs:open-needs", show);
     return () => globalThis.removeEventListener?.("haxjobs:open-needs", show);
   }, []);
-  return /* @__PURE__ */ import_react44.default.createElement(V3Frame, { title: "Your team", sub, place: "team", pageClass: "team-page", side, sideHolds: Boolean(side && picked2) }, /* @__PURE__ */ import_react44.default.createElement("style", null, import_team3.default), loading2 ? /* @__PURE__ */ import_react44.default.createElement(LoadingDesk, null) : null, showReadError ? /* @__PURE__ */ import_react44.default.createElement(ReadErrorDesk, { onRetry: retryReads, retrying }) : null, !loading2 && !showReadError ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-desk", ref: pageRef, tabIndex: -1 }, staleText ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-warn", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, staleText), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: retryReads, disabled: retrying, "aria-busy": retrying || void 0 }, retrying ? "Reading\u2026" : "Try again"))) : null, suggested2 && !picked2 && !showNeeds ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, "Hax suggests ", suggested2 === 1 ? "a change" : `${suggested2} changes`, " to your team."), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setShowNeeds(true) }, "See ", suggested2 === 1 ? "it" : "them"))) : null, pageError ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-error", role: "alert", ref: pageErrorRef, tabIndex: -1 }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, pageError), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setPageError("") }, "Dismiss"))) : null, notice ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-ok", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, notice), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setNotice("") }, "Dismiss"))) : null, !read4 && state5.errors?.teamDay ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "team-banner is-warn", role: "status" }, "What your team did and the jobs could not be read just now. The team is right.") : null, rows2.length > 1 || (read4?.jobs?.length ?? 0) > 0 ? /* @__PURE__ */ import_react44.default.createElement(TeamLanes, { rows: rows2, read: read4, names, picked: picked2, pick, lit: lit2, setLit, giving, drop: (to) => {
+  return /* @__PURE__ */ import_react44.default.createElement(V3Frame, { title: "Your team", sub, place: "team", pageClass: "team-page", side, sideHolds: Boolean(side && picked2) }, /* @__PURE__ */ import_react44.default.createElement("style", null, import_team3.default), loading2 ? /* @__PURE__ */ import_react44.default.createElement(LoadingDesk, null) : null, showReadError ? /* @__PURE__ */ import_react44.default.createElement(ReadErrorDesk, { onRetry: retryReads, retrying }) : null, !loading2 && !showReadError ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-desk", ref: pageRef, tabIndex: -1 }, staleText ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-warn", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, staleText), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: retryReads, disabled: retrying, "aria-busy": retrying || void 0 }, retrying ? "Reading\u2026" : "Try again"))) : null, suggested2 && !picked2 && !showNeeds ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner", role: "status" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, "Hax suggests ", suggested2 === 1 ? "a change" : `${suggested2} changes`, " to your team."), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setShowNeeds(true) }, "See ", suggested2 === 1 ? "it" : "them"))) : null, pageError ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-error", role: "alert", ref: pageErrorRef, tabIndex: -1 }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, pageError), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setPageError("") }, "Dismiss"))) : null, notice ? /* @__PURE__ */ import_react44.default.createElement("div", { className: "team-banner is-ok", role: "status", "aria-live": "polite" }, /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-main" }, notice), /* @__PURE__ */ import_react44.default.createElement("span", { className: "team-banner-acts" }, /* @__PURE__ */ import_react44.default.createElement("button", { type: "button", className: "btn small ghost", onClick: () => setNotice("") }, "Dismiss"))) : null, !read3 && state5.errors?.teamDay ? /* @__PURE__ */ import_react44.default.createElement("p", { className: "team-banner is-warn", role: "status" }, "What your team did and the jobs could not be read just now. The team is right.") : null, rows2.length > 1 || (read3?.jobs?.length ?? 0) > 0 ? /* @__PURE__ */ import_react44.default.createElement(TeamLanes, { rows: rows2, read: read3, names, picked: picked2, pick, lit: lit2, setLit, giving, drop: (to) => {
     const job = giving;
     setGiving(null);
     if (job) giveJob(job, to).then((out) => {
       if (!out.ok) setPageError(out.message);
     });
-  } }) : null, /* @__PURE__ */ import_react44.default.createElement(TeamOffers, { alone: rows2.length === 1, proposals, picked: picked2, pick, busy, onAdd: (item) => settleSuggestion(item, true), onLater: (item) => settleSuggestion(item, false), onAskHax: () => goPlace("hj-hax") }), read4 ? /* @__PURE__ */ import_react44.default.createElement(TeamJobs, { read: read4, rows: rows2, picked: picked2, pick, lit: lit2, setLit, setGiving }) : null) : null, sheet ? /* @__PURE__ */ import_react44.default.createElement(SheetPortal, { theme: state5.theme, themeId: state5.themeId }, /* @__PURE__ */ import_react44.default.createElement(EditorSheet, { kinds, key: sheet.agent.id, agent: sheet.agent, agents, onClose: () => setSheet(null), onDone: onSheetDone })) : null, removeTarget ? /* @__PURE__ */ import_react44.default.createElement(SheetPortal, { theme: state5.theme, themeId: state5.themeId }, /* @__PURE__ */ import_react44.default.createElement(RemoveDialog, { key: removeTarget.id, agent: removeTarget, onClose: () => setRemoveTarget(null), onConfirm: () => removeAgent(removeTarget) })) : null);
+  } }) : null, /* @__PURE__ */ import_react44.default.createElement(TeamOffers, { alone: rows2.length === 1, proposals, picked: picked2, pick, busy, onAdd: (item) => settleSuggestion(item, true), onLater: (item) => settleSuggestion(item, false), onAskHax: () => goPlace("hj-hax") }), read3 ? /* @__PURE__ */ import_react44.default.createElement(TeamJobs, { read: read3, rows: rows2, picked: picked2, pick, lit: lit2, setLit, setGiving }) : null) : null, sheet ? /* @__PURE__ */ import_react44.default.createElement(SheetPortal, { theme: state5.theme, themeId: state5.themeId }, /* @__PURE__ */ import_react44.default.createElement(EditorSheet, { kinds, key: sheet.agent.id, agent: sheet.agent, agents, onClose: () => setSheet(null), onDone: onSheetDone })) : null, removeTarget ? /* @__PURE__ */ import_react44.default.createElement(SheetPortal, { theme: state5.theme, themeId: state5.themeId }, /* @__PURE__ */ import_react44.default.createElement(RemoveDialog, { key: removeTarget.id, agent: removeTarget, onClose: () => setRemoveTarget(null), onConfirm: () => removeAgent(removeTarget) })) : null);
 }
 
 // app/v3/SettingsTeam.jsx
@@ -76013,7 +76210,7 @@ var ABOUT = {
   }
 };
 function Choice({ field, label, value, onPick }) {
-  return /* @__PURE__ */ import_react46.default.createElement("span", { className: "hjs-seg hjs-chat-seg", role: "radiogroup", "aria-label": label }, Object.entries(CHAT_CHOICES[field]).map(([id, words6]) => /* @__PURE__ */ import_react46.default.createElement("button", { key: id, type: "button", role: "radio", "aria-checked": value === id, className: value === id ? "on" : "", onClick: () => onPick(field, id) }, words6)));
+  return /* @__PURE__ */ import_react46.default.createElement("span", { className: "hjs-seg hjs-chat-seg", role: "radiogroup", "aria-label": label }, Object.entries(CHAT_CHOICES[field]).map(([id, words5]) => /* @__PURE__ */ import_react46.default.createElement("button", { key: id, type: "button", role: "radio", "aria-checked": value === id, className: value === id ? "on" : "", onClick: () => onPick(field, id) }, words5)));
 }
 var SAID = [
   ["Your three strongest jobs all close this week.", "Read your saved jobs, and 2 more steps", ["Read your saved jobs", "Checked the closing dates", "Read the Example Ltd advert"], true],
@@ -76025,7 +76222,7 @@ function Preview({ chat }) {
   const [done2, setDone] = (0, import_react46.useState)(false);
   const folded2 = done2 && chat.fold === "done";
   const says = !folded2 || chat.keep === "all";
-  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-demo", "aria-label": "What a turn looks like with these choices" }, /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-tabs", role: "tablist", "aria-label": "Show the example" }, [[false, "While Hax works"], [true, "When it is done"]].map(([v, words6]) => /* @__PURE__ */ import_react46.default.createElement("button", { key: words6, type: "button", role: "tab", "aria-selected": done2 === v, className: done2 === v ? "on" : "", onClick: () => setDone(v) }, words6))), /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-turn" }, /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-who" }, /* @__PURE__ */ import_react46.default.createElement(Mark, { size: 16 }), " ", /* @__PURE__ */ import_react46.default.createElement("b", null, "Hax"), done2 ? /* @__PURE__ */ import_react46.default.createElement("span", null, "Done in 2 min") : null), sayings(chat.updates).map(([said, run, steps]) => /* @__PURE__ */ import_react46.default.createElement(import_react46.default.Fragment, { key: run }, says && said ? /* @__PURE__ */ import_react46.default.createElement("p", { className: done2 ? "is-past" : "" }, said) : null, folded2 || chat.work === "hidden" ? null : chat.work === "short" || done2 && chat.work === "detailed" ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-step" }, run) : steps.map((s) => /* @__PURE__ */ import_react46.default.createElement("p", { key: s, className: "hjs-chat-step" }, s, chat.work === "everything" ? /* @__PURE__ */ import_react46.default.createElement("span", null, "what went in, what came back") : null)))), done2 ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-answer" }, "Example Ltd is the one to go for first. It fits your hours and closes on Friday.") : /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-live" }, /* @__PURE__ */ import_react46.default.createElement("i", null), /* @__PURE__ */ import_react46.default.createElement("i", null), /* @__PURE__ */ import_react46.default.createElement("i", null), " Comparing the last two"), done2 && chat.usage === "shown" ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-used" }, "Usage 48k tok") : null));
+  return /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-demo", "aria-label": "What a turn looks like with these choices" }, /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-tabs", role: "tablist", "aria-label": "Show the example" }, [[false, "While Hax works"], [true, "When it is done"]].map(([v, words5]) => /* @__PURE__ */ import_react46.default.createElement("button", { key: words5, type: "button", role: "tab", "aria-selected": done2 === v, className: done2 === v ? "on" : "", onClick: () => setDone(v) }, words5))), /* @__PURE__ */ import_react46.default.createElement("div", { className: "hjs-chat-turn" }, /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-who" }, /* @__PURE__ */ import_react46.default.createElement(Mark, { size: 16 }), " ", /* @__PURE__ */ import_react46.default.createElement("b", null, "Hax"), done2 ? /* @__PURE__ */ import_react46.default.createElement("span", null, "Done in 2 min") : null), sayings(chat.updates).map(([said, run, steps]) => /* @__PURE__ */ import_react46.default.createElement(import_react46.default.Fragment, { key: run }, says && said ? /* @__PURE__ */ import_react46.default.createElement("p", { className: done2 ? "is-past" : "" }, said) : null, folded2 || chat.work === "hidden" ? null : chat.work === "short" || done2 && chat.work === "detailed" ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-step" }, run) : steps.map((s) => /* @__PURE__ */ import_react46.default.createElement("p", { key: s, className: "hjs-chat-step" }, s, chat.work === "everything" ? /* @__PURE__ */ import_react46.default.createElement("span", null, "what went in, what came back") : null)))), done2 ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-answer" }, "Example Ltd is the one to go for first. It fits your hours and closes on Friday.") : /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-live" }, /* @__PURE__ */ import_react46.default.createElement("i", null), /* @__PURE__ */ import_react46.default.createElement("i", null), /* @__PURE__ */ import_react46.default.createElement("i", null), " Comparing the last two"), done2 && chat.usage === "shown" ? /* @__PURE__ */ import_react46.default.createElement("p", { className: "hjs-chat-used" }, "Usage 48k tok") : null));
 }
 function ChatSection() {
   const chat = chatSettings();
@@ -76745,7 +76942,7 @@ var warned = /* @__PURE__ */ new Set();
 function ApprovalGate() {
   const state5 = useV3();
   const [reading, setReading] = (0, import_react49.useState)(null);
-  const read4 = reading ? (state5.data.approvals?.sends ?? []).find((c) => c.request_id === reading) : null;
+  const read3 = reading ? (state5.data.approvals?.sends ?? []).find((c) => c.request_id === reading) : null;
   const sending = (state5.data.approvals?.sends ?? []).some((c) => c.state === "sending");
   (0, import_react49.useEffect)(() => {
     const timer2 = setInterval(() => {
@@ -76773,7 +76970,7 @@ function ApprovalGate() {
   }, []);
   const leave = () => setReading(null);
   (0, import_react49.useEffect)(() => {
-    if (!read4) return void 0;
+    if (!read3) return void 0;
     const key = (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -76782,13 +76979,13 @@ function ApprovalGate() {
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
-  }, [read4]);
-  if (!read4) return null;
-  const employer = read4.employer ?? read4.payload?.employer ?? "this employer";
-  const words6 = read4.state === "press_yourself" ? { title: `Your answers for ${employer}`, note: "Check them, then press Submit on their site. Nothing here sends it.", actions: read4.url ? [{ id: "form", label: "Open the form", primary: true, run: () => openAddress(read4.url) }] : [] } : { title: `The answers for ${employer}`, note: "What the card held.", actions: [] };
+  }, [read3]);
+  if (!read3) return null;
+  const employer = read3.employer ?? read3.payload?.employer ?? "this employer";
+  const words5 = read3.state === "press_yourself" ? { title: `Your answers for ${employer}`, note: "Check them, then press Submit on their site. Nothing here sends it.", actions: read3.url ? [{ id: "form", label: "Open the form", primary: true, run: () => openAddress(read3.url) }] : [] } : { title: `The answers for ${employer}`, note: "What the card held.", actions: [] };
   return /* @__PURE__ */ import_react49.default.createElement("div", { className: "hjs-scrim hjs-gate hj3", "data-theme": state5.theme, "data-hj-theme": state5.themeId, role: "presentation", onMouseDown: (e) => {
     if (e.target === e.currentTarget) leave();
-  } }, /* @__PURE__ */ import_react49.default.createElement("style", null, import_settings4.default), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hjs-gate-box sheet-wide" }, /* @__PURE__ */ import_react49.default.createElement(SheetReader, { card: read4, ...words6, onClose: leave })));
+  } }, /* @__PURE__ */ import_react49.default.createElement("style", null, import_settings4.default), /* @__PURE__ */ import_react49.default.createElement("div", { className: "hjs-gate-box sheet-wide" }, /* @__PURE__ */ import_react49.default.createElement(SheetReader, { card: read3, ...words5, onClose: leave })));
 }
 
 // app/v3/Rail.jsx
@@ -76862,11 +77059,11 @@ function V3Rail({ wide = true, usePanelInfo, selectPanel, useSessions, useSessio
   const state5 = useV3();
   const activePanel = typeof usePanelInfo === "function" ? usePanelInfo((s) => s?.activePanelId ?? null) : null;
   const section = activePanel ? columnSectionOf(activePanel) ?? "search" : "search";
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
-  const running = runningCount(list2, statuses);
-  const agents = agentRows({ team: state5.data.team, list: list2, statuses });
-  const talking = section === "search" ? agentOnScreen(list2) : null;
+  const running = runningCount(list3, statuses);
+  const agents = agentRows({ team: state5.data.team, list: list3, statuses });
+  const talking = section === "search" ? agentOnScreen(list3) : null;
   const [fold, setFold] = (0, import_react50.useState)(null);
   const unfolded = fold ?? Boolean(talking);
   const wasTalking = (0, import_react50.useRef)(null);
@@ -77054,12 +77251,12 @@ function HaxMobileNav({ place: place3 = "search" }) {
 
 // app/TalkPicker.jsx
 var import_react52 = __toESM(require("react"), 1);
-function TalkPicker({ name, current: current2 = null, team = null, list: list2 = null, statuses = null, select = null }) {
+function TalkPicker({ name, current: current2 = null, team = null, list: list3 = null, statuses = null, select = null }) {
   const [open3, setOpen] = (0, import_react52.useState)(false);
   const box = (0, import_react52.useRef)(null);
   const button = (0, import_react52.useRef)(null);
   const state5 = useV3();
-  const agents = agentRows({ team, list: list2, statuses });
+  const agents = agentRows({ team, list: list3, statuses });
   (0, import_react52.useEffect)(() => {
     if (!open3) return void 0;
     box.current?.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
@@ -77124,15 +77321,15 @@ function holdTalkLook(root = document.documentElement) {
 // app/HaxHeader.jsx
 var import_v32 = __toESM(require_v3(), 1);
 var import_inbox2 = __toESM(require_inbox(), 1);
-var import_hax_header4 = __toESM(require_hax_header(), 1);
+var import_hax_header3 = __toESM(require_hax_header(), 1);
 var import_hax_mobile_nav = __toESM(require_hax_mobile_nav(), 1);
 var import_hax_tokens2 = __toESM(require_hax_tokens(), 1);
 function HaxHeaderLayer({ children, sessionId, useSessions, useSessionStatus, useTheme, select }) {
   const theme = schemeOf(useTheme);
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   if (!isHaxConversation(sessionId, homeSession.chosen())) return children;
-  return /* @__PURE__ */ import_react53.default.createElement(HaxHeader, { theme, select, agentId: agentOfSession(sessionId), list: list2, statuses, sessionId });
+  return /* @__PURE__ */ import_react53.default.createElement(HaxHeader, { theme, select, agentId: agentOfSession(sessionId), list: list3, statuses, sessionId });
 }
 function RefreshButton({ agentId = null, name = "Hax" }) {
   const [state5, setState] = (0, import_react53.useState)({ busy: false, note: null });
@@ -77167,8 +77364,9 @@ function RefreshButton({ agentId = null, name = "Hax" }) {
     /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-refresh-label" }, "Fresh")
   ), state5.note ? /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-refresh-note", role: "status" }, state5.note) : null);
 }
-function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, statuses = null, sessionId = null }) {
+function HaxHeader({ theme, select = null, agentId = null, list: list3 = null, statuses = null, sessionId = null }) {
   const state5 = useV3();
+  const artifacts = useArtifacts();
   const saved2 = agentId ? (state5.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null;
   const name = agentId ? saved2?.team_name ?? "Agent" : "Hax";
   const headRef = (0, import_react53.useRef)(null);
@@ -77180,9 +77378,11 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
   const notifUnread = notifShape.notificationCounts.unread || 0;
   const planOpen2 = usePlanOpen() !== null && !agentId;
   const elicitation = state5.data.elicitation;
-  const current2 = sessionId ? list2?.byId?.[sessionId] : null;
+  const current2 = sessionId ? list3?.byId?.[sessionId] : null;
   const currentStatus = sessionId ? typeof statuses?.get === "function" ? statuses.get(sessionId) : statuses?.[sessionId] : null;
   const working = Boolean((currentStatus?.running ?? current2?.running) === true);
+  const liveQuestions = sessionId ? liveQuestionPages(artifacts.artifacts, sessionId).length : 0;
+  const headWork = headerWorkState({ running: working, liveQuestions });
   (0, import_react53.useEffect)(() => {
     loadV3().catch(() => {
     });
@@ -77272,7 +77472,7 @@ function HaxHeader({ theme, select = null, agentId = null, list: list2 = null, s
       globalThis.removeEventListener?.("haxjobs:open-learning", openLearning);
     };
   }, []);
-  return /* @__PURE__ */ import_react53.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state5.theme || theme, "data-hj-theme": state5.themeId }, /* @__PURE__ */ import_react53.default.createElement("style", null, import_v32.default + import_hax_header4.default + import_hax_mobile_nav.default + import_hax_tokens2.default + import_inbox2.default), /* @__PURE__ */ import_react53.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react53.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react53.default.createElement(Bot, { agent: saved2, size: 32 }) : /* @__PURE__ */ import_react53.default.createElement(Mark, { size: 32 })), /* @__PURE__ */ import_react53.default.createElement(TalkPicker, { name, current: agentId, team: state5.data.team, list: list2, statuses, select }), agentId && saved2 ? /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-role" }, saved2.name) : null), working ? /* @__PURE__ */ import_react53.default.createElement("button", { type: "button", className: "hax-head-working", onClick: () => openDeskRun(sessionId || null), "aria-label": `${name} is working. Open the run.` }, /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-dot", "aria-hidden": "true" }), name, " is working", /* @__PURE__ */ import_react53.default.createElement("span", null, "View")) : null, /* @__PURE__ */ import_react53.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react53.default.createElement(PlanButton, null), /* @__PURE__ */ import_react53.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react53.default.createElement(
+  return /* @__PURE__ */ import_react53.default.createElement("div", { className: `hj3 hax-shell${planOpen2 ? " has-plan" : ""}`, "data-theme": state5.theme || theme, "data-hj-theme": state5.themeId }, /* @__PURE__ */ import_react53.default.createElement("style", null, import_v32.default + import_hax_header3.default + import_hax_mobile_nav.default + import_hax_tokens2.default + import_inbox2.default), /* @__PURE__ */ import_react53.default.createElement("header", { className: "hax-head", "aria-label": name, ref: headRef }, /* @__PURE__ */ import_react53.default.createElement("div", { className: "hax-head-id" }, /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-mark", "aria-hidden": "true" }, agentId ? /* @__PURE__ */ import_react53.default.createElement(Bot, { agent: saved2, size: 32 }) : /* @__PURE__ */ import_react53.default.createElement(Mark, { size: 32 })), /* @__PURE__ */ import_react53.default.createElement(TalkPicker, { name, current: agentId, team: state5.data.team, list: list3, statuses, select }), agentId && saved2 ? /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-role" }, saved2.name) : null), headWork === "waiting" ? /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-waiting", role: "status", "aria-label": `${name} is waiting for your answer.` }, /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-dot", "aria-hidden": "true" }), "Waiting for you") : working ? /* @__PURE__ */ import_react53.default.createElement("button", { type: "button", className: "hax-head-working", onClick: () => openDeskRun(sessionId || null), "aria-label": `${name} is working. Open the run.` }, /* @__PURE__ */ import_react53.default.createElement("span", { className: "hax-head-dot", "aria-hidden": "true" }), name, " is working", /* @__PURE__ */ import_react53.default.createElement("span", null, "View")) : null, /* @__PURE__ */ import_react53.default.createElement("div", { className: "hax-head-actions" }, agentId ? null : /* @__PURE__ */ import_react53.default.createElement(PlanButton, null), /* @__PURE__ */ import_react53.default.createElement(RefreshButton, { agentId, name }), /* @__PURE__ */ import_react53.default.createElement(
     "button",
     {
       type: "button",
@@ -77377,7 +77577,7 @@ var PLAN_KEYS = /* @__PURE__ */ new Set(["items", "scope", "intro", "advance", "
 var CLOSE_KEYS = /* @__PURE__ */ new Set(["recap", "question", "options", "done"]);
 var INTRO_MAX = 160;
 var PAST_MAX = 12;
-var isObject2 = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+var isObject3 = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 var text = (v) => typeof v === "string" ? v.trim() : "";
 var clamp = (s, n) => s.length > n ? s.slice(0, n) : s;
 function bareName2(name) {
@@ -77386,11 +77586,11 @@ function bareName2(name) {
   return parts2.at(-1) ?? n;
 }
 function parseArgs(raw) {
-  if (isObject2(raw)) return raw;
+  if (isObject3(raw)) return raw;
   if (typeof raw === "string" && raw.trim()) {
     try {
       const parsed = JSON.parse(raw);
-      return isObject2(parsed) ? parsed : {};
+      return isObject3(parsed) ? parsed : {};
     } catch {
       return {};
     }
@@ -77421,7 +77621,7 @@ function normalizeSteps(raw) {
   const seen = /* @__PURE__ */ new Set();
   const steps = [];
   for (const [i, item] of raw.entries()) {
-    if (!isObject2(item)) throw new Error(`items[${i}] must be an object with content and status`);
+    if (!isObject3(item)) throw new Error(`items[${i}] must be an object with content and status`);
     const extra = Object.keys(item).filter((k) => k !== "content" && k !== "status");
     if (extra.length) throw new Error(`items[${i}] has unknown field ${extra[0]}`);
     const content = text(item.content);
@@ -77526,7 +77726,7 @@ function normalizeClose(rawArgs) {
   const rawOptions = args.options;
   if (rawOptions !== void 0 && !Array.isArray(rawOptions)) throw new Error("options must be an array of one or two { label, reply } buttons");
   const options = (rawOptions ?? []).map((option, i) => {
-    if (!isObject2(option)) throw new Error(`options[${i}] must be an object with label and reply`);
+    if (!isObject3(option)) throw new Error(`options[${i}] must be an object with label and reply`);
     const extra = Object.keys(option).filter((k) => k !== "label" && k !== "reply");
     if (extra.length) throw new Error(`options[${i}] has unknown field ${extra[0]}`);
     const label = text(option.label);
@@ -77545,13 +77745,13 @@ function normalizeClose(rawArgs) {
 function applyWrapCall(state5, rawArgs, { at: at2 = null } = {}) {
   const base = state5 ?? initPlan();
   const parsed = normalizeClose(rawArgs);
-  const list2 = base.steps ?? [];
+  const list3 = base.steps ?? [];
   const named = parseArgs(rawArgs).done ?? [];
   if (!Array.isArray(named)) throw new Error("done must be an array of step numbers");
-  const ticked = new Set(named.map((n) => indexOfStep(n, list2.length, "done")));
+  const ticked = new Set(named.map((n) => indexOfStep(n, list3.length, "done")));
   return {
     ...base,
-    steps: list2.map((s, i) => s.status === "in_progress" || ticked.has(i) ? { ...s, status: "completed" } : s),
+    steps: list3.map((s, i) => s.status === "in_progress" || ticked.has(i) ? { ...s, status: "completed" } : s),
     close: { ...parsed, at: at2 ?? base.close?.at ?? null, turn: base.turn || 0 }
   };
 }
@@ -77645,11 +77845,11 @@ function EarlierDays({
   renderSessionView = null,
   scopeProvider: ScopeProvider = null
 }) {
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const homeId = homeSession.chosen();
   const hax = isHaxConversation(sessionId, homeId) && !isSideSession(sessionId);
-  const allIds = (0, import_react55.useMemo)(() => hax ? agentOfSession(sessionId) ? agentLineIds({ list: list2, workspaces, workspace, currentId: sessionId }) : leadLineIds({ list: list2, workspaces, workspace, currentId: sessionId, homeId }) : [], [hax, list2, workspaces, workspace, sessionId, homeId]);
+  const allIds = (0, import_react55.useMemo)(() => hax ? agentOfSession(sessionId) ? agentLineIds({ list: list3, workspaces, workspace, currentId: sessionId }) : leadLineIds({ list: list3, workspaces, workspace, currentId: sessionId, homeId }) : [], [hax, list3, workspaces, workspace, sessionId, homeId]);
   const idsKey = allIds.join("\0");
   (0, import_react55.useEffect)(() => {
     if (typeof document !== "undefined") {
@@ -77658,7 +77858,7 @@ function EarlierDays({
       } catch {
       }
     }
-  }, [idsKey, list2]);
+  }, [idsKey, list3]);
   (0, import_react55.useEffect)(() => {
     const map = globalThis.__HAXJOBS_HISTORY__ ??= {};
     const has = allIds.length > 0;
@@ -78159,9 +78359,9 @@ function QuoteReplyDock({ inputActions, useSession }) {
 var import_react61 = __toESM(require("react"), 1);
 
 // app/v3/tracks.js
-function tracksFrom(read4) {
-  const tracks = Array.isArray(read4?.tracks) ? read4.tracks : [];
-  const proposals = Array.isArray(read4?.proposals) ? read4.proposals : [];
+function tracksFrom(read3) {
+  const tracks = Array.isArray(read3?.tracks) ? read3.tracks : [];
+  const proposals = Array.isArray(read3?.proposals) ? read3.proposals : [];
   const active = tracks.filter((t) => t && t.state !== "removed");
   const removed = tracks.filter((t) => t && t.state === "removed");
   const proposed = proposals.filter((p) => p && p.state === "proposed");
@@ -78510,14 +78710,14 @@ var several = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 var covers = (fact, path) => [fact.id, ...fact.parts.map((p) => p.path)].some((a) => a === path || path.startsWith(`${a}.`) || path.startsWith(`${a}#`) || a.startsWith(`${path}.`) || a.startsWith(`${path}#`));
 var factFor = (you, path) => you?.facts?.find((f) => covers(f, String(path))) ?? you?.facts?.find((f) => f.id.split(".")[0] === String(path).split(/[.#]/)[0]) ?? null;
 function groupsOf(you, { filter = "all", find = "", now = /* @__PURE__ */ new Date() } = {}) {
-  const words6 = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words5 = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const since = new Date(now.getTime() - LATELY_DAYS * DAY2).toISOString().slice(0, 10);
   const lately = you.changes.filter((c) => c.on >= since).map((c) => c.path);
-  const hit = (f) => (filter !== "check" || f.check) && (filter !== "new" || lately.some((p) => covers(f, p))) && (!words6.length || (() => {
+  const hit = (f) => (filter !== "check" || f.check) && (filter !== "new" || lately.some((p) => covers(f, p))) && (!words5.length || (() => {
     const text2 = [f.label, f.value, f.source, ...f.parts.map((p) => p.value)].join(" ").toLowerCase();
-    return words6.every((w) => text2.includes(w));
+    return words5.every((w) => text2.includes(w));
   })());
-  const narrowed = filter !== "all" || words6.length > 0;
+  const narrowed = filter !== "all" || words5.length > 0;
   return you.groups.map((g) => {
     const all2 = you.facts.filter((f) => f.group === g.id), rows2 = all2.filter(hit);
     const main = narrowed ? rows2 : rows2.filter((f) => !f.minor || f.check);
@@ -78648,7 +78848,7 @@ function Glance({ you, onAsk, onCheck }) {
 function Ask({ questions }) {
   const [skip, setSkip] = (0, import_react60.useState)(0);
   const [typing, setTyping] = (0, import_react60.useState)(false);
-  const [words6, setWords] = (0, import_react60.useState)("");
+  const [words5, setWords] = (0, import_react60.useState)("");
   const [sent, setSent] = (0, import_react60.useState)(null);
   const { busy, error: error2, press, clear } = usePress2();
   const q = questions[skip % questions.length];
@@ -78657,15 +78857,15 @@ function Ask({ questions }) {
     setWords("");
     clear();
   }, [q.id]);
-  const say = (decision, more = {}) => press(async () => {
+  const say2 = (decision, more = {}) => press(async () => {
     await planOwner({ action: "answer", id: q.id, decision, ...more });
     await reloadV3(["plan", "you", "foryou"]);
   });
   const send = (e) => {
     e.preventDefault();
-    const text2 = words6.trim();
+    const text2 = words5.trim();
     if (!text2) return;
-    if (q.can_say) say("changed", { words: text2 });
+    if (q.can_say) say2("changed", { words: text2 });
     else press(async () => {
       await tellHax2(`You asked: "${q.question}"
 
@@ -78674,10 +78874,10 @@ ${text2}`);
     });
   };
   const open3 = typing || !q.better && sent !== q.id;
-  return /* @__PURE__ */ import_react60.default.createElement("section", { className: "hjy-ask", "aria-label": "Hax needs to know" }, /* @__PURE__ */ import_react60.default.createElement("span", { className: "hjy-small" }, "Hax needs to know", questions.length > 1 ? `. ${questions.length - 1} more after this` : ""), /* @__PURE__ */ import_react60.default.createElement("h3", null, q.question), /* @__PURE__ */ import_react60.default.createElement("p", null, q.matters), q.better ? /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-two" }, /* @__PURE__ */ import_react60.default.createElement("div", null, /* @__PURE__ */ import_react60.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react60.default.createElement("p", null, q.now ?? "Nothing yet")), /* @__PURE__ */ import_react60.default.createElement("div", null, /* @__PURE__ */ import_react60.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react60.default.createElement("p", null, q.better))) : null, sent === q.id ? /* @__PURE__ */ import_react60.default.createElement("p", { className: "hjy-small", role: "status" }, "Hax has your answer and is saving it. This closes when it is saved.") : null, open3 ? /* @__PURE__ */ import_react60.default.createElement("form", { onSubmit: send }, /* @__PURE__ */ import_react60.default.createElement("textarea", { rows: 2, "aria-label": "Your answer", autoFocus: typing, placeholder: typing ? "" : "Say it in your own words", value: words6, onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-acts" }, /* @__PURE__ */ import_react60.default.createElement("button", { type: "submit", className: "btn primary", disabled: busy || !words6.trim() }, q.can_say ? "Save my words" : "Answer"), typing ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setTyping(false) }, "Cancel") : null, !typing && questions.length > 1 ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setSkip(skip + 1) }, "Not now") : null, !typing ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => say("no") }, "Do not ask again") : null)) : /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-acts" }, q.better ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => say("yes") }, "Yes, that is right") : null, q.better && q.can_say ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => {
+  return /* @__PURE__ */ import_react60.default.createElement("section", { className: "hjy-ask", "aria-label": "Hax needs to know" }, /* @__PURE__ */ import_react60.default.createElement("span", { className: "hjy-small" }, "Hax needs to know", questions.length > 1 ? `. ${questions.length - 1} more after this` : ""), /* @__PURE__ */ import_react60.default.createElement("h3", null, q.question), /* @__PURE__ */ import_react60.default.createElement("p", null, q.matters), q.better ? /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-two" }, /* @__PURE__ */ import_react60.default.createElement("div", null, /* @__PURE__ */ import_react60.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react60.default.createElement("p", null, q.now ?? "Nothing yet")), /* @__PURE__ */ import_react60.default.createElement("div", null, /* @__PURE__ */ import_react60.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react60.default.createElement("p", null, q.better))) : null, sent === q.id ? /* @__PURE__ */ import_react60.default.createElement("p", { className: "hjy-small", role: "status" }, "Hax has your answer and is saving it. This closes when it is saved.") : null, open3 ? /* @__PURE__ */ import_react60.default.createElement("form", { onSubmit: send }, /* @__PURE__ */ import_react60.default.createElement("textarea", { rows: 2, "aria-label": "Your answer", autoFocus: typing, placeholder: typing ? "" : "Say it in your own words", value: words5, onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-acts" }, /* @__PURE__ */ import_react60.default.createElement("button", { type: "submit", className: "btn primary", disabled: busy || !words5.trim() }, q.can_say ? "Save my words" : "Answer"), typing ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setTyping(false) }, "Cancel") : null, !typing && questions.length > 1 ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setSkip(skip + 1) }, "Not now") : null, !typing ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => say2("no") }, "Do not ask again") : null)) : /* @__PURE__ */ import_react60.default.createElement("div", { className: "hjy-acts" }, q.better ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => say2("yes") }, "Yes, that is right") : null, q.better && q.can_say ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => {
     setWords(q.better);
     setTyping(true);
-  } }, "Not quite") : null, q.better ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => say("no") }, q.now ? "Leave it as it is" : "Leave it out") : null, questions.length > 1 ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setSkip(skip + 1) }, "Not now") : null), error2 ? /* @__PURE__ */ import_react60.default.createElement("p", { className: "hjy-error", role: "alert" }, error2) : null);
+  } }, "Not quite") : null, q.better ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => say2("no") }, q.now ? "Leave it as it is" : "Leave it out") : null, questions.length > 1 ? /* @__PURE__ */ import_react60.default.createElement("button", { type: "button", className: "btn quiet", onClick: () => setSkip(skip + 1) }, "Not now") : null), error2 ? /* @__PURE__ */ import_react60.default.createElement("p", { className: "hjy-error", role: "alert" }, error2) : null);
 }
 function OldCopies({ old }) {
   const [all2, setAll] = (0, import_react60.useState)(false);
@@ -78776,13 +78976,13 @@ function ruleWords(said) {
   if (!said || !/:/.test(said)) return [];
   return String(said).split(/;\s*(?=\d{4}-\d{2}-\d{2})/).map((part) => {
     const m = /^(\d{4}-\d{2}-\d{2})(?:,[^:]*)?:\s*(.*)$/s.exec(part.trim());
-    const words6 = (m ? m[2] : part).trim().replace(/^["'\u201c]|["'\u201d]$/g, "");
-    return { when: m ? shortDay3(m[1]) : "", words: words6 };
+    const words5 = (m ? m[2] : part).trim().replace(/^["'\u201c]|["'\u201d]$/g, "");
+    return { when: m ? shortDay3(m[1]) : "", words: words5 };
   }).filter((q) => q.words);
 }
 function RuleRow({ it }) {
-  const words6 = ruleWords(it.said);
-  return /* @__PURE__ */ import_react61.default.createElement("details", { className: "rule", ...refAttrs(ruleRef(it.n), `You \xB7 Person rule ${it.n}: ${cleanLabel(it.title, 90)}`) }, /* @__PURE__ */ import_react61.default.createElement("summary", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "rule-title" }, /* @__PURE__ */ import_react61.default.createElement("b", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "rulenum" }, it.n), it.title), /* @__PURE__ */ import_react61.default.createElement("span", null, it.date ? `You decided, ${it.date}` : "You decided")), /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react61.default.createElement("div", { className: "rule-body" }, /* @__PURE__ */ import_react61.default.createElement("p", null, it.text), words6.length ? /* @__PURE__ */ import_react61.default.createElement("details", { className: "rule-words" }, /* @__PURE__ */ import_react61.default.createElement("summary", null, "In your words ", /* @__PURE__ */ import_react61.default.createElement("span", { className: "n" }, words6.length), /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react61.default.createElement("ul", null, words6.map((q, i) => /* @__PURE__ */ import_react61.default.createElement("li", { key: i }, q.when ? /* @__PURE__ */ import_react61.default.createElement("time", null, q.when) : null, /* @__PURE__ */ import_react61.default.createElement("q", null, q.words))))) : null));
+  const words5 = ruleWords(it.said);
+  return /* @__PURE__ */ import_react61.default.createElement("details", { className: "rule", ...refAttrs(ruleRef(it.n), `You \xB7 Person rule ${it.n}: ${cleanLabel(it.title, 90)}`) }, /* @__PURE__ */ import_react61.default.createElement("summary", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "rule-title" }, /* @__PURE__ */ import_react61.default.createElement("b", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "rulenum" }, it.n), it.title), /* @__PURE__ */ import_react61.default.createElement("span", null, it.date ? `You decided, ${it.date}` : "You decided")), /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react61.default.createElement("div", { className: "rule-body" }, /* @__PURE__ */ import_react61.default.createElement("p", null, it.text), words5.length ? /* @__PURE__ */ import_react61.default.createElement("details", { className: "rule-words" }, /* @__PURE__ */ import_react61.default.createElement("summary", null, "In your words ", /* @__PURE__ */ import_react61.default.createElement("span", { className: "n" }, words5.length), /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react61.default.createElement("ul", null, words5.map((q, i) => /* @__PURE__ */ import_react61.default.createElement("li", { key: i }, q.when ? /* @__PURE__ */ import_react61.default.createElement("time", null, q.when) : null, /* @__PURE__ */ import_react61.default.createElement("q", null, q.words))))) : null));
 }
 function YouRules({ rules: R, q, setQ }) {
   const needle = q.trim().toLowerCase();
@@ -78819,9 +79019,9 @@ function YouBank({ bank: B, you, q, setQ, auto, setAuto, onModelPath, onRules })
   const filters = [["all", "All"], ["agent_fills", "Agent fills"], ["agent_drafts", "Agent drafts"], ["owner_confirms", "You confirm"], ["owner_only", "Only you"]];
   const active = Boolean(needle || auto !== "all");
   const groups = BANK_GROUPS.map(([id, title, sub]) => {
-    const list2 = filtered.filter((e) => e.group === id);
-    if (!list2.length) return null;
-    return /* @__PURE__ */ import_react61.default.createElement("details", { className: "acc bank-group", key: id, open: active ? true : void 0 }, /* @__PURE__ */ import_react61.default.createElement("summary", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-main" }, /* @__PURE__ */ import_react61.default.createElement("b", null, title), /* @__PURE__ */ import_react61.default.createElement("span", null, sub)), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-side" }, list2.length), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-chev" }, /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 }))), /* @__PURE__ */ import_react61.default.createElement("div", { className: "acc-body" }, list2.map((e) => /* @__PURE__ */ import_react61.default.createElement(BankEntry, { key: e.id, e, you, onModelPath, onRules }))));
+    const list3 = filtered.filter((e) => e.group === id);
+    if (!list3.length) return null;
+    return /* @__PURE__ */ import_react61.default.createElement("details", { className: "acc bank-group", key: id, open: active ? true : void 0 }, /* @__PURE__ */ import_react61.default.createElement("summary", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-main" }, /* @__PURE__ */ import_react61.default.createElement("b", null, title), /* @__PURE__ */ import_react61.default.createElement("span", null, sub)), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-side" }, list3.length), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-chev" }, /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 }))), /* @__PURE__ */ import_react61.default.createElement("div", { className: "acc-body" }, list3.map((e) => /* @__PURE__ */ import_react61.default.createElement(BankEntry, { key: e.id, e, you, onModelPath, onRules }))));
   });
   const asOf = String(B.asOf || "").split(" ").slice(0, 2).join(" ");
   return /* @__PURE__ */ import_react61.default.createElement(import_react61.default.Fragment, null, /* @__PURE__ */ import_react61.default.createElement("p", { className: "model-from", title: `Revision ${B.revision}, as of ${asOf}` }, B.total, " questions \xB7 ", new Set(B.entries.map((e) => e.category)).size, " categories"), /* @__PURE__ */ import_react61.default.createElement("div", { className: "bank-controls" }, /* @__PURE__ */ import_react61.default.createElement("div", { className: "bank-filters", role: "group", "aria-label": "Filter by who answers" }, filters.map(([k, l]) => /* @__PURE__ */ import_react61.default.createElement("button", { key: k, className: `fpill${auto === k ? " on" : ""}`, type: "button", onClick: () => setAuto(k), "aria-pressed": auto === k }, l, " ", /* @__PURE__ */ import_react61.default.createElement("b", null, counts[k] || 0)))), /* @__PURE__ */ import_react61.default.createElement("div", { className: "rules-search" }, /* @__PURE__ */ import_react61.default.createElement("input", { className: "search", placeholder: "Search questions", "aria-label": "Search answer bank", value: q, onChange: (e) => setQ(e.target.value) }), q ? /* @__PURE__ */ import_react61.default.createElement("button", { className: "iconbtn", type: "button", onClick: () => setQ(""), "aria-label": "Clear search" }, /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "x", size: 14 })) : null)), /* @__PURE__ */ import_react61.default.createElement("details", { className: "legend" }, /* @__PURE__ */ import_react61.default.createElement("summary", null, "What the four levels mean ", /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 })), /* @__PURE__ */ import_react61.default.createElement("div", { className: "legend-body" }, Object.entries(B.autonomy).map(([k, v]) => /* @__PURE__ */ import_react61.default.createElement("div", { key: k }, /* @__PURE__ */ import_react61.default.createElement("b", null, BANK_AUTO_SHORT[k] || k, " ", /* @__PURE__ */ import_react61.default.createElement("span", null, counts[k] || 0)), /* @__PURE__ */ import_react61.default.createElement("span", null, v))))), active ? /* @__PURE__ */ import_react61.default.createElement("p", { className: "bank-count" }, "Showing ", filtered.length, " of ", B.total, " questions.") : null, groups.some(Boolean) ? groups : /* @__PURE__ */ import_react61.default.createElement("p", { className: "empty-line" }, "No question matches that."), /* @__PURE__ */ import_react61.default.createElement("details", { className: "acc" }, /* @__PURE__ */ import_react61.default.createElement("summary", null, /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-main" }, /* @__PURE__ */ import_react61.default.createElement("b", null, "How sites behave"), /* @__PURE__ */ import_react61.default.createElement("span", null, "What Hax has learnt while filling forms")), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-side" }, B.platformNotes.length), /* @__PURE__ */ import_react61.default.createElement("span", { className: "acc-chev" }, /* @__PURE__ */ import_react61.default.createElement(Icon2, { name: "chev", size: 14 }))), /* @__PURE__ */ import_react61.default.createElement("div", { className: "acc-body" }, B.platformNotes.map((p) => /* @__PURE__ */ import_react61.default.createElement("div", { className: "plat", key: p.platform }, /* @__PURE__ */ import_react61.default.createElement("b", null, String(p.platform).replace(/_/g, " ")), p.notes.map((n, i) => /* @__PURE__ */ import_react61.default.createElement("p", { key: i }, n)))))));
@@ -78876,12 +79076,12 @@ function runtimeApprovalView(pending3) {
   const escalation = raw.match(/^Allow this operation(?: on (.+?) in (.+?))? with ([a-z-]+) permissions:\s*([\s\S]+)$/);
   if (escalation) {
     const [, hostName, directory, mode, why] = escalation;
-    const words6 = MODE_WORDS[mode] || { access: mode, title: "Let Hax do this outside your person folder?" };
+    const words5 = MODE_WORDS[mode] || { access: mode, title: "Let Hax do this outside your person folder?" };
     return {
       kicker: "Runtime access",
-      title: words6.title,
+      title: words5.title,
       desc: why,
-      access: words6.access,
+      access: words5.access,
       scope: "Once, for this command only",
       where: hostName ? `${hostName}${directory ? ` in ${directory}` : ""}` : null,
       allow: "Allow once",
@@ -79087,19 +79287,19 @@ function SetupGate({ remote, accountSignIn, accountUi }) {
   };
   const createPerson = async (event) => {
     event?.preventDefault?.();
-    const clean18 = name.trim();
-    if (!clean18) {
+    const clean20 = name.trim();
+    if (!clean20) {
       setError("Tell Hax what to call you first.");
       return;
     }
     setError("");
     setBusy("person");
     try {
-      const res = await fetch("/haxjobs/setup", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ action: "create_person", name: clean18 }) });
+      const res = await fetch("/haxjobs/setup", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ action: "create_person", name: clean20 }) });
       const body = await res.json().catch(() => null);
       if (!res.ok || body?.ok === false) throw new Error(body?.error || "The local folder could not be created.");
       setHost((h) => ({ ...h, personReady: true }));
-      setMade(clean18);
+      setMade(clean20);
     } catch (err) {
       setError(String(err?.message ?? err));
     } finally {
@@ -79165,8 +79365,8 @@ function PermissionPicker({ select, useProjection }) {
     };
   }, []);
   const options = (0, import_react64.useMemo)(() => {
-    const list2 = runtime?.defaultOptions || runtime?.options || FALLBACK_OPTIONS;
-    return list2.length ? list2 : FALLBACK_OPTIONS;
+    const list3 = runtime?.defaultOptions || runtime?.options || FALLBACK_OPTIONS;
+    return list3.length ? list3 : FALLBACK_OPTIONS;
   }, [runtime]);
   const currentValue = selection?.currentValue;
   const currentName = (0, import_react64.useMemo)(() => {
@@ -79484,14 +79684,14 @@ function RunMessage({ m }) {
 }
 function DeskPage({ useSessions, useWorkspaces, useSessionStatus, workspace, openSession, readRunEvents, runStop, runResume }) {
   const state5 = useV3();
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   const stoppedIds = (0, import_react66.useMemo)(() => new Set(state5.stoppedRuns ?? []), [state5.stoppedRuns]);
   const tr = (0, import_react66.useMemo)(() => tracksFrom(state5.data.tracks), [state5.data.tracks]);
   const rows2 = (0, import_react66.useMemo)(
-    () => sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
-    [list2, workspaces, statuses, workspace, stoppedIds, tr.tracks]
+    () => sessionRows({ list: list3, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
+    [list3, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
   const leadId = (0, import_react66.useMemo)(() => leadSessionId(rows2.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [rows2]);
   const ways = (0, import_react66.useMemo)(() => waysFrom(state5.data.wayin), [state5.data.wayin]);
@@ -79650,23 +79850,23 @@ var import_jobs_page = __toESM(require_jobs_page(), 1);
 var TABS2 = ["worth", "ready", "back", "sent", "new", "later", "aside"];
 var NAMES2 = { worth: "To decide", ready: "Getting ready", back: "Replied", sent: "Sent", new: "New find", later: "Kept for later", aside: "Put aside" };
 var initials2 = (co) => String(co ?? "").replace(/\(.*?\)/g, " ").split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
-var clean15 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var clean17 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
   const state5 = useV3();
   const listId = LISTS[state5.jobTab] ? state5.jobTab : null;
   const [rows2, setRows] = (0, import_react67.useState)({});
-  const [read4, setRead] = (0, import_react67.useState)(null);
+  const [read3, setRead] = (0, import_react67.useState)(null);
   const [error2, setError] = (0, import_react67.useState)(null);
   const [find, setFind] = (0, import_react67.useState)("");
   const [who2, setWho] = (0, import_react67.useState)(null);
   const [checking, setChecking] = (0, import_react67.useState)(false);
   const seq = (0, import_react67.useRef)(0);
   const wasBusy = (0, import_react67.useRef)(false);
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   const stoppedIds = (0, import_react67.useMemo)(() => new Set(state5.stoppedRuns ?? []), [state5.stoppedRuns]);
-  const sessions = (0, import_react67.useMemo)(() => sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds }), [list2, workspaces, statuses, workspace, stoppedIds]);
+  const sessions = (0, import_react67.useMemo)(() => sessionRows({ list: list3, workspaces, statuses, workspace, stoppedIds }), [list3, workspaces, statuses, workspace, stoppedIds]);
   const runningByApp = (0, import_react67.useMemo)(() => new Map(sessions.filter((r) => r.state === "running" && r.item).map((r) => [r.item, r])), [sessions]);
   const waysByApp = (0, import_react67.useMemo)(() => Object.fromEntries((state5.data.wayin?.ways ?? []).map((w) => [w?.app_id, w]).filter(([id]) => id)), [state5.data.wayin]);
   const checks = state5.data.watch?.checks?.active ?? {};
@@ -79714,12 +79914,12 @@ function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, works
   const team = (state5.data.team?.agents ?? []).filter((a) => a.state !== "removed");
   const wanted = who2 === "hax" || team.some((a) => a.id === who2) ? who2 : null;
   const mine = (0, import_react67.useCallback)((all2) => (all2 ?? []).filter((r) => !wanted || (whoHas(state5.data, r.app_id)?.id ?? "hax") === wanted), [wanted, state5.data]);
-  const count = (id) => wanted ? mine(rows2[id]).length : Number((read4?.tabs ?? []).find((t) => t.id === id)?.count) || 0;
+  const count = (id) => wanted ? mine(rows2[id]).length : Number((read3?.tabs ?? []).find((t) => t.id === id)?.count) || 0;
   const isBusy = (id) => runningByApp.has(id) || Boolean(state5.jobTasks?.[id]) || checks[id]?.state === "running";
-  const ready = Boolean(read4);
+  const ready = Boolean(read3);
   const asks = decisions({ ready: mine(rows2.ready), worth: mine(rows2.worth) }, isBusy);
   const working = [...rows2.worth ?? [], ...rows2.ready ?? [], ...rows2.new ?? [], ...rows2.sent ?? []].filter((r) => isBusy(r.app_id) && mine([r]).length);
-  const watch = watchSummary(read4?.watch);
+  const watch = watchSummary(read3?.watch);
   const line = jobsLine({ decide: asks.length, back: count("back"), sent: count("sent"), working: working.length, fresh: count("new") });
   const noJobs = ready && !listId && !searching && !asks.length && !working.length && !count("back") && !count("sent") && !count("new") && !count("later") && !count("aside");
   const act2 = async (action, row2) => {
@@ -79744,7 +79944,7 @@ function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, works
     }
   };
   const row = (r, which, i) => {
-    const appId = clean15(r.app_id);
+    const appId = clean17(r.app_id);
     const running = isBusy(appId), queued = !running && checks[appId]?.state === "queued";
     const label = state5.jobTasks?.[appId]?.label || (queued ? "Waiting to be checked" : "Hax is on it");
     const status = rowStatus(r, { running, queued, taskLabel: label, way: waysByApp[appId] || null });
@@ -79752,7 +79952,7 @@ function JobsPage({ runStop, useSessions, useWorkspaces, useSessionStatus, works
     const offer = r.offer_answer === "accepted" ? "Offer accepted" : r.offer_answer === "declined" ? "Offer declined" : "";
     const said = offer || (which === "search" ? status.label || NAMES2[r.tab] : status.label);
     const runId = checks[appId]?.sessionId || runningByApp.get(appId)?.id || state5.jobTasks?.[appId]?.sessionId || null;
-    return /* @__PURE__ */ import_react67.default.createElement("li", { key: appId || i, className: `jl-row is-${status.kind}`, ...whoRow(has), ...appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70)}, ${cleanLabel(r.role, 70)}`) : {} }, /* @__PURE__ */ import_react67.default.createElement("button", { type: "button", className: "jl-main", onClick: () => appId && openJob(appId), title: status.title || void 0 }, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(r.company)), /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-words" }, /* @__PURE__ */ import_react67.default.createElement("b", null, clean15(r.role) || "Role"), /* @__PURE__ */ import_react67.default.createElement("span", null, has ? /* @__PURE__ */ import_react67.default.createElement(import_react67.default.Fragment, null, /* @__PURE__ */ import_react67.default.createElement(Who, { agent: has }), " ") : null, [clean15(r.company) || "Unknown employer", shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 "))), said && !running ? /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-said" }, said) : null, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-age", title: age.title || void 0 }, age.mark)), running || queued ? /* @__PURE__ */ import_react67.default.createElement("button", { type: "button", className: "jl-run", onClick: () => openDeskRun(runId), title: "Watch it work" }, /* @__PURE__ */ import_react67.default.createElement("span", { className: `jwork ${queued ? "queued" : "spin"}`, "aria-hidden": "true" }), label) : null, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-acts" }, rowActions2(r, which).map((a) => /* @__PURE__ */ import_react67.default.createElement("button", { key: a.id, type: "button", className: "btn small quiet", onClick: () => act2(a, r) }, a.label))));
+    return /* @__PURE__ */ import_react67.default.createElement("li", { key: appId || i, className: `jl-row is-${status.kind}`, ...whoRow(has), ...appId ? refAttrs(jobRef(appId), `Jobs \xB7 ${cleanLabel(r.company, 70)}, ${cleanLabel(r.role, 70)}`) : {} }, /* @__PURE__ */ import_react67.default.createElement("button", { type: "button", className: "jl-main", onClick: () => appId && openJob(appId), title: status.title || void 0 }, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials2(r.company)), /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-words" }, /* @__PURE__ */ import_react67.default.createElement("b", null, clean17(r.role) || "Role"), /* @__PURE__ */ import_react67.default.createElement("span", null, has ? /* @__PURE__ */ import_react67.default.createElement(import_react67.default.Fragment, null, /* @__PURE__ */ import_react67.default.createElement(Who, { agent: has }), " ") : null, [clean17(r.company) || "Unknown employer", shortPlace(r.place), shortPay(r.pay)].filter(Boolean).join(" \xB7 "))), said && !running ? /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-said" }, said) : null, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-age", title: age.title || void 0 }, age.mark)), running || queued ? /* @__PURE__ */ import_react67.default.createElement("button", { type: "button", className: "jl-run", onClick: () => openDeskRun(runId), title: "Watch it work" }, /* @__PURE__ */ import_react67.default.createElement("span", { className: `jwork ${queued ? "queued" : "spin"}`, "aria-hidden": "true" }), label) : null, /* @__PURE__ */ import_react67.default.createElement("span", { className: "jl-acts" }, rowActions2(r, which).map((a) => /* @__PURE__ */ import_react67.default.createElement("button", { key: a.id, type: "button", className: "btn small quiet", onClick: () => act2(a, r) }, a.label))));
   };
   const block = (id, title, all2, { most = 6, note = "", act: doing = null } = {}) => all2.length ? /* @__PURE__ */ import_react67.default.createElement("section", { className: "jb-sec", "aria-label": title }, /* @__PURE__ */ import_react67.default.createElement("header", null, /* @__PURE__ */ import_react67.default.createElement("h2", null, title), note ? /* @__PURE__ */ import_react67.default.createElement("span", null, note) : null, doing, all2.length > most && LISTS[id] ? /* @__PURE__ */ import_react67.default.createElement("button", { type: "button", className: "link", onClick: () => setJobTab(id) }, "See all ", all2.length) : null), /* @__PURE__ */ import_react67.default.createElement("ul", { className: "jl" }, all2.slice(0, most).map((r, i) => row(r, id, i)))) : null;
   const findBox = /* @__PURE__ */ import_react67.default.createElement(import_react67.default.Fragment, null, team.length ? /* @__PURE__ */ import_react67.default.createElement("div", { className: "who-filter", role: "group", "aria-label": "Show jobs of" }, [{ id: "hax", name: "Hax" }, ...team].map((a) => {
@@ -79992,9 +80192,9 @@ var import_jobs_page2 = __toESM(require_jobs_page(), 1);
 var MARK = { pass: "check", fail: "fail", warn: "wait", note: "minus", skip: "minus", todo: "minus" };
 var STORY_MOST = 6;
 function checkWords(step) {
-  const words6 = unscored(step.detail).replace(/^All (\d+) gates pass$/, "It meets all $1").replace(/\s*\(\d(?:\.\d+)?\)/g, "");
-  if (words6 === step.label) return "";
-  return step.step === "against" ? words6.replace(/[,;:]? the largest.*$/i, "") : words6;
+  const words5 = unscored(step.detail).replace(/^All (\d+) gates pass$/, "It meets all $1").replace(/\s*\(\d(?:\.\d+)?\)/g, "");
+  if (words5 === step.label) return "";
+  return step.step === "against" ? words5.replace(/[,;:]? the largest.*$/i, "") : words5;
 }
 function PlanSteps({ path, agentCalled }) {
   const word = { pending: "To do", agent: "Under way", waiting_owner: "Waiting on you", done: "Done", blocked: "Blocked", skipped: "Not needed" };
@@ -80009,9 +80209,9 @@ function InPlan({ plan }) {
   } }, plan.title)), /* @__PURE__ */ import_react71.default.createElement("ol", { className: "jp-plan" }, steps.map((s) => /* @__PURE__ */ import_react71.default.createElement("li", { key: s.id, className: `is-${s.status === "done" ? "done" : s.blocked_run ? "blocked" : "pending"}` }, /* @__PURE__ */ import_react71.default.createElement("span", null, s.status === "done" ? "Done" : s.blocked_run ? "Blocked" : "To do"), /* @__PURE__ */ import_react71.default.createElement("div", null, /* @__PURE__ */ import_react71.default.createElement("b", null, s.label), " ", /* @__PURE__ */ import_react71.default.createElement("em", null, s.who === "you" ? "You" : "Hax", s.yes ? ", with your yes" : ""), s.run ? /* @__PURE__ */ import_react71.default.createElement("small", null, " Run ", s.run.id, " (", s.run.status, ")") : null, s.blocked_run ? /* @__PURE__ */ import_react71.default.createElement("p", null, s.blocked_run.says) : null)))));
 }
 var OWN_ACTION = { job_get_ready: "Get it ready", job_apply: "Apply for me", prepare_role: "Prepare this role", check_role: "Check this role", onboard_pack: "Get it ready", walk_application: "Walk me through it", prepare_interview: "Prepare me", lead_ready: "Get the lead ready", way_start: "Start the way in", way_change: "Change the way in", way_ask: "Ask Hax about it", person_ask: "Ask Hax about them" };
-function OwnRequests2({ list: list2 }) {
-  if (!list2?.length) return null;
-  return /* @__PURE__ */ import_react71.default.createElement("div", { className: "jp-note" }, /* @__PURE__ */ import_react71.default.createElement("p", null, "You asked Hax to do this for this role, outside your plans:"), /* @__PURE__ */ import_react71.default.createElement("ul", { className: "checks" }, list2.map((r) => /* @__PURE__ */ import_react71.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react71.default.createElement("b", null, OWN_ACTION[r.action] ?? String(r.action ?? "Work").replace(/_/g, " ")), " ", /* @__PURE__ */ import_react71.default.createElement("em", null, r.status, r.actions ? `, ${r.actions} recorded ${r.actions === 1 ? "action" : "actions"}` : ""), r.outcome ? /* @__PURE__ */ import_react71.default.createElement("p", null, r.outcome) : null))));
+function OwnRequests2({ list: list3 }) {
+  if (!list3?.length) return null;
+  return /* @__PURE__ */ import_react71.default.createElement("div", { className: "jp-note" }, /* @__PURE__ */ import_react71.default.createElement("p", null, "You asked Hax to do this for this role, outside your plans:"), /* @__PURE__ */ import_react71.default.createElement("ul", { className: "checks" }, list3.map((r) => /* @__PURE__ */ import_react71.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react71.default.createElement("b", null, OWN_ACTION[r.action] ?? String(r.action ?? "Work").replace(/_/g, " ")), " ", /* @__PURE__ */ import_react71.default.createElement("em", null, r.status, r.actions ? `, ${r.actions} recorded ${r.actions === 1 ? "action" : "actions"}` : ""), r.outcome ? /* @__PURE__ */ import_react71.default.createElement("p", null, r.outcome) : null))));
 }
 function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, workspace }) {
   const state5 = useV3();
@@ -80025,7 +80225,7 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
   const [note, setNote] = (0, import_react71.useState)(null);
   const [actionError2, setActionError] = (0, import_react71.useState)(null);
   const [openDispute, setOpenDispute] = (0, import_react71.useState)(null);
-  const [words6, setWords] = (0, import_react71.useState)("");
+  const [words5, setWords] = (0, import_react71.useState)("");
   const [gate, setGate] = (0, import_react71.useState)("");
   const [paper, setPaper] = (0, import_react71.useState)(null);
   const [allStory, setAllStory] = (0, import_react71.useState)(false);
@@ -80034,11 +80234,11 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
   const closePaper = (0, import_react71.useCallback)(() => setPaper(null), []);
   const timers = (0, import_react71.useRef)([]);
   const seq = (0, import_react71.useRef)(0);
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   const stoppedIds = (0, import_react71.useMemo)(() => new Set(state5.stoppedRuns ?? []), [state5.stoppedRuns]);
-  const allSessions = (0, import_react71.useMemo)(() => sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds }), [list2, workspaces, statuses, workspace, stoppedIds]);
+  const allSessions = (0, import_react71.useMemo)(() => sessionRows({ list: list3, workspaces, statuses, workspace, stoppedIds }), [list3, workspaces, statuses, workspace, stoppedIds]);
   const runningByApp = (0, import_react71.useMemo)(() => {
     const map = /* @__PURE__ */ new Map();
     for (const s of allSessions) if (s.state === "running" && s.item && !map.has(s.item)) map.set(s.item, s);
@@ -80067,11 +80267,11 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
       return;
     }
     try {
-      const read4 = await loadRole(appId);
+      const read3 = await loadRole(appId);
       if (ticket !== seq.current) return;
-      if (!read4 || typeof read4 !== "object" || Array.isArray(read4)) throw new Error("This job could not be read right now.");
-      if (typeof read4.error === "string" && !read4.app_id && !read4.stage) throw new Error(read4.error);
-      const next2 = { ...read4, app_id: read4.app_id || appId };
+      if (!read3 || typeof read3 !== "object" || Array.isArray(read3)) throw new Error("This job could not be read right now.");
+      if (typeof read3.error === "string" && !read3.app_id && !read3.stage) throw new Error(read3.error);
+      const next2 = { ...read3, app_id: read3.app_id || appId };
       setRole(next2);
       setError(null);
       const hasPath = Boolean(next2.path_name || next2.path);
@@ -80148,9 +80348,9 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
     return ways.find((w) => w && w.app_id === appId) || null;
   }, [state5.data.wayin, appId]);
   const strategyPeople = (0, import_react71.useMemo)(() => {
-    const list3 = Array.isArray(state5.data.strategies?.strategies) ? state5.data.strategies.strategies : [];
+    const list4 = Array.isArray(state5.data.strategies?.strategies) ? state5.data.strategies.strategies : [];
     const id = role?.job_path?.strategy_id ?? null;
-    return id ? list3.find((x) => x && x.id === id)?.people_policy ?? null : null;
+    return id ? list4.find((x) => x && x.id === id)?.people_policy ?? null : null;
   }, [state5.data.strategies, role]);
   const showPeople = way !== null || role?.people_work === true || strategyPeople === "core";
   const view = (0, import_react71.useMemo)(() => jobView(role, row, [], way, { people: showPeople }), [role, row, way, showPeople]);
@@ -80242,7 +80442,7 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
   };
   const submitDispute = async (step, event) => {
     event?.preventDefault();
-    const text2 = words6.trim();
+    const text2 = words5.trim();
     const chosen = step.failed.length ? step.failed.some((g) => g.id === gate) ? gate : step.failed[0].id : null;
     if (!chosen && !step.step || !text2 || busy) return;
     setBusy("dispute");
@@ -80306,7 +80506,7 @@ function JobPage({ runStop, useSessions, useWorkspaces, useSessionStatus, worksp
   const onLeadReady = () => runAction({ id: "lead_ready", op: "lead_ready", kind: "task", label: "Get it ready" });
   const checksList = !view ? null : view.checks.steps.length ? /* @__PURE__ */ import_react71.default.createElement("ul", { className: "checks" }, view.checks.steps.filter((s) => s.result.key !== "todo").map((s) => {
     const open3 = openDispute === s.key;
-    return /* @__PURE__ */ import_react71.default.createElement("li", { key: s.key, className: s.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("check", s.step || s.key), askPart(`Check: ${s.label}`)) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: `mk ${s.result.key === "warn" ? "wait" : s.result.key === "fail" ? "fail" : s.result.key === "pass" ? "pass" : s.result.key === "note" ? "note" : "todo"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: MARK[s.result.key] || "minus", size: 11 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "check-main" }, /* @__PURE__ */ import_react71.default.createElement("b", null, s.label, s.result.key === "pass" ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "jp-sr" }, " ", s.result.label) : /* @__PURE__ */ import_react71.default.createElement("em", null, " ", s.result.label)), checkWords(s) ? /* @__PURE__ */ import_react71.default.createElement("span", null, checkWords(s)) : null, s.contested ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Your words:"), " ", s.contested) : null, s.gates.some((g) => g.result.key !== "pass") ? /* @__PURE__ */ import_react71.default.createElement("ul", { className: "v3-gates" }, s.gates.filter((g) => g.result.key !== "pass").map((g) => /* @__PURE__ */ import_react71.default.createElement("li", { key: g.id, className: g.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("gate", g.id), askPart(`Check: ${s.label} \xB7 Gate: ${g.label}`)) }, /* @__PURE__ */ import_react71.default.createElement("span", null, /* @__PURE__ */ import_react71.default.createElement("b", null, g.label), " \xB7 ", g.result.label, g.detail ? ` \xB7 ${g.detail}` : ""), g.contested ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Your words:"), " ", g.contested) : null))) : null, /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-check-acts" }, canDispute(s) ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(s, s.failed[0]?.id) }, "That's not right") : null, s.record ? /* @__PURE__ */ import_react71.default.createElement("details", { className: "v3-record" }, /* @__PURE__ */ import_react71.default.createElement("summary", null, "Show the record"), s.meta ? /* @__PURE__ */ import_react71.default.createElement("p", null, s.meta) : null, /* @__PURE__ */ import_react71.default.createElement("pre", null, s.record)) : null), open3 && canDispute(s) ? /* @__PURE__ */ import_react71.default.createElement("form", { className: "v3-dispute", onSubmit: (e) => submitDispute(s, e) }, s.failed.length > 1 ? /* @__PURE__ */ import_react71.default.createElement("select", { "aria-label": "Which check is not right", value: gate, onChange: (e) => setGate(e.target.value) }, s.failed.map((g) => /* @__PURE__ */ import_react71.default.createElement("option", { key: g.id, value: g.id }, g.label))) : null, /* @__PURE__ */ import_react71.default.createElement("input", { value: words6, onChange: (e) => setWords(e.target.value), placeholder: "In your words: what is not right?", "aria-label": `What is not right about ${s.label}`, maxLength: 1e3 }), /* @__PURE__ */ import_react71.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words6.trim() || Boolean(busy) }, busy === "dispute" ? "Sending\u2026" : "Send to Hax"), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
+    return /* @__PURE__ */ import_react71.default.createElement("li", { key: s.key, className: s.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("check", s.step || s.key), askPart(`Check: ${s.label}`)) }, /* @__PURE__ */ import_react71.default.createElement("span", { className: `mk ${s.result.key === "warn" ? "wait" : s.result.key === "fail" ? "fail" : s.result.key === "pass" ? "pass" : s.result.key === "note" ? "note" : "todo"}`, "aria-hidden": "true" }, /* @__PURE__ */ import_react71.default.createElement(Icon2, { name: MARK[s.result.key] || "minus", size: 11 })), /* @__PURE__ */ import_react71.default.createElement("span", { className: "check-main" }, /* @__PURE__ */ import_react71.default.createElement("b", null, s.label, s.result.key === "pass" ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "jp-sr" }, " ", s.result.label) : /* @__PURE__ */ import_react71.default.createElement("em", null, " ", s.result.label)), checkWords(s) ? /* @__PURE__ */ import_react71.default.createElement("span", null, checkWords(s)) : null, s.contested ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Your words:"), " ", s.contested) : null, s.gates.some((g) => g.result.key !== "pass") ? /* @__PURE__ */ import_react71.default.createElement("ul", { className: "v3-gates" }, s.gates.filter((g) => g.result.key !== "pass").map((g) => /* @__PURE__ */ import_react71.default.createElement("li", { key: g.id, className: g.result.key === "fail" ? "is-fail" : void 0, ...refAttrs(askJob("gate", g.id), askPart(`Check: ${s.label} \xB7 Gate: ${g.label}`)) }, /* @__PURE__ */ import_react71.default.createElement("span", null, /* @__PURE__ */ import_react71.default.createElement("b", null, g.label), " \xB7 ", g.result.label, g.detail ? ` \xB7 ${g.detail}` : ""), g.contested ? /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-contested" }, /* @__PURE__ */ import_react71.default.createElement("b", null, "Your words:"), " ", g.contested) : null))) : null, /* @__PURE__ */ import_react71.default.createElement("span", { className: "v3-check-acts" }, canDispute(s) ? /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "link", onClick: () => startDispute(s, s.failed[0]?.id) }, "That's not right") : null, s.record ? /* @__PURE__ */ import_react71.default.createElement("details", { className: "v3-record" }, /* @__PURE__ */ import_react71.default.createElement("summary", null, "Show the record"), s.meta ? /* @__PURE__ */ import_react71.default.createElement("p", null, s.meta) : null, /* @__PURE__ */ import_react71.default.createElement("pre", null, s.record)) : null), open3 && canDispute(s) ? /* @__PURE__ */ import_react71.default.createElement("form", { className: "v3-dispute", onSubmit: (e) => submitDispute(s, e) }, s.failed.length > 1 ? /* @__PURE__ */ import_react71.default.createElement("select", { "aria-label": "Which check is not right", value: gate, onChange: (e) => setGate(e.target.value) }, s.failed.map((g) => /* @__PURE__ */ import_react71.default.createElement("option", { key: g.id, value: g.id }, g.label))) : null, /* @__PURE__ */ import_react71.default.createElement("input", { value: words5, onChange: (e) => setWords(e.target.value), placeholder: "In your words: what is not right?", "aria-label": `What is not right about ${s.label}`, maxLength: 1e3 }), /* @__PURE__ */ import_react71.default.createElement("button", { type: "submit", className: "btn small primary", disabled: !words5.trim() || Boolean(busy) }, busy === "dispute" ? "Sending\u2026" : "Send to Hax"), /* @__PURE__ */ import_react71.default.createElement("button", { type: "button", className: "btn small quiet", onClick: () => {
       setOpenDispute(null);
       setWords("");
       setGate("");
@@ -80354,8 +80554,8 @@ function People({ rows: rows2, network, today, initial: initial2 = null, filter 
   const [openFolds, setOpenFolds] = (0, import_react72.useState)({});
   const [opened2, setOpened] = (0, import_react72.useState)(Boolean(initial2));
   const narrow = useNarrow();
-  const list2 = rows2.filter((r) => r.filters.has(filter));
-  const current2 = currentPerson(list2, selected);
+  const list3 = rows2.filter((r) => r.filters.has(filter));
+  const current2 = currentPerson(list3, selected);
   (0, import_react72.useEffect)(() => {
     if (!selected) return void 0;
     const timer2 = setTimeout(() => {
@@ -80372,7 +80572,7 @@ function People({ rows: rows2, network, today, initial: initial2 = null, filter 
       }
     }, 80);
     return () => clearTimeout(timer2);
-  }, [selected, list2.length]);
+  }, [selected, list3.length]);
   if (!rows2.length) return /* @__PURE__ */ import_react72.default.createElement(NetworkEmpty, { icon: "people", title: "No one in your network yet" }, "The people behind your jobs and the people Hax meets for you show here.");
   const pick = (id) => {
     setSelected(id);
@@ -80384,8 +80584,8 @@ function People({ rows: rows2, network, today, initial: initial2 = null, filter 
       pick(id);
     } }));
   }
-  return /* @__PURE__ */ import_react72.default.createElement(import_react72.default.Fragment, null, /* @__PURE__ */ import_react72.default.createElement("div", { className: "ne-split" }, /* @__PURE__ */ import_react72.default.createElement("nav", { className: "ne-list", "aria-label": "People" }, !list2.length ? /* @__PURE__ */ import_react72.default.createElement("p", { className: "pp-quiet ne-empty" }, "No one here yet.") : null, SECTIONS.map((s) => {
-    const group = list2.filter((r) => r.group === s.key);
+  return /* @__PURE__ */ import_react72.default.createElement(import_react72.default.Fragment, null, /* @__PURE__ */ import_react72.default.createElement("div", { className: "ne-split" }, /* @__PURE__ */ import_react72.default.createElement("nav", { className: "ne-list", "aria-label": "People" }, !list3.length ? /* @__PURE__ */ import_react72.default.createElement("p", { className: "pp-quiet ne-empty" }, "No one here yet.") : null, SECTIONS.map((s) => {
+    const group = list3.filter((r) => r.group === s.key);
     if (!group.length) return null;
     const foldable = s.key === "closed" || s.folded === true;
     const folded2 = foldable && !openFolds[s.key] && !group.some((r) => r.id === current2?.id);
@@ -80411,9 +80611,9 @@ function Events({ network, rows: rows2, onPerson }) {
   return /* @__PURE__ */ import_react72.default.createElement("div", { className: "ne-narrow" }, up.length ? /* @__PURE__ */ import_react72.default.createElement("div", { className: "joblist" }, up.map(row)) : /* @__PURE__ */ import_react72.default.createElement(NetworkEmpty, { icon: "clock", title: "Nothing coming up yet" }, "Events worth going to, found a week or two ahead, show here."), done2.length ? /* @__PURE__ */ import_react72.default.createElement("button", { type: "button", className: "link ne-more", onClick: () => setPast(!past) }, past ? "Hide" : "Show", " ", done2.length, " past ", done2.length === 1 ? "event" : "events") : null, past ? /* @__PURE__ */ import_react72.default.createElement("div", { className: "joblist ne-past" }, done2.map(row)) : null);
 }
 function Agencies({ network }) {
-  const list2 = network.agencies || [];
-  if (!list2.length) return /* @__PURE__ */ import_react72.default.createElement(NetworkEmpty, { icon: "work", title: "No agencies yet" }, "Agencies Hax registers you with show here.");
-  return /* @__PURE__ */ import_react72.default.createElement("div", { className: "joblist ne-narrow" }, list2.map((a) => /* @__PURE__ */ import_react72.default.createElement("div", { key: a.id, className: "jrow ne-static" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials(a.agency)), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react72.default.createElement("b", null, a.agency, a.branch ? `, ${a.branch}` : "")), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jsub" }, (a.desks || []).join(", ") || "No desks recorded")), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate-word" }, a.registration?.statusLabel || "Not registered"), a.putForward?.length ? /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate-word muted" }, "Put forward for ", a.putForward.length) : null))));
+  const list3 = network.agencies || [];
+  if (!list3.length) return /* @__PURE__ */ import_react72.default.createElement(NetworkEmpty, { icon: "work", title: "No agencies yet" }, "Agencies Hax registers you with show here.");
+  return /* @__PURE__ */ import_react72.default.createElement("div", { className: "joblist ne-narrow" }, list3.map((a) => /* @__PURE__ */ import_react72.default.createElement("div", { key: a.id, className: "jrow ne-static" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jmark", "aria-hidden": "true" }, initials(a.agency)), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jmain" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jtitle" }, /* @__PURE__ */ import_react72.default.createElement("b", null, a.agency, a.branch ? `, ${a.branch}` : "")), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jsub" }, (a.desks || []).join(", ") || "No desks recorded")), /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate" }, /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate-word" }, a.registration?.statusLabel || "Not registered"), a.putForward?.length ? /* @__PURE__ */ import_react72.default.createElement("span", { className: "jstate-word muted" }, "Put forward for ", a.putForward.length) : null))));
 }
 function Communities({ rows: rows2, onPerson }) {
   const people = rows2.filter((r) => r.filters.has("communities"));
@@ -80497,7 +80697,7 @@ var import_react75 = __toESM(require("react"), 1);
 var HUB_PER_PAGE = 12;
 var HUB_FOLD_MS = 60 * 60 * 1e3;
 var SEEN_PREFIX = "haxjobs.hub.seen.";
-var clean16 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean18 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 var asList10 = (value) => Array.isArray(value) ? value : [];
 var msOf = (value) => {
   if (value instanceof Date) return value.getTime();
@@ -80512,10 +80712,10 @@ var isoOf = (value) => {
 var MONTHS8 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var WEEKDAYS2 = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var DAY_MS = 864e5;
-var isLooking = (i) => i?.kind === "watch" || i?.kind === "scored" && /^skip$/i.test(clean16(i.words)) || i?.kind === "binned" && /72 hours/i.test(clean16(i.words));
+var isLooking = (i) => i?.kind === "watch" || i?.kind === "scored" && /^skip$/i.test(clean18(i.words)) || i?.kind === "binned" && /72 hours/i.test(clean18(i.words));
 function searchNews(items, now = Date.now()) {
-  const list2 = asList10(items).filter((i) => i && typeof i === "object");
-  const week = list2.filter((i) => {
+  const list3 = asList10(items).filter((i) => i && typeof i === "object");
+  const week = list3.filter((i) => {
     const at2 = isoOf(i.at);
     return at2 !== null && msOf(now) - at2 < 7 * DAY_MS;
   });
@@ -80525,12 +80725,12 @@ function searchNews(items, now = Date.now()) {
   const parts2 = [found ? `found ${found} new ${found === 1 ? "job" : "jobs"}` : "", checked.length ? `checked ${checked.length}` : ""].filter(Boolean);
   const verdict = !checked.length ? "" : kept3 ? ` ${kept3} ${kept3 === 1 ? "is" : "are"} worth a look.` : checked.length === 1 ? " It was not right for you." : " None of those were right for you.";
   const told = /* @__PURE__ */ new Map();
-  for (const i of list2) {
+  for (const i of list3) {
     if (isLooking(i) || !i.app_id) continue;
     const last = told.get(i.app_id);
     if (!last || (isoOf(i.at) ?? 0) > (isoOf(last.at) ?? 0)) told.set(i.app_id, i);
   }
-  return { news: list2.filter((i) => !isLooking(i) && (!i.app_id || told.get(i.app_id) === i)), looking: parts2.length ? `This week Hax ${parts2.join(" and ")}.${verdict}` : "" };
+  return { news: list3.filter((i) => !isLooking(i) && (!i.app_id || told.get(i.app_id) === i)), looking: parts2.length ? `This week Hax ${parts2.join(" and ")}.${verdict}` : "" };
 }
 function seenKey2(personId) {
   return `${SEEN_PREFIX}${personId || "person"}`;
@@ -80641,37 +80841,37 @@ function periodLabel(lastSeen, now = Date.now()) {
   return dateLabel(last);
 }
 var pretty = (value) => {
-  const s = clean16(value);
+  const s = clean18(value);
   if (!s) return "";
   if (s === "APPLY") return "worth applying";
   if (s === "MAYBE") return "worth a look";
   if (s === "SKIP") return "not for you";
   return s.replace(/[_-]+/g, " ").replace(/\b[a-z]/g, (c) => c.toUpperCase());
 };
-var verdictWords = (words6) => {
-  const s = clean16(words6).toUpperCase();
+var verdictWords = (words5) => {
+  const s = clean18(words5).toUpperCase();
   if (s === "APPLY") return "worth applying";
   if (s === "MAYBE") return "worth a look";
   if (s === "SKIP") return "not for you";
-  return clean16(words6).toLowerCase();
+  return clean18(words5).toLowerCase();
 };
 function jobLabel(item) {
-  const company = clean16(item?.company);
-  const role = clean16(item?.role);
+  const company = clean18(item?.company);
+  const role = clean18(item?.role);
   if (company && role) return `${company}, ${role}`;
-  return role || company || clean16(item?.app_id) || "";
+  return role || company || clean18(item?.app_id) || "";
 }
 function personLabel(item) {
-  const name = clean16(item?.name);
-  const company = clean16(item?.company);
+  const name = clean18(item?.name);
+  const company = clean18(item?.company);
   if (name && company) return `${name} at ${company}`;
-  return name || company || clean16(item?.role) || "";
+  return name || company || clean18(item?.role) || "";
 }
 function singleTitle(item) {
   const kind = item?.kind;
   if (kind === "watch") return "The watch";
   if (kind === "contact_found" || kind === "outreach") return personLabel(item) || jobLabel(item) || "A person";
-  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean16(item?.name) || !item?.app_id)) {
+  if ((kind === "reply" || kind === "interview" || kind === "offer") && item?.contact_id && (clean18(item?.name) || !item?.app_id)) {
     return personLabel(item) || jobLabel(item) || "A person";
   }
   return jobLabel(item) || personLabel(item) || "A role";
@@ -80679,10 +80879,10 @@ function singleTitle(item) {
 var OUTREACH_WORD = { connection_request: "connection request", message: "message", email: "email", comment: "comment", linkedin: "message" };
 function singleDetail(item) {
   const kind = item?.kind;
-  const words6 = clean16(item?.words);
+  const words5 = clean18(item?.words);
   switch (kind) {
     case "scored":
-      return `checked: ${verdictWords(words6)}`;
+      return `checked: ${verdictWords(words5)}`;
     case "staged":
       return "packed, waiting for your go-ahead";
     case "submitted":
@@ -80690,41 +80890,41 @@ function singleDetail(item) {
     case "rejection":
       return "said no";
     case "reply": {
-      if (words6 === "reply") return "replied to your message";
-      if (words6 === "acknowledged") return "acknowledged your application";
-      if (words6 === "task") return "sent you a task";
-      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
-      if (words6 === "interview") return "asked you to an interview";
-      if (words6 === "offer") return "made an offer";
-      if (words6 === "no_response") return "no reply yet";
-      return words6 ? `replied: ${pretty(words6)}` : "replied";
+      if (words5 === "reply") return "replied to your message";
+      if (words5 === "acknowledged") return "acknowledged your application";
+      if (words5 === "task") return "sent you a task";
+      if (words5 === "intro_call" || words5 === "screen") return "asked for an intro call";
+      if (words5 === "interview") return "asked you to an interview";
+      if (words5 === "offer") return "made an offer";
+      if (words5 === "no_response") return "no reply yet";
+      return words5 ? `replied: ${pretty(words5)}` : "replied";
     }
     case "interview": {
-      if (!words6 || words6 === "interview") return "asked you to an interview";
-      if (words6 === "intro_call" || words6 === "screen") return "asked for an intro call";
-      return `interview: ${pretty(words6)}`;
+      if (!words5 || words5 === "interview") return "asked you to an interview";
+      if (words5 === "intro_call" || words5 === "screen") return "asked for an intro call";
+      return `interview: ${pretty(words5)}`;
     }
     case "offer":
       return "made an offer";
     case "contact_found":
-      return words6 ? `found: ${pretty(words6)}` : "found";
+      return words5 ? `found: ${pretty(words5)}` : "found";
     case "outreach":
-      return words6 ? `sent a ${OUTREACH_WORD[words6] || pretty(words6).toLowerCase()}` : "reached out";
+      return words5 ? `sent a ${OUTREACH_WORD[words5] || pretty(words5).toLowerCase()}` : "reached out";
     case "binned":
       return "put aside";
     case "saved":
-      return words6 === "mid_fill" ? "saved mid-fill" : "saved to come back to";
+      return words5 === "mid_fill" ? "saved mid-fill" : "saved to come back to";
     case "watch":
-      return words6 || "looked at the boards";
+      return words5 || "looked at the boards";
     default:
-      return words6 || "";
+      return words5 || "";
   }
 }
-var unique2 = (list2) => [...new Set(list2.filter(Boolean))];
+var unique2 = (list3) => [...new Set(list3.filter(Boolean))];
 function namesOf(items, kind) {
-  const list2 = unique2(items.map((item) => ["contact_found", "outreach"].includes(kind) || item.contact_id && !item.app_id && kind !== "rejection" ? personLabel(item) : jobLabel(item)));
-  if (list2.length <= 3) return list2.join(", ");
-  return `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more`;
+  const list3 = unique2(items.map((item) => ["contact_found", "outreach"].includes(kind) || item.contact_id && !item.app_id && kind !== "rejection" ? personLabel(item) : jobLabel(item)));
+  if (list3.length <= 3) return list3.join(", ");
+  return `${list3.slice(0, 3).join(", ")} and ${list3.length - 3} more`;
 }
 function rowView(row) {
   const items = asList10(row?.items);
@@ -80737,7 +80937,7 @@ function rowView(row) {
     switch (kind) {
       case "rejection": {
         title = `${count} employers said no`;
-        const companies = unique2(items.map((i) => clean16(i.company) || jobLabel(i))).filter(Boolean);
+        const companies = unique2(items.map((i) => clean18(i.company) || jobLabel(i))).filter(Boolean);
         detail = companies.length <= 3 ? companies.join(", ") : `${companies.slice(0, 3).join(", ")} and ${companies.length - 3} more`;
         break;
       }
@@ -80799,7 +80999,7 @@ function rowView(row) {
   return {
     title,
     detail,
-    actor: clean16(row?.actor ?? latest.actor),
+    actor: clean18(row?.actor ?? latest.actor),
     time: timeLabel(isoOf(row?.at ?? latest.at) ?? Date.now()),
     at: row?.at ?? latest.at,
     atMs: row?.atMs ?? isoOf(row?.at ?? latest.at) ?? 0,
@@ -80808,9 +81008,9 @@ function rowView(row) {
   };
 }
 function foldItems(items, { windowMs = HUB_FOLD_MS } = {}) {
-  const list2 = asList10(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
+  const list3 = asList10(items).filter((i) => i && typeof i === "object" && typeof i.at === "string").map((i) => ({ ...i, atMs: isoOf(i.at) })).filter((i) => i.atMs !== null).sort((a, b) => b.atMs - a.atMs || String(a.kind).localeCompare(String(b.kind)) || String(a.company ?? "").localeCompare(String(b.company ?? "")));
   const groups = [];
-  for (const item of list2) {
+  for (const item of list3) {
     const last = groups[groups.length - 1];
     if (last && last.kind === item.kind && last.actor === item.actor && last.atMs - item.atMs <= windowMs) {
       last.items.push(item);
@@ -80946,7 +81146,7 @@ function sentenceWithPrefix(prefix, segments) {
 function watchSentence(watch, errors) {
   if (errors?.watch) return { kind: "failed", segments: [seg("Could not read the watch.")] };
   if (!watch || watch.in_use === false) return null;
-  const next = clean16(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
+  const next = clean18(watch.next_run_when) || (watch.next_run ? timeLabel(isoOf(watch.next_run) ?? Date.now()) : "");
   if (next) return { kind: "next", segments: [seg(`The watch looks again ${/^\d/.test(next) ? `at ${next}` : `on ${next.replace(" ", " at ")}`}.`)] };
   return { kind: "none", segments: [seg("The watch has no next look set.")] };
 }
@@ -80955,7 +81155,7 @@ function needsSentence(needs2, urgent, errors) {
   const count = asList10(needs2).length;
   if (!count) return null;
   if (count === 1) {
-    const title = clean16(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
+    const title = clean18(needs2[0]?.title || needs2[0]?.say || needs2[0]?.work) || "it";
     return [seg("One thing needs you: "), seg(title, needsLink()), seg(".")];
   }
   return [seg(`${count} things need you`), urgent ? seg(`, ${urgent} urgent`) : seg(""), seg(".")].filter((s) => s.text);
@@ -81040,8 +81240,8 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou = null, wa
     return finish("changed", sentences2);
   }
   const ofKind = (kind) => fresh2.filter((r) => r.kind === kind);
-  const sum = (list2) => list2.reduce((n, r) => n + (Number(r.count) || 1), 0);
-  const allItems = (list2) => list2.flatMap((r) => asList10(r.items));
+  const sum = (list3) => list3.reduce((n, r) => n + (Number(r.count) || 1), 0);
+  const allItems = (list3) => list3.flatMap((r) => asList10(r.items));
   const ranked = [];
   const add = (rank, clause) => ranked.push({ rank, clause });
   const offerCount = sum(ofKind("offer"));
@@ -81065,7 +81265,7 @@ function openingLine({ hub = null, errors = {}, loaded = true, foryou = null, wa
   const mail = fresh2.some((r) => String(r.actor ?? "").includes("from your mail"));
   if (rejectionCount) {
     const lead = mail ? [seg("Hax read your mail and ")] : [];
-    const names = unique2(allItems(rejections).map((i) => clean16(i.company) || jobLabel(i))).filter(Boolean);
+    const names = unique2(allItems(rejections).map((i) => clean18(i.company) || jobLabel(i))).filter(Boolean);
     const text2 = `${rejectionCount} ${rejectionCount === 1 ? "employer" : "employers"} said no`;
     add(5, rejectionCount === 1 && names.length === 1 ? [...lead, seg(names[0], jobLink(rejections[0].latest?.app_id ?? null)), seg(" said no")] : [...lead, seg(text2, jobsLink("back"))]);
   }
@@ -81171,7 +81371,7 @@ function shapeStanding({ jobs = null, wayin = null, events = null, mail = null, 
     if (!soon2.length) {
       lines.push({ key: "events", label: "Events", error: false, segments: [seg("Nothing found for the next two weeks", networkLink("events"))] });
     } else {
-      const next = soon2.slice(0, 2).map((e) => `${clean16(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
+      const next = soon2.slice(0, 2).map((e) => `${clean18(e.name)}${e.date ? ` (${dateLabel(isoOf(`${e.date}T12:00:00Z`) ?? nowMs)})` : ""}`);
       const text2 = soon2.length === 1 ? next[0] : `${soon2.length} in the next two weeks: ${next.join(", ")}${soon2.length > 2 ? ` and ${soon2.length - 2} more` : ""}`;
       lines.push({ key: "events", label: "Events", error: false, segments: [seg(text2, networkLink("events"))] });
     }
@@ -81598,7 +81798,7 @@ function place2(ring, angle, out = 1) {
   const r = RINGS[ring], x = r.rx * out * Math.cos(angle), y = r.ry * out * Math.sin(angle);
   return { x: BOX.x + x * cosLean - y * sinLean, y: BOX.y + x * sinLean + y * cosLean, near: (Math.sin(angle) + 1) / 2 };
 }
-var words5 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+var words4 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var SAYS = { offer: "Made you an offer", interview: "Wants to interview you", intro_call: "Wants a call with you", screen: "Wants a call with you", task: "Sent you a task" };
 var initials3 = (text2) => {
   const w = text2.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
@@ -81611,18 +81811,18 @@ function own(id, salt = 0) {
   h = Math.imul(h ^ h >>> 15, 2246822507);
   return ((h ^ h >>> 13) >>> 0) / 4294967296;
 }
-function orbitOf(read4, { seen = 0, now = Date.now() } = {}) {
-  const live = (Array.isArray(read4?.jobs) ? read4.jobs : []).filter((j) => j && j.app_id && j.group === "wait" && j.stage >= 3);
+function orbitOf(read3, { seen = 0, now = Date.now() } = {}) {
+  const live = (Array.isArray(read3?.jobs) ? read3.jobs : []).filter((j) => j && j.app_id && j.group === "wait" && j.stage >= 3);
   const ringOf = (j) => j.stage < 4 ? "sent" : j.reply === "offer" ? "offer" : "talking";
   const on = (ring) => live.filter((j) => ringOf(j) === ring);
   const newest = (a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")) || a.app_id.localeCompare(b.app_id);
   const named = ["offer", "talking"].flatMap((ring) => on(ring).sort(newest).slice(0, RINGS[ring].most).sort((a, b) => a.app_id.localeCompare(b.app_id)).map((j, i, all2) => {
-    const name = words5(j.company) || words5(j.role) || "A job";
-    return { id: j.app_id, ring, name, role: words5(j.company) ? words5(j.role) : "", says: SAYS[j.reply] ?? "Wrote back", initials: initials3(name), fresh: seen > 0 && Date.parse(j.at) > seen, angle: RINGS[ring].from + i * 2 * Math.PI / all2.length };
+    const name = words4(j.company) || words4(j.role) || "A job";
+    return { id: j.app_id, ring, name, role: words4(j.company) ? words4(j.role) : "", says: SAYS[j.reply] ?? "Wrote back", initials: initials3(name), fresh: seen > 0 && Date.parse(j.at) > seen, angle: RINGS[ring].from + i * 2 * Math.PI / all2.length };
   }));
   const sent = on("sent").sort(newest);
   return {
-    known: Array.isArray(read4?.jobs),
+    known: Array.isArray(read3?.jobs),
     named,
     sent: sent.slice(0, RINGS.sent.most).map((j, i, all2) => {
       const days = Math.max(0, (now - Date.parse(j.sent_at ?? j.at)) / DAY3);
@@ -81872,7 +82072,7 @@ function Orbit({ orbit, busy = false, onJob, onTab, onHax }) {
 var import_hub2 = __toESM(require_hub(), 1);
 
 // app/v3/brief.js
-var clean17 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+var clean19 = (value) => typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 function briefOpening({ reading = false, failed = false, planReady = false } = {}) {
   if (failed) return { state: "failed", headline: "Your brief could not be read just now." };
   if (reading) return { state: "reading", headline: "Reading your search\u2026" };
@@ -81881,35 +82081,35 @@ function briefOpening({ reading = false, failed = false, planReady = false } = {
 }
 function briefDecisions({ needs: needs2 = [], approvals = [], sends = [], jobs = [] } = {}) {
   const out = [];
-  const list2 = (Array.isArray(needs2) ? needs2 : []).filter((n) => n && typeof n === "object" && n.put_away !== true && n.finished !== true && n.done !== true);
-  for (const need of list2) {
-    const rawTitle = clean17(need.title) || clean17(need.work) || clean17(need.say) || "A decision is waiting for you";
-    const say = clean17(need.say);
-    const hasStanding = Boolean(clean17(need.job_next) || clean17(need.urgent_why));
+  const list3 = (Array.isArray(needs2) ? needs2 : []).filter((n) => n && typeof n === "object" && n.put_away !== true && n.finished !== true && n.done !== true);
+  for (const need of list3) {
+    const rawTitle = clean19(need.title) || clean19(need.work) || clean19(need.say) || "A decision is waiting for you";
+    const say2 = clean19(need.say);
+    const hasStanding = Boolean(clean19(need.job_next) || clean19(need.urgent_why));
     const isQuestion = need.kind === "question" || /\?$/.test(rawTitle);
-    const isOffer2 = need.kind === "offer" || /\boffer\b/i.test(rawTitle) || /\boffer\b/i.test(clean17(need.job_next));
+    const isOffer2 = need.kind === "offer" || /\boffer\b/i.test(rawTitle) || /\boffer\b/i.test(clean19(need.job_next));
     let title = rawTitle;
-    let lead = say && say !== rawTitle ? say : "";
+    let lead = say2 && say2 !== rawTitle ? say2 : "";
     if (isOffer2 && !/^an offer\b/i.test(rawTitle)) title = "An offer with one thing to settle";
-    else if (!isQuestion && !isOffer2 && !hasStanding && clean17(need.due)) {
+    else if (!isQuestion && !isOffer2 && !hasStanding && clean19(need.due)) {
       title = `One role closes ${shortDay2(need.due)}`;
       lead = /[.!?]$/.test(rawTitle) ? rawTitle : `${rawTitle}.`;
     }
     const facts = [];
     const seen = new Set([title, lead].filter(Boolean));
     const add = (label, value) => {
-      const text2 = clean17(value);
+      const text2 = clean19(value);
       if (!text2 || seen.has(text2) || facts.length >= 3) return;
       seen.add(text2);
       facts.push({ label, value: text2 });
     };
-    if (clean17(need.job_next)) add("Where it stands", clean17(need.job_next));
-    if (clean17(need.urgent_why)) add("Why now", clean17(need.urgent_why));
-    const dueWords2 = clean17(need.due) ? shortDay2(need.due) : "";
-    const closesInLead = /^(?:closes|due|starts|opens)\b/i.test(say) || dueWords2 && `${title} ${lead} ${say}`.toLowerCase().includes(dueWords2.toLowerCase());
-    if (clean17(need.due)) {
+    if (clean19(need.job_next)) add("Where it stands", clean19(need.job_next));
+    if (clean19(need.urgent_why)) add("Why now", clean19(need.urgent_why));
+    const dueWords2 = clean19(need.due) ? shortDay2(need.due) : "";
+    const closesInLead = /^(?:closes|due|starts|opens)\b/i.test(say2) || dueWords2 && `${title} ${lead} ${say2}`.toLowerCase().includes(dueWords2.toLowerCase());
+    if (clean19(need.due)) {
       if (!closesInLead) add("Due", shortDay2(need.due));
-    } else if (clean17(need.when) && !closesInLead) add("When", clean17(need.when));
+    } else if (clean19(need.when) && !closesInLead) add("When", clean19(need.when));
     const job = need.app_id && Array.isArray(jobs) ? jobs.find((j) => j && j.app_id === need.app_id) : null;
     if (job) {
       add("Where", job.place);
@@ -81917,8 +82117,8 @@ function briefDecisions({ needs: needs2 = [], approvals = [], sends = [], jobs =
     }
     out.push({
       kind: "need",
-      id: clean17(need.id),
-      appId: clean17(need.app_id) || null,
+      id: clean19(need.id),
+      appId: clean19(need.app_id) || null,
       title,
       lead,
       facts,
@@ -81927,10 +82127,10 @@ function briefDecisions({ needs: needs2 = [], approvals = [], sends = [], jobs =
   }
   const pending3 = (Array.isArray(approvals) ? approvals : []).filter((a) => a && typeof a === "object");
   for (const a of pending3) {
-    const employer = clean17(a.employer) || clean17(a.payload?.employer);
+    const employer = clean19(a.employer) || clean19(a.payload?.employer);
     out.push({
       kind: "approval",
-      id: clean17(a.id) || clean17(a.request_id),
+      id: clean19(a.id) || clean19(a.request_id),
       appId: null,
       title: employer ? `An approval for ${employer} is waiting` : "One approval to read and decide",
       lead: "",
@@ -81939,11 +82139,11 @@ function briefDecisions({ needs: needs2 = [], approvals = [], sends = [], jobs =
     });
   }
   for (const send of countedSends(sends)) {
-    const employer = clean17(send.payload?.employer);
-    const appId = clean17(send.payload?.app_id) || null;
+    const employer = clean19(send.payload?.employer);
+    const appId = clean19(send.payload?.app_id) || null;
     out.push({
       kind: "send",
-      id: clean17(send.request_id) || clean17(send.id),
+      id: clean19(send.request_id) || clean19(send.id),
       appId,
       title: employer ? `A send card for ${employer} needs your attention` : "A send card needs your attention",
       lead: "",
@@ -82208,14 +82408,14 @@ function HubPage({ useSessions, useWorkspaces, useSessionStatus, workspace, open
       leave();
     };
   }, [state5.loaded, personId]);
-  const list2 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const list3 = typeof useSessions === "function" ? useSessions((s) => s) : null;
   const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
   const statuses = typeof useSessionStatus === "function" ? useSessionStatus((s) => s) : null;
   const stoppedIds = (0, import_react75.useMemo)(() => new Set(state5.stoppedRuns ?? []), [state5.stoppedRuns]);
   const tr = (0, import_react75.useMemo)(() => tracksFrom(data.tracks), [data.tracks]);
   const sessionList = (0, import_react75.useMemo)(
-    () => sessionRows({ list: list2, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
-    [list2, workspaces, statuses, workspace, stoppedIds, tr.tracks]
+    () => sessionRows({ list: list3, workspaces, statuses, workspace, stoppedIds, tracks: tr.tracks }),
+    [list3, workspaces, statuses, workspace, stoppedIds, tr.tracks]
   );
   const leadId = (0, import_react75.useMemo)(() => leadSessionId(sessionList.filter((r) => !/^(?:haxjobs|agent|side)-/.test(String(r.id))), homeSession.chosen()), [sessionList]);
   const now = Date.now();
@@ -82489,6 +82689,78 @@ function SideChatView({ renderFactorySlot }) {
   } }, { slots: {} });
 }
 
+// app/rollover.js
+function draftState(value) {
+  let v = value;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      const text3 = v.trim();
+      return { text: text3, count: 0, has: Boolean(text3) };
+    }
+  }
+  if (!v || typeof v !== "object") return { text: "", count: 0, has: false };
+  const draft = Object.prototype.hasOwnProperty.call(v, "draft") ? v.draft : v;
+  if (typeof draft === "string") {
+    const text3 = draft.trim();
+    return { text: text3, count: 0, has: Boolean(text3) };
+  }
+  if (!draft || typeof draft !== "object") return { text: "", count: 0, has: false };
+  const text2 = typeof draft.text === "string" ? draft.text.trim() : "";
+  const count = (Array.isArray(draft.references) ? draft.references.length : 0) + (Array.isArray(draft.quotes) ? draft.quotes.length : 0) + (Array.isArray(draft.attachments) ? draft.attachments.length : 0);
+  return { text: text2, count, has: Boolean(text2 || count) };
+}
+var baselineKey = (folder) => `haxjobs.rollover.${folder ?? ""}`;
+function readStoredBaseline(storage, folder, sessionId) {
+  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return null;
+  try {
+    const raw = storage.getItem(baselineKey(folder));
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    const value = map && typeof map === "object" ? map[sessionId] : null;
+    return typeof value === "string" && value ? { instructions: value } : null;
+  } catch {
+    return null;
+  }
+}
+function writeStoredBaseline(storage, folder, sessionId, instructions) {
+  if (!storage || typeof storage.setItem !== "function" || typeof sessionId !== "string" || !sessionId || typeof instructions !== "string" || !instructions) return;
+  try {
+    const raw = storage.getItem(baselineKey(folder));
+    let map = null;
+    try {
+      map = raw ? JSON.parse(raw) : {};
+    } catch {
+      map = {};
+    }
+    if (!map || typeof map !== "object" || Array.isArray(map)) map = {};
+    map[sessionId] = instructions;
+    const keys = Object.keys(map);
+    if (keys.length > 20) for (const old of keys.slice(0, keys.length - 20)) delete map[old];
+    storage.setItem(baselineKey(folder), JSON.stringify(map));
+  } catch {
+  }
+}
+function hasSessionDraft(storage, sessionId) {
+  if (!storage || typeof storage.getItem !== "function" || typeof sessionId !== "string" || !sessionId) return false;
+  try {
+    const raw = storage.getItem(`dsh.conversation.${sessionId}`);
+    return raw == null ? false : draftState(raw).has;
+  } catch {
+    return false;
+  }
+}
+function rolloverDecision({ today = null, instructions = null, session = null, stored = null } = {}) {
+  const why = [];
+  if (!session) return { due: false, why };
+  const sessionDay = typeof session.day === "string" && session.day ? session.day : null;
+  const sessionInstructions = (typeof session.instructions === "string" && session.instructions ? session.instructions : null) ?? (typeof stored?.instructions === "string" && stored.instructions ? stored.instructions : null);
+  if (sessionDay && today && sessionDay !== today) why.push("day");
+  if (sessionInstructions && instructions && sessionInstructions !== instructions) why.push("instructions");
+  return { due: why.length > 0, why };
+}
+
 // app/home.js
 var defaultLog = (message, error2) => {
   try {
@@ -82541,7 +82813,7 @@ function createHomeKeeper(options = {}) {
   };
   const snap2 = () => sessions()?.getSnapshot?.() ?? null;
   const wsSnap = () => workspacesList()?.getSnapshot?.() ?? null;
-  const wsOf = (list2 = snap2()) => {
+  const wsOf = (list3 = snap2()) => {
     const current2 = wsSnap();
     if (!current2 || current2.phase && current2.phase !== "ready") return null;
     return appWorkspace(current2.items, folder());
@@ -82549,19 +82821,19 @@ function createHomeKeeper(options = {}) {
   const byId = () => snap2()?.byId ?? {};
   const alive = (id) => {
     if (typeof id !== "string" || !id) return false;
-    const list2 = snap2();
-    if (!list2 || !list2.byId || !list2.byId[id]) return false;
+    const list3 = snap2();
+    if (!list3 || !list3.byId || !list3.byId[id]) return false;
     const workspaces = wsSnap();
     if ((workspaces?.archivedSessionIds ?? []).includes(id)) return false;
-    const summary = list2.byId[id];
-    const listed2 = wsOf(list2)?.sessionIds?.includes(id) === true;
+    const summary = list3.byId[id];
+    const listed2 = wsOf(list3)?.sessionIds?.includes(id) === true;
     if (!summary.cwd) return listed2;
     return Boolean(folder()) && inFolder(summary, folder()) && (listed2 || summary.blank !== true);
   };
   const shownMain = () => {
-    const list2 = snap2();
-    const item = wsOf(list2);
-    return item ? mainViewSession(list2, item) : null;
+    const list3 = snap2();
+    const item = wsOf(list3);
+    return item ? mainViewSession(list3, item) : null;
   };
   const appMain = () => {
     const id = shownMain();
@@ -82747,11 +83019,11 @@ function createHomeKeeper(options = {}) {
     return storedHome();
   };
   const leadCandidate = () => {
-    const list2 = snap2();
-    const item = wsOf(list2);
-    if (!list2?.byId || !item) return null;
+    const list3 = snap2();
+    const item = wsOf(list3);
+    if (!list3?.byId || !item) return null;
     const archived = new Set(wsSnap()?.archivedSessionIds ?? []);
-    const rows2 = (item.sessionIds ?? []).map((id) => list2.byId[id]).filter((s) => s && s.blank !== true && !archived.has(s.id) && s.origin !== "subagent" && s.origin !== "side").filter((s) => String(s.id).startsWith("session-")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
+    const rows2 = (item.sessionIds ?? []).map((id) => list3.byId[id]).filter((s) => s && s.blank !== true && !archived.has(s.id) && s.origin !== "subagent" && s.origin !== "side").filter((s) => String(s.id).startsWith("session-")).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
     return rows2[0]?.id ?? null;
   };
   const openSession = (id) => {
@@ -82843,16 +83115,16 @@ function createHomeKeeper(options = {}) {
   };
   const observeMain = () => {
     if (stopped) return;
-    const list2 = snap2();
-    const item = wsOf(list2);
+    const list3 = snap2();
+    const item = wsOf(list3);
     if (!item) return;
-    const main = mainViewSession(list2, item);
+    const main = mainViewSession(list3, item);
     if (agentOfSession(main)) {
       lastMain = main;
       pendingBlank = null;
       return;
     }
-    const summary = main ? list2?.byId?.[main] : null;
+    const summary = main ? list3?.byId?.[main] : null;
     if (main && main !== lastMain) {
       lastMain = main;
       pendingBlank = summary?.blank === true ? main : null;
@@ -82869,11 +83141,11 @@ function createHomeKeeper(options = {}) {
   };
   const boot = () => {
     if (started || stopped) return;
-    const list2 = snap2();
-    if (!list2 || list2.phase && list2.phase !== "ready") return;
-    const item = wsOf(list2);
-    if (!list2 || !item) return;
-    const main = mainViewSession(list2, item);
+    const list3 = snap2();
+    if (!list3 || list3.phase && list3.phase !== "ready") return;
+    const item = wsOf(list3);
+    if (!list3 || !item) return;
+    const main = mainViewSession(list3, item);
     if (!main && !anyMain()) return;
     started = true;
     clearTimer();
@@ -82907,8 +83179,8 @@ function createHomeKeeper(options = {}) {
     const t = setTimeout(() => {
       timer2 = null;
       if (started || stopped) return;
-      const list2 = snap2();
-      if (!list2 || list2.phase && list2.phase !== "ready" || !wsOf()) return;
+      const list3 = snap2();
+      if (!list3 || list3.phase && list3.phase !== "ready" || !wsOf()) return;
       started = true;
       Promise.resolve(readHome()).then((id) => {
         if (stopped) return;
@@ -83075,6 +83347,14 @@ function apply(ctx, config = {}) {
   const workspace = workspacePath(config);
   setSentOwner(workspace);
   const HAX_KEY = SEARCH.key;
+  const conversationActive = () => {
+    try {
+      const info = ctx.layout?.panelInfo?.getSnapshot?.();
+      return !info || info.activePanelId === null;
+    } catch {
+      return true;
+    }
+  };
   let homeKeeper = null;
   const select = (id) => {
     if (id === HAX_KEY) {
@@ -83108,14 +83388,7 @@ function apply(ctx, config = {}) {
     loadRollover,
     rollOverLead,
     agentPlaceOpen: () => rememberedPlace()?.key === AGENT_PLACE,
-    isConversationActive: () => {
-      try {
-        const info = ctx.layout?.panelInfo?.getSnapshot?.();
-        return !info || info.activePanelId === null;
-      } catch {
-        return true;
-      }
-    }
+    isConversationActive: conversationActive
   });
   if (typeof ctx.effect === "function") ctx.effect(() => () => {
     homeKeeper?.stop?.();
@@ -83126,6 +83399,52 @@ function apply(ctx, config = {}) {
   });
   if (typeof ctx.effect === "function") ctx.effect(() => keepTitle());
   registerFences(ctx);
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["uiSession"], (c) => {
+      const uiSession = c?.uiSession ?? null;
+      if (typeof uiSession?.registerPendingInteraction !== "function") return void 0;
+      const register = uiSession.registerPendingInteraction(() => QUESTION_PRECEDENCE);
+      const published = /* @__PURE__ */ new Map();
+      const sync = (artifacts) => {
+        try {
+          syncQuestionCarriers({
+            artifacts,
+            published,
+            register: (carrier, delegate) => register(carrier, delegate),
+            withdraw: (entry) => entry.dispose()
+          });
+        } catch (error2) {
+          console.warn("haxjobs: the question card could not take the composer", error2);
+        }
+      };
+      const stopStore = subscribeArtifacts(() => sync(artifactSnapshot().artifacts));
+      sync(artifactSnapshot().artifacts);
+      loadArtifacts().catch(() => {
+      });
+      let lastRefresh = 0;
+      const tick = () => {
+        if (globalThis.document?.visibilityState === "hidden") return;
+        const now = Date.now();
+        if (conversationActive() || now - lastRefresh > 1e4) {
+          lastRefresh = now;
+          refreshArtifacts().catch(() => {
+          });
+        }
+      };
+      const timer2 = globalThis.setInterval?.(tick, 1500) ?? null;
+      const onFocus = () => {
+        refreshArtifacts().catch(() => {
+        });
+      };
+      globalThis.addEventListener?.("focus", onFocus);
+      return () => {
+        if (timer2 !== null) globalThis.clearInterval?.(timer2);
+        globalThis.removeEventListener?.("focus", onFocus);
+        stopStore();
+        clearQuestionCarriers(published, (entry) => entry.dispose());
+      };
+    });
+  }
   ensureWorkspace(ctx, workspace, () => homeKeeper?.touch?.());
   if (typeof ctx.inject === "function") {
     ctx.inject(["sessions"], (c) => {
@@ -83211,8 +83530,8 @@ function apply(ctx, config = {}) {
     let tries = 0;
     const openHub = () => {
       try {
-        const list2 = sessionsList?.getSnapshot?.();
-        const ready = !list2 || !list2.phase || list2.phase === "ready";
+        const list3 = sessionsList?.getSnapshot?.();
+        const ready = !list3 || !list3.phase || list3.phase === "ready";
         if (ready || tries >= 30) {
           select("hj-hub");
           return;
@@ -83340,22 +83659,16 @@ function apply(ctx, config = {}) {
   }, WorkingStep)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
-    id: "hj-approvals",
-    order: 35,
-    locale: NS
-  }, ApprovalDock)));
-  ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-    name: "conversation.input.dock",
     id: "hj-start",
     order: 1,
     locale: NS
   }, StartCard)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
-    id: "hj-ask",
-    order: 30,
+    id: "hj-question-stale",
+    order: 26,
     locale: NS
-  }, AskBox)));
+  }, HaxQuestionStale)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
     id: "hj-artifacts",
@@ -83431,6 +83744,11 @@ function apply(ctx, config = {}) {
     priority: OURS,
     select: ({ pendingInteraction }) => pendingInteraction?.kind === "approval" ? pendingInteraction : null
   }, HaxApprovalPanel)));
+  ctx.effect(() => ctx.slots.inject("conversation.composer", () => ctx.slots.register({
+    name: "conversation.composer",
+    priority: OURS,
+    select: ({ pendingInteraction }) => selectQuestionInteraction(pendingInteraction)
+  }, HaxQuestionComposer)));
   ctx.effect(() => ctx.slots.inject("conversation.input.placeholder", () => ctx.slots.register({
     name: "conversation.input.placeholder",
     priority: OURS,

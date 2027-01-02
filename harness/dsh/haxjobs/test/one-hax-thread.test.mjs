@@ -253,10 +253,14 @@ test('Plan 033 thread: the shell fills the seat with lazy earlier days, quiet di
   assert.match(css, /\.hj-day-divider \{/)
   assert.match(css, /\.hj-earlier-day :not\(button\)\[class\*="_frame"\] > :not\(\[class\*="_root"\]\)/)
   assert.match(css, /\.hj-earlier-day button,[\s\S]*pointer-events: none !important;/)
-  // Plan 047: Hax's question is on the message box of the open session only, never from an earlier day.
-  const ask = src('AskBox.jsx')
-  assert.match(ask, /const history = useHistoryReadOnly\(\)/)
-  assert.match(ask, /const mine = !history && ownSession\(.*&& isHaxConversation/)
+  // Plan 059 3C: Hax's question card is scoped to the open session only, and never reaches into another chat's history.
+  const ask = src('v3/HaxQuestion.jsx')
+  assert.match(ask, /liveQuestionPages\(state\.artifacts, sessionId\)/)
+  assert.match(ask, /questionHistory\(state\.artifacts, sessionId\)/)
+  assert.match(ask, /staleQuestionPages\(state\.artifacts, seat\)/)
+  const carriers = src('question-carriers.js')
+  assert.match(carriers, /record\?\.kind !== 'question'/)
+  assert.match(carriers, /record\.session_id/)
   const fences = src('fences.jsx')
   assert.match(fences, /useHistoryReadOnly/)
   assert.match(fences, /Boolean\(sent\) \|\| readOnly/)

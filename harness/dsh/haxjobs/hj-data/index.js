@@ -870,7 +870,8 @@ function headlineStillHolds(headline, needs) {
   return needs.some((n) => n.id === headline.about && !n.put_away) ? headline : null
 }
 
-/** GET q=foryou: hj's read joined with Hax's pending timed questions and the campaign/foryou.jsonl state. */
+/** GET q=foryou: hj's read joined with the campaign/foryou.jsonl state. Plan 059 slice 3C retired the old timed
+ * questions here; HaxJobs questions live in the artifact store and its own card, never in Needs you. */
 export async function readForyou({
   root, code = root, sessions = [], projections = null, sessionTitle = null,
   read = runRead, run = null, runRead: injectedRunRead = null, readFile = (p) => fsReadFile(p, 'utf8'),
@@ -887,8 +888,7 @@ export async function readForyou({
   let text = ''
   try { text = await readFile(join(root, 'campaign', 'foryou.jsonl')) } catch (error) { if (error?.code !== 'ENOENT') throw error }
   const state = foryouStateFromLines(String(text).split('\n'))
-  const questions = pendingQuestionNeeds({ sessions, projections, sessionTitle, state })
-  const joined = joinForyou(hjRead, questions, state)
+  const joined = joinForyou(hjRead, [], state)
   // Plan 042 S5: the truth view keeps real owner decisions and moves Hax working or settled items aside.
   let truth = null
   try { truth = truthOfNeeds(joined.needs, { now: new Date(), acceptedOffers: (() => { try { return acceptedOfferIds(root) } catch { return [] } })(), staleReplyDays: readUserSettings(root).waiting?.reply_days ?? null }) } catch { truth = null }

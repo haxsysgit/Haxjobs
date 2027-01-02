@@ -58,5 +58,7 @@ test('a broken row, a part with no file and an extra mapping are errors', () => 
 
 test('the tool stays available while Hax is limited, and the guard registers it', () => {
   assert.ok(STILL_ALLOWED.has('haxjobs_self'))
+  assert.ok(STILL_ALLOWED.has('ask'), 'Plan 059 3C: a limited Hax can still ask the person through the HaxJobs card')
+  assert.ok(!STILL_ALLOWED.has('ask_user_question'), 'the retired DSH ask tool is not allowed back')
   assert.match(readFileSync(join(HERE, '..', 'hj-guard', 'index.js'), 'utf8'), /name: 'haxjobs_self'/)
 })
