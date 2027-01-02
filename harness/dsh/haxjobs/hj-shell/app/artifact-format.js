@@ -54,6 +54,24 @@ function approvalRequestId(artifact) {
 }
 
 /**
+ * A live work record belongs on the shelf only while its run is really running or a decision needs attention. A run
+ * that ended after a plain ask leaves no card and no ghost; a finished run keeps only its receipt in history. The host
+ * marks the record active on the same rule and sends live.attention for a stopped run that needs a look.
+ */
+export function liveNeedsShelf(artifact) {
+  if (artifact?.kind !== 'live' || artifact?.active !== true) return false
+  const live = artifact?.live && typeof artifact.live === 'object' ? artifact.live : null
+  if (live?.running === true) return true
+  return artifact?.trigger === 'decision' && live?.attention === true
+}
+
+/** A watch record reaches the shelf only while the host marks it active with the real control it is asking for. */
+export function watchNeedsShelf(artifact) {
+  if (artifact?.kind !== 'watch' || artifact?.active !== true) return false
+  return artifact?.control === 'resume' || artifact?.control === 'retry'
+}
+
+/**
  * The active artifacts that have a renderer. History stays in the app and never shows on the shelf, a draft that was
  * sent or put aside leaves it, and a legacy send approval never doubles a draft card for the same send request.
  */
@@ -63,6 +81,8 @@ export function shelfArtifacts(artifacts = [], renderers = {}) {
   return list.filter((a) => {
     const entry = renderers?.[a?.kind]
     if (a?.active !== true || !(typeof entry === 'function' || typeof entry?.Card === 'function')) return false
+    if (a?.kind === 'live' && !liveNeedsShelf(a)) return false
+    if (a?.kind === 'watch' && !watchNeedsShelf(a)) return false
     if (a?.kind === 'approval' && a.compose === true) {
       const requestId = approvalRequestId(a)
       if (requestId && owned.has(requestId)) return false

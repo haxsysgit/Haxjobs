@@ -8,11 +8,13 @@ import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import { addStrategy, agreeStrategy, endStrategy, updateStrategy } from '../lib/strategy.mjs'
 import { decideApproval, payloadHash, readApprovals, requestApproval } from '../lib/approvals.mjs'
+import { setUserSettings } from '../lib/user-settings.mjs'
+import { writeScheduleState } from '../lib/watchstate.mjs'
 import {
-  ACTIONS, APPROVAL_TYPE_LABELS, ASK_LIMITS, KINDS, QUESTION_STATES, STORE_SCHEMA, TRIGGERS, answerQuestion,
+  ACTIONS, APPROVAL_TYPE_LABELS, ASK_LIMITS, KINDS, LIVE_STATES, QUESTION_STATES, STORE_SCHEMA, TRIGGERS, answerQuestion,
   artifactDir, artifactId, artifactState, artifactStorePath, cancelArtifact, cancelQuestion, createQuestionRecord,
   emptyArtifactStore, gateArtifact, parseArtifactRequest, parseAskRequest, presentArtifact, questionRecordState,
-  questionResult, readArtifactStore, resolveArtifact, restoreArtifact, skipQuestion, withdrawArtifact,
+  questionResult, readArtifactStore, resolveArtifact, restoreArtifact, skipQuestion, watchArtifactOf, withdrawArtifact,
 } from '../lib/artifacts.mjs'
 
 const NOW = new Date('2027-01-02T12:00:00Z')
@@ -648,4 +650,412 @@ test('approvals merge from the real ledger as ephemeral host-owned artifacts and
   assert.equal(closed.ok, true)
   assert.equal(closed.artifacts.filter((a) => a.kind === 'approval').length, 0, 'a corrupt ledger shows no approval')
   assert.equal(closed.artifacts.some((a) => a.kind === 'draft'), true)
+})
+
+function liveRun(id, over = {}) {
+  return {
+    ok: true, sessionId: id, title: 'Plan the week', running: true, state: 'running', status: 'running',
+    exists: true, attention: false, waiting: false, current: 'Check the boards',
+    steps: [{ text: 'Check the boards', status: 'in_progress' }], ended: null, available: true, ...over,
+  }
+}
+
+function liveLookup(states) {
+  return (id) => {
+    const value = states[id]
+    if (typeof value === 'function') return value(id)
+    return value ?? { ok: false, code: 'missing', reason: 'There is no live Hax run with that id in this workspace.' }
+  }
+}
+
+test('live gate: current run, explicit run, missing, invalid, foreign and unavailable runs are checked', () => {
+  assert.equal(KINDS.live.mode, 'persistent')
+  assert.equal(KINDS.live.owner, 'app')
+  assert.equal(KINDS.live.blocking, 'none')
+  assert.equal(KINDS.live.cancellable, false)
+  assert.equal(KINDS.live.restorable, false)
+  assert.equal(KINDS.live.needsId, false)
+  assert.deepEqual([...KINDS.live.triggers], ['asked', 'decision'])
+  assert.equal(KINDS.watch.needsId, false)
+  assert.equal(readArtifactStore(root()).records.length, 0)
+  assert.deepEqual([...LIVE_STATES], ['running', 'waiting', 'stopped', 'done', 'unknown'])
+
+  const r = root()
+  const states = { 'run-1': liveRun('run-1') }
+  const missing = presentArtifact(r, { kind: 'live', reason: 'asked' }, { now: NOW, liveResolver: liveLookup(states) })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.code, 'session')
+  assert.equal(existsSync(artifactStorePath(r)), false, 'no session and no run id writes nothing')
+
+  const invalid = presentArtifact(r, { kind: 'live', id: 'bad id', reason: 'asked' }, { now: NOW, liveResolver: liveLookup(states) })
+  assert.equal(invalid.ok, false)
+  assert.equal(invalid.code, 'invalid')
+  const absent = presentArtifact(r, { kind: 'live', id: 'run-9', reason: 'asked' }, { now: NOW, liveResolver: liveLookup(states) })
+  assert.equal(absent.ok, false)
+  assert.equal(absent.code, 'missing')
+  assert.match(absent.message, /^No card was shown:/)
+  const foreign = presentArtifact(r, { kind: 'live', id: 'run-1', reason: 'asked' }, { now: NOW, liveResolver: () => ({ ok: false, code: 'foreign', reason: 'That run belongs to another folder, so it cannot be shown.' }) })
+  assert.equal(foreign.code, 'foreign')
+  const notHax = presentArtifact(r, { kind: 'live', id: 'run-1', reason: 'asked' }, { now: NOW, liveResolver: () => ({ ok: false, code: 'not-hax', reason: 'That chat is not a root Hax run.' }) })
+  assert.equal(notHax.code, 'not-hax')
+  const unavailable = presentArtifact(r, { kind: 'live', id: 'run-1', reason: 'asked' }, { now: NOW, liveResolver: () => ({ ok: false, code: 'unavailable', reason: 'The run list is not available right now.' }) })
+  assert.equal(unavailable.ok, false)
+  assert.equal(unavailable.code, 'unavailable')
+  assert.equal(existsSync(artifactStorePath(r)), false, 'explicit refusals write nothing')
+
+  const created = presentArtifact(r, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: liveLookup(states) })
+  assert.equal(created.ok, true)
+  assert.equal(created.id, 'live:run-1')
+  assert.equal(created.kind, 'live')
+  assert.equal(created.version, 1)
+  assert.equal(created.outcome, 'create')
+  assert.equal(created.active, true)
+  assert.equal(created.run_id, 'run-1')
+  assert.equal(created.session_id, 'run-1')
+  assert.deepEqual(created.links, [{ kind: 'run', id: 'run-1' }])
+  assert.equal(created.live.running, true)
+  assert.equal(created.live.state, 'running')
+  assert.equal(created.live.status, 'running')
+  assert.equal(created.live.title, 'Plan the week')
+  assert.deepEqual(created.live.steps, [{ text: 'Check the boards', status: 'in_progress' }])
+  assert.match(created.message, /live work is now on the shelf/)
+
+  const store = readArtifactStore(r)
+  assert.equal(store.records.length, 1)
+  const record = store.records[0]
+  assert.equal(record.id, 'live:run-1')
+  assert.equal(record.kind, 'live')
+  assert.equal(record.mode, 'persistent')
+  assert.equal(record.owner, 'app')
+  assert.equal(record.ref.type, 'run')
+  assert.equal(record.ref.id, 'run-1')
+  assert.equal(record.state, 'open')
+  assert.equal(record.active, true)
+  assert.equal(record.blocking, 'none')
+  assert.equal(record.cancellable, false)
+  assert.equal(record.restorable, false)
+  assert.equal(record.trigger, 'asked')
+  assert.equal(record.title, 'Plan the week')
+  assert.deepEqual(record.links, [{ kind: 'run', id: 'run-1' }])
+  assert.equal(record.run_id, 'run-1')
+  assert.equal(record.session_id, 'run-1')
+  assert.equal(record.snapshot.running, true)
+  assert.equal(record.snapshot.state, 'running')
+  assert.equal(record.snapshot.current, 'Check the boards')
+  assert.equal(record.versions.length, 1)
+  assert.equal(record.audit[0].action, 'created')
+
+  const other = presentArtifact(r, { kind: 'live', id: 'run-2', reason: 'asked' }, { now: NOW, sessionId: 'hax-session', liveResolver: liveLookup({ ...states, 'run-2': liveRun('run-2', { title: 'Watch the boards' }) }) })
+  assert.equal(other.ok, true)
+  assert.equal(other.id, 'live:run-2')
+  assert.equal(other.run_id, 'run-2')
+  assert.equal(other.session_id, 'hax-session', 'an explicit run records the Hax session that showed it')
+  assert.equal(other.live.title, 'Watch the boards')
+  assert.equal(readArtifactStore(r).records.length, 2)
+
+  const duplicate = presentArtifact(r, { kind: 'live', id: 'run-2', reason: 'asked' }, { now: NOW, sessionId: 'hax-session', liveResolver: liveLookup({ ...states, 'run-2': liveRun('run-2', { title: 'Watch the boards' }) }) })
+  assert.equal(duplicate.ok, false)
+  assert.equal(duplicate.code, 'duplicate')
+
+  const moved = liveRun('run-1', { current: 'Read the first posting', steps: [{ text: 'Read the first posting', status: 'in_progress' }] })
+  const updated = presentArtifact(r, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: liveLookup({ ...states, 'run-1': moved }) })
+  assert.equal(updated.ok, true)
+  assert.equal(updated.outcome, 'update')
+  assert.equal(updated.updated, true)
+  assert.equal(updated.version, 2)
+  assert.equal(updated.id, 'live:run-1')
+  assert.equal(readArtifactStore(r).records.filter((x) => x.kind === 'live' && x.run_id === 'run-1').length, 1, 'one run keeps one record')
+  assert.equal(readArtifactStore(r).records.find((x) => x.id === 'live:run-1').versions.length, 2)
+
+  const decisionWhileRunning = presentArtifact(r, { kind: 'live', id: 'run-2', reason: 'decision' }, { now: NOW, sessionId: 'hax-session', liveResolver: liveLookup({ ...states, 'run-2': liveRun('run-2', { title: 'Watch the boards' }) }) })
+  assert.equal(decisionWhileRunning.ok, false)
+  assert.equal(decisionWhileRunning.code, 'not-due')
+  assert.match(decisionWhileRunning.reason, /No live work needs attention/)
+
+  // A current-run card can still be stored when the run list is briefly unavailable; an explicit run cannot.
+  const c = root()
+  const currentWithoutList = presentArtifact(c, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-3' })
+  assert.equal(currentWithoutList.ok, true)
+  assert.equal(currentWithoutList.id, 'live:run-3')
+  assert.equal(currentWithoutList.live.running, true)
+  assert.equal(currentWithoutList.live.available, false)
+  const explicitWithoutList = presentArtifact(c, { kind: 'live', id: 'run-4', reason: 'asked' }, { now: NOW, sessionId: 'run-3' })
+  assert.equal(explicitWithoutList.ok, false)
+  assert.equal(explicitWithoutList.code, 'unavailable')
+})
+
+test('live state: running is active, an asked run ending leaves the shelf, and a decision run stays while it needs a look', async () => {
+  const r = root()
+  const states = { 'run-1': liveRun('run-1') }
+  const lookup = liveLookup(states)
+  assert.equal(presentArtifact(r, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: lookup }).ok, true)
+
+  let view = artifactState(r, { now: NOW, liveResolver: lookup })
+  assert.equal(typeof view.then, 'undefined', 'a synchronous resolver keeps artifactState synchronous')
+  assert.equal(view.artifacts.length, 1)
+  let live = view.artifacts[0]
+  assert.equal(live.id, 'live:run-1')
+  assert.equal(live.active, true)
+  assert.equal(live.state, 'open')
+  assert.equal(live.live.running, true)
+  assert.equal(live.live.state, 'running')
+  assert.equal(live.live.available, true)
+
+  states['run-1'] = liveRun('run-1', { running: false, state: 'stopped', status: 'stopped', attention: true, ended: { reason: 'error' } })
+  view = artifactState(r, { now: NOW, liveResolver: lookup })
+  live = view.artifacts[0]
+  assert.equal(live.active, false, 'an asked run that stopped leaves the shelf')
+  assert.equal(live.state, 'ended')
+  assert.equal(live.live.running, false)
+  assert.equal(live.live.state, 'stopped')
+  assert.equal(live.live.attention, true)
+  assert.equal(live.live.ended.reason, 'error')
+  assert.equal(readArtifactStore(r).records.length, 1, 'the record and its history stay')
+
+  const decided = presentArtifact(r, { kind: 'live', reason: 'decision' }, { now: NOW, sessionId: 'run-1', liveResolver: lookup })
+  assert.equal(decided.ok, true)
+  assert.equal(decided.outcome, 'update')
+  assert.equal(decided.version, 2)
+  view = artifactState(r, { now: NOW, liveResolver: lookup })
+  live = view.artifacts[0]
+  assert.equal(live.active, true, 'a decision run stopped for a look stays on the shelf')
+  assert.equal(live.state, 'open')
+  assert.equal(live.trigger, 'decision')
+  assert.equal(live.live.attention, true)
+
+  states['run-1'] = liveRun('run-1', { running: false, state: 'done', status: 'done', attention: false, ended: { reason: 'completed' } })
+  view = artifactState(r, { now: NOW, liveResolver: lookup })
+  assert.equal(view.artifacts[0].active, false, 'a finished decision run leaves the shelf')
+  assert.equal(view.artifacts[0].live.attention, false)
+
+  const endedAsked = presentArtifact(r, { kind: 'live', id: 'run-1', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: lookup })
+  assert.equal(endedAsked.ok, false)
+  assert.equal(endedAsked.code, 'ended')
+  assert.match(endedAsked.reason, /finished/)
+
+  states['run-1'] = { ok: false, code: 'missing', reason: 'There is no live Hax run with that id in this workspace.' }
+  view = artifactState(r, { now: NOW, liveResolver: lookup })
+  assert.equal(view.artifacts[0].active, false)
+  assert.equal(view.artifacts[0].live.exists, false)
+  assert.equal(view.artifacts[0].live.available, false)
+
+  states['run-1'] = { ok: false, code: 'unavailable', reason: 'The run list is not available right now.' }
+  view = artifactState(r, { now: NOW, liveResolver: lookup })
+  assert.equal(view.artifacts[0].active, false, 'an unavailable run list fails closed with no ghost')
+  assert.equal(view.artifacts[0].live.state, 'unknown')
+  assert.equal(view.artifacts[0].live.available, false)
+
+  const asyncLookup = async (id) => liveLookup(states)(id)
+  states['run-1'] = liveRun('run-1')
+  const pending = artifactState(r, { now: NOW, liveResolver: asyncLookup })
+  assert.equal(typeof pending.then, 'function', 'an asynchronous resolver returns a Promise')
+  const awaited = await pending
+  assert.equal(awaited.artifacts[0].active, true)
+  assert.equal(awaited.artifacts[0].live.running, true)
+
+  // A running run with an open HaxJobs question reads as waiting for the person, without changing the active rule.
+  const w = root()
+  const asked = createQuestionRecord(w, askOne(), { now: NOW, sessionId: 'run-5' })
+  assert.equal(asked.ok, true)
+  assert.equal(presentArtifact(w, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-5', liveResolver: liveLookup({ 'run-5': liveRun('run-5', { title: 'Answer me' }) }) }).ok, true)
+  const waitingView = await artifactState(w, { now: NOW, liveResolver: async (id) => liveLookup({ 'run-5': liveRun('run-5', { title: 'Answer me' }) })(id) })
+  assert.equal(waitingView.artifacts.some((a) => a.kind === 'question' && a.active === true), true)
+  const waitingLive = waitingView.artifacts.find((a) => a.kind === 'live')
+  assert.equal(waitingLive.active, true)
+  assert.equal(waitingLive.live.running, true)
+  assert.equal(waitingLive.live.waiting, true)
+  assert.equal(waitingLive.live.state, 'waiting')
+  assert.equal(waitingLive.live.status, 'waiting')
+})
+
+test('live cannot be cancelled, restored or withdrawn, and a stored live record without a resolver fails closed', () => {
+  const r = root()
+  const lookup = liveLookup({ 'run-1': liveRun('run-1') })
+  const shown = presentArtifact(r, { kind: 'live', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: lookup })
+  assert.equal(shown.ok, true)
+
+  const withdrawn = withdrawArtifact(r, { kind: 'live', id: 'run-1' }, { now: NOW, by: 'hax' })
+  assert.equal(withdrawn.ok, false)
+  assert.equal(withdrawn.code, 'not-cancellable')
+  assert.match(withdrawn.reason, /not Hax's to withdraw/)
+  assert.match(withdrawn.reason, /real controls/)
+
+  const cancelled = cancelArtifact(r, 'live:run-1', { now: NOW, by: 'person' })
+  assert.equal(cancelled.ok, false)
+  assert.equal(cancelled.code, 'not-cancellable')
+  assert.match(cancelled.reason, /Use Stop on the run/)
+
+  const restored = restoreArtifact(r, 'live:run-1', { now: NOW, by: 'person' })
+  assert.equal(restored.ok, false)
+  assert.equal(restored.code, 'not-restorable')
+  assert.match(restored.reason, /retry starts a new run/)
+
+  const store = readArtifactStore(r)
+  assert.equal(store.records.length, 1)
+  assert.equal(store.records[0].active, true)
+  assert.equal(store.records[0].audit.length, 1)
+  assert.equal(store.traces.length, 0)
+
+  const view = artifactState(r, { now: NOW })
+  assert.equal(view.ok, true)
+  assert.equal(view.artifacts[0].id, 'live:run-1')
+  assert.equal(view.artifacts[0].active, false, 'without a live resolver the card is not shown')
+  assert.equal(view.artifacts[0].live.available, false)
+  assert.equal(view.artifacts[0].live.running, false)
+})
+
+test('watch: a paused schedule or a failed last look gives one active control; a fine watch or a stored copy never shows', () => {
+  assert.equal(KINDS.watch.mode, 'persistent')
+  assert.equal(KINDS.watch.owner, 'app')
+  assert.equal(KINDS.watch.blocking, 'none')
+  assert.equal(KINDS.watch.cancellable, false)
+  assert.equal(KINDS.watch.restorable, false)
+  assert.deepEqual([...KINDS.watch.triggers], ['asked', 'decision'])
+
+  const r = root()
+  assert.equal(watchArtifactOf(r, { now: NOW }), null)
+  assert.equal(artifactState(r, { now: NOW }).artifacts.some((a) => a.kind === 'watch'), false)
+  assert.equal(existsSync(artifactStorePath(r)), false)
+
+  const refused = presentArtifact(r, { kind: 'watch', reason: 'asked' }, { now: NOW })
+  assert.equal(refused.ok, false)
+  assert.equal(refused.code, 'no-control')
+  assert.match(refused.reason, /open the watch/i)
+  assert.match(refused.message, /^No card was shown:/)
+  assert.equal(existsSync(artifactStorePath(r)), false, 'a watch refusal writes nothing')
+
+  setUserSettings(r, { watch: { schedule: false } }, { now: NOW, by: 'owner' })
+  const paused = watchArtifactOf(r, { now: NOW })
+  assert.ok(paused)
+  assert.equal(paused.id, 'watch:active')
+  assert.equal(paused.kind, 'watch')
+  assert.equal(paused.mode, 'persistent')
+  assert.equal(paused.owner, 'app')
+  assert.equal(paused.ref.type, 'watch')
+  assert.equal(paused.ref.id, 'active')
+  assert.equal(paused.state, 'open')
+  assert.equal(paused.version, 1)
+  assert.equal(paused.active, true)
+  assert.equal(paused.blocking, 'none')
+  assert.equal(paused.cancellable, false)
+  assert.equal(paused.restorable, false)
+  assert.equal(paused.trigger, 'decision')
+  assert.equal(paused.title, 'Watch paused')
+  assert.equal(paused.control, 'resume')
+  assert.deepEqual(paused.links, [{ kind: 'watch', id: 'active' }])
+  assert.deepEqual(paused.snapshot.hours, [8, 20])
+  assert.deepEqual(paused.snapshot.times, ['08:00', '20:00'])
+  assert.equal(paused.snapshot.zone, 'Europe/London')
+  assert.equal(paused.snapshot.schedule, false)
+  assert.equal(paused.snapshot.paused, true)
+  assert.equal(paused.snapshot.next_run, '2027-01-02T20:00:00Z')
+  assert.equal(paused.snapshot.next_run_when, '20:00')
+  assert.equal(paused.snapshot.last_run, null)
+  assert.equal(paused.snapshot.last_ok, null)
+  assert.equal(paused.snapshot.last_found, 0)
+  assert.deepEqual(paused.snapshot.schedule_state, { last_slot: null, last_at: null, last_ok: null, found: null, morning_id: null })
+  assert.deepEqual(paused.versions, [])
+  assert.deepEqual(paused.audit, [])
+
+  const view = artifactState(r, { now: NOW })
+  assert.equal(view.ok, true)
+  assert.equal(view.artifacts.length, 1)
+  assert.equal(view.artifacts[0].id, 'watch:active')
+  assert.equal(view.artifacts[0].title, 'Watch paused')
+  assert.equal(view.artifacts[0].control, 'resume')
+  assert.equal(view.artifacts[0].active, true)
+  assert.equal(existsSync(artifactStorePath(r)), false, 'a watch is synthetic and never stored')
+  assert.equal(readArtifactStore(r).records.length, 0)
+
+  const shown = presentArtifact(r, { kind: 'watch', reason: 'asked' }, { now: NOW })
+  assert.equal(shown.ok, true)
+  assert.equal(shown.kind, 'watch')
+  assert.equal(shown.id, 'watch:active')
+  assert.equal(shown.active, true)
+  assert.equal(shown.title, 'Watch paused')
+  assert.equal(shown.control, 'resume')
+  assert.equal(shown.outcome, 'show')
+  assert.match(shown.message, /Watch paused is on the shelf/)
+  assert.equal(presentArtifact(r, { kind: 'watch', id: 'active', reason: 'decision' }, { now: NOW }).ok, true)
+  assert.equal(existsSync(artifactStorePath(r)), false, 'presenting a watch still writes nothing')
+  const wrongId = presentArtifact(r, { kind: 'watch', id: 'other', reason: 'asked' }, { now: NOW })
+  assert.equal(wrongId.ok, false)
+  assert.equal(wrongId.code, 'missing')
+
+  const cancelWatch = cancelArtifact(r, 'watch:active', { now: NOW, by: 'person' })
+  assert.equal(cancelWatch.ok, false)
+  assert.equal(cancelWatch.code, 'not-cancellable')
+  assert.match(cancelWatch.reason, /schedule in Settings/)
+  assert.equal(restoreArtifact(r, 'watch:active', { now: NOW, by: 'person' }).code, 'not-restorable')
+  const withdrawWatch = withdrawArtifact(r, { kind: 'watch', id: 'active' }, { now: NOW, by: 'hax' })
+  assert.equal(withdrawWatch.ok, false)
+  assert.equal(withdrawWatch.code, 'not-cancellable')
+  assert.equal(existsSync(artifactStorePath(r)), false)
+
+  // Schedule back on and a failed last look: the watch needs a look and offers the real retry path.
+  setUserSettings(r, { watch: { schedule: true } }, { now: NOW, by: 'owner' })
+  writeScheduleState(r, { last_slot: '2027-01-02T08', last_at: '2027-01-02T08:00:00Z', last_ok: false, found: null, morning_id: null })
+  const failed = watchArtifactOf(r, { now: NOW })
+  assert.equal(failed.title, 'Watch needs a look')
+  assert.equal(failed.control, 'retry')
+  assert.equal(failed.snapshot.schedule, true)
+  assert.equal(failed.snapshot.paused, false)
+  assert.equal(failed.snapshot.last_ok, false)
+  assert.equal(failed.snapshot.last_run, '2027-01-02T08:00:00Z')
+  assert.equal(failed.snapshot.schedule_state.last_ok, false)
+  assert.equal(failed.snapshot.schedule_state.last_slot, '2027-01-02T08')
+  assert.equal(artifactState(r, { now: NOW }).artifacts[0].title, 'Watch needs a look')
+  const retry = presentArtifact(r, { kind: 'watch', reason: 'decision' }, { now: NOW })
+  assert.equal(retry.ok, true)
+  assert.equal(retry.control, 'retry')
+  assert.match(retry.message, /open the watch and retry/)
+
+  // Schedule off wins even when the last look failed.
+  setUserSettings(r, { watch: { schedule: false } }, { now: NOW, by: 'owner' })
+  const both = watchArtifactOf(r, { now: NOW })
+  assert.equal(both.title, 'Watch paused')
+  assert.equal(both.control, 'resume')
+  assert.equal(both.snapshot.last_ok, false)
+  assert.equal(presentArtifact(r, { kind: 'watch', reason: 'asked' }, { now: NOW }).control, 'resume')
+
+  // Schedule on and the last look fine: no watch artifact, no ghost, and the tool refuses.
+  setUserSettings(r, { watch: { schedule: true } }, { now: NOW, by: 'owner' })
+  writeScheduleState(r, { last_slot: '2027-01-02T08', last_at: '2027-01-02T08:00:00Z', last_ok: true, found: 2, morning_id: null })
+  assert.equal(watchArtifactOf(r, { now: NOW }), null)
+  assert.equal(artifactState(r, { now: NOW }).artifacts.some((a) => a.kind === 'watch'), false)
+  assert.equal(presentArtifact(r, { kind: 'watch', reason: 'asked' }, { now: NOW }).code, 'no-control')
+
+  // A stored watch record is never trusted: the shelf only shows the real host state.
+  const stale = root()
+  seedRecords(stale, {
+    schema: 'haxjobs.artifact/1', id: 'watch:stale', kind: 'watch', mode: 'persistent', owner: 'app',
+    ref: { type: 'watch', id: 'stale' }, state: 'open', version: 1, active: true, blocking: 'none',
+    cancellable: false, restorable: false, trigger: 'decision', title: 'Watch paused', links: [], snapshot: {},
+    created_at: NOW.toISOString(), updated_at: NOW.toISOString(), versions: [], audit: [],
+  })
+  assert.equal(artifactState(stale, { now: NOW }).artifacts.some((a) => a.kind === 'watch'), false)
+})
+
+test('start is refused in the gate as the empty conversation card, not an artifact', () => {
+  const r = root()
+  const parsed = parseArtifactRequest({ kind: 'start', reason: 'asked' })
+  assert.equal(parsed.ok, true)
+  assert.equal(parsed.kind, 'start')
+
+  const resolved = resolveArtifact(r, 'start', '', { now: NOW })
+  assert.equal(resolved.ok, false)
+  assert.equal(resolved.code, 'not-artifact')
+  assert.match(resolved.reason, /Start is the empty conversation card, not an artifact/)
+  const gated = gateArtifact({ request: { kind: 'start', reason: 'asked' }, domain: { ok: true, live: true, empty: true, hasOutcome: true }, now: NOW })
+  assert.equal(gated.ok, false)
+  assert.equal(gated.code, 'not-artifact')
+  assert.match(gated.reason, /Start is the empty conversation card, not an artifact/)
+
+  const shown = presentArtifact(r, { kind: 'start', reason: 'asked' }, { now: NOW })
+  assert.equal(shown.ok, false)
+  assert.equal(shown.refused, true)
+  assert.equal(shown.code, 'not-artifact')
+  assert.match(shown.message, /^No card was shown: Start is the empty conversation card, not an artifact/)
+  assert.equal(existsSync(artifactStorePath(r)), false, 'a refused start writes nothing')
+  assert.deepEqual(artifactState(r, { now: NOW }).artifacts, [])
 })
