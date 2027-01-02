@@ -104,7 +104,7 @@ test('3D one-off shelf: job and pack records are turn-bound and never reach the 
   const host = src('artifact-host.jsx')
   assert.ok(!host.includes('job: {'), 'the renderer map has no job entry')
   assert.ok(!host.includes('pack: {'), 'the renderer map has no pack entry')
-  assert.match(host, /One-off job and pack records are turn-bound tool cards and are\s+\*\s+deliberately not here either, so they never reach the shelf/)
+  assert.match(host, /One-off job and pack records are turn-bound tool cards and are deliberately not here either/)
 })
 
 test('3D legacy fences: role, roles, preview and pack keep a quiet line with a real Open job link, never the old card', () => {

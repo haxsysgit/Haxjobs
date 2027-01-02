@@ -255,17 +255,15 @@ test('3E live controls: Stop and Retry are drawn only when the injected run func
   assert.ok(!emDash.test(sheet), 'no em dash in LiveArtifact.jsx')
 
   const entry = src('entry.jsx')
-  assert.match(entry, /name: 'shell\.overlay', id: 'hj-artifact-sheet', order: 20, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, ArtifactSheet\)/, 'the sheet receives the real run controls')
-  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-artifacts', order: 25, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, ArtifactShelf\)/, 'the shelf receives the real run controls')
+  assert.ok(!entry.includes("id: 'hj-artifact-sheet'"), 'the side sheet is retired')
+  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-artifacts', order: 25, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, ArtifactInline\)/, 'the inline widget receives the real run controls')
   assert.match(entry, /const runStop = async \(sessionId\)/)
   assert.match(entry, /const runResume = async \(sessionId\)/)
 
   const host = src('artifact-host.jsx')
   assert.match(host, /runStop = null, runResume = null/)
-  assert.match(host, /<Card key=\{artifact\.id\} artifact=\{artifact\} onOpen=\{\(\) => openArtifact\(artifact\.id\)\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
-  assert.match(host, /<Sheet artifact=\{record\} onClose=\{closeArtifact\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
-  assert.match(host, /export function ArtifactShelf\(\{ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null \} = \{\}\)/)
-  assert.match(host, /export function ArtifactSheet\(\{ usePanelInfo, runStop = null, runResume = null \} = \{\}\)/)
+  assert.match(host, /<Sheet artifact=\{selected\.artifact\} onClose=\{\(\) => setExpandedId\(null\)\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
+  assert.match(host, /export function ArtifactInline\(\{ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null \} = \{\}\)/)
 
   const css = src('v3/live-artifact.css')
   for (const needed of [

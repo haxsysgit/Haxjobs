@@ -1,4 +1,4 @@
-// Plan 059 slice 3C: the HaxJobs question card, its composer takeover seam, the waiting header and the approval
+// Plan 059 slice 3C: the HaxJobs question card, its inline widget seam, the waiting header and the approval
 // artifact renderer. Pure shaping is exercised directly; source guards keep the old AskBox and approval dock out.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -8,10 +8,6 @@ import {
   QUESTION_KIND, answerQuestionAction, answerWords, cancelQuestionAction, liveQuestionPages, questionHistory,
   questionOptions, questionStateLabel, skipQuestionAction, staleQuestionPages,
 } from '../hj-shell/app/v3/question-card.js'
-import {
-  QUESTION_INTERACTION_KIND, QUESTION_PRECEDENCE, clearQuestionCarriers, liveQuestionSessions, questionCarrier,
-  questionCarrierKey, selectQuestionInteraction, syncQuestionCarriers,
-} from '../hj-shell/app/question-carriers.js'
 import { headerWorkState } from '../hj-shell/app/hax-header.js'
 import { artifactKindLabel, artifactLabelOf, approvalExpiryWords } from '../hj-shell/app/artifact-format.js'
 import { toolSay, toolTools } from '../hj-shell/app/run.js'
@@ -130,57 +126,6 @@ test('3C questions: answer, skip and cancel payloads are the host route bodies a
   assert.equal(cancelQuestionAction('  '), null)
 })
 
-test('3C composer blocking: carriers publish only for a live wait, stay stable and leave on resolve or stop', () => {
-  assert.equal(QUESTION_INTERACTION_KIND, 'haxjobs-question')
-  assert.equal(QUESTION_PRECEDENCE, 3)
-  assert.deepEqual(questionCarrier('session-a'), { key: 'haxjobs-question:session-a', kind: 'haxjobs-question', sessionId: 'session-a' })
-  assert.equal(questionCarrierKey('session-a'), 'haxjobs-question:session-a')
-  const carrier = questionCarrier('session-a')
-  assert.equal(selectQuestionInteraction(carrier), carrier, 'the composer chain elects the question carrier')
-  assert.equal(selectQuestionInteraction({ kind: 'approval', key: 'a' }), null, 'the chain declines other pending interactions')
-  assert.equal(selectQuestionInteraction(undefined), null)
-
-  const live = (id, session, over = {}) => ({ id, kind: 'question', state: 'open', active: true, waiting: true, session_id: session, ...over })
-  assert.deepEqual([...liveQuestionSessions([live('q1', 's1'), live('q2', 's1'), live('q3', 's2'), live('q4', 's1', { waiting: false }), live('q5', 's1', { state: 'answered', active: false }), { id: 'approval:1', kind: 'approval', active: true }])].sort(), ['s1', 's2'])
-
-  const published = new Map()
-  const registered = []
-  const withdrawn = []
-  const register = (carrier, delegate) => {
-    const entry = { carrier, delegate }
-    registered.push(carrier)
-    return () => { withdrawn.push(carrier.key); void entry }
-  }
-  const withdraw = (entry) => entry.dispose()
-  const artifacts = [live('q1', 's1'), live('q2', 's1'), live('q3', 's2'), live('q4', 's1', { waiting: true }), live('q5', 's1', { waiting: false })]
-
-  assert.deepEqual(syncQuestionCarriers({ artifacts, published, register, withdraw }), { added: 2, removed: 0 })
-  assert.deepEqual([...published.keys()].sort(), ['s1', 's2'])
-  assert.deepEqual(registered.map((c) => c.key).sort(), ['haxjobs-question:s1', 'haxjobs-question:s2'])
-  assert.equal(registered[0].kind, 'haxjobs-question')
-  assert.equal(typeof registered[0].sessionId, 'string')
-
-  // Refreshing while both sessions still wait keeps the same carriers and does not republish.
-  assert.deepEqual(syncQuestionCarriers({ artifacts: [...artifacts], published, register, withdraw }), { added: 0, removed: 0 })
-  assert.equal(registered.length, 2)
-  assert.equal(withdrawn.length, 0)
-
-  // Answering the last live question in s1 withdraws its carrier; s2 stays.
-  assert.deepEqual(syncQuestionCarriers({ artifacts: [live('q3', 's2')], published, register, withdraw }), { added: 0, removed: 1 })
-  assert.deepEqual(withdrawn, ['haxjobs-question:s1'])
-  assert.deepEqual([...published.keys()], ['s2'])
-
-  // A stopped turn or a restarted app (waiting false) leaves the normal composer free.
-  assert.deepEqual(syncQuestionCarriers({ artifacts: [live('q6', 's1', { waiting: false })], published, register, withdraw }), { added: 0, removed: 1 })
-  assert.equal(published.size, 0)
-  assert.deepEqual(withdrawn, ['haxjobs-question:s1', 'haxjobs-question:s2'])
-
-  syncQuestionCarriers({ artifacts: [live('q7', 's1')], published, register, withdraw })
-  assert.equal(published.size, 1)
-  assert.equal(clearQuestionCarriers(published, withdraw), 1)
-  assert.equal(published.size, 0)
-})
-
 test('3C header: a live question shows Waiting for you instead of the working state', () => {
   assert.equal(headerWorkState({ running: true, liveQuestions: 1 }), 'waiting')
   assert.equal(headerWorkState({ running: false, liveQuestions: 2 }), 'waiting')
@@ -245,23 +190,21 @@ test('3C question card: real question, numbered options, own words, paging, Skip
   assert.ok(!emDash.test(css), 'no em dash in the question card CSS')
 })
 
-test('3C composer seam: one composer chain entry for the carrier and one stale dock notice; no old question dock', () => {
+test('3C question seam: the live question is inline in the artifact host and the composer stays free', () => {
   const entry = src('entry.jsx')
-  assert.match(entry, /import \{ HaxQuestionComposer, HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
-  assert.match(entry, /import \{ QUESTION_PRECEDENCE, clearQuestionCarriers, selectQuestionInteraction, syncQuestionCarriers \} from '\.\/question-carriers\.js'/)
-  assert.match(entry, /import \{ subscribeArtifacts, artifactSnapshot, loadArtifacts, refreshArtifacts \} from '\.\/artifact-store\.js'/)
-  assert.match(entry, /ctx\.inject\(\['uiSession'\], \(c\) => \{/)
-  assert.match(entry, /registerPendingInteraction\(\(\) => QUESTION_PRECEDENCE\)/)
-  assert.match(entry, /syncQuestionCarriers\(\{/)
-  assert.match(entry, /clearQuestionCarriers\(published, \(entry\) => entry\.dispose\(\)\)/)
-  assert.match(entry, /const stopStore = subscribeArtifacts\(\(\) => sync\(artifactSnapshot\(\)\.artifacts\)\)/)
-  assert.match(entry, /name: 'conversation\.composer', priority: OURS,\s*select: \(\{ pendingInteraction \}\) => selectQuestionInteraction\(pendingInteraction\),\s*\}, HaxQuestionComposer\)/)
+  assert.match(entry, /import \{ HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
+  assert.ok(!entry.includes('HaxQuestionComposer'), 'the question is no longer elected into the composer')
+  assert.ok(!entry.includes('question-carriers'), 'the pending-interaction carrier is retired')
+  assert.ok(!entry.includes('registerPendingInteraction'), 'the composer is never taken for a question')
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-question-stale', order: 26, locale: NS,\s*\}, HaxQuestionStale\)/)
-  assert.ok(entry.includes('conversationActive'), 'artifact polling runs while a conversation is open')
   assert.ok(!entry.includes('AskBox'), 'AskBox is no longer imported or registered')
   assert.ok(!entry.includes('ApprovalDock'), 'the approval dock is no longer imported or registered')
   assert.ok(!entry.includes("id: 'hj-ask'"), 'the old question dock entry is gone')
   assert.ok(!entry.includes("id: 'hj-approvals'"), 'the old approval dock entry is gone')
+  const host = src('artifact-host.jsx')
+  assert.match(host, /import \{ HaxQuestionComposer \} from '\.\/v3\/HaxQuestion\.jsx'/)
+  assert.match(host, /<HaxQuestionComposer sessionId=\{sessionId\} \/>/)
+  assert.match(host, /data-hj-inline-question=\{selected\.id\}/)
   assert.deepEqual(toolSay('ask', { questions: [] }), { say: 'Asked you a question', write: false, kind: null }, 'the ask tool row speaks plainly')
   assert.ok(toolTools().includes('ask'), 'the HaxJobs ask tool has a tool row')
   assert.ok(!toolTools().includes('ask_user_question'), 'DSH ask_user_question still has no HaxJobs row')

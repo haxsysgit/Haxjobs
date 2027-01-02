@@ -4,10 +4,8 @@ import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { WorkingStep } from './TurnPlan.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
-import { ArtifactShelf, ArtifactSheet } from './artifact-host.jsx'
-import { HaxQuestionComposer, HaxQuestionStale } from './v3/HaxQuestion.jsx'
-import { QUESTION_PRECEDENCE, clearQuestionCarriers, selectQuestionInteraction, syncQuestionCarriers } from './question-carriers.js'
-import { subscribeArtifacts, artifactSnapshot, loadArtifacts, refreshArtifacts } from './artifact-store.js'
+import { ArtifactInline } from './artifact-host.jsx'
+import { HaxQuestionStale } from './v3/HaxQuestion.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
 import { StartCard } from './v3/StartCard.jsx'
@@ -188,51 +186,6 @@ export function apply(ctx, config = {}) {
   if (typeof ctx.effect === 'function') ctx.effect(() => keepTitle())
   // Plan 033: Hax's fence views and the v3 transcript styles for DSH's conversation.
   registerFences(ctx)
-  // Plan 059 slice 3C: a live HaxJobs question owns the composer through DSH's own pending-interaction registry. One
-  // carrier is published per session with a live open question; the composer chain entry below takes the seat and
-  // unrelated messages cannot be sent until the person answers, skips or cancels. An open question whose ask is no
-  // longer waiting gets no carrier, so the normal composer stays and the stale notice explains what happened.
-  if (typeof ctx.inject === 'function') {
-    ctx.inject(['uiSession'], (c) => {
-      const uiSession = c?.uiSession ?? null
-      if (typeof uiSession?.registerPendingInteraction !== 'function') return undefined
-      const register = uiSession.registerPendingInteraction(() => QUESTION_PRECEDENCE)
-      const published = new Map()
-      const sync = (artifacts) => {
-        try {
-          syncQuestionCarriers({
-            artifacts,
-            published,
-            register: (carrier, delegate) => register(carrier, delegate),
-            withdraw: (entry) => entry.dispose(),
-          })
-        } catch (error) {
-          console.warn('haxjobs: the question card could not take the composer', error)
-        }
-      }
-      const stopStore = subscribeArtifacts(() => sync(artifactSnapshot().artifacts))
-      sync(artifactSnapshot().artifacts)
-      loadArtifacts().catch(() => {})
-      let lastRefresh = 0
-      const tick = () => {
-        if (globalThis.document?.visibilityState === 'hidden') return
-        const now = Date.now()
-        if (conversationActive() || now - lastRefresh > 10000) {
-          lastRefresh = now
-          refreshArtifacts().catch(() => {})
-        }
-      }
-      const timer = globalThis.setInterval?.(tick, 1500) ?? null
-      const onFocus = () => { refreshArtifacts().catch(() => {}) }
-      globalThis.addEventListener?.('focus', onFocus)
-      return () => {
-        if (timer !== null) globalThis.clearInterval?.(timer)
-        globalThis.removeEventListener?.('focus', onFocus)
-        stopStore()
-        clearQuestionCarriers(published, (entry) => entry.dispose())
-      }
-    })
-  }
   ensureWorkspace(ctx, workspace, () => homeKeeper?.touch?.())
   if (typeof ctx.inject === 'function') {
     ctx.inject(['sessions'], (c) => {
@@ -356,12 +309,6 @@ export function apply(ctx, config = {}) {
     inject: () => ({ retain }),
   }, SideChat)))
   ctx.effect(() => ctx.slots.inject('hj-side.chat', () => ctx.slots.register({ name: 'hj-side.chat', locale: NS }, SideChatView)))
-  // Plan 059 slice 3: one artifact detail sheet over every place, hidden unless the Hax conversation is open.
-  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-    name: 'shell.overlay', id: 'hj-artifact-sheet', order: 20, locale: NS,
-    inject: () => ({ runStop, runResume }),
-  }, ArtifactSheet)))
-
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
     const Panel = place.id === 'hub' ? HubPage : place.id === 'you' ? YouPage : place.id === 'workshop' ? WorkshopPage : place.id === 'team' ? TeamDeskPage : place.id === 'desk' ? DeskPage : place.id === 'jobs' ? V3JobsPage : place.id === 'job' ? V3JobPage : place.id === 'people' ? NetworkPage : null
@@ -421,15 +368,16 @@ export function apply(ctx, config = {}) {
     name: 'conversation.input.dock', id: 'hj-start', order: 1, locale: NS,
   }, StartCard)))
   // Plan 059 slice 3C: a question whose ask is no longer waiting stays visible above the normal composer as a quiet
-  // notice. A live question is not here: it takes the composer seat through the chain entry below.
+  // notice. A live question is an inline widget in the artifact area and leaves the composer free.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-question-stale', order: 26, locale: NS,
   }, HaxQuestionStale)))
-  // Plan 059 slice 3: one artifact shelf above the composer. Empty until a real artifact is on it.
+  // Plan 059 inline artifacts: one compact widget above the composer, one at a time, expandable in place. No shelf
+  // stack and no side sheet; empty until a real artifact or question is active.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-artifacts', order: 25, locale: NS,
     inject: () => ({ runStop, runResume }),
-  }, ArtifactShelf)))
+  }, ArtifactInline)))
   // Plan 047 (owner, 22 December): the moving line under the turn that says what Hax is doing this moment.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-live', order: 21, locale: NS,
@@ -494,12 +442,6 @@ export function apply(ctx, config = {}) {
     name: 'conversation.composer', priority: OURS,
     select: ({ pendingInteraction }) => pendingInteraction?.kind === 'approval' ? pendingInteraction : null,
   }, HaxApprovalPanel)))
-  // Plan 059 slice 3C: the HaxJobs question card owns the composer while a live question waits. The selector elects it
-  // only on the carrier this app published, so DSH's controls are never hidden by CSS and no other card is replaced.
-  ctx.effect(() => ctx.slots.inject('conversation.composer', () => ctx.slots.register({
-    name: 'conversation.composer', priority: OURS,
-    select: ({ pendingInteraction }) => selectQuestionInteraction(pendingInteraction),
-  }, HaxQuestionComposer)))
   // Plan 047: an agent's empty message box names the agent.
   ctx.effect(() => ctx.slots.inject('conversation.input.placeholder', () => ctx.slots.register({
     name: 'conversation.input.placeholder', priority: OURS,

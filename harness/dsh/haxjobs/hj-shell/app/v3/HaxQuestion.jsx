@@ -106,7 +106,7 @@ function usePaging(pages, resetKey = null) {
   return { index, page, goTo }
 }
 
-/** The live question card, elected into the composer chain by the pending-interaction carrier. */
+/** The live question card, rendered inline in the artifact widget area; it never takes over the composer. */
 export function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   const state = useArtifacts()
   const sessionId = matched?.sessionId ?? seat ?? null

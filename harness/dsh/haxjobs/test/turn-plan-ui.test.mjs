@@ -10,14 +10,15 @@ import { planSteps, currentPlanStep, planDone, planTurnOf, planForTurn, closeKey
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(DIR, p), 'utf8')
 
-test('033 turn plan: the plan is a DSH conversation seat, and the question now owns the composer through the artifact question card', () => {
+test('033 turn plan: the plan is a DSH conversation seat, and the question is an inline widget', () => {
   const entry = src('entry.jsx')
   const plan = src('TurnPlan.jsx')
   assert.match(entry, /import \{ WorkingStep \} from '\.\/TurnPlan\.jsx'/)
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-working', order: 20, locale: NS,\s*\}, WorkingStep\)/)
   assert.ok(!entry.includes("id: 'hj-ask'"), 'the old message-box question dock is gone')
-  assert.match(entry, /import \{ HaxQuestionComposer, HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
-  assert.match(entry, /select: \(\{ pendingInteraction \}\) => selectQuestionInteraction\(pendingInteraction\)[\s\S]*\}, HaxQuestionComposer\)/)
+  assert.ok(!entry.includes('HaxQuestionComposer'), 'the question no longer takes the composer')
+  assert.ok(!entry.includes('selectQuestionInteraction'), 'the question carrier is retired')
+  assert.match(entry, /import \{ HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
   assert.ok(!entry.includes('AskBox'))
   assert.match(plan, /export function WorkingStep\(\{ useProjection \}\)/, 'Plan 047: the dock seat only passes the plan on')
   assert.match(plan, /publishPlan\(plan\)/)

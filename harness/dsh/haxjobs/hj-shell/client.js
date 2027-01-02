@@ -169,15 +169,15 @@ __export(hax_motion_exports, {
 });
 module.exports = __toCommonJS(hax_motion_exports);
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var import_react10 = require("react");
 
-// node_modules/framer-motion/dist/es/context/LayoutGroupContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/LayoutGroupContext.mjs
 var import_react = require("react");
 var LayoutGroupContext = (0, import_react.createContext)({});
 
-// node_modules/framer-motion/dist/es/utils/use-constant.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-constant.mjs
 var import_react2 = require("react");
 function useConstant(init) {
   const ref = (0, import_react2.useRef)(null);
@@ -187,21 +187,21 @@ function useConstant(init) {
   return ref.current;
 }
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var React2 = __toESM(require("react"), 1);
 var import_react6 = require("react");
 
-// node_modules/framer-motion/dist/es/context/PresenceContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/PresenceContext.mjs
 var import_react3 = require("react");
 var PresenceContext = (0, import_react3.createContext)(null);
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
 var import_jsx_runtime = require("react/jsx-runtime");
 var React = __toESM(require("react"), 1);
 var import_react5 = require("react");
 
-// node_modules/framer-motion/dist/es/context/MotionConfigContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionConfigContext.mjs
 var import_react4 = require("react");
 var MotionConfigContext = (0, import_react4.createContext)({
   transformPagePoint: (p) => p,
@@ -209,7 +209,7 @@ var MotionConfigContext = (0, import_react4.createContext)({
   reducedMotion: "never"
 });
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
 var PopChildMeasure = class extends React.Component {
   getSnapshotBeforeUpdate(prevProps) {
     const element = this.props.childRef.current;
@@ -268,7 +268,7 @@ function PopChild({ children, isPresent: isPresent2 }) {
   return (0, import_jsx_runtime.jsx)(PopChildMeasure, { isPresent: isPresent2, childRef: ref, sizeRef: size, children: React.cloneElement(children, { ref }) });
 }
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
 var PresenceChild = ({ children, initial, isPresent: isPresent2, onExitComplete, custom, presenceAffectsLayout, mode }) => {
   const presenceChildren = useConstant(newChildrenMap);
   const id4 = (0, import_react6.useId)();
@@ -314,7 +314,7 @@ function newChildrenMap() {
   return /* @__PURE__ */ new Map();
 }
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/use-presence.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/use-presence.mjs
 var import_react7 = require("react");
 function usePresence(subscribe = true) {
   const context = (0, import_react7.useContext)(PresenceContext);
@@ -336,7 +336,7 @@ function isPresent(context) {
   return context === null ? true : context.isPresent;
 }
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/utils.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/utils.mjs
 var import_react8 = require("react");
 var getChildKey = (child) => child.key || "";
 function onlyElements(children) {
@@ -348,16 +348,16 @@ function onlyElements(children) {
   return filtered;
 }
 
-// node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
 var import_react9 = require("react");
 
-// node_modules/framer-motion/dist/es/utils/is-browser.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-browser.mjs
 var isBrowser = typeof window !== "undefined";
 
-// node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
 var useIsomorphicLayoutEffect = isBrowser ? import_react9.useLayoutEffect : import_react9.useEffect;
 
-// node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
 var AnimatePresence = ({ children, custom, initial = true, onExitComplete, presenceAffectsLayout = true, mode = "sync", propagate = false }) => {
   const [isParentPresent, safeToRemove] = usePresence(propagate);
   const presentChildren = (0, import_react10.useMemo)(() => onlyElements(children), [children]);
@@ -428,18 +428,18 @@ var AnimatePresence = ({ children, custom, initial = true, onExitComplete, prese
   }) });
 };
 
-// node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var import_react14 = require("react");
 
-// node_modules/framer-motion/dist/es/context/DeprecatedLayoutGroupContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/DeprecatedLayoutGroupContext.mjs
 var import_react11 = require("react");
 var DeprecatedLayoutGroupContext = (0, import_react11.createContext)(null);
 
-// node_modules/framer-motion/dist/es/utils/use-force-update.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-force-update.mjs
 var import_react13 = require("react");
 
-// node_modules/framer-motion/dist/es/utils/use-is-mounted.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-is-mounted.mjs
 var import_react12 = require("react");
 function useIsMounted() {
   const isMounted = (0, import_react12.useRef)(false);
@@ -452,10 +452,10 @@ function useIsMounted() {
   return isMounted;
 }
 
-// node_modules/motion-utils/dist/es/noop.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/noop.mjs
 var noop = /* @__NO_SIDE_EFFECTS__ */ (any) => any;
 
-// node_modules/motion-utils/dist/es/errors.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/errors.mjs
 var warning = noop;
 var invariant = noop;
 if (false) {
@@ -471,7 +471,7 @@ if (false) {
   };
 }
 
-// node_modules/motion-utils/dist/es/memo.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/memo.mjs
 // @__NO_SIDE_EFFECTS__
 function memo(callback) {
   let result;
@@ -482,23 +482,23 @@ function memo(callback) {
   };
 }
 
-// node_modules/motion-utils/dist/es/progress.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/progress.mjs
 var progress = /* @__NO_SIDE_EFFECTS__ */ (from, to, value) => {
   const toFromDifference = to - from;
   return toFromDifference === 0 ? 1 : (value - from) / toFromDifference;
 };
 
-// node_modules/motion-utils/dist/es/time-conversion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/time-conversion.mjs
 var secondsToMilliseconds = /* @__NO_SIDE_EFFECTS__ */ (seconds) => seconds * 1e3;
 var millisecondsToSeconds = /* @__NO_SIDE_EFFECTS__ */ (milliseconds) => milliseconds / 1e3;
 
-// node_modules/framer-motion/dist/es/utils/GlobalConfig.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/GlobalConfig.mjs
 var MotionGlobalConfig = {
   skipAnimations: false,
   useManualTiming: false
 };
 
-// node_modules/framer-motion/dist/es/frameloop/render-step.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/render-step.mjs
 function createRenderStep(runNextFrame) {
   let thisFrame = /* @__PURE__ */ new Set();
   let nextFrame = /* @__PURE__ */ new Set();
@@ -560,7 +560,7 @@ function createRenderStep(runNextFrame) {
   return step;
 }
 
-// node_modules/framer-motion/dist/es/frameloop/batcher.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/batcher.mjs
 var stepsOrder = [
   "read",
   // Read
@@ -632,10 +632,10 @@ function createRenderBatcher(scheduleNextBatch, allowKeepAlive) {
   return { schedule, cancel, state: state2, steps: steps2 };
 }
 
-// node_modules/framer-motion/dist/es/frameloop/frame.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/frame.mjs
 var { schedule: frame, cancel: cancelFrame, state: frameData, steps: frameSteps } = createRenderBatcher(typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : noop, true);
 
-// node_modules/framer-motion/dist/es/utils/use-force-update.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-force-update.mjs
 function useForceUpdate() {
   const isMounted = useIsMounted();
   const [forcedRenderCount, setForcedRenderCount] = (0, import_react13.useState)(0);
@@ -646,7 +646,7 @@ function useForceUpdate() {
   return [deferredForceRender, forcedRenderCount];
 }
 
-// node_modules/framer-motion/dist/es/projection/node/group.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/group.mjs
 var notify = (node) => !node.isLayoutDirty && node.willUpdate(false);
 function nodeGroup() {
   const nodes = /* @__PURE__ */ new Set();
@@ -670,7 +670,7 @@ function nodeGroup() {
   };
 }
 
-// node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
 var shouldInheritGroup = (inherit) => inherit === true;
 var shouldInheritId = (inherit) => shouldInheritGroup(inherit === true) || inherit === "id";
 var LayoutGroup = ({ children, id: id4, inherit = true }) => {
@@ -692,15 +692,15 @@ var LayoutGroup = ({ children, id: id4, inherit = true }) => {
   return (0, import_jsx_runtime4.jsx)(LayoutGroupContext.Provider, { value: memoizedContext, children });
 };
 
-// node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
 var import_jsx_runtime5 = require("react/jsx-runtime");
 var import_react16 = require("react");
 
-// node_modules/framer-motion/dist/es/context/LazyContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/LazyContext.mjs
 var import_react15 = require("react");
 var LazyContext = (0, import_react15.createContext)({ strict: false });
 
-// node_modules/framer-motion/dist/es/motion/features/definitions.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/definitions.mjs
 var featureProps = {
   animation: [
     "animate",
@@ -728,7 +728,7 @@ for (const key in featureProps) {
   };
 }
 
-// node_modules/framer-motion/dist/es/motion/features/load-features.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/load-features.mjs
 function loadFeatures(features) {
   for (const key in features) {
     featureDefinitions[key] = {
@@ -738,7 +738,7 @@ function loadFeatures(features) {
   }
 }
 
-// node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
 function LazyMotion({ children, features, strict = false }) {
   const [, setIsLoaded] = (0, import_react16.useState)(!isLazyBundle(features));
   const loadedRenderer = (0, import_react16.useRef)(void 0);
@@ -762,11 +762,11 @@ function isLazyBundle(features) {
   return typeof features === "function";
 }
 
-// node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
 var import_jsx_runtime6 = require("react/jsx-runtime");
 var import_react17 = require("react");
 
-// node_modules/framer-motion/dist/es/motion/utils/valid-prop.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/valid-prop.mjs
 var validMotionProps = /* @__PURE__ */ new Set([
   "animate",
   "exit",
@@ -803,7 +803,7 @@ function isValidMotionProp(key) {
   return key.startsWith("while") || key.startsWith("drag") && key !== "draggable" || key.startsWith("layout") || key.startsWith("onTap") || key.startsWith("onPan") || key.startsWith("onLayout") || validMotionProps.has(key);
 }
 
-// node_modules/framer-motion/dist/es/render/dom/utils/filter-props.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/filter-props.mjs
 var shouldForward = (key) => !isValidMotionProp(key);
 function loadExternalIsValidProp(isValidProp) {
   if (!isValidProp)
@@ -827,7 +827,7 @@ function filterProps(props, isDom, forwardMotionProps) {
   return filteredProps;
 }
 
-// node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
 function MotionConfig({ children, isValidProp, ...config }) {
   isValidProp && loadExternalIsValidProp(isValidProp);
   config = { ...(0, import_react17.useContext)(MotionConfigContext), ...config };
@@ -840,7 +840,7 @@ function MotionConfig({ children, isValidProp, ...config }) {
   return (0, import_jsx_runtime6.jsx)(MotionConfigContext.Provider, { value: context, children });
 }
 
-// node_modules/framer-motion/dist/es/render/components/create-proxy.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/create-proxy.mjs
 function createDOMMotionComponentProxy(componentFactory) {
   if (typeof Proxy === "undefined") {
     return componentFactory;
@@ -869,28 +869,28 @@ function createDOMMotionComponentProxy(componentFactory) {
   });
 }
 
-// node_modules/framer-motion/dist/es/motion/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/index.mjs
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var import_react23 = require("react");
 
-// node_modules/framer-motion/dist/es/context/MotionContext/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/index.mjs
 var import_react18 = require("react");
 var MotionContext = (0, import_react18.createContext)({});
 
-// node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
 var import_react19 = require("react");
 
-// node_modules/framer-motion/dist/es/render/utils/is-variant-label.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/is-variant-label.mjs
 function isVariantLabel(v) {
   return typeof v === "string" || Array.isArray(v);
 }
 
-// node_modules/framer-motion/dist/es/animation/utils/is-animation-controls.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-animation-controls.mjs
 function isAnimationControls(v) {
   return v !== null && typeof v === "object" && typeof v.start === "function";
 }
 
-// node_modules/framer-motion/dist/es/render/utils/variant-props.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/variant-props.mjs
 var variantPriorityOrder = [
   "animate",
   "whileInView",
@@ -902,7 +902,7 @@ var variantPriorityOrder = [
 ];
 var variantProps = ["initial", ...variantPriorityOrder];
 
-// node_modules/framer-motion/dist/es/render/utils/is-controlling-variants.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/is-controlling-variants.mjs
 function isControllingVariants(props) {
   return isAnimationControls(props.animate) || variantProps.some((name) => isVariantLabel(props[name]));
 }
@@ -910,7 +910,7 @@ function isVariantNode(props) {
   return Boolean(isControllingVariants(props) || props.variants);
 }
 
-// node_modules/framer-motion/dist/es/context/MotionContext/utils.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/utils.mjs
 function getCurrentTreeVariants(props, context) {
   if (isControllingVariants(props)) {
     const { initial, animate: animate2 } = props;
@@ -922,7 +922,7 @@ function getCurrentTreeVariants(props, context) {
   return props.inherit !== false ? context : {};
 }
 
-// node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
 function useCreateMotionContext(props) {
   const { initial, animate: animate2 } = getCurrentTreeVariants(props, (0, import_react19.useContext)(MotionContext));
   return (0, import_react19.useMemo)(() => ({ initial, animate: animate2 }), [variantLabelsAsDependency(initial), variantLabelsAsDependency(animate2)]);
@@ -931,18 +931,18 @@ function variantLabelsAsDependency(prop) {
   return Array.isArray(prop) ? prop.join(" ") : prop;
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/symbol.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/symbol.mjs
 var motionComponentSymbol = /* @__PURE__ */ Symbol.for("motionComponentSymbol");
 
-// node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
 var import_react20 = require("react");
 
-// node_modules/framer-motion/dist/es/utils/is-ref-object.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-ref-object.mjs
 function isRefObject(ref) {
   return ref && typeof ref === "object" && Object.prototype.hasOwnProperty.call(ref, "current");
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
 function useMotionRef(visualState, visualElement, externalRef) {
   return (0, import_react20.useCallback)(
     (instance) => {
@@ -973,24 +973,24 @@ function useMotionRef(visualState, visualElement, externalRef) {
   );
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
 var import_react22 = require("react");
 
-// node_modules/framer-motion/dist/es/render/dom/utils/camel-to-dash.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/camel-to-dash.mjs
 var camelToDash = (str) => str.replace(/([a-z])([A-Z])/gu, "$1-$2").toLowerCase();
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/data-id.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/data-id.mjs
 var optimizedAppearDataId = "framerAppearId";
 var optimizedAppearDataAttribute = "data-" + camelToDash(optimizedAppearDataId);
 
-// node_modules/framer-motion/dist/es/frameloop/microtask.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/microtask.mjs
 var { schedule: microtask, cancel: cancelMicrotask } = createRenderBatcher(queueMicrotask, false);
 
-// node_modules/framer-motion/dist/es/context/SwitchLayoutGroupContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/SwitchLayoutGroupContext.mjs
 var import_react21 = require("react");
 var SwitchLayoutGroupContext = (0, import_react21.createContext)({});
 
-// node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
 function useVisualElement(Component3, visualState, props, createVisualElement, ProjectionNodeConstructor) {
   var _a, _b;
   const { visualElement: parent } = (0, import_react22.useContext)(MotionContext);
@@ -1076,7 +1076,7 @@ function getClosestProjectingNode(visualElement) {
   return visualElement.options.allowProjection !== false ? visualElement.projection : getClosestProjectingNode(visualElement.parent);
 }
 
-// node_modules/framer-motion/dist/es/motion/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/index.mjs
 function createRendererMotionComponent({ preloadedFeatures, createVisualElement, useRender, useVisualState: useVisualState2, Component: Component3 }) {
   var _a, _b;
   preloadedFeatures && loadFeatures(preloadedFeatures);
@@ -1125,7 +1125,7 @@ function getProjectionFunctionality(props) {
   };
 }
 
-// node_modules/framer-motion/dist/es/render/svg/lowercase-elements.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/lowercase-elements.mjs
 var lowercaseSVGElements = [
   "animate",
   "circle",
@@ -1154,7 +1154,7 @@ var lowercaseSVGElements = [
   "view"
 ];
 
-// node_modules/framer-motion/dist/es/render/dom/utils/is-svg-component.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-svg-component.mjs
 function isSVGComponent(Component3) {
   if (
     /**
@@ -1181,10 +1181,10 @@ function isSVGComponent(Component3) {
   return false;
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
 var import_react24 = require("react");
 
-// node_modules/framer-motion/dist/es/render/utils/resolve-variants.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/resolve-variants.mjs
 function getValueState(visualElement) {
   const state2 = [{}, {}];
   visualElement === null || visualElement === void 0 ? void 0 : visualElement.values.forEach((value, key) => {
@@ -1208,12 +1208,12 @@ function resolveVariantFromProps(props, definition, custom, visualElement) {
   return definition;
 }
 
-// node_modules/framer-motion/dist/es/animation/utils/is-keyframes-target.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-keyframes-target.mjs
 var isKeyframesTarget = (v) => {
   return Array.isArray(v);
 };
 
-// node_modules/framer-motion/dist/es/utils/resolve-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/resolve-value.mjs
 var isCustomValue = (v) => {
   return Boolean(v && typeof v === "object" && v.mix && v.toValue);
 };
@@ -1221,16 +1221,16 @@ var resolveFinalValueInKeyframes = (v) => {
   return isKeyframesTarget(v) ? v[v.length - 1] || 0 : v;
 };
 
-// node_modules/framer-motion/dist/es/value/utils/is-motion-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/utils/is-motion-value.mjs
 var isMotionValue = (value) => Boolean(value && value.getVelocity);
 
-// node_modules/framer-motion/dist/es/value/utils/resolve-motion-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/utils/resolve-motion-value.mjs
 function resolveMotionValue(value) {
   const unwrappedValue = isMotionValue(value) ? value.get() : value;
   return isCustomValue(unwrappedValue) ? unwrappedValue.toValue() : unwrappedValue;
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
 function makeState({ scrapeMotionValuesFromProps: scrapeMotionValuesFromProps3, createRenderState, onUpdate }, props, context, presenceContext) {
   const state2 = {
     latestValues: makeLatestValues(props, context, presenceContext, scrapeMotionValuesFromProps3),
@@ -1291,7 +1291,7 @@ function makeLatestValues(props, context, presenceContext, scrapeMotionValues) {
   return values;
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/keys-transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/keys-transform.mjs
 var transformPropOrder = [
   "transformPerspective",
   "x",
@@ -1313,7 +1313,7 @@ var transformPropOrder = [
 ];
 var transformProps = new Set(transformPropOrder);
 
-// node_modules/framer-motion/dist/es/render/dom/utils/is-css-variable.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-css-variable.mjs
 var checkStringStartsWith = (token) => (key) => typeof key === "string" && key.startsWith(token);
 var isCSSVariableName = /* @__PURE__ */ checkStringStartsWith("--");
 var startsAsVariableToken = /* @__PURE__ */ checkStringStartsWith("var(--");
@@ -1325,12 +1325,12 @@ var isCSSVariableToken = (value) => {
 };
 var singleCssVariableRegex = /var\(--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)$/iu;
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/get-as-type.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/get-as-type.mjs
 var getValueAsType = (value, type) => {
   return type && typeof value === "number" ? type.transform(value) : value;
 };
 
-// node_modules/framer-motion/dist/es/utils/clamp.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/clamp.mjs
 var clamp = (min, max, v) => {
   if (v > max)
     return max;
@@ -1339,7 +1339,7 @@ var clamp = (min, max, v) => {
   return v;
 };
 
-// node_modules/framer-motion/dist/es/value/types/numbers/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/numbers/index.mjs
 var number = {
   test: (v) => typeof v === "number",
   parse: parseFloat,
@@ -1354,7 +1354,7 @@ var scale = {
   default: 1
 };
 
-// node_modules/framer-motion/dist/es/value/types/numbers/units.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/numbers/units.mjs
 var createUnitType = (unit) => ({
   test: (v) => typeof v === "string" && v.endsWith(unit) && v.split(" ").length === 1,
   parse: parseFloat,
@@ -1371,7 +1371,7 @@ var progressPercentage = {
   transform: (v) => percent.transform(v * 100)
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/number-browser.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/number-browser.mjs
 var browserNumberValueTypes = {
   // Border props
   borderWidth: px,
@@ -1410,7 +1410,7 @@ var browserNumberValueTypes = {
   backgroundPositionY: px
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/transform.mjs
 var transformValueTypes = {
   rotate: degrees,
   rotateX: degrees,
@@ -1438,13 +1438,13 @@ var transformValueTypes = {
   originZ: px
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/type-int.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/type-int.mjs
 var int = {
   ...number,
   transform: Math.round
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/number.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/number.mjs
 var numberValueTypes = {
   ...browserNumberValueTypes,
   ...transformValueTypes,
@@ -1456,7 +1456,7 @@ var numberValueTypes = {
   numOctaves: int
 };
 
-// node_modules/framer-motion/dist/es/render/html/utils/build-transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/build-transform.mjs
 var translateAlias = {
   x: "translateX",
   y: "translateY",
@@ -1499,7 +1499,7 @@ function buildTransform(latestValues, transform2, transformTemplate) {
   return transformString;
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/build-styles.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/build-styles.mjs
 function buildHTMLStyles(state2, latestValues, transformTemplate) {
   const { style, vars, transformOrigin } = state2;
   let hasTransform2 = false;
@@ -1535,7 +1535,7 @@ function buildHTMLStyles(state2, latestValues, transformTemplate) {
   }
 }
 
-// node_modules/framer-motion/dist/es/render/svg/utils/path.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/path.mjs
 var dashKeys = {
   offset: "stroke-dashoffset",
   array: "stroke-dasharray"
@@ -1553,7 +1553,7 @@ function buildSVGPath(attrs, length, spacing = 1, offset = 0, useDashCase = true
   attrs[keys2.array] = `${pathLength} ${pathSpacing}`;
 }
 
-// node_modules/framer-motion/dist/es/render/svg/utils/transform-origin.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/transform-origin.mjs
 function calcOrigin(origin, offset, size) {
   return typeof origin === "string" ? origin : px.transform(offset + size * origin);
 }
@@ -1563,7 +1563,7 @@ function calcSVGTransformOrigin(dimensions, originX, originY) {
   return `${pxOriginX} ${pxOriginY}`;
 }
 
-// node_modules/framer-motion/dist/es/render/svg/utils/build-attrs.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/build-attrs.mjs
 function buildSVGAttrs(state2, {
   attrX,
   attrY,
@@ -1605,7 +1605,7 @@ function buildSVGAttrs(state2, {
   }
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/create-render-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/create-render-state.mjs
 var createHtmlRenderState = () => ({
   style: {},
   transform: {},
@@ -1613,16 +1613,16 @@ var createHtmlRenderState = () => ({
   vars: {}
 });
 
-// node_modules/framer-motion/dist/es/render/svg/utils/create-render-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/create-render-state.mjs
 var createSvgRenderState = () => ({
   ...createHtmlRenderState(),
   attrs: {}
 });
 
-// node_modules/framer-motion/dist/es/render/svg/utils/is-svg-tag.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/is-svg-tag.mjs
 var isSVGTag = (tag) => typeof tag === "string" && tag.toLowerCase() === "svg";
 
-// node_modules/framer-motion/dist/es/render/html/utils/render.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/render.mjs
 function renderHTML(element, { style, vars }, styleProp, projection) {
   Object.assign(element.style, style, projection && projection.getProjectionStyles(styleProp));
   for (const key in vars) {
@@ -1630,7 +1630,7 @@ function renderHTML(element, { style, vars }, styleProp, projection) {
   }
 }
 
-// node_modules/framer-motion/dist/es/render/svg/utils/camel-case-attrs.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/camel-case-attrs.mjs
 var camelCaseAttributes = /* @__PURE__ */ new Set([
   "baseFrequency",
   "diffuseConstant",
@@ -1657,7 +1657,7 @@ var camelCaseAttributes = /* @__PURE__ */ new Set([
   "lengthAdjust"
 ]);
 
-// node_modules/framer-motion/dist/es/render/svg/utils/render.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/render.mjs
 function renderSVG(element, renderState, _styleProp, projection) {
   renderHTML(element, renderState, void 0, projection);
   for (const key in renderState.attrs) {
@@ -1665,18 +1665,18 @@ function renderSVG(element, renderState, _styleProp, projection) {
   }
 }
 
-// node_modules/framer-motion/dist/es/projection/styles/scale-correction.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-correction.mjs
 var scaleCorrectors = {};
 function addScaleCorrector(correctors) {
   Object.assign(scaleCorrectors, correctors);
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/is-forced-motion-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/is-forced-motion-value.mjs
 function isForcedMotionValue(key, { layout: layout2, layoutId }) {
   return transformProps.has(key) || key.startsWith("origin") || (layout2 || layoutId !== void 0) && (!!scaleCorrectors[key] || key === "opacity");
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/scrape-motion-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/scrape-motion-values.mjs
 function scrapeMotionValuesFromProps(props, prevProps, visualElement) {
   var _a;
   const { style } = props;
@@ -1689,7 +1689,7 @@ function scrapeMotionValuesFromProps(props, prevProps, visualElement) {
   return newValues;
 }
 
-// node_modules/framer-motion/dist/es/render/svg/utils/scrape-motion-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/scrape-motion-values.mjs
 function scrapeMotionValuesFromProps2(props, prevProps, visualElement) {
   const newValues = scrapeMotionValuesFromProps(props, prevProps, visualElement);
   for (const key in props) {
@@ -1701,7 +1701,7 @@ function scrapeMotionValuesFromProps2(props, prevProps, visualElement) {
   return newValues;
 }
 
-// node_modules/framer-motion/dist/es/render/svg/config-motion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/config-motion.mjs
 function updateSVGDimensions(instance, renderState) {
   try {
     renderState.dimensions = typeof instance.getBBox === "function" ? instance.getBBox() : instance.getBoundingClientRect();
@@ -1755,7 +1755,7 @@ var svgMotionConfig = {
   })
 };
 
-// node_modules/framer-motion/dist/es/render/html/config-motion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/config-motion.mjs
 var htmlMotionConfig = {
   useVisualState: makeUseVisualState({
     scrapeMotionValuesFromProps,
@@ -1763,10 +1763,10 @@ var htmlMotionConfig = {
   })
 };
 
-// node_modules/framer-motion/dist/es/render/dom/use-render.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/use-render.mjs
 var import_react27 = require("react");
 
-// node_modules/framer-motion/dist/es/render/html/use-props.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/use-props.mjs
 var import_react25 = require("react");
 function copyRawValuesOnly(target, source, props) {
   for (const key in source) {
@@ -1804,7 +1804,7 @@ function useHTMLProps(props, visualState) {
   return htmlProps;
 }
 
-// node_modules/framer-motion/dist/es/render/svg/use-props.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/use-props.mjs
 var import_react26 = require("react");
 function useSVGProps(props, visualState, _isStatic, Component3) {
   const visualProps = (0, import_react26.useMemo)(() => {
@@ -1823,7 +1823,7 @@ function useSVGProps(props, visualState, _isStatic, Component3) {
   return visualProps;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/use-render.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/use-render.mjs
 function createUseRender(forwardMotionProps = false) {
   const useRender = (Component3, props, ref, { latestValues }, isStatic) => {
     const useVisualProps = isSVGComponent(Component3) ? useSVGProps : useHTMLProps;
@@ -1840,7 +1840,7 @@ function createUseRender(forwardMotionProps = false) {
   return useRender;
 }
 
-// node_modules/framer-motion/dist/es/render/components/create-factory.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/create-factory.mjs
 function createMotionComponentFactory(preloadedFeatures, createVisualElement) {
   return function createMotionComponent2(Component3, { forwardMotionProps } = { forwardMotionProps: false }) {
     const baseConfig = isSVGComponent(Component3) ? svgMotionConfig : htmlMotionConfig;
@@ -1855,13 +1855,13 @@ function createMotionComponentFactory(preloadedFeatures, createVisualElement) {
   };
 }
 
-// node_modules/framer-motion/dist/es/render/components/m/create.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/m/create.mjs
 var createMinimalMotionComponent = /* @__PURE__ */ createMotionComponentFactory();
 
-// node_modules/framer-motion/dist/es/render/components/m/proxy.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/m/proxy.mjs
 var m = /* @__PURE__ */ createDOMMotionComponentProxy(createMinimalMotionComponent);
 
-// node_modules/framer-motion/dist/es/utils/shallow-compare.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/shallow-compare.mjs
 function shallowCompare(next, prev) {
   if (!Array.isArray(prev))
     return false;
@@ -1875,16 +1875,16 @@ function shallowCompare(next, prev) {
   return true;
 }
 
-// node_modules/framer-motion/dist/es/render/utils/resolve-dynamic-variants.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/resolve-dynamic-variants.mjs
 function resolveVariant(visualElement, definition, custom) {
   const props = visualElement.getProps();
   return resolveVariantFromProps(props, definition, custom !== void 0 ? custom : props.custom, visualElement);
 }
 
-// node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
 var supportsScrollTimeline = memo(() => window.ScrollTimeline !== void 0);
 
-// node_modules/motion-dom/dist/es/animation/controls/BaseGroup.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/controls/BaseGroup.mjs
 var BaseGroupPlaybackControls = class {
   constructor(animations2) {
     this.stop = () => this.runAll("stop");
@@ -1961,19 +1961,19 @@ var BaseGroupPlaybackControls = class {
   }
 };
 
-// node_modules/motion-dom/dist/es/animation/controls/Group.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/controls/Group.mjs
 var GroupPlaybackControls = class extends BaseGroupPlaybackControls {
   then(onResolve, onReject) {
     return Promise.all(this.animations).then(onResolve).catch(onReject);
   }
 };
 
-// node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
 function getValueTransition(transition, key) {
   return transition ? transition[key] || transition["default"] || transition : void 0;
 }
 
-// node_modules/motion-dom/dist/es/animation/generators/utils/calc-duration.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/calc-duration.mjs
 var maxGeneratorDuration = 2e4;
 function calcGeneratorDuration(generator) {
   let duration = 0;
@@ -1986,7 +1986,7 @@ function calcGeneratorDuration(generator) {
   return duration >= maxGeneratorDuration ? Infinity : duration;
 }
 
-// node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
 function createGeneratorEasing(options, scale2 = 100, createGenerator) {
   const generator = createGenerator({ ...options, keyframes: [0, scale2] });
   const duration = Math.min(calcGeneratorDuration(generator), maxGeneratorDuration);
@@ -1999,18 +1999,18 @@ function createGeneratorEasing(options, scale2 = 100, createGenerator) {
   };
 }
 
-// node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
 function isGenerator(type) {
   return typeof type === "function";
 }
 
-// node_modules/motion-dom/dist/es/animation/waapi/utils/attach-timeline.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/attach-timeline.mjs
 function attachTimeline(animation, timeline) {
   animation.timeline = timeline;
   animation.onfinish = null;
 }
 
-// node_modules/motion-dom/dist/es/animation/waapi/NativeAnimationControls.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/NativeAnimationControls.mjs
 var NativeAnimationControls = class {
   constructor(animation) {
     this.animation = animation;
@@ -2086,15 +2086,15 @@ var NativeAnimationControls = class {
   }
 };
 
-// node_modules/motion-dom/dist/es/utils/is-bezier-definition.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/is-bezier-definition.mjs
 var isBezierDefinition = (easing) => Array.isArray(easing) && typeof easing[0] === "number";
 
-// node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/flags.mjs
 var supportsFlags = {
   linearEasing: void 0
 };
 
-// node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/memo.mjs
 function memoSupports(callback, supportsFlag) {
   const memoized = memo(callback);
   return () => {
@@ -2103,7 +2103,7 @@ function memoSupports(callback, supportsFlag) {
   };
 }
 
-// node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
 var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
   try {
     document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
@@ -2113,7 +2113,7 @@ var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
   return true;
 }, "linearEasing");
 
-// node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
 var generateLinearEasing = (easing, duration, resolution = 10) => {
   let points = "";
   const numPoints = Math.max(Math.round(duration / resolution), 2);
@@ -2123,7 +2123,7 @@ var generateLinearEasing = (easing, duration, resolution = 10) => {
   return `linear(${points.substring(0, points.length - 2)})`;
 };
 
-// node_modules/motion-dom/dist/es/animation/waapi/utils/easing.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/easing.mjs
 function isWaapiSupportedEasing(easing) {
   return Boolean(typeof easing === "function" && supportsLinearEasing() || !easing || typeof easing === "string" && (easing in supportedWaapiEasing || supportsLinearEasing()) || isBezierDefinition(easing) || Array.isArray(easing) && easing.every(isWaapiSupportedEasing));
 }
@@ -2153,7 +2153,7 @@ function mapEasingToNativeEasing(easing, duration) {
   }
 }
 
-// node_modules/motion-dom/dist/es/gestures/drag/state/is-active.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/drag/state/is-active.mjs
 var isDragging = {
   x: false,
   y: false
@@ -2162,7 +2162,7 @@ function isDragActive() {
   return isDragging.x || isDragging.y;
 }
 
-// node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
 function resolveElements(elementOrSelector, scope, selectorCache) {
   var _a;
   if (elementOrSelector instanceof Element) {
@@ -2178,7 +2178,7 @@ function resolveElements(elementOrSelector, scope, selectorCache) {
   return Array.from(elementOrSelector);
 }
 
-// node_modules/motion-dom/dist/es/gestures/utils/setup.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/setup.mjs
 function setupGesture(elementOrSelector, options) {
   const elements = resolveElements(elementOrSelector);
   const gestureAbortController = new AbortController();
@@ -2191,7 +2191,7 @@ function setupGesture(elementOrSelector, options) {
   return [elements, eventOptions, cancel];
 }
 
-// node_modules/motion-dom/dist/es/gestures/hover.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/hover.mjs
 function filterEvents(callback) {
   return (event) => {
     if (event.pointerType === "touch" || isDragActive())
@@ -2218,7 +2218,7 @@ function hover(elementOrSelector, onHoverStart, options = {}) {
   return cancel;
 }
 
-// node_modules/motion-dom/dist/es/gestures/utils/is-node-or-child.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/is-node-or-child.mjs
 var isNodeOrChild = (parent, child) => {
   if (!child) {
     return false;
@@ -2229,7 +2229,7 @@ var isNodeOrChild = (parent, child) => {
   }
 };
 
-// node_modules/motion-dom/dist/es/gestures/utils/is-primary-pointer.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/is-primary-pointer.mjs
 var isPrimaryPointer = (event) => {
   if (event.pointerType === "mouse") {
     return typeof event.button !== "number" || event.button <= 0;
@@ -2238,7 +2238,7 @@ var isPrimaryPointer = (event) => {
   }
 };
 
-// node_modules/motion-dom/dist/es/gestures/press/utils/is-keyboard-accessible.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/is-keyboard-accessible.mjs
 var focusableElements = /* @__PURE__ */ new Set([
   "BUTTON",
   "INPUT",
@@ -2250,10 +2250,10 @@ function isElementKeyboardAccessible(element) {
   return focusableElements.has(element.tagName) || element.tabIndex !== -1;
 }
 
-// node_modules/motion-dom/dist/es/gestures/press/utils/state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/state.mjs
 var isPressing = /* @__PURE__ */ new WeakSet();
 
-// node_modules/motion-dom/dist/es/gestures/press/utils/keyboard.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/keyboard.mjs
 function filterEvents2(callback) {
   return (event) => {
     if (event.key !== "Enter")
@@ -2283,7 +2283,7 @@ var enableKeyboardPress = (focusEvent, eventOptions) => {
   element.addEventListener("blur", () => element.removeEventListener("keydown", handleKeydown), eventOptions);
 };
 
-// node_modules/motion-dom/dist/es/gestures/press/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/index.mjs
 function isValidPressEvent(event) {
   return isPrimaryPointer(event) && !isDragActive();
 }
@@ -2326,7 +2326,7 @@ function press(elementOrSelector, onPressStart, options = {}) {
   return cancelEvents;
 }
 
-// node_modules/motion-dom/dist/es/gestures/drag/state/set-active.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/drag/state/set-active.mjs
 function setDragLock(axis) {
   if (axis === "x" || axis === "y") {
     if (isDragging[axis]) {
@@ -2349,7 +2349,7 @@ function setDragLock(axis) {
   }
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/keys-position.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/keys-position.mjs
 var positionalKeys = /* @__PURE__ */ new Set([
   "width",
   "height",
@@ -2360,7 +2360,7 @@ var positionalKeys = /* @__PURE__ */ new Set([
   ...transformPropOrder
 ]);
 
-// node_modules/framer-motion/dist/es/frameloop/sync-time.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/sync-time.mjs
 var now;
 function clearTime() {
   now = void 0;
@@ -2378,7 +2378,7 @@ var time = {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/array.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/array.mjs
 function addUniqueItem(arr, item) {
   if (arr.indexOf(item) === -1)
     arr.push(item);
@@ -2398,7 +2398,7 @@ function moveItem([...arr], fromIndex, toIndex) {
   return arr;
 }
 
-// node_modules/framer-motion/dist/es/utils/subscription-manager.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/subscription-manager.mjs
 var SubscriptionManager = class {
   constructor() {
     this.subscriptions = [];
@@ -2428,12 +2428,12 @@ var SubscriptionManager = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/velocity-per-second.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/velocity-per-second.mjs
 function velocityPerSecond(velocity, frameDuration) {
   return frameDuration ? velocity * (1e3 / frameDuration) : 0;
 }
 
-// node_modules/framer-motion/dist/es/value/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/index.mjs
 var MAX_VELOCITY_DELTA = 30;
 var isFloat = (value) => {
   return !isNaN(parseFloat(value));
@@ -2707,7 +2707,7 @@ function motionValue(init, options) {
   return new MotionValue(init, options);
 }
 
-// node_modules/framer-motion/dist/es/render/utils/setters.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/setters.mjs
 function setMotionValue(visualElement, key, value) {
   if (visualElement.hasValue(key)) {
     visualElement.getValue(key).set(value);
@@ -2725,12 +2725,12 @@ function setTarget(visualElement, definition) {
   }
 }
 
-// node_modules/framer-motion/dist/es/value/use-will-change/is.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/is.mjs
 function isWillChangeMotionValue(value) {
   return Boolean(isMotionValue(value) && value.add);
 }
 
-// node_modules/framer-motion/dist/es/value/use-will-change/add-will-change.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/add-will-change.mjs
 function addValueToWillChange(visualElement, key) {
   const willChange = visualElement.getValue("willChange");
   if (isWillChangeMotionValue(willChange)) {
@@ -2738,17 +2738,17 @@ function addValueToWillChange(visualElement, key) {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/get-appear-id.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/get-appear-id.mjs
 function getOptimisedAppearId(visualElement) {
   return visualElement.props[optimizedAppearDataAttribute];
 }
 
-// node_modules/framer-motion/dist/es/utils/use-instant-transition-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-instant-transition-state.mjs
 var instantAnimationState = {
   current: false
 };
 
-// node_modules/framer-motion/dist/es/easing/cubic-bezier.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/cubic-bezier.mjs
 var calcBezier = (t, a1, a2) => (((1 - 3 * a2 + 3 * a1) * t + (3 * a2 - 6 * a1)) * t + 3 * a1) * t;
 var subdivisionPrecision = 1e-7;
 var subdivisionMaxIterations = 12;
@@ -2774,29 +2774,29 @@ function cubicBezier(mX1, mY1, mX2, mY2) {
   return (t) => t === 0 || t === 1 ? t : calcBezier(getTForX(t), mY1, mY2);
 }
 
-// node_modules/framer-motion/dist/es/easing/modifiers/mirror.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/modifiers/mirror.mjs
 var mirrorEasing = (easing) => (p) => p <= 0.5 ? easing(2 * p) / 2 : (2 - easing(2 * (1 - p))) / 2;
 
-// node_modules/framer-motion/dist/es/easing/modifiers/reverse.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/modifiers/reverse.mjs
 var reverseEasing = (easing) => (p) => 1 - easing(1 - p);
 
-// node_modules/framer-motion/dist/es/easing/back.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/back.mjs
 var backOut = /* @__PURE__ */ cubicBezier(0.33, 1.53, 0.69, 0.99);
 var backIn = /* @__PURE__ */ reverseEasing(backOut);
 var backInOut = /* @__PURE__ */ mirrorEasing(backIn);
 
-// node_modules/framer-motion/dist/es/easing/anticipate.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/anticipate.mjs
 var anticipate = (p) => (p *= 2) < 1 ? 0.5 * backIn(p) : 0.5 * (2 - Math.pow(2, -10 * (p - 1)));
 
-// node_modules/framer-motion/dist/es/easing/circ.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/circ.mjs
 var circIn = (p) => 1 - Math.sin(Math.acos(p));
 var circOut = reverseEasing(circIn);
 var circInOut = mirrorEasing(circIn);
 
-// node_modules/framer-motion/dist/es/utils/is-zero-value-string.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-zero-value-string.mjs
 var isZeroValueString = (v) => /^0[^.\s]+$/u.test(v);
 
-// node_modules/framer-motion/dist/es/animation/utils/is-none.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-none.mjs
 function isNone(value) {
   if (typeof value === "number") {
     return value === 0;
@@ -2807,21 +2807,21 @@ function isNone(value) {
   }
 }
 
-// node_modules/framer-motion/dist/es/value/types/utils/sanitize.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/sanitize.mjs
 var sanitize = (v) => Math.round(v * 1e5) / 1e5;
 
-// node_modules/framer-motion/dist/es/value/types/utils/float-regex.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/float-regex.mjs
 var floatRegex = /-?(?:\d+(?:\.\d+)?|\.\d+)/gu;
 
-// node_modules/framer-motion/dist/es/value/types/utils/is-nullish.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/is-nullish.mjs
 function isNullish(v) {
   return v == null;
 }
 
-// node_modules/framer-motion/dist/es/value/types/utils/single-color-regex.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/single-color-regex.mjs
 var singleColorRegex = /^(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))$/iu;
 
-// node_modules/framer-motion/dist/es/value/types/color/utils.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/utils.mjs
 var isColorString = (type, testProp) => (v) => {
   return Boolean(typeof v === "string" && singleColorRegex.test(v) && v.startsWith(type) || testProp && !isNullish(v) && Object.prototype.hasOwnProperty.call(v, testProp));
 };
@@ -2837,7 +2837,7 @@ var splitColor = (aName, bName, cName) => (v) => {
   };
 };
 
-// node_modules/framer-motion/dist/es/value/types/color/rgba.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/rgba.mjs
 var clampRgbUnit = (v) => clamp(0, 255, v);
 var rgbUnit = {
   ...number,
@@ -2849,7 +2849,7 @@ var rgba = {
   transform: ({ red, green, blue, alpha: alpha$1 = 1 }) => "rgba(" + rgbUnit.transform(red) + ", " + rgbUnit.transform(green) + ", " + rgbUnit.transform(blue) + ", " + sanitize(alpha.transform(alpha$1)) + ")"
 };
 
-// node_modules/framer-motion/dist/es/value/types/color/hex.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/hex.mjs
 function parseHex(v) {
   let r = "";
   let g = "";
@@ -2883,7 +2883,7 @@ var hex = {
   transform: rgba.transform
 };
 
-// node_modules/framer-motion/dist/es/value/types/color/hsla.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/hsla.mjs
 var hsla = {
   test: /* @__PURE__ */ isColorString("hsl", "hue"),
   parse: /* @__PURE__ */ splitColor("hue", "saturation", "lightness"),
@@ -2892,7 +2892,7 @@ var hsla = {
   }
 };
 
-// node_modules/framer-motion/dist/es/value/types/color/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/index.mjs
 var color = {
   test: (v) => rgba.test(v) || hex.test(v) || hsla.test(v),
   parse: (v) => {
@@ -2909,10 +2909,10 @@ var color = {
   }
 };
 
-// node_modules/framer-motion/dist/es/value/types/utils/color-regex.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/color-regex.mjs
 var colorRegex = /(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))/giu;
 
-// node_modules/framer-motion/dist/es/value/types/complex/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/complex/index.mjs
 function test(v) {
   var _a, _b;
   return isNaN(v) && typeof v === "string" && (((_a = v.match(floatRegex)) === null || _a === void 0 ? void 0 : _a.length) || 0) + (((_b = v.match(colorRegex)) === null || _b === void 0 ? void 0 : _b.length) || 0) > 0;
@@ -2990,7 +2990,7 @@ var complex = {
   getAnimatableNone
 };
 
-// node_modules/framer-motion/dist/es/value/types/complex/filter.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/complex/filter.mjs
 var maxDefaults = /* @__PURE__ */ new Set(["brightness", "contrast", "saturate", "opacity"]);
 function applyDefaultFilter(v) {
   const [name, value] = v.slice(0, -1).split("(");
@@ -3014,7 +3014,7 @@ var filter = {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/defaults.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/defaults.mjs
 var defaultValueTypes = {
   ...numberValueTypes,
   // Color props
@@ -3034,7 +3034,7 @@ var defaultValueTypes = {
 };
 var getDefaultValueType = (key) => defaultValueTypes[key];
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/animatable-none.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/animatable-none.mjs
 function getAnimatableNone2(key, value) {
   let defaultValueType = getDefaultValueType(key);
   if (defaultValueType !== filter)
@@ -3042,7 +3042,7 @@ function getAnimatableNone2(key, value) {
   return defaultValueType.getAnimatableNone ? defaultValueType.getAnimatableNone(value) : void 0;
 }
 
-// node_modules/framer-motion/dist/es/render/html/utils/make-none-animatable.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/make-none-animatable.mjs
 var invalidTemplates = /* @__PURE__ */ new Set(["auto", "none", "0"]);
 function makeNoneKeyframesAnimatable(unresolvedKeyframes, noneKeyframeIndexes, name) {
   let i = 0;
@@ -3061,7 +3061,7 @@ function makeNoneKeyframesAnimatable(unresolvedKeyframes, noneKeyframeIndexes, n
   }
 }
 
-// node_modules/framer-motion/dist/es/render/dom/utils/unit-conversion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/unit-conversion.mjs
 var isNumOrPxType = (v) => v === number || v === px;
 var getPosFromMatrix = (matrix, pos) => parseFloat(matrix.split(", ")[pos]);
 var getTranslateFromMatrix = (pos2, pos3) => (_bbox, { transform: transform2 }) => {
@@ -3107,7 +3107,7 @@ var positionalValues = {
 positionalValues.translateX = positionalValues.x;
 positionalValues.translateY = positionalValues.y;
 
-// node_modules/framer-motion/dist/es/render/utils/KeyframesResolver.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/KeyframesResolver.mjs
 var toResolve = /* @__PURE__ */ new Set();
 var isScheduled = false;
 var anyNeedsMeasurement = false;
@@ -3237,10 +3237,10 @@ var KeyframeResolver = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/is-numerical-string.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-numerical-string.mjs
 var isNumericalString = (v) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(v);
 
-// node_modules/framer-motion/dist/es/render/dom/utils/css-variables-conversion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/css-variables-conversion.mjs
 var splitCSSVariableRegex = (
   // eslint-disable-next-line redos-detector/no-unsafe-regex -- false positive, as it can match a lot of words
   /^var\(--(?:([\w-]+)|([\w-]+), ?([a-zA-Z\d ()%#.,-]+))\)/u
@@ -3266,20 +3266,20 @@ function getVariableValue(current, element, depth = 1) {
   return isCSSVariableToken(fallback) ? getVariableValue(fallback, element, depth + 1) : fallback;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/test.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/test.mjs
 var testValueType = (v) => (type) => type.test(v);
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/type-auto.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/type-auto.mjs
 var auto = {
   test: (v) => v === "auto",
   parse: (v) => v
 };
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/dimensions.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/dimensions.mjs
 var dimensionValueTypes = [number, px, percent, degrees, vw, vh, auto];
 var findDimensionValueType = (v) => dimensionValueTypes.find(testValueType(v));
 
-// node_modules/framer-motion/dist/es/render/dom/DOMKeyframesResolver.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/DOMKeyframesResolver.mjs
 var DOMKeyframesResolver = class extends KeyframeResolver {
   constructor(unresolvedKeyframes, onComplete, name, motionValue2, element) {
     super(unresolvedKeyframes, onComplete, name, motionValue2, element, true);
@@ -3372,7 +3372,7 @@ var DOMKeyframesResolver = class extends KeyframeResolver {
   }
 };
 
-// node_modules/framer-motion/dist/es/animation/utils/is-animatable.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-animatable.mjs
 var isAnimatable = (value, name) => {
   if (name === "zIndex")
     return false;
@@ -3386,7 +3386,7 @@ var isAnimatable = (value, name) => {
   return false;
 };
 
-// node_modules/framer-motion/dist/es/animation/animators/utils/can-animate.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/utils/can-animate.mjs
 function hasKeyframesChanged(keyframes2) {
   const current = keyframes2[0];
   if (keyframes2.length === 1)
@@ -3412,7 +3412,7 @@ function canAnimate(keyframes2, name, type, velocity) {
   return hasKeyframesChanged(keyframes2) || (type === "spring" || isGenerator(type)) && velocity;
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/get-final-keyframe.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/get-final-keyframe.mjs
 var isNotNull = (value) => value !== null;
 function getFinalKeyframe(keyframes2, { repeat, repeatType = "loop" }, finalKeyframe) {
   const resolvedKeyframes = keyframes2.filter(isNotNull);
@@ -3420,7 +3420,7 @@ function getFinalKeyframe(keyframes2, { repeat, repeatType = "loop" }, finalKeyf
   return !index || finalKeyframe === void 0 ? resolvedKeyframes[index] : finalKeyframe;
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/BaseAnimation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/BaseAnimation.mjs
 var MAX_RESOLVE_DELAY = 40;
 var BaseAnimation = class {
   constructor({ autoplay = true, delay: delay2 = 0, type = "keyframes", repeat = 0, repeatDelay = 0, repeatType = "loop", ...options }) {
@@ -3514,12 +3514,12 @@ var BaseAnimation = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/mix/number.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/number.mjs
 var mixNumber = (from, to, progress2) => {
   return from + (to - from) * progress2;
 };
 
-// node_modules/framer-motion/dist/es/utils/hsla-to-rgba.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/hsla-to-rgba.mjs
 function hueToRgb(p, q, t) {
   if (t < 0)
     t += 1;
@@ -3557,12 +3557,12 @@ function hslaToRgba({ hue, saturation, lightness, alpha: alpha2 }) {
   };
 }
 
-// node_modules/framer-motion/dist/es/utils/mix/immediate.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/immediate.mjs
 function mixImmediate(a, b) {
   return (p) => p > 0 ? b : a;
 }
 
-// node_modules/framer-motion/dist/es/utils/mix/color.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/color.mjs
 var mixLinearColor = (from, to, v) => {
   const fromExpo = from * from;
   const expo = v * (to * to - fromExpo) + fromExpo;
@@ -3597,11 +3597,11 @@ var mixColor = (from, to) => {
   };
 };
 
-// node_modules/framer-motion/dist/es/utils/pipe.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/pipe.mjs
 var combineFunctions = (a, b) => (v) => b(a(v));
 var pipe = (...transformers) => transformers.reduce(combineFunctions);
 
-// node_modules/framer-motion/dist/es/utils/mix/visibility.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/visibility.mjs
 var invisibleValues = /* @__PURE__ */ new Set(["none", "hidden"]);
 function mixVisibility(origin, target) {
   if (invisibleValues.has(origin)) {
@@ -3611,7 +3611,7 @@ function mixVisibility(origin, target) {
   }
 }
 
-// node_modules/framer-motion/dist/es/utils/mix/complex.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/complex.mjs
 function mixNumber2(a, b) {
   return (p) => mixNumber(a, b, p);
 }
@@ -3682,7 +3682,7 @@ var mixComplex = (origin, target) => {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/mix/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/index.mjs
 function mix(from, to, p) {
   if (typeof from === "number" && typeof to === "number" && typeof p === "number") {
     return mixNumber(from, to, p);
@@ -3691,14 +3691,14 @@ function mix(from, to, p) {
   return mixer(from, to);
 }
 
-// node_modules/framer-motion/dist/es/animation/generators/utils/velocity.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/utils/velocity.mjs
 var velocitySampleDuration = 5;
 function calcGeneratorVelocity(resolveValue, t, current) {
   const prevT = Math.max(t - velocitySampleDuration, 0);
   return velocityPerSecond(current - resolveValue(prevT), t - prevT);
 }
 
-// node_modules/framer-motion/dist/es/animation/generators/spring/defaults.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/defaults.mjs
 var springDefaults = {
   // Default spring physics
   stiffness: 100,
@@ -3729,7 +3729,7 @@ var springDefaults = {
   maxDamping: 1
 };
 
-// node_modules/framer-motion/dist/es/animation/generators/spring/find.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/find.mjs
 var safeMin = 1e-3;
 function findSpring({ duration = springDefaults.duration, bounce = springDefaults.bounce, velocity = springDefaults.velocity, mass = springDefaults.mass }) {
   let envelope;
@@ -3799,7 +3799,7 @@ function calcAngularFreq(undampedFreq, dampingRatio) {
   return undampedFreq * Math.sqrt(1 - dampingRatio * dampingRatio);
 }
 
-// node_modules/framer-motion/dist/es/animation/generators/spring/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/index.mjs
 var durationKeys = ["duration", "bounce"];
 var physicsKeys = ["stiffness", "damping", "mass"];
 function isSpringType(options, keys2) {
@@ -3903,7 +3903,7 @@ function spring(optionsOrVisualDuration = springDefaults.visualDuration, bounce 
   return generator;
 }
 
-// node_modules/framer-motion/dist/es/animation/generators/inertia.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/inertia.mjs
 function inertia({ keyframes: keyframes2, velocity = 0, power = 0.8, timeConstant = 325, bounceDamping = 10, bounceStiffness = 500, modifyTarget, min, max, restDelta = 0.5, restSpeed }) {
   const origin = keyframes2[0];
   const state2 = {
@@ -3967,17 +3967,17 @@ function inertia({ keyframes: keyframes2, velocity = 0, power = 0.8, timeConstan
   };
 }
 
-// node_modules/framer-motion/dist/es/easing/ease.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/ease.mjs
 var easeIn = /* @__PURE__ */ cubicBezier(0.42, 0, 1, 1);
 var easeOut = /* @__PURE__ */ cubicBezier(0, 0, 0.58, 1);
 var easeInOut = /* @__PURE__ */ cubicBezier(0.42, 0, 0.58, 1);
 
-// node_modules/framer-motion/dist/es/easing/utils/is-easing-array.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/is-easing-array.mjs
 var isEasingArray = (ease2) => {
   return Array.isArray(ease2) && typeof ease2[0] !== "number";
 };
 
-// node_modules/framer-motion/dist/es/easing/utils/map.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/map.mjs
 var easingLookup = {
   linear: noop,
   easeIn,
@@ -4003,7 +4003,7 @@ var easingDefinitionToFunction = (definition) => {
   return definition;
 };
 
-// node_modules/framer-motion/dist/es/utils/interpolate.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/interpolate.mjs
 function createMixers(output, ease2, customMixer) {
   const mixers = [];
   const mixerFactory = customMixer || mix;
@@ -4048,7 +4048,7 @@ function interpolate(input, output, { clamp: isClamp = true, ease: ease2, mixer 
   return isClamp ? (v) => interpolator(clamp(input[0], input[inputLength - 1], v)) : interpolator;
 }
 
-// node_modules/framer-motion/dist/es/utils/offsets/fill.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/fill.mjs
 function fillOffset(offset, remaining) {
   const min = offset[offset.length - 1];
   for (let i = 1; i <= remaining; i++) {
@@ -4057,19 +4057,19 @@ function fillOffset(offset, remaining) {
   }
 }
 
-// node_modules/framer-motion/dist/es/utils/offsets/default.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/default.mjs
 function defaultOffset(arr) {
   const offset = [0];
   fillOffset(offset, arr.length - 1);
   return offset;
 }
 
-// node_modules/framer-motion/dist/es/utils/offsets/time.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/time.mjs
 function convertOffsetToTimes(offset, duration) {
   return offset.map((o) => o * duration);
 }
 
-// node_modules/framer-motion/dist/es/animation/generators/keyframes.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/keyframes.mjs
 function defaultEasing(values, easing) {
   return values.map(() => easing || easeInOut).splice(0, values.length - 1);
 }
@@ -4098,7 +4098,7 @@ function keyframes({ duration = 300, keyframes: keyframeValues, times, ease: eas
   };
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/drivers/driver-frameloop.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/drivers/driver-frameloop.mjs
 var frameloopDriver = (update) => {
   const passTimestamp = ({ timestamp }) => update(timestamp);
   return {
@@ -4112,7 +4112,7 @@ var frameloopDriver = (update) => {
   };
 };
 
-// node_modules/framer-motion/dist/es/animation/animators/MainThreadAnimation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/MainThreadAnimation.mjs
 var generators = {
   decay: inertia,
   inertia,
@@ -4377,7 +4377,7 @@ function animateValue(options) {
   return new MainThreadAnimation(options);
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/utils/accelerated-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/utils/accelerated-values.mjs
 var acceleratedValues = /* @__PURE__ */ new Set([
   "opacity",
   "clipPath",
@@ -4388,7 +4388,7 @@ var acceleratedValues = /* @__PURE__ */ new Set([
   // "background-color"
 ]);
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/index.mjs
 function startWaapiAnimation(element, valueName, keyframes2, { delay: delay2 = 0, duration = 300, repeat = 0, repeatType = "loop", ease: ease2 = "easeInOut", times } = {}) {
   const keyframeOptions = { [valueName]: keyframes2 };
   if (times)
@@ -4406,10 +4406,10 @@ function startWaapiAnimation(element, valueName, keyframes2, { delay: delay2 = 0
   });
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-waapi.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-waapi.mjs
 var supportsWaapi = /* @__PURE__ */ memo(() => Object.hasOwnProperty.call(Element.prototype, "animate"));
 
-// node_modules/framer-motion/dist/es/animation/animators/AcceleratedAnimation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/AcceleratedAnimation.mjs
 var sampleDelta = 10;
 var maxDuration = 2e4;
 function requiresPregeneratedKeyframes(options) {
@@ -4638,7 +4638,7 @@ var AcceleratedAnimation = class extends BaseAnimation {
   }
 };
 
-// node_modules/framer-motion/dist/es/animation/utils/default-transitions.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/default-transitions.mjs
 var underDampedSpring = {
   type: "spring",
   stiffness: 500,
@@ -4669,12 +4669,12 @@ var getDefaultTransition = (valueKey, { keyframes: keyframes2 }) => {
   return ease;
 };
 
-// node_modules/framer-motion/dist/es/animation/utils/is-transition-defined.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-transition-defined.mjs
 function isTransitionDefined({ when, delay: _delay, delayChildren, staggerChildren, staggerDirection, repeat, repeatType, repeatDelay, from, elapsed, ...transition }) {
   return !!Object.keys(transition).length;
 }
 
-// node_modules/framer-motion/dist/es/animation/interfaces/motion-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/motion-value.mjs
 var animateMotionValue = (name, value, target, transition = {}, element, isHandoff) => (onComplete) => {
   const valueTransition = getValueTransition(transition, name) || {};
   const delay2 = valueTransition.delay || transition.delay || 0;
@@ -4742,7 +4742,7 @@ var animateMotionValue = (name, value, target, transition = {}, element, isHando
   }
 };
 
-// node_modules/framer-motion/dist/es/animation/interfaces/visual-element-target.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element-target.mjs
 function shouldBlockAnimation({ protectedKeys, needsAnimating }, key) {
   const shouldBlock = protectedKeys.hasOwnProperty(key) && needsAnimating[key] !== true;
   needsAnimating[key] = false;
@@ -4793,7 +4793,7 @@ function animateTarget(visualElement, targetAndTransition, { delay: delay2 = 0, 
   return animations2;
 }
 
-// node_modules/framer-motion/dist/es/animation/interfaces/visual-element-variant.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element-variant.mjs
 function animateVariant(visualElement, variant, options = {}) {
   var _a;
   const resolved = resolveVariant(visualElement, variant, options.type === "exit" ? (_a = visualElement.presenceContext) === null || _a === void 0 ? void 0 : _a.custom : void 0);
@@ -4831,7 +4831,7 @@ function sortByTreeOrder(a, b) {
   return a.sortNodePosition(b);
 }
 
-// node_modules/framer-motion/dist/es/animation/interfaces/visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element.mjs
 function animateVisualElement(visualElement, definition, options = {}) {
   visualElement.notify("AnimationStart", definition);
   let animation;
@@ -4849,7 +4849,7 @@ function animateVisualElement(visualElement, definition, options = {}) {
   });
 }
 
-// node_modules/framer-motion/dist/es/render/utils/get-variant-context.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/get-variant-context.mjs
 var numVariantProps = variantProps.length;
 function getVariantContext(visualElement) {
   if (!visualElement)
@@ -4872,7 +4872,7 @@ function getVariantContext(visualElement) {
   return context;
 }
 
-// node_modules/framer-motion/dist/es/render/utils/animation-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/animation-state.mjs
 var reversePriorityOrder = [...variantPriorityOrder].reverse();
 var numAnimationTypes = variantPriorityOrder.length;
 function animateList(visualElement) {
@@ -5059,7 +5059,7 @@ function createState() {
   };
 }
 
-// node_modules/framer-motion/dist/es/motion/features/Feature.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/Feature.mjs
 var Feature = class {
   constructor(node) {
     this.isMounted = false;
@@ -5069,7 +5069,7 @@ var Feature = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/animation/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animation/index.mjs
 var AnimationFeature = class extends Feature {
   /**
    * We dynamically generate the AnimationState manager as it contains a reference
@@ -5106,7 +5106,7 @@ var AnimationFeature = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/animation/exit.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animation/exit.mjs
 var id = 0;
 var ExitAnimationFeature = class extends Feature {
   constructor() {
@@ -5136,7 +5136,7 @@ var ExitAnimationFeature = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/animations.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animations.mjs
 var animations = {
   animation: {
     Feature: AnimationFeature
@@ -5146,13 +5146,13 @@ var animations = {
   }
 };
 
-// node_modules/framer-motion/dist/es/events/add-dom-event.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/add-dom-event.mjs
 function addDomEvent(target, eventName, handler, options = { passive: true }) {
   target.addEventListener(eventName, handler, options);
   return () => target.removeEventListener(eventName, handler);
 }
 
-// node_modules/framer-motion/dist/es/events/event-info.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/event-info.mjs
 function extractEventInfo(event) {
   return {
     point: {
@@ -5165,12 +5165,12 @@ var addPointerInfo = (handler) => {
   return (event) => isPrimaryPointer(event) && handler(event, extractEventInfo(event));
 };
 
-// node_modules/framer-motion/dist/es/events/add-pointer-event.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/add-pointer-event.mjs
 function addPointerEvent(target, eventName, handler, options) {
   return addDomEvent(target, eventName, addPointerInfo(handler), options);
 }
 
-// node_modules/framer-motion/dist/es/utils/distance.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/distance.mjs
 var distance = (a, b) => Math.abs(a - b);
 function distance2D(a, b) {
   const xDelta = distance(a.x, b.x);
@@ -5178,7 +5178,7 @@ function distance2D(a, b) {
   return Math.sqrt(xDelta ** 2 + yDelta ** 2);
 }
 
-// node_modules/framer-motion/dist/es/gestures/pan/PanSession.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/pan/PanSession.mjs
 var PanSession = class {
   constructor(event, handlers, { transformPagePoint, contextWindow, dragSnapToOrigin = false } = {}) {
     this.startEvent = null;
@@ -5299,7 +5299,7 @@ function getVelocity(history, timeDelta) {
   return currentVelocity;
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/delta-calc.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-calc.mjs
 var SCALE_PRECISION = 1e-4;
 var SCALE_MIN = 1 - SCALE_PRECISION;
 var SCALE_MAX = 1 + SCALE_PRECISION;
@@ -5345,7 +5345,7 @@ function calcRelativePosition(target, layout2, parent) {
   calcRelativeAxisPosition(target.y, layout2.y, parent.y);
 }
 
-// node_modules/framer-motion/dist/es/gestures/drag/utils/constraints.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/utils/constraints.mjs
 function applyConstraints(point2, { min, max }, elastic) {
   if (min !== void 0 && point2 < min) {
     point2 = elastic ? mixNumber(min, point2, elastic.min) : Math.max(point2, min);
@@ -5423,7 +5423,7 @@ function resolvePointElastic(dragElastic, label) {
   return typeof dragElastic === "number" ? dragElastic : dragElastic[label] || 0;
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/models.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/models.mjs
 var createAxisDelta = () => ({
   translate: 0,
   scale: 1,
@@ -5440,12 +5440,12 @@ var createBox = () => ({
   y: createAxis()
 });
 
-// node_modules/framer-motion/dist/es/projection/utils/each-axis.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/each-axis.mjs
 function eachAxis(callback) {
   return [callback("x"), callback("y")];
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/conversion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/conversion.mjs
 function convertBoundingBoxToBox({ top, left, right, bottom }) {
   return {
     x: { min: left, max: right },
@@ -5468,7 +5468,7 @@ function transformBoxPoints(point2, transformPoint2) {
   };
 }
 
-// node_modules/framer-motion/dist/es/projection/utils/has-transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/has-transform.mjs
 function isIdentityScale(scale2) {
   return scale2 === void 0 || scale2 === 1;
 }
@@ -5485,7 +5485,7 @@ function is2DTranslate(value) {
   return value && value !== "0%";
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/delta-apply.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-apply.mjs
 function scalePoint(point2, scale2, originPoint) {
   const distanceFromOrigin = point2 - originPoint;
   const scaled = scale2 * distanceFromOrigin;
@@ -5556,7 +5556,7 @@ function transformBox(box, transform2) {
   transformAxis(box.y, transform2.y, transform2.scaleY, transform2.scale, transform2.originY);
 }
 
-// node_modules/framer-motion/dist/es/projection/utils/measure.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/measure.mjs
 function measureViewportBox(instance, transformPoint2) {
   return convertBoundingBoxToBox(transformBoxPoints(instance.getBoundingClientRect(), transformPoint2));
 }
@@ -5570,12 +5570,12 @@ function measurePageBox(element, rootProjectionNode2, transformPagePoint) {
   return viewportBox;
 }
 
-// node_modules/framer-motion/dist/es/utils/get-context-window.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/get-context-window.mjs
 var getContextWindow = ({ current }) => {
   return current ? current.ownerDocument.defaultView : null;
 };
 
-// node_modules/framer-motion/dist/es/gestures/drag/VisualElementDragControls.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/VisualElementDragControls.mjs
 var elementDragControls = /* @__PURE__ */ new WeakMap();
 var VisualElementDragControls = class {
   constructor(visualElement) {
@@ -5927,7 +5927,7 @@ function getCurrentDirection(offset, lockThreshold = 10) {
   return direction;
 }
 
-// node_modules/framer-motion/dist/es/gestures/drag/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/index.mjs
 var DragGesture = class extends Feature {
   constructor(node) {
     super(node);
@@ -5948,7 +5948,7 @@ var DragGesture = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/gestures/pan/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/pan/index.mjs
 var asyncHandler = (handler) => (event, info) => {
   if (handler) {
     frame.postRender(() => handler(event, info));
@@ -5991,11 +5991,11 @@ var PanGesture = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
 var import_jsx_runtime8 = require("react/jsx-runtime");
 var import_react28 = require("react");
 
-// node_modules/framer-motion/dist/es/projection/node/state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/state.mjs
 var globalProjectionState = {
   /**
    * Global flag as to whether the tree has animated since the last time
@@ -6009,7 +6009,7 @@ var globalProjectionState = {
   hasEverUpdated: false
 };
 
-// node_modules/framer-motion/dist/es/projection/styles/scale-border-radius.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-border-radius.mjs
 function pixelsToPercent(pixels, axis) {
   if (axis.max === axis.min)
     return 0;
@@ -6032,7 +6032,7 @@ var correctBorderRadius = {
   }
 };
 
-// node_modules/framer-motion/dist/es/projection/styles/scale-box-shadow.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-box-shadow.mjs
 var correctBoxShadow = {
   correct: (latest, { treeScale, projectionDelta }) => {
     const original = latest;
@@ -6054,7 +6054,7 @@ var correctBoxShadow = {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
 var MeasureLayoutWithContext = class extends import_react28.Component {
   /**
    * This only mounts projection nodes for components that
@@ -6159,22 +6159,22 @@ var defaultScaleCorrectors = {
   boxShadow: correctBoxShadow
 };
 
-// node_modules/framer-motion/dist/es/animation/animate/single-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/single-value.mjs
 function animateSingleValue(value, keyframes2, options) {
   const motionValue$1 = isMotionValue(value) ? value : motionValue(value);
   motionValue$1.start(animateMotionValue("", motionValue$1, keyframes2, options));
   return motionValue$1.animation;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/utils/is-svg-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-svg-element.mjs
 function isSVGElement(element) {
   return element instanceof SVGElement && element.tagName !== "svg";
 }
 
-// node_modules/framer-motion/dist/es/render/utils/compare-by-depth.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/compare-by-depth.mjs
 var compareByDepth = (a, b) => a.depth - b.depth;
 
-// node_modules/framer-motion/dist/es/render/utils/flat-tree.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/flat-tree.mjs
 var FlatTree = class {
   constructor() {
     this.children = [];
@@ -6195,7 +6195,7 @@ var FlatTree = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/utils/delay.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/delay.mjs
 function delay(callback, timeout) {
   const start = time.now();
   const checkElapsed = ({ timestamp }) => {
@@ -6209,7 +6209,7 @@ function delay(callback, timeout) {
   return () => cancelFrame(checkElapsed);
 }
 
-// node_modules/framer-motion/dist/es/projection/animation/mix-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/animation/mix-values.mjs
 var borders = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
 var numBorders = borders.length;
 var asNumber = (value) => typeof value === "string" ? parseFloat(value) : value;
@@ -6263,7 +6263,7 @@ function compress(min, max, easing) {
   };
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/copy.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/copy.mjs
 function copyAxisInto(axis, originAxis) {
   axis.min = originAxis.min;
   axis.max = originAxis.max;
@@ -6279,7 +6279,7 @@ function copyAxisDeltaInto(delta, originDelta) {
   delta.origin = originDelta.origin;
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/delta-remove.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-remove.mjs
 function removePointDelta(point2, translate, scale2, originPoint, boxScale) {
   point2 -= translate;
   point2 = scalePoint(point2, 1 / scale2, originPoint);
@@ -6312,7 +6312,7 @@ function removeBoxTransforms(box, transforms, originBox, sourceBox) {
   removeAxisTransforms(box.y, transforms, yKeys, originBox ? originBox.y : void 0, sourceBox ? sourceBox.y : void 0);
 }
 
-// node_modules/framer-motion/dist/es/projection/geometry/utils.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/utils.mjs
 function isAxisDeltaZero(delta) {
   return delta.translate === 0 && delta.scale === 1;
 }
@@ -6338,7 +6338,7 @@ function axisDeltaEquals(a, b) {
   return a.translate === b.translate && a.scale === b.scale && a.originPoint === b.originPoint;
 }
 
-// node_modules/framer-motion/dist/es/projection/shared/stack.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/shared/stack.mjs
 var NodeStack = class {
   constructor() {
     this.members = [];
@@ -6430,7 +6430,7 @@ var NodeStack = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/projection/styles/transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/transform.mjs
 function buildProjectionTransform(delta, treeScale, latestTransform) {
   let transform2 = "";
   const xTranslate = delta.x.translate / treeScale.x;
@@ -6465,7 +6465,7 @@ function buildProjectionTransform(delta, treeScale, latestTransform) {
   return transform2 || "none";
 }
 
-// node_modules/framer-motion/dist/es/projection/node/create-projection-node.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/create-projection-node.mjs
 var metrics = {
   type: "projectionFrame",
   totalNodes: 0,
@@ -7518,7 +7518,7 @@ function checkNodeWasScrollRoot(node) {
   return node !== node.root && ((_a = node.scroll) === null || _a === void 0 ? void 0 : _a.wasRoot);
 }
 
-// node_modules/framer-motion/dist/es/projection/node/DocumentProjectionNode.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/DocumentProjectionNode.mjs
 var DocumentProjectionNode = createProjectionNode2({
   attachResizeListener: (ref, notify2) => addDomEvent(ref, "resize", notify2),
   measureScroll: () => ({
@@ -7528,7 +7528,7 @@ var DocumentProjectionNode = createProjectionNode2({
   checkIsScrollRoot: () => true
 });
 
-// node_modules/framer-motion/dist/es/projection/node/HTMLProjectionNode.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/HTMLProjectionNode.mjs
 var rootProjectionNode = {
   current: void 0
 };
@@ -7552,7 +7552,7 @@ var HTMLProjectionNode = createProjectionNode2({
   checkIsScrollRoot: (instance) => Boolean(window.getComputedStyle(instance).position === "fixed")
 });
 
-// node_modules/framer-motion/dist/es/motion/features/drag.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/drag.mjs
 var drag = {
   pan: {
     Feature: PanGesture
@@ -7564,7 +7564,7 @@ var drag = {
   }
 };
 
-// node_modules/framer-motion/dist/es/gestures/hover.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/hover.mjs
 function handleHoverEvent(node, event, lifecycle) {
   const { props } = node;
   if (node.animationState && props.whileHover) {
@@ -7590,7 +7590,7 @@ var HoverGesture = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/gestures/focus.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/focus.mjs
 var FocusGesture = class extends Feature {
   constructor() {
     super(...arguments);
@@ -7621,7 +7621,7 @@ var FocusGesture = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/gestures/press.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/press.mjs
 function handlePressEvent(node, event, lifecycle) {
   const { props } = node;
   if (node.animationState && props.whileTap) {
@@ -7647,7 +7647,7 @@ var PressGesture = class extends Feature {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/viewport/observers.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/viewport/observers.mjs
 var observerCallbacks = /* @__PURE__ */ new WeakMap();
 var observers = /* @__PURE__ */ new WeakMap();
 var fireObserverCallback = (entry) => {
@@ -7679,7 +7679,7 @@ function observeIntersection(element, options, callback) {
   };
 }
 
-// node_modules/framer-motion/dist/es/motion/features/viewport/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/viewport/index.mjs
 var thresholdNames = {
   some: 0,
   all: 1
@@ -7737,7 +7737,7 @@ function hasViewportOptionChanged({ viewport = {} }, { viewport: prevViewport = 
   return (name) => viewport[name] !== prevViewport[name];
 }
 
-// node_modules/framer-motion/dist/es/motion/features/gestures.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/gestures.mjs
 var gestureAnimations = {
   inView: {
     Feature: InViewFeature
@@ -7753,7 +7753,7 @@ var gestureAnimations = {
   }
 };
 
-// node_modules/framer-motion/dist/es/motion/features/layout.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout.mjs
 var layout = {
   layout: {
     ProjectionNode: HTMLProjectionNode,
@@ -7761,14 +7761,14 @@ var layout = {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
 var import_react29 = require("react");
 
-// node_modules/framer-motion/dist/es/utils/reduced-motion/state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/state.mjs
 var prefersReducedMotion = { current: null };
 var hasReducedMotionListener = { current: false };
 
-// node_modules/framer-motion/dist/es/utils/reduced-motion/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/index.mjs
 function initPrefersReducedMotion() {
   hasReducedMotionListener.current = true;
   if (!isBrowser)
@@ -7783,14 +7783,14 @@ function initPrefersReducedMotion() {
   }
 }
 
-// node_modules/framer-motion/dist/es/render/dom/value-types/find.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/find.mjs
 var valueTypes = [...dimensionValueTypes, color, complex];
 var findValueType = (v) => valueTypes.find(testValueType(v));
 
-// node_modules/framer-motion/dist/es/render/store.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/store.mjs
 var visualElementStore = /* @__PURE__ */ new WeakMap();
 
-// node_modules/framer-motion/dist/es/render/utils/motion-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/motion-values.mjs
 function updateMotionValuesFromProps(element, next, prev) {
   for (const key in next) {
     const nextValue = next[key];
@@ -7823,7 +7823,7 @@ function updateMotionValuesFromProps(element, next, prev) {
   return next;
 }
 
-// node_modules/framer-motion/dist/es/render/VisualElement.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/VisualElement.mjs
 var propEventHandlers = [
   "AnimationStart",
   "AnimationComplete",
@@ -8175,7 +8175,7 @@ var VisualElement = class {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/dom/DOMVisualElement.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/DOMVisualElement.mjs
 var DOMVisualElement = class extends VisualElement {
   constructor() {
     super(...arguments);
@@ -8207,7 +8207,7 @@ var DOMVisualElement = class extends VisualElement {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/html/HTMLVisualElement.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/HTMLVisualElement.mjs
 function getComputedStyle2(element) {
   return window.getComputedStyle(element);
 }
@@ -8238,7 +8238,7 @@ var HTMLVisualElement = class extends DOMVisualElement {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/svg/SVGVisualElement.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/SVGVisualElement.mjs
 var SVGVisualElement = class extends DOMVisualElement {
   constructor() {
     super(...arguments);
@@ -8272,14 +8272,14 @@ var SVGVisualElement = class extends DOMVisualElement {
   }
 };
 
-// node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
 var createDomVisualElement = (Component3, options) => {
   return isSVGComponent(Component3) ? new SVGVisualElement(options) : new HTMLVisualElement(options, {
     allowProjection: Component3 !== import_react29.Fragment
   });
 };
 
-// node_modules/framer-motion/dist/es/render/components/motion/create.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/motion/create.mjs
 var createMotionComponent = /* @__PURE__ */ createMotionComponentFactory({
   ...animations,
   ...gestureAnimations,
@@ -8287,39 +8287,39 @@ var createMotionComponent = /* @__PURE__ */ createMotionComponentFactory({
   ...layout
 }, createDomVisualElement);
 
-// node_modules/framer-motion/dist/es/render/components/motion/proxy.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/motion/proxy.mjs
 var motion = /* @__PURE__ */ createDOMMotionComponentProxy(createMotionComponent);
 
-// node_modules/framer-motion/dist/es/render/dom/features-animation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-animation.mjs
 var domAnimation = {
   renderer: createDomVisualElement,
   ...animations,
   ...gestureAnimations
 };
 
-// node_modules/framer-motion/dist/es/render/dom/features-max.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-max.mjs
 var domMax = {
   ...domAnimation,
   ...drag,
   ...layout
 };
 
-// node_modules/framer-motion/dist/es/render/dom/features-min.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-min.mjs
 var domMin = {
   renderer: createDomVisualElement,
   ...animations
 };
 
-// node_modules/framer-motion/dist/es/utils/use-motion-value-event.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-motion-value-event.mjs
 var import_react30 = require("react");
 function useMotionValueEvent(value, event, callback) {
   (0, import_react30.useInsertionEffect)(() => value.on(event, callback), [value, event, callback]);
 }
 
-// node_modules/framer-motion/dist/es/value/use-scroll.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-scroll.mjs
 var import_react31 = require("react");
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/observe.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/observe.mjs
 function observeTimeline(update, timeline) {
   let prevProgress;
   const onFrame = () => {
@@ -8335,7 +8335,7 @@ function observeTimeline(update, timeline) {
   return () => cancelFrame(onFrame);
 }
 
-// node_modules/framer-motion/dist/es/render/dom/resize/handle-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/handle-element.mjs
 var resizeHandlers = /* @__PURE__ */ new WeakMap();
 var observer;
 function getElementSize(target, borderBoxSize) {
@@ -8395,7 +8395,7 @@ function resizeElement(target, handler) {
   };
 }
 
-// node_modules/framer-motion/dist/es/render/dom/resize/handle-window.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/handle-window.mjs
 var windowCallbacks = /* @__PURE__ */ new Set();
 var windowResizeHandler;
 function createWindowResizeHandler() {
@@ -8425,12 +8425,12 @@ function resizeWindow(callback) {
   };
 }
 
-// node_modules/framer-motion/dist/es/render/dom/resize/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/index.mjs
 function resize(a, b) {
   return typeof a === "function" ? resizeWindow(a) : resizeElement(a, b);
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/info.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/info.mjs
 var maxElapsed2 = 50;
 var createAxisInfo = () => ({
   current: 0,
@@ -8477,7 +8477,7 @@ function updateScrollInfo(element, info, time2) {
   info.time = time2;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/inset.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/inset.mjs
 function calcInset(element, container) {
   const inset = { x: 0, y: 0 };
   let current = element;
@@ -8512,7 +8512,7 @@ function calcInset(element, container) {
   return inset;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/edge.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/edge.mjs
 var namedEdges = {
   start: 0,
   center: 0.5,
@@ -8543,7 +8543,7 @@ function resolveEdge(edge, length, inset = 0) {
   return inset + delta;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/offset.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/offset.mjs
 var defaultOffset2 = [0, 0];
 function resolveOffset(offset, containerLength, targetLength, targetInset) {
   let offsetDefinition = Array.isArray(offset) ? offset : defaultOffset2;
@@ -8564,7 +8564,7 @@ function resolveOffset(offset, containerLength, targetLength, targetInset) {
   return targetPoint - containerPoint;
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/presets.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/presets.mjs
 var ScrollOffset = {
   Enter: [
     [0, 1],
@@ -8584,7 +8584,7 @@ var ScrollOffset = {
   ]
 };
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/index.mjs
 var point = { x: 0, y: 0 };
 function getTargetSize(target) {
   return "getBBox" in target && target.tagName !== "svg" ? target.getBBox() : { width: target.clientWidth, height: target.clientHeight };
@@ -8616,7 +8616,7 @@ function resolveOffsets(container, info, options) {
   info[axis].progress = clamp(0, 1, info[axis].interpolate(info[axis].current));
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/on-scroll-handler.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/on-scroll-handler.mjs
 function measure(container, target = container, info) {
   info.x.targetOffset = 0;
   info.y.targetOffset = 0;
@@ -8651,7 +8651,7 @@ function createOnScrollHandler(element, onScroll, info, options = {}) {
   };
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/track.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/track.mjs
 var scrollListeners = /* @__PURE__ */ new WeakMap();
 var resizeListeners = /* @__PURE__ */ new WeakMap();
 var onScrollHandlers = /* @__PURE__ */ new WeakMap();
@@ -8713,7 +8713,7 @@ function scrollInfo(onScroll, { container = document.documentElement, ...options
   };
 }
 
-// node_modules/framer-motion/dist/es/render/dom/scroll/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/index.mjs
 function scrollTimelineFallback({ source, container, axis = "y" }) {
   if (source)
     container = source;
@@ -8777,7 +8777,7 @@ function scroll(onScroll, { axis = "y", ...options } = {}) {
   return typeof onScroll === "function" ? scrollFunction(onScroll, optionsWithDefaults) : scrollAnimation(onScroll, optionsWithDefaults);
 }
 
-// node_modules/framer-motion/dist/es/value/use-scroll.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-scroll.mjs
 function refWarning(name, ref) {
   warning(Boolean(!ref || ref.current), `You have defined a ${name} options but the provided ref is not yet hydrated, probably because it's defined higher up the tree. Try calling useScroll() in the same component as the ref, or setting its \`layoutEffect: false\` option.`);
 }
@@ -8807,7 +8807,7 @@ function useScroll({ container, target, layoutEffect = true, ...options } = {}) 
   return values;
 }
 
-// node_modules/framer-motion/dist/es/value/scroll/use-element-scroll.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/scroll/use-element-scroll.mjs
 function useElementScroll(ref) {
   if (false) {
     warnOnce(false, "useElementScroll is deprecated. Convert to useScroll({ container: ref }).");
@@ -8815,7 +8815,7 @@ function useElementScroll(ref) {
   return useScroll({ container: ref });
 }
 
-// node_modules/framer-motion/dist/es/value/scroll/use-viewport-scroll.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/scroll/use-viewport-scroll.mjs
 function useViewportScroll() {
   if (false) {
     warnOnce(false, "useViewportScroll is deprecated. Convert to useScroll().");
@@ -8823,7 +8823,7 @@ function useViewportScroll() {
   return useScroll();
 }
 
-// node_modules/framer-motion/dist/es/value/use-motion-value.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-motion-value.mjs
 var import_react32 = require("react");
 function useMotionValue(initial) {
   const value = useConstant(() => motionValue(initial));
@@ -8835,7 +8835,7 @@ function useMotionValue(initial) {
   return value;
 }
 
-// node_modules/framer-motion/dist/es/value/use-combine-values.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-combine-values.mjs
 function useCombineMotionValues(values, combineValues) {
   const value = useMotionValue(combineValues());
   const updateValue = () => value.set(combineValues());
@@ -8851,7 +8851,7 @@ function useCombineMotionValues(values, combineValues) {
   return value;
 }
 
-// node_modules/framer-motion/dist/es/value/use-motion-template.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-motion-template.mjs
 function useMotionTemplate(fragments, ...values) {
   const numFragments = fragments.length;
   function buildValue() {
@@ -8868,7 +8868,7 @@ function useMotionTemplate(fragments, ...values) {
   return useCombineMotionValues(values.filter(isMotionValue), buildValue);
 }
 
-// node_modules/framer-motion/dist/es/value/use-spring.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-spring.mjs
 var import_react33 = require("react");
 function toNumber(v) {
   if (typeof v === "number")
@@ -8921,7 +8921,7 @@ function useSpring(source, config = {}) {
   return value;
 }
 
-// node_modules/framer-motion/dist/es/utils/use-animation-frame.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-animation-frame.mjs
 var import_react34 = require("react");
 function useAnimationFrame(callback) {
   const initialTimestamp = (0, import_react34.useRef)(0);
@@ -8939,14 +8939,14 @@ function useAnimationFrame(callback) {
   }, [callback]);
 }
 
-// node_modules/framer-motion/dist/es/value/use-time.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-time.mjs
 function useTime() {
   const time2 = useMotionValue(0);
   useAnimationFrame((t) => time2.set(t));
   return time2;
 }
 
-// node_modules/framer-motion/dist/es/utils/transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/transform.mjs
 var isCustomValueType = (v) => {
   return v && typeof v === "object" && v.mix;
 };
@@ -8965,7 +8965,7 @@ function transform(...args) {
   return useImmediate ? interpolator(inputValue) : interpolator;
 }
 
-// node_modules/framer-motion/dist/es/value/use-computed.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-computed.mjs
 function useComputed(compute) {
   collectMotionValues.current = [];
   compute();
@@ -8974,7 +8974,7 @@ function useComputed(compute) {
   return value;
 }
 
-// node_modules/framer-motion/dist/es/value/use-transform.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-transform.mjs
 function useTransform(input, inputRangeOrTransformer, outputRange, options) {
   if (typeof input === "function") {
     return useComputed(input);
@@ -8994,7 +8994,7 @@ function useListTransform(values, transformer) {
   });
 }
 
-// node_modules/framer-motion/dist/es/value/use-velocity.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-velocity.mjs
 function useVelocity(value) {
   const velocity = useMotionValue(value.getVelocity());
   const updateVelocity = () => {
@@ -9009,7 +9009,7 @@ function useVelocity(value) {
   return velocity;
 }
 
-// node_modules/framer-motion/dist/es/value/use-will-change/get-will-change-name.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/get-will-change-name.mjs
 function getWillChangeName(name) {
   if (transformProps.has(name)) {
     return "transform";
@@ -9018,7 +9018,7 @@ function getWillChangeName(name) {
   }
 }
 
-// node_modules/framer-motion/dist/es/value/use-will-change/WillChangeMotionValue.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/WillChangeMotionValue.mjs
 var WillChangeMotionValue = class extends MotionValue {
   constructor() {
     super(...arguments);
@@ -9036,12 +9036,12 @@ var WillChangeMotionValue = class extends MotionValue {
   }
 };
 
-// node_modules/framer-motion/dist/es/value/use-will-change/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/index.mjs
 function useWillChange() {
   return useConstant(() => new WillChangeMotionValue("auto"));
 }
 
-// node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion.mjs
 var import_react35 = require("react");
 function useReducedMotion() {
   !hasReducedMotionListener.current && initPrefersReducedMotion();
@@ -9052,7 +9052,7 @@ function useReducedMotion() {
   return shouldReduceMotion;
 }
 
-// node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion-config.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion-config.mjs
 var import_react36 = require("react");
 function useReducedMotionConfig() {
   const reducedMotionPreference = useReducedMotion();
@@ -9066,7 +9066,7 @@ function useReducedMotionConfig() {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/hooks/animation-controls.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/animation-controls.mjs
 function stopAnimation(visualElement) {
   visualElement.values.forEach((value) => value.stop());
 }
@@ -9131,29 +9131,29 @@ function animationControls() {
   return controls;
 }
 
-// node_modules/framer-motion/dist/es/utils/use-unmount-effect.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-unmount-effect.mjs
 var import_react37 = require("react");
 function useUnmountEffect(callback) {
   return (0, import_react37.useEffect)(() => () => callback(), []);
 }
 
-// node_modules/framer-motion/dist/es/utils/wrap.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/wrap.mjs
 var wrap = (min, max, v) => {
   const rangeSize = max - min;
   return ((v - min) % rangeSize + rangeSize) % rangeSize + min;
 };
 
-// node_modules/framer-motion/dist/es/easing/utils/get-easing-for-segment.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/get-easing-for-segment.mjs
 function getEasingForSegment(easing, i) {
   return isEasingArray(easing) ? easing[wrap(0, easing.length, i)] : easing;
 }
 
-// node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
 function isDOMKeyframes(keyframes2) {
   return typeof keyframes2 === "object" && !Array.isArray(keyframes2);
 }
 
-// node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
 function resolveSubjects(subject, keyframes2, scope, selectorCache) {
   if (typeof subject === "string" && isDOMKeyframes(keyframes2)) {
     return resolveElements(subject, scope, selectorCache);
@@ -9166,12 +9166,12 @@ function resolveSubjects(subject, keyframes2, scope, selectorCache) {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
 function calculateRepeatDuration(duration, repeat, _repeatDelay) {
   return duration * (repeat + 1);
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
 function calcNextTime(current, next, prev, labels) {
   var _a;
   if (typeof next === "number") {
@@ -9185,7 +9185,7 @@ function calcNextTime(current, next, prev, labels) {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
 function eraseKeyframes(sequence, startTime, endTime) {
   for (let i = 0; i < sequence.length; i++) {
     const keyframe = sequence[i];
@@ -9206,14 +9206,14 @@ function addKeyframes(sequence, keyframes2, easing, offset, startTime, endTime) 
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
 function normalizeTimes(times, repeat) {
   for (let i = 0; i < times.length; i++) {
     times[i] = times[i] / (repeat + 1);
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
 function compareByTime(a, b) {
   if (a.at === b.at) {
     if (a.value === null)
@@ -9226,7 +9226,7 @@ function compareByTime(a, b) {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/sequence/create.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/create.mjs
 var defaultSegmentEasing = "easeInOut";
 var MAX_REPEAT = 20;
 function createAnimationsFromSequence(sequence, { defaultTransition = {}, ...sequenceTransition } = {}, scope, generators2) {
@@ -9383,7 +9383,7 @@ function getValueTransition2(transition, key) {
 var isNumber = (keyframe) => typeof keyframe === "number";
 var isNumberKeyframesArray = (keyframes2) => keyframes2.every(isNumber);
 
-// node_modules/framer-motion/dist/es/render/object/ObjectVisualElement.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/object/ObjectVisualElement.mjs
 function isObjectKey(key, object) {
   return key in object;
 }
@@ -9421,7 +9421,7 @@ var ObjectVisualElement = class extends VisualElement {
   }
 };
 
-// node_modules/framer-motion/dist/es/animation/utils/create-visual-element.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/create-visual-element.mjs
 function createDOMVisualElement(element) {
   const options = {
     presenceContext: null,
@@ -9457,7 +9457,7 @@ function createObjectVisualElement(subject) {
   visualElementStore.set(subject, node);
 }
 
-// node_modules/framer-motion/dist/es/animation/animate/subject.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/subject.mjs
 function isSingleValue(subject, keyframes2) {
   return isMotionValue(subject) || typeof subject === "number" || typeof subject === "string" && !isDOMKeyframes(keyframes2);
 }
@@ -9486,7 +9486,7 @@ function animateSubject(subject, keyframes2, options, scope) {
   return animations2;
 }
 
-// node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
 function animateSequence(sequence, options, scope) {
   const animations2 = [];
   const animationDefinitions = createAnimationsFromSequence(sequence, options, scope, { spring });
@@ -9496,7 +9496,7 @@ function animateSequence(sequence, options, scope) {
   return animations2;
 }
 
-// node_modules/framer-motion/dist/es/animation/animate/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/index.mjs
 function isSequence(value) {
   return Array.isArray(value) && value.some(Array.isArray);
 }
@@ -9518,7 +9518,7 @@ function createScopedAnimate(scope) {
 }
 var animate = createScopedAnimate();
 
-// node_modules/framer-motion/dist/es/animation/hooks/use-animate.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animate.mjs
 function useAnimate() {
   const scope = useConstant(() => ({
     current: null,
@@ -9532,7 +9532,7 @@ function useAnimate() {
   return [scope, animate2];
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/style.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/style.mjs
 function setCSSVar(element, name, value) {
   element.style.setProperty(`--${name}`, value);
 }
@@ -9540,7 +9540,7 @@ function setStyle(element, name, value) {
   element.style[name] = value;
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-partial-keyframes.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-partial-keyframes.mjs
 var supportsPartialKeyframes = /* @__PURE__ */ memo(() => {
   try {
     document.createElement("div").animate({ opacity: [1] });
@@ -9550,7 +9550,7 @@ var supportsPartialKeyframes = /* @__PURE__ */ memo(() => {
   return true;
 });
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/NativeAnimation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/NativeAnimation.mjs
 var state = /* @__PURE__ */ new WeakMap();
 function hydrateKeyframes(valueName, keyframes2, read) {
   for (let i = 0; i < keyframes2.length; i++) {
@@ -9645,7 +9645,7 @@ var NativeAnimation = class extends NativeAnimationControls {
   }
 };
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
 function animateElements(elementOrSelector, keyframes2, options, scope) {
   const elements = resolveElements(elementOrSelector, scope);
   const numElements = elements.length;
@@ -9670,7 +9670,7 @@ function animateElements(elementOrSelector, keyframes2, options, scope) {
   return animations2;
 }
 
-// node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
 var createScopedWaapiAnimate = (scope) => {
   function scopedAnimate(elementOrSelector, keyframes2, options) {
     return new GroupPlaybackControls(animateElements(elementOrSelector, keyframes2, options, scope));
@@ -9679,7 +9679,7 @@ var createScopedWaapiAnimate = (scope) => {
 };
 var animateMini = /* @__PURE__ */ createScopedWaapiAnimate();
 
-// node_modules/framer-motion/dist/es/animation/hooks/use-animate-style.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animate-style.mjs
 function useAnimateMini() {
   const scope = useConstant(() => ({
     current: null,
@@ -9693,7 +9693,7 @@ function useAnimateMini() {
   return [scope, animate2];
 }
 
-// node_modules/framer-motion/dist/es/animation/hooks/use-animation.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animation.mjs
 function useAnimationControls() {
   const controls = useConstant(animationControls);
   useIsomorphicLayoutEffect(controls.mount, []);
@@ -9701,7 +9701,7 @@ function useAnimationControls() {
 }
 var useAnimation = useAnimationControls;
 
-// node_modules/framer-motion/dist/es/events/use-dom-event.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/use-dom-event.mjs
 var import_react38 = require("react");
 function useDomEvent(ref, eventName, handler, options) {
   (0, import_react38.useEffect)(() => {
@@ -9712,7 +9712,7 @@ function useDomEvent(ref, eventName, handler, options) {
   }, [ref, eventName, handler, options]);
 }
 
-// node_modules/framer-motion/dist/es/gestures/drag/use-drag-controls.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/use-drag-controls.mjs
 var DragControls = class {
   constructor() {
     this.componentControls = /* @__PURE__ */ new Set();
@@ -9752,12 +9752,12 @@ function useDragControls() {
   return useConstant(createDragControls);
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/is-motion-component.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/is-motion-component.mjs
 function isMotionComponent(component) {
   return component !== null && typeof component === "object" && motionComponentSymbol in component;
 }
 
-// node_modules/framer-motion/dist/es/motion/utils/unwrap-motion-component.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/unwrap-motion-component.mjs
 function unwrapMotionComponent(component) {
   if (isMotionComponent(component)) {
     return component[motionComponentSymbol];
@@ -9765,7 +9765,7 @@ function unwrapMotionComponent(component) {
   return void 0;
 }
 
-// node_modules/framer-motion/dist/es/projection/use-instant-layout-transition.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/use-instant-layout-transition.mjs
 function useInstantLayoutTransition() {
   return startTransition;
 }
@@ -9777,7 +9777,7 @@ function startTransition(callback) {
   callback && callback();
 }
 
-// node_modules/framer-motion/dist/es/projection/use-reset-projection.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/use-reset-projection.mjs
 var import_react39 = require("react");
 function useResetProjection() {
   const reset = (0, import_react39.useCallback)(() => {
@@ -9789,7 +9789,7 @@ function useResetProjection() {
   return reset;
 }
 
-// node_modules/framer-motion/dist/es/utils/use-cycle.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-cycle.mjs
 var import_react40 = require("react");
 function useCycle(...items) {
   const index = (0, import_react40.useRef)(0);
@@ -9807,10 +9807,10 @@ function useCycle(...items) {
   return [item, runCycle];
 }
 
-// node_modules/framer-motion/dist/es/utils/use-in-view.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-in-view.mjs
 var import_react41 = require("react");
 
-// node_modules/framer-motion/dist/es/render/dom/viewport/index.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/viewport/index.mjs
 var thresholds = {
   some: 0,
   all: 1
@@ -9845,7 +9845,7 @@ function inView(elementOrSelector, onStart, { root, margin: rootMargin, amount =
   return () => observer2.disconnect();
 }
 
-// node_modules/framer-motion/dist/es/utils/use-in-view.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-in-view.mjs
 function useInView(ref, { root, margin, amount, once = false } = {}) {
   const [isInView, setInView] = (0, import_react41.useState)(false);
   (0, import_react41.useEffect)(() => {
@@ -9865,7 +9865,7 @@ function useInView(ref, { root, margin, amount, once = false } = {}) {
   return isInView;
 }
 
-// node_modules/framer-motion/dist/es/utils/use-instant-transition.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-instant-transition.mjs
 var import_react42 = require("react");
 function useInstantTransition() {
   const [forceUpdate, forcedRenderCount] = useForceUpdate();
@@ -9891,17 +9891,17 @@ function disableInstantTransitions() {
   instantAnimationState.current = false;
 }
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/store-id.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/store-id.mjs
 var appearStoreId = (elementId, valueName) => {
   const key = transformProps.has(valueName) ? "transform" : valueName;
   return `${elementId}: ${key}`;
 };
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/store.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/store.mjs
 var appearAnimationStore = /* @__PURE__ */ new Map();
 var appearComplete = /* @__PURE__ */ new Map();
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/handoff.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/handoff.mjs
 function handoffOptimizedAppearAnimation(elementId, valueName, frame2) {
   var _a;
   const storeId = appearStoreId(elementId, valueName);
@@ -9923,7 +9923,7 @@ function handoffOptimizedAppearAnimation(elementId, valueName, frame2) {
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/optimized-appear/start.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/start.mjs
 var startFrameTime;
 var readyAnimation;
 var suspendedAnimations = /* @__PURE__ */ new Set();
@@ -10041,7 +10041,7 @@ function startOptimizedAppearAnimation(element, name, keyframes2, options, onRea
   }
 }
 
-// node_modules/framer-motion/dist/es/animation/hooks/use-animated-state.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animated-state.mjs
 var import_react43 = require("react");
 var createObject = () => ({});
 var StateVisualElement = class extends VisualElement {
@@ -10100,7 +10100,7 @@ function useAnimatedState(initialState) {
   return [animationState, startAnimation];
 }
 
-// node_modules/framer-motion/dist/es/components/AnimateSharedLayout.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimateSharedLayout.mjs
 var import_jsx_runtime9 = require("react/jsx-runtime");
 var React3 = __toESM(require("react"), 1);
 var id3 = 0;
@@ -10111,7 +10111,7 @@ var AnimateSharedLayout = ({ children }) => {
   return (0, import_jsx_runtime9.jsx)(LayoutGroup, { id: useConstant(() => `asl-${id3++}`), children });
 };
 
-// node_modules/framer-motion/dist/es/value/use-inverted-scale.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-inverted-scale.mjs
 var import_react44 = require("react");
 var maxScale = 1e5;
 var invertScale = (scale2) => scale2 > 1e-3 ? 1 / scale2 : maxScale;
@@ -10135,22 +10135,22 @@ function useInvertedScale(scale2) {
   return { scaleX, scaleY };
 }
 
-// node_modules/framer-motion/dist/es/components/Reorder/namespace.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/namespace.mjs
 var namespace_exports = {};
 __export(namespace_exports, {
   Group: () => ReorderGroup,
   Item: () => ReorderItem
 });
 
-// node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
 var import_jsx_runtime10 = require("react/jsx-runtime");
 var import_react46 = require("react");
 
-// node_modules/framer-motion/dist/es/context/ReorderContext.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/ReorderContext.mjs
 var import_react45 = require("react");
 var ReorderContext = (0, import_react45.createContext)(null);
 
-// node_modules/framer-motion/dist/es/components/Reorder/utils/check-reorder.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/utils/check-reorder.mjs
 function checkReorder(order, value, offset, velocity) {
   if (!velocity)
     return order;
@@ -10170,7 +10170,7 @@ function checkReorder(order, value, offset, velocity) {
   return order;
 }
 
-// node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
 function ReorderGroupComponent({ children, as = "ul", axis = "y", onReorder, values, ...props }, externalRef) {
   const Component3 = useConstant(() => motion[as]);
   const order = [];
@@ -10210,7 +10210,7 @@ function compareMin(a, b) {
   return a.layout.min - b.layout.min;
 }
 
-// node_modules/framer-motion/dist/es/components/Reorder/Item.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Item.mjs
 var import_jsx_runtime11 = require("react/jsx-runtime");
 var import_react47 = require("react");
 function useDefaultMotionValue(value, defaultValue = 0) {
@@ -10234,7 +10234,7 @@ function ReorderItemComponent({ children, style = {}, value, as = "li", onDrag, 
 }
 var ReorderItem = /* @__PURE__ */ (0, import_react47.forwardRef)(ReorderItemComponent);
 
-// node_modules/framer-motion/dist/es/animation/utils/stagger.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/stagger.mjs
 function getOriginIndex(from, total) {
   if (from === "first") {
     return 0;
@@ -10257,14 +10257,14 @@ function stagger(duration = 0.1, { startDelay = 0, from = 0, ease: ease2 } = {})
   };
 }
 
-// node_modules/framer-motion/dist/es/frameloop/index-legacy.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/index-legacy.mjs
 var sync = frame;
 var cancelSync = stepsOrder.reduce((acc, key) => {
   acc[key] = (process2) => cancelFrame(process2);
   return acc;
 }, {});
 
-// node_modules/framer-motion/dist/es/easing/steps.mjs
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/steps.mjs
 function steps(numSteps, direction = "end") {
   return (progress2) => {
     progress2 = direction === "end" ? Math.min(progress2, 0.999) : Math.max(progress2, 1e-3);
@@ -10839,10 +10839,24 @@ var require_watch_artifact = __commonJS({
   }
 });
 
+// app/v3/hax-question.css
+var require_hax_question = __commonJS({
+  "app/v3/hax-question.css"(exports, module2) {
+    module2.exports = "/* Plan 059 slice 3C: the HaxJobs question card in the composer seat and the non-blocking notice for an old ask.\n   Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. The seat sets the font\n   tokens so the card reads the same in Hax's chat and in an agent's chat. */\n.hjq-seat,\n.hjq-stale-host {\n  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;\n  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;\n  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--ink);\n}\n.hjq-seat,\n.hjq-seat *,\n.hjq-seat *::before,\n.hjq-seat *::after,\n.hjq-stale-host,\n.hjq-stale-host *,\n.hjq-stale-host *::before,\n.hjq-stale-host *::after { box-sizing: border-box; }\n\n.hjq-seat { width: 100%; max-width: var(--dsh-chat-content-width, 760px); margin: 0 auto; padding: 8px 16px 12px; }\n.hjq-stale-host { width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n\n.hjq-card {\n  display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: min(64vh, 560px);\n  border: 1px solid var(--rule); border-left: 3px solid var(--blue-ink, var(--action)); border-radius: 18px;\n  background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden;\n  animation: hjq-in .2s ease-out;\n}\n.hjq-stale-host .hjq-card { max-width: 700px; max-height: min(58vh, 460px); }\n.hjq-card-stale { border-left-color: var(--amber); }\n\n.hjq-head { flex: none; padding: 14px 18px 2px; }\n.hjq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.hjq-topline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }\n.hjq-topline i { font-style: normal; opacity: .5; }\n.hjq-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.hjq-status.is-stale { border-color: var(--rule-2); color: var(--amber); }\n\n.hjq-body { min-height: 0; overflow-y: auto; padding: 6px 18px 12px; }\n.hjq-q { margin: 0; color: var(--ink); font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n\n.hjq-options { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }\n.hjq-options li { margin: 0; }\n.hjq-option { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 50px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 500 13px/1.4 var(--font-ui); text-align: left; cursor: pointer; }\n.hjq-option:hover { border-color: var(--action); background: var(--wash); }\n.hjq-option:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-option.is-on { border-color: var(--action); background: var(--wash); box-shadow: inset 0 0 0 1px var(--action); }\n.hjq-option:disabled { opacity: .6; cursor: default; }\n.hjq-option.is-readonly { cursor: default; }\n.hjq-option.is-readonly:hover { border-color: var(--rule); background: var(--paper-2); }\n.hjq-num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink-2); font: 600 11px/1 var(--font-mono); }\n.hjq-option.is-on .hjq-num { border-color: var(--action); color: var(--action); }\n.hjq-opt-main { flex: 1; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }\n.hjq-opt-label { font-weight: 600; overflow-wrap: anywhere; }\n.hjq-opt-desc { color: var(--ink-2); font: 400 12.5px/1.45 var(--font-ui); overflow-wrap: anywhere; }\n.hjq-tick { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--action); }\n\n.hjq-own { display: grid; gap: 6px; margin-top: 14px; color: var(--ink-2); font: 500 11.5px/1.4 var(--font-ui); }\n.hjq-own-text { width: 100%; min-height: 58px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 11px; background: var(--paper); color: var(--ink); font: 400 14px/1.45 var(--font-ui); resize: vertical; }\n.hjq-own-text::placeholder { color: var(--ink-3); }\n.hjq-own-text:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hjq-stale-say { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper-2); color: var(--ink-2); font: 400 13px/1.5 var(--font-ui); }\n\n.hjq-error { flex: none; margin: 0; padding: 0 18px 8px; color: var(--red); font: 500 12px/1.45 var(--font-ui); }\n\n.hjq-foot { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 11px 18px 14px; border-top: 1px solid var(--rule); }\n.hjq-pager { display: inline-flex; align-items: center; gap: 4px; }\n.hjq-page { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-page:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-page:disabled { opacity: .42; cursor: default; }\n.hjq-page:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-count { color: var(--ink-3); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hjq-acts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n.hjq-quiet { appearance: none; min-height: 36px; padding: 7px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); font: 600 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-quiet:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-quiet:disabled { opacity: .55; cursor: default; }\n.hjq-quiet:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-send { min-height: 38px; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--action); color: var(--on-action); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-send:hover:not(:disabled) { background: var(--action-hover, var(--action)); }\n.hjq-send:disabled { opacity: .5; cursor: default; }\n.hjq-send:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hjq-earlier { margin: 8px 0 0; max-width: 760px; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }\n.hjq-stale-host .hjq-earlier { max-width: 700px; }\n.hjq-earlier > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-weight: 600; list-style: none; }\n.hjq-earlier > summary::-webkit-details-marker { display: none; }\n.hjq-earlier > summary::before { content: '\\203A'; display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s ease; }\n.hjq-earlier[open] > summary::before { transform: rotate(90deg); }\n.hjq-earlier > summary:hover { color: var(--ink-2); }\n.hjq-earlier > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-earlier ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0 0 0 8px; list-style: none; }\n.hjq-earlier li { padding-left: 10px; border-left: 2px solid var(--rule); }\n.hjq-earlier-q { margin: 0; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }\n.hjq-earlier-a { margin: 2px 0 0; color: var(--ink-3); overflow-wrap: anywhere; }\n.hjq-earlier-a b { color: var(--ink-2); font-weight: 600; }\n\n@keyframes hjq-in { from { opacity: .6; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }\n\n@media (max-width: 600px) {\n  .hjq-seat { padding: 8px 10px 10px; }\n  .hjq-stale-host { width: calc(100% - 24px); padding-left: 0; }\n  .hjq-card { border-radius: 16px; max-height: min(70vh, 600px); }\n  .hjq-head { padding: 13px 14px 2px; }\n  .hjq-body { padding: 6px 14px 10px; }\n  .hjq-error { padding: 0 14px 8px; }\n  .hjq-foot { padding: 10px 14px 12px; }\n  .hjq-acts { width: 100%; }\n  .hjq-send { flex: 1 1 100%; order: -1; min-height: 44px; }\n  .hjq-quiet { flex: 1 1 auto; min-height: 42px; }\n  .hjq-page { min-height: 40px; }\n  .hjq-option { min-height: 52px; }\n  .hjq-stale-host .hjq-quiet { flex: 0 1 auto; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .hjq-card { animation: none; }\n  .hjq-earlier > summary::before { transition: none; }\n}\n";
+  }
+});
+
 // app/artifact-host.css
 var require_artifact_host = __commonJS({
   "app/artifact-host.css"(exports, module2) {
     module2.exports = "/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell\n   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */\n.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-shelf:empty { display: none; }\n.hja-shelf > * { max-width: 700px; }\n.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }\n.hja-trace-bad { color: var(--ink-2); }\n.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }\n.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n/* Plan 059 slice 3C: a host approval on the shelf and in the detail sheet. Real pending approvals only. */\n.hja-approval-card-body { margin-top: 2px; cursor: pointer; }\n.hja-approval-card-say { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }\n.hja-approval-card-meta { margin: 8px 0 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }\n.hja-approval-sheet { display: grid; gap: 12px; }\n.hja-approval-sheet .hjs-approval { border-color: var(--rule); border-radius: 14px; box-shadow: none; }\n.hja-approval-sheet .hjs-approval .hjs-approval-foot { flex-wrap: wrap; }\n.hja-approval-sheet .hjs-approval .hjs-btn { min-height: 40px; }\n.hja-approval-sheet .cmp { border-color: var(--rule); border-radius: 14px; box-shadow: none; max-height: none; animation: none; }\n.hja-approval-sheet .cmp .cmp-head { padding: 14px 14px 10px; }\n.hja-approval-sheet .cmp .cmp-lines { margin: 0 14px; }\n.hja-approval-sheet .cmp .cmp-sheet { padding: 4px 14px 12px; }\n.hja-approval-sheet .cmp .cmp-foot { flex-wrap: wrap; }\n.hja-approval-sheet .ny-sheet { border-color: var(--rule); border-radius: 14px; box-shadow: none; }\n.hja-approval-sheet .ny-sheet-head,\n.hja-approval-sheet .ny-sheet-foot { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-body { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-note { padding-left: 14px; padding-right: 14px; }\n.hja-approval-sheet .ny-sheet-foot { flex-wrap: wrap; }\n.hja-approval-sheet .ny-sheet-foot p { flex: 1 1 100%; max-width: none; margin: 0 0 4px; }\n.hja-approval-sheet .ny-sheet-foot .hjs-btn { min-height: 42px; }\n.hja-approval-sheet .ny-qa { grid-template-columns: minmax(0, 1fr) 56px; }\n.hja-approval-sheet .ny-qa-q { grid-column: 1; grid-row: 1; }\n.hja-approval-sheet .ny-qa > .link { grid-column: 2; grid-row: 1; justify-self: end; }\n.hja-approval-sheet .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }\n.hja-approval-lapsed { padding: 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }\n.hja-approval-lapsed h3 { margin: 0 0 4px; color: var(--ink); font: 650 17px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }\n.hja-approval-lapsed p { margin: 0 0 10px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }\n.hja-approval-lapsed button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--card); color: var(--ink); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }\n.hja-approval-lapsed button:hover:not(:disabled) { background: var(--wash); }\n.hja-approval-lapsed button:disabled { opacity: .55; cursor: default; }\n.hja-approval-lapsed button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-approval-note { margin: 0; color: var(--ink-3); font: 400 11.5px/1.5 var(--font-ui); }\n\n.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }\n.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }\n.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }\n.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }\n.hja-sheet-title { min-width: 0; }\n.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }\n.hja-sheet-kind i { font-style: normal; opacity: .55; }\n.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }\n.hja-close:hover { background: var(--wash); color: var(--ink); }\n.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }\n@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }\n@media (max-width: 900px) {\n  /* The phone places bar is fixed above the overlay layer; leave its 58px clear so the sheet's footer stays usable. */\n  .hja-sheet { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }\n}\n@media (max-width: 700px) {\n  .hja-sheet { top: auto; left: 0; right: 0; width: 100%; max-height: min(calc(100vh - 70px - env(safe-area-inset-bottom, 0px)), 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }\n  .hja-sheet-head { padding: 16px 14px 12px 18px; }\n  .hja-sheet-body { padding: 14px 18px 24px; }\n}\n@media (max-width: 600px) {\n  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-sheet { animation: none; }\n}\n";
+  }
+});
+
+// app/artifact-inline.css
+var require_artifact_inline = __commonJS({
+  "app/artifact-inline.css"(exports, module2) {
+    module2.exports = '/* Plan 059 inline artifacts: one compact widget above the composer, one at a time, expandable in place. No shelf of\n   stacked cards and no side sheet. Tokens only from the HaxJobs themes; no literal colour and no green theme. */\n.hj3.hja-inline-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-inline { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-inline-tabs { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }\n.hja-inline-tabs::-webkit-scrollbar { display: none; }\n.hja-inline-tab { appearance: none; flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 11.5px/1.4 var(--font-ui); cursor: pointer; }\n.hja-inline-tab:hover { background: var(--wash); color: var(--ink); }\n.hja-inline-tab[aria-selected="true"] { background: var(--card); border-color: var(--rule-2); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }\n.hja-inline-tab:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-inline-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--blue-ink, var(--action)); }\n.hja-inline-card { overflow: hidden; border: 1px solid var(--rule); border-radius: 15px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }\n.hja-inline-card.is-open { box-shadow: 0 8px 28px var(--shadow), 0 1px 2px var(--shadow); }\n.hja-inline-head { appearance: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 58px; padding: 11px 14px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }\n.hja-inline-head:hover { background: var(--wash); }\n.hja-inline-head:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }\n.hja-inline-heading { display: flex; flex-direction: column; gap: 3px; min-width: 0; }\n.hja-inline-kind { display: flex; align-items: center; gap: 5px; color: var(--ink-3); font: 500 10px/1.35 var(--font-mono); letter-spacing: .065em; text-transform: uppercase; }\n.hja-inline-kind i { font-style: normal; opacity: .55; }\n.hja-inline-title { overflow: hidden; color: var(--ink); font: 650 16px/1.3 var(--font-display); letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }\n.hja-inline-side { display: inline-flex; align-items: center; gap: 9px; flex: none; }\n.hja-inline-state { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-2); font: 500 10.5px/1.35 var(--font-ui); white-space: nowrap; }\n.hja-inline-chev { display: inline-grid; place-items: center; width: 24px; height: 24px; color: var(--ink-3); }\n.hja-inline-chev svg.is-up { transform: rotate(180deg); }\n.hja-inline-body { border-top: 1px solid var(--rule); padding: 14px 16px 16px; max-height: min(68vh, 700px); overflow-y: auto; overscroll-behavior: contain; }\n.hja-inline-body > * { max-width: none; }\n.hja-inline-body .cmp.cmp { border: 0; border-radius: 0; background: transparent; box-shadow: none; }\n.hja-inline-body .cmp .cmp-head { display: none; }\n.hja-inline-question .hjq-seat { margin: 0; padding: 0; }\n.hja-inline-question .hjq-card { max-width: none; }\n.hja-inline-body .hja-history { margin-top: 14px; }\n@media (max-width: 600px) {\n  .hja-inline { width: calc(100% - 24px); padding-left: 0; }\n  .hja-inline-head { min-height: 54px; padding: 10px 12px; }\n  .hja-inline-title { font-size: 15px; }\n  .hja-inline-state { max-width: 132px; overflow: hidden; text-overflow: ellipsis; }\n  .hja-inline-body { padding: 12px 12px 14px; max-height: 60vh; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-inline-chev svg.is-up { transition: none; }\n}\n';
   }
 });
 
@@ -10924,13 +10938,6 @@ html.hax-conversation :is([data-chat-flow-kind="user"], [data-chat-flow-kind="st
   color: inherit;
 }
 `;
-  }
-});
-
-// app/v3/hax-question.css
-var require_hax_question = __commonJS({
-  "app/v3/hax-question.css"(exports, module2) {
-    module2.exports = "/* Plan 059 slice 3C: the HaxJobs question card in the composer seat and the non-blocking notice for an old ask.\n   Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. The seat sets the font\n   tokens so the card reads the same in Hax's chat and in an agent's chat. */\n.hjq-seat,\n.hjq-stale-host {\n  --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;\n  --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;\n  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;\n  color: var(--ink);\n}\n.hjq-seat,\n.hjq-seat *,\n.hjq-seat *::before,\n.hjq-seat *::after,\n.hjq-stale-host,\n.hjq-stale-host *,\n.hjq-stale-host *::before,\n.hjq-stale-host *::after { box-sizing: border-box; }\n\n.hjq-seat { width: 100%; max-width: var(--dsh-chat-content-width, 760px); margin: 0 auto; padding: 8px 16px 12px; }\n.hjq-stale-host { width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n\n.hjq-card {\n  display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: min(64vh, 560px);\n  border: 1px solid var(--rule); border-left: 3px solid var(--blue-ink, var(--action)); border-radius: 18px;\n  background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden;\n  animation: hjq-in .2s ease-out;\n}\n.hjq-stale-host .hjq-card { max-width: 700px; max-height: min(58vh, 460px); }\n.hjq-card-stale { border-left-color: var(--amber); }\n\n.hjq-head { flex: none; padding: 14px 18px 2px; }\n.hjq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }\n.hjq-topline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }\n.hjq-topline i { font-style: normal; opacity: .5; }\n.hjq-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }\n.hjq-status.is-stale { border-color: var(--rule-2); color: var(--amber); }\n\n.hjq-body { min-height: 0; overflow-y: auto; padding: 6px 18px 12px; }\n.hjq-q { margin: 0; color: var(--ink); font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n\n.hjq-options { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }\n.hjq-options li { margin: 0; }\n.hjq-option { width: 100%; display: flex; align-items: flex-start; gap: 10px; min-height: 50px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-2); color: var(--ink); font: 500 13px/1.4 var(--font-ui); text-align: left; cursor: pointer; }\n.hjq-option:hover { border-color: var(--action); background: var(--wash); }\n.hjq-option:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-option.is-on { border-color: var(--action); background: var(--wash); box-shadow: inset 0 0 0 1px var(--action); }\n.hjq-option:disabled { opacity: .6; cursor: default; }\n.hjq-option.is-readonly { cursor: default; }\n.hjq-option.is-readonly:hover { border-color: var(--rule); background: var(--paper-2); }\n.hjq-num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink-2); font: 600 11px/1 var(--font-mono); }\n.hjq-option.is-on .hjq-num { border-color: var(--action); color: var(--action); }\n.hjq-opt-main { flex: 1; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }\n.hjq-opt-label { font-weight: 600; overflow-wrap: anywhere; }\n.hjq-opt-desc { color: var(--ink-2); font: 400 12.5px/1.45 var(--font-ui); overflow-wrap: anywhere; }\n.hjq-tick { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--action); }\n\n.hjq-own { display: grid; gap: 6px; margin-top: 14px; color: var(--ink-2); font: 500 11.5px/1.4 var(--font-ui); }\n.hjq-own-text { width: 100%; min-height: 58px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 11px; background: var(--paper); color: var(--ink); font: 400 14px/1.45 var(--font-ui); resize: vertical; }\n.hjq-own-text::placeholder { color: var(--ink-3); }\n.hjq-own-text:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }\n.hjq-stale-say { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper-2); color: var(--ink-2); font: 400 13px/1.5 var(--font-ui); }\n\n.hjq-error { flex: none; margin: 0; padding: 0 18px 8px; color: var(--red); font: 500 12px/1.45 var(--font-ui); }\n\n.hjq-foot { flex: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; padding: 11px 18px 14px; border-top: 1px solid var(--rule); }\n.hjq-pager { display: inline-flex; align-items: center; gap: 4px; }\n.hjq-page { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: 500 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-page:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-page:disabled { opacity: .42; cursor: default; }\n.hjq-page:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-count { color: var(--ink-3); font: 500 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }\n.hjq-acts { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }\n.hjq-quiet { appearance: none; min-height: 36px; padding: 7px 9px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-3); font: 600 12px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-quiet:hover:not(:disabled) { background: var(--wash); color: var(--ink); }\n.hjq-quiet:disabled { opacity: .55; cursor: default; }\n.hjq-quiet:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-send { min-height: 38px; padding: 8px 14px; border: 1px solid transparent; border-radius: 10px; background: var(--action); color: var(--on-action); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }\n.hjq-send:hover:not(:disabled) { background: var(--action-hover, var(--action)); }\n.hjq-send:disabled { opacity: .5; cursor: default; }\n.hjq-send:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hjq-earlier { margin: 8px 0 0; max-width: 760px; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }\n.hjq-stale-host .hjq-earlier { max-width: 700px; }\n.hjq-earlier > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-weight: 600; list-style: none; }\n.hjq-earlier > summary::-webkit-details-marker { display: none; }\n.hjq-earlier > summary::before { content: '\\203A'; display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s ease; }\n.hjq-earlier[open] > summary::before { transform: rotate(90deg); }\n.hjq-earlier > summary:hover { color: var(--ink-2); }\n.hjq-earlier > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hjq-earlier ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0 0 0 8px; list-style: none; }\n.hjq-earlier li { padding-left: 10px; border-left: 2px solid var(--rule); }\n.hjq-earlier-q { margin: 0; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }\n.hjq-earlier-a { margin: 2px 0 0; color: var(--ink-3); overflow-wrap: anywhere; }\n.hjq-earlier-a b { color: var(--ink-2); font-weight: 600; }\n\n@keyframes hjq-in { from { opacity: .6; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }\n\n@media (max-width: 600px) {\n  .hjq-seat { padding: 8px 10px 10px; }\n  .hjq-stale-host { width: calc(100% - 24px); padding-left: 0; }\n  .hjq-card { border-radius: 16px; max-height: min(70vh, 600px); }\n  .hjq-head { padding: 13px 14px 2px; }\n  .hjq-body { padding: 6px 14px 10px; }\n  .hjq-error { padding: 0 14px 8px; }\n  .hjq-foot { padding: 10px 14px 12px; }\n  .hjq-acts { width: 100%; }\n  .hjq-send { flex: 1 1 100%; order: -1; min-height: 44px; }\n  .hjq-quiet { flex: 1 1 auto; min-height: 42px; }\n  .hjq-page { min-height: 40px; }\n  .hjq-option { min-height: 52px; }\n  .hjq-stale-host .hjq-quiet { flex: 0 1 auto; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .hjq-card { animation: none; }\n  .hjq-earlier > summary::before { transition: none; }\n}\n";
   }
 });
 
@@ -14653,7 +14660,7 @@ var require_HaxMascot3D = __commonJS({
   }
 });
 
-// node_modules/three/build/three.core.js
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.core.js
 function arrayNeedsUint32(array) {
   for (let i = array.length - 1; i >= 0; --i) {
     if (array[i] >= 65535) return true;
@@ -16309,7 +16316,7 @@ function getTextureTypeByteLength(type) {
 }
 var REVISION, MOUSE, TOUCH, CullFaceNone, CullFaceBack, CullFaceFront, CullFaceFrontBack, BasicShadowMap, PCFShadowMap, PCFSoftShadowMap, VSMShadowMap, FrontSide, BackSide, DoubleSide, NoBlending, NormalBlending, AdditiveBlending, SubtractiveBlending, MultiplyBlending, CustomBlending, MaterialBlending, AddEquation, SubtractEquation, ReverseSubtractEquation, MinEquation, MaxEquation, ZeroFactor, OneFactor, SrcColorFactor, OneMinusSrcColorFactor, SrcAlphaFactor, OneMinusSrcAlphaFactor, DstAlphaFactor, OneMinusDstAlphaFactor, DstColorFactor, OneMinusDstColorFactor, SrcAlphaSaturateFactor, ConstantColorFactor, OneMinusConstantColorFactor, ConstantAlphaFactor, OneMinusConstantAlphaFactor, NeverDepth, AlwaysDepth, LessDepth, LessEqualDepth, EqualDepth, GreaterEqualDepth, GreaterDepth, NotEqualDepth, MultiplyOperation, MixOperation, AddOperation, NoToneMapping, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping, CustomToneMapping, AgXToneMapping, NeutralToneMapping, AttachedBindMode, DetachedBindMode, UVMapping, CubeReflectionMapping, CubeRefractionMapping, EquirectangularReflectionMapping, EquirectangularRefractionMapping, RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping, NearestFilter, NearestMipmapNearestFilter, NearestMipMapNearestFilter, NearestMipmapLinearFilter, NearestMipMapLinearFilter, LinearFilter, LinearMipmapNearestFilter, LinearMipMapNearestFilter, LinearMipmapLinearFilter, LinearMipMapLinearFilter, UnsignedByteType, ByteType, ShortType, UnsignedShortType, IntType, UnsignedIntType, FloatType, HalfFloatType, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedInt101111Type, AlphaFormat, RGBFormat, RGBAFormat, DepthFormat, DepthStencilFormat, RedFormat, RedIntegerFormat, RGFormat, RGIntegerFormat, RGBIntegerFormat, RGBAIntegerFormat, RGB_S3TC_DXT1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGB_PVRTC_4BPPV1_Format, RGB_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_PVRTC_2BPPV1_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGBA_ETC2_EAC_Format, R11_EAC_Format, SIGNED_R11_EAC_Format, RG11_EAC_Format, SIGNED_RG11_EAC_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_10x10_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_BPTC_Format, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RED_RGTC1_Format, SIGNED_RED_RGTC1_Format, RED_GREEN_RGTC2_Format, SIGNED_RED_GREEN_RGTC2_Format, LoopOnce, LoopRepeat, LoopPingPong, InterpolateDiscrete, InterpolateLinear, InterpolateSmooth, InterpolateBezier, ZeroCurvatureEnding, ZeroSlopeEnding, WrapAroundEnding, NormalAnimationBlendMode, AdditiveAnimationBlendMode, TrianglesDrawMode, TriangleStripDrawMode, TriangleFanDrawMode, BasicDepthPacking, RGBADepthPacking, RGBDepthPacking, RGDepthPacking, TangentSpaceNormalMap, ObjectSpaceNormalMap, NoColorSpace, SRGBColorSpace, LinearSRGBColorSpace, LinearTransfer, SRGBTransfer, NoNormalPacking, NormalRGPacking, NormalGAPacking, ZeroStencilOp, KeepStencilOp, ReplaceStencilOp, IncrementStencilOp, DecrementStencilOp, IncrementWrapStencilOp, DecrementWrapStencilOp, InvertStencilOp, NeverStencilFunc, LessStencilFunc, EqualStencilFunc, LessEqualStencilFunc, GreaterStencilFunc, NotEqualStencilFunc, GreaterEqualStencilFunc, AlwaysStencilFunc, NeverCompare, LessCompare, EqualCompare, LessEqualCompare, GreaterCompare, NotEqualCompare, GreaterEqualCompare, AlwaysCompare, StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, StaticReadUsage, DynamicReadUsage, StreamReadUsage, StaticCopyUsage, DynamicCopyUsage, StreamCopyUsage, GLSL1, GLSL3, WebGLCoordinateSystem, WebGPUCoordinateSystem, TimestampQuery, InterpolationSamplingType, InterpolationSamplingMode, Compatibility, RenderObjectRefreshType, TYPED_ARRAYS, _cache, _setConsoleFunction, ReversedDepthFuncs, EventDispatcher, _lut, _seed, DEG2RAD, RAD2DEG, MathUtils, Vector2, Quaternion, Vector3, _vector$c, _quaternion$5, Matrix3, _m3, LINEAR_REC709_TO_XYZ, XYZ_TO_LINEAR_REC709, ColorManagement, _canvas, ImageUtils, _sourceId, TextureSource, Source, _textureId, _tempVec3, Texture, Vector4, RenderTarget, WebGLRenderTarget, DataArrayTexture, WebGLArrayRenderTarget, Data3DTexture, WebGL3DRenderTarget, Matrix4, _v1$7, _m1$2, _zero, _one, _x, _y, _z, _matrix$2, _quaternion$4, Euler, Layers, _object3DId, _v1$6, _q1, _m1$1, _target, _position$4, _scale$3, _quaternion$3, _xAxis, _yAxis, _zAxis, _addedEvent, _removedEvent, _childaddedEvent, _childremovedEvent, Object3D, Group, _moveEvent, WebXRController, _colorKeywords, _hslA, _hslB, Color, _color, FogExp2, Fog, Scene, _v0$2, _v1$5, _v2$4, _v3$2, _vab, _vac, _vbc, _vap, _vbp, _vcp, _v40, _v41, _v42, Triangle, Box3, _points, _vector$b, _box$4, _v0$1, _v1$4, _v2$3, _f0, _f1, _f2, _center, _extents, _triangleNormal, _testAxis, _tables, DataUtils, _vector$a, _vector2$1, _id$2, BufferAttribute, Int8BufferAttribute, Uint8BufferAttribute, Uint8ClampedBufferAttribute, Int16BufferAttribute, Uint16BufferAttribute, Int32BufferAttribute, Uint32BufferAttribute, Float16BufferAttribute, Float32BufferAttribute, _box$3, _v1$3, _v2$2, Sphere, _id$1, _m1, _obj, _offset, _box$2, _boxMorphTargets, _vector$9, BufferGeometry, InterleavedBuffer, _vector$8, InterleavedBufferAttribute, _vector1, _vector2, _normalMatrix, Plane, _materialId, Material, SpriteMaterial, _geometry, _intersectPoint, _worldScale, _mvPosition, _alignedPosition, _rotatedPosition, _viewWorldMatrix, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, Sprite, _v1$2, _v2$1, LOD, _vector$7, _segCenter, _segDir, _diff, Ray, MeshBasicMaterial, _inverseMatrix$3, _ray$3, _sphere$6, _sphereHitAt, _vA, _vB, _vC, _tempA, _morphA, _intersectionPoint, _intersectionPointWorld, Mesh, _baseVector, _skinIndex, _skinWeight, _vector4, _matrix4, _vertex, _sphere$5, _inverseMatrix$2, _ray$2, SkinnedMesh, Bone, DataTexture, _offsetMatrix, _identityMatrix, Skeleton2, InstancedBufferAttribute, _instanceLocalMatrix, _instanceWorldMatrix, _instanceIntersects, _box3, _identity, _mesh$1, _sphere$4, InstancedMesh, _sphere$3, _defaultSpriteCenter, _vector$6, Frustum, _projScreenMatrix$1, FrustumArray, MultiDrawRenderList, _matrix$1, _whiteColor, _frustum, _frustumArray, _box$1, _sphere$2, _vector$5, _cameraPosition, _forward$1, _temp, _renderList, _mesh, _batchIntersects, BatchedMesh, LineBasicMaterial, _vStart, _vEnd, _inverseMatrix$1, _ray$1, _sphere$1, _intersectPointOnRay, _intersectPointOnSegment, Line2, _start, _end, LineSegments, LineLoop, PointsMaterial, _inverseMatrix, _ray, _sphere, _position$3, Points, VideoTexture, VideoFrameTexture, FramebufferTexture, CompressedTexture, CompressedArrayTexture, CompressedCubeTexture, CubeTexture, CanvasTexture, HTMLTexture, DepthTexture, CubeDepthTexture, ExternalTexture, BoxGeometry, CapsuleGeometry, CircleGeometry, CylinderGeometry, ConeGeometry, PolyhedronGeometry, DodecahedronGeometry, _v0, _v1$1, _normal, _triangle, EdgesGeometry, Curve, EllipseCurve, ArcCurve, tmp, tmp2, px, py, pz, CatmullRomCurve3, CubicBezierCurve, CubicBezierCurve3, LineCurve, LineCurve3, QuadraticBezierCurve, QuadraticBezierCurve3, SplineCurve, Curves, CurvePath, Path, Shape, Earcut, ShapeUtils, ExtrudeGeometry, WorldUVGenerator, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, PlaneGeometry, RingGeometry, ShapeGeometry, SphereGeometry, TetrahedronGeometry, TorusGeometry, TorusKnotGeometry, TubeGeometry, WireframeGeometry, Geometries, ShadowMaterial, UniformsUtils, default_vertex, default_fragment, ShaderMaterial, RawShaderMaterial, MeshStandardMaterial, MeshPhysicalMaterial, MeshPhongMaterial, MeshToonMaterial, MeshNormalMaterial, MeshLambertMaterial, MeshDepthMaterial, MeshDistanceMaterial, MeshMatcapMaterial, LineDashedMaterial, AnimationUtils, Interpolant, CubicInterpolant, LinearInterpolant, DiscreteInterpolant, BezierInterpolant, KeyframeTrack, BooleanKeyframeTrack, ColorKeyframeTrack, NumberKeyframeTrack, QuaternionLinearInterpolant, QuaternionKeyframeTrack, StringKeyframeTrack, VectorKeyframeTrack, AnimationClip, Cache, LoadingManager, DefaultLoadingManager, Loader, loading, HttpError, FileLoader, AnimationLoader, CompressedTextureLoader, _loading, ImageLoader, CubeTextureLoader, DataTextureLoader, TextureLoader, Light, HemisphereLight, _projScreenMatrix, _lightPositionWorld, _lookTarget, LightShadow, _position$2, _quaternion$2, _scale$2, Camera, _v3$1, _minTarget, _maxTarget, PerspectiveCamera, SpotLightShadow, SpotLight, PointLightShadow, PointLight, OrthographicCamera, DirectionalLightShadow, DirectionalLight, AmbientLight, RectAreaLight, SphericalHarmonics3, LightProbe, _customMaterials, MaterialLoader, LoaderUtils, InstancedBufferGeometry, BufferGeometryLoader, _customGeometries, ObjectLoader, TEXTURE_MAPPING, TEXTURE_WRAPPING, TEXTURE_FILTER, _errorMap, ImageBitmapLoader, _context, AudioContext, AudioLoader, _eyeRight, _eyeLeft, _projectionMatrix, StereoCamera, fov, aspect, CubeCamera, ArrayCamera, Timer, _position$1, _quaternion$1, _scale$1, _forward, _up, AudioListener, Audio, _position, _quaternion, _scale, _orientation, PositionalAudio, AudioAnalyser, PropertyMixer, _RESERVED_CHARS_RE, _reservedRe, _wordChar, _wordCharOrDot, _directoryRe, _nodeRe, _objectRe, _propertyRe, _trackRe, _supportedObjectNames, Composite, PropertyBinding, AnimationObjectGroup, AnimationAction, _controlInterpolantsResultBuffer, AnimationMixer, RenderTarget3D, Uniform, _id, UniformsGroup, InstancedInterleavedBuffer, GLBufferAttribute, _matrix, Raycaster, Clock, Spherical, Cylindrical, Matrix2, _vector$4, Box2, _startP, _startEnd, _d1, _d2, _r, _c1, _c2, Line3, _vector$3, SpotLightHelper, _vector$2, _boneMatrix, _matrixWorldInv, SkeletonHelper, PointLightHelper, _vector$1, _color1, _color2, HemisphereLightHelper, GridHelper, PolarGridHelper, _v1, _v2, _v3, DirectionalLightHelper, _vector, _camera, CameraHelper, _box, BoxHelper, Box3Helper, PlaneHelper, _axis, _lineGeometry, _coneGeometry, ArrowHelper, AxesHelper, ShapePath, Controls, TextureUtils;
 var init_three_core = __esm({
-  "node_modules/three/build/three.core.js"() {
+  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.core.js"() {
     REVISION = "187";
     MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
     TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -46942,7 +46949,7 @@ var init_three_core = __esm({
   }
 });
 
-// node_modules/three/build/three.module.js
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.module.js
 var three_module_exports = {};
 __export(three_module_exports, {
   ACESFilmicToneMapping: () => ACESFilmicToneMapping,
@@ -54663,7 +54670,7 @@ function getDFGLUT() {
 }
 var alphahash_fragment, alphahash_pars_fragment, alphamap_fragment, alphamap_pars_fragment, alphatest_fragment, alphatest_pars_fragment, aomap_fragment, aomap_pars_fragment, batching_pars_vertex, batching_vertex, begin_vertex, beginnormal_vertex, bsdfs, iridescence_fragment, bumpmap_pars_fragment, clipping_planes_fragment, clipping_planes_pars_fragment, clipping_planes_pars_vertex, clipping_planes_vertex, color_fragment, color_pars_fragment, color_pars_vertex, color_vertex, common, defaultnormal_vertex, displacementmap_pars_vertex, displacementmap_vertex, emissivemap_fragment, emissivemap_pars_fragment, colorspace_fragment, colorspace_pars_fragment, envmap_fragment, envmap_common_pars_fragment, envmap_pars_fragment, envmap_pars_vertex, envmap_vertex, fog_vertex, fog_pars_vertex, fog_fragment, fog_pars_fragment, gradientmap_pars_fragment, lightmap_pars_fragment, lights_lambert_fragment, lights_lambert_pars_fragment, lights_pars_begin, envmap_physical_pars_fragment, lights_toon_fragment, lights_toon_pars_fragment, lights_phong_fragment, lights_phong_pars_fragment, lights_physical_fragment, lights_physical_pars_fragment, lights_fragment_begin, lights_fragment_maps, lights_fragment_end, lightprobes_pars_fragment, logdepthbuf_fragment, logdepthbuf_pars_fragment, logdepthbuf_pars_vertex, logdepthbuf_vertex, map_fragment, map_pars_fragment, map_particle_fragment, map_particle_pars_fragment, metalnessmap_fragment, metalnessmap_pars_fragment, morphinstance_vertex, morphcolor_vertex, morphnormal_vertex, morphtarget_pars_vertex, morphtarget_vertex, normal_fragment_begin, normal_fragment_maps, normal_pars_fragment, normal_pars_vertex, normal_vertex, normalmap_pars_fragment, clearcoat_normal_fragment_begin, clearcoat_normal_fragment_maps, clearcoat_pars_fragment, iridescence_pars_fragment, opaque_fragment, packing, premultiplied_alpha_fragment, project_vertex, dithering_fragment, dithering_pars_fragment, roughnessmap_fragment, roughnessmap_pars_fragment, shadowmap_pars_fragment, shadowmap_pars_vertex, shadowmap_vertex, shadowmask_pars_fragment, skinbase_vertex, skinning_pars_vertex, skinning_vertex, skinnormal_vertex, specularmap_fragment, specularmap_pars_fragment, tonemapping_fragment, tonemapping_pars_fragment, transmission_fragment, transmission_pars_fragment, uv_pars_fragment, uv_pars_vertex, uv_vertex, worldpos_vertex, vertex$h, fragment$h, vertex$g, fragment$g, vertex$f, fragment$f, vertex$e, fragment$e, vertex$d, fragment$d, vertex$c, fragment$c, vertex$b, fragment$b, vertex$a, fragment$a, vertex$9, fragment$9, vertex$8, fragment$8, vertex$7, fragment$7, vertex$6, fragment$6, vertex$5, fragment$5, vertex$4, fragment$4, vertex$3, fragment$3, vertex$2, fragment$2, vertex$1, fragment$1, ShaderChunk, UniformsLib, ShaderLib, _rgb, _m1$12, _m$1, WebGLCubeRenderTarget, MIN_SIZE, LOD_MIN, BLUR_SAMPLES, GGX_SAMPLES, INTEGRATION_SIZE, INTEGRATION_LEVELS, _origin, _clearColor, PMREMGenerator, toneMappingMap, emptyTexture, emptyShadowTexture, emptyCubeShadowTexture, emptyArrayTexture, empty3dTexture, emptyCubeTexture, arrayCacheF32, arrayCacheI32, mat4array, mat3array, mat2array, SingleUniform, PureArrayUniform, StructuredUniform, RePathPart, WebGLUniforms, COMPLETION_STATUS_KHR, programIdCount, _m0, toneMappingFunctions, _v02, includePattern, unrollLoopPattern, shadowMapTypeDefines, envMapModeDefines, envMapBlendingDefines, _id2, WebGLShaderCache, WebGLShaderStage, nextVersion, vertex, fragment, _cubeDirections, _cubeUps, _projScreenMatrix2, _lightPositionWorld2, _lookTarget2, _occlusion_vertex, _occlusion_fragment, WebXRDepthSensing, WebXRManager, _m12, _m, DATA, lut, WebGLRenderer;
 var init_three_module = __esm({
-  "node_modules/three/build/three.module.js"() {
+  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.module.js"() {
     init_three_core();
     init_three_core();
     alphahash_fragment = "#ifdef USE_ALPHAHASH\n	if ( diffuseColor.a < getAlphaHashThreshold( vPosition ) ) discard;\n#endif";
@@ -58781,7 +58788,7 @@ void main() {
   }
 });
 
-// node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 function toTrianglesDrawMode(geometry, drawMode) {
   if (drawMode === TrianglesDrawMode) {
     console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.");
@@ -58836,12 +58843,12 @@ function toTrianglesDrawMode(geometry, drawMode) {
   }
 }
 var init_BufferGeometryUtils = __esm({
-  "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"() {
+  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"() {
     init_three_module();
   }
 });
 
-// node_modules/three/examples/jsm/utils/SkeletonUtils.js
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/SkeletonUtils.js
 function clone(source) {
   const sourceLookup = /* @__PURE__ */ new Map();
   const cloneLookup = /* @__PURE__ */ new Map();
@@ -58871,11 +58878,11 @@ function parallelTraverse(a, b, callback) {
   }
 }
 var init_SkeletonUtils = __esm({
-  "node_modules/three/examples/jsm/utils/SkeletonUtils.js"() {
+  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/SkeletonUtils.js"() {
   }
 });
 
-// node_modules/three/examples/jsm/loaders/GLTFLoader.js
+// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/loaders/GLTFLoader.js
 var GLTFLoader_exports = {};
 __export(GLTFLoader_exports, {
   GLTFLoader: () => GLTFLoader
@@ -59128,7 +59135,7 @@ function addPrimitiveAttributes(geometry, primitiveDef, parser) {
 }
 var GLTFLoader, EXTENSIONS, GLTFLightsExtension, GLTFMaterialsUnlitExtension, GLTFMaterialsEmissiveStrengthExtension, GLTFMaterialsClearcoatExtension, GLTFMaterialsDiffuseRoughnessExtension, GLTFMaterialsDispersionExtension, GLTFMaterialsIridescenceExtension, GLTFMaterialsSheenExtension, GLTFMaterialsTransmissionExtension, GLTFMaterialsVolumeExtension, GLTFMaterialsIorExtension, GLTFMaterialsSpecularExtension, GLTFMaterialsBumpExtension, GLTFMaterialsAnisotropyExtension, GLTFTextureBasisUExtension, GLTFTextureWebPExtension, GLTFTextureAVIFExtension, GLTFMeshoptCompression, GLTFMeshGpuInstancing, BINARY_EXTENSION_HEADER_MAGIC, BINARY_EXTENSION_HEADER_LENGTH, BINARY_EXTENSION_CHUNK_TYPES, GLTFBinaryExtension, GLTFDracoMeshCompressionExtension, GLTFTextureTransformExtension, GLTFMeshQuantizationExtension, GLTFCubicSplineInterpolant, _quaternion2, GLTFCubicSplineQuaternionInterpolant, WEBGL_CONSTANTS, WEBGL_COMPONENT_TYPES, WEBGL_FILTERS, WEBGL_WRAPPINGS, WEBGL_TYPE_SIZES, ATTRIBUTES, PATH_PROPERTIES, INTERPOLATION, ALPHA_MODES, _identityMatrix2, GLTFParser;
 var init_GLTFLoader = __esm({
-  "node_modules/three/examples/jsm/loaders/GLTFLoader.js"() {
+  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/loaders/GLTFLoader.js"() {
     init_three_module();
     init_BufferGeometryUtils();
     init_SkeletonUtils();
@@ -68804,7 +68811,7 @@ function LiveLineDock({ useProjection }) {
 }
 
 // app/artifact-host.jsx
-var import_react33 = __toESM(require("react"), 1);
+var import_react34 = __toESM(require("react"), 1);
 
 // app/artifact-store.js
 var import_react20 = require("react");
@@ -68971,14 +68978,6 @@ function shelfArtifacts(artifacts = [], renderers = {}) {
 function versionsOf(record) {
   const list6 = Array.isArray(record?.versions) ? record.versions : [];
   return [...list6].sort((a, b) => Number(b.version) - Number(a.version));
-}
-function recentTrace(traces = [], { now = Date.now(), withinMs = 10 * 60 * 1e3 } = {}) {
-  const list6 = Array.isArray(traces) ? traces : [];
-  const last = list6.at(-1);
-  if (!last) return null;
-  const at2 = Date.parse(last.at ?? "");
-  if (!Number.isFinite(at2) || now - at2 > withinMs) return null;
-  return last;
 }
 var lineLabel = (key, next, prev) => {
   if (key === "title") return "Title";
@@ -72265,174 +72264,6 @@ function WatchArtifactSheet({ artifact = null, onClose = null } = {}) {
   ) : null, /* @__PURE__ */ import_react32.default.createElement("button", { type: "button", className: `hja-watch-open${view.control === "retry" ? " is-primary" : ""}`, onClick: openTheWatch }, "Open watch", /* @__PURE__ */ import_react32.default.createElement(Icon2, { name: "arrow", size: 14 }))), /* @__PURE__ */ import_react32.default.createElement("p", { className: "hja-watch-note" }, "The schedule is the real watch setting. Open watch opens the watch tower and its last look."));
 }
 
-// app/artifact-host.jsx
-var import_artifact_host = __toESM(require_artifact_host(), 1);
-var import_hax_tokens = __toESM(require_hax_tokens(), 1);
-var ARTIFACT_RENDERERS = Object.freeze({
-  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
-  approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet },
-  draft: { Card: DraftShelfCard, Sheet: DraftArtifactSheet },
-  live: { Card: LiveShelfCard, Sheet: LiveArtifactSheet },
-  watch: { Card: WatchShelfCard, Sheet: WatchArtifactSheet }
-});
-var refreshAfterTurn = () => {
-  refreshArtifacts().then(() => reloadV3(["plan"]).catch(() => {
-  })).catch(() => {
-  });
-};
-var approvalOwnedByDraft = (draft, artifactId) => {
-  const wanted = String(artifactId ?? "");
-  if (draft?.kind !== "draft" || !wanted.startsWith("approval:")) return false;
-  const request = wanted.slice("approval:".length);
-  return Boolean(request) && (draft.request_id === request || draft.approval?.id === request);
-};
-function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null } = {}) {
-  const v32 = useV3();
-  const state5 = useArtifacts();
-  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
-  const sessionId = seat ?? told;
-  const list6 = typeof useSessions === "function" ? useSessions((s) => s) : null;
-  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
-  const running = typeof useSessionStatus === "function" ? useSessionStatus((s) => {
-    if (!sessionId) return false;
-    const st = typeof s?.get === "function" ? s.get(sessionId) : s?.[sessionId];
-    return st?.running === true;
-  }) : null;
-  const mine = Boolean(sessionId) && ownSession({ list: list6, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
-  const wasRunning = (0, import_react33.useRef)(false);
-  (0, import_react33.useEffect)(() => {
-    if (!mine) return;
-    loadArtifacts().catch(() => {
-    });
-  }, [mine]);
-  (0, import_react33.useEffect)(() => {
-    if (!mine) return void 0;
-    const refresh2 = () => {
-      refreshArtifacts().catch(() => {
-      });
-    };
-    globalThis.addEventListener?.("focus", refresh2);
-    const timer2 = setInterval(refresh2, 15e3);
-    return () => {
-      clearInterval(timer2);
-      globalThis.removeEventListener?.("focus", refresh2);
-    };
-  }, [mine]);
-  (0, import_react33.useEffect)(() => {
-    if (!mine) {
-      wasRunning.current = false;
-      return;
-    }
-    if (wasRunning.current && running === false) refreshAfterTurn();
-    wasRunning.current = running === true;
-  }, [mine, running]);
-  if (!mine) return null;
-  const visible = shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS);
-  const trace2 = recentTrace(state5.traces);
-  if (!visible.length && !trace2 && !state5.error) return null;
-  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hj3 hja-shelf-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hja-shelf", "aria-label": "Artifacts" }, visible.map((artifact) => {
-    const Card5 = ARTIFACT_RENDERERS[artifact.kind]?.Card;
-    if (typeof Card5 !== "function") return null;
-    return /* @__PURE__ */ import_react33.default.createElement(Card5, { key: artifact.id, artifact, onOpen: () => openArtifact(artifact.id), runStop, runResume });
-  }), trace2 ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hja-trace", role: "status" }, trace2.text) : null, state5.error && !visible.length ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hja-trace hja-trace-bad", role: "status" }, "Artifacts could not be read just now. ", /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hja-link", onClick: () => {
-    refreshArtifacts().catch(() => {
-    });
-  } }, "Try again")) : null));
-}
-function ArtifactSheet({ usePanelInfo, runStop = null, runResume = null } = {}) {
-  const v32 = useV3();
-  const state5 = useArtifacts();
-  const activePanel = typeof usePanelInfo === "function" ? usePanelInfo((s) => s?.activePanelId ?? null) : null;
-  const record = state5.openId ? state5.artifacts.find((a) => a.id === state5.openId) ?? null : null;
-  const onConversation = activePanel === null;
-  const ghost = Boolean(record) && (record.kind === "live" && !liveNeedsShelf(record) || record.kind === "watch" && !watchNeedsShelf(record));
-  const shown = Boolean(record) && (record.active === true || record.kind === "draft");
-  const closeRef = (0, import_react33.useRef)(null);
-  const wasOpen = (0, import_react33.useRef)(false);
-  const probed = (0, import_react33.useRef)(null);
-  (0, import_react33.useEffect)(() => {
-    if (!state5.openId) {
-      probed.current = null;
-      return;
-    }
-    if (record && record.active === true) {
-      probed.current = null;
-      return;
-    }
-    if (record && record.kind === "draft") {
-      probed.current = null;
-      return;
-    }
-    if (record && record.active !== true) {
-      closeArtifact();
-      return;
-    }
-    if (!state5.loaded || state5.loading) return;
-    const ownedNow = state5.artifacts.find((a) => approvalOwnedByDraft(a, state5.openId));
-    if (ownedNow) {
-      openArtifact(ownedNow.id);
-      return;
-    }
-    if (probed.current === state5.openId) {
-      closeArtifact();
-      return;
-    }
-    probed.current = state5.openId;
-    refreshArtifacts().then(() => {
-      const next = artifactSnapshot();
-      if (next.openId !== probed.current) return;
-      if (next.loading) return;
-      const found = next.artifacts.find((a) => a.id === probed.current) ?? null;
-      if (found && (found.active === true || found.kind === "draft")) return;
-      const owned = next.artifacts.find((a) => approvalOwnedByDraft(a, probed.current));
-      if (owned) openArtifact(owned.id);
-      else closeArtifact();
-    }).catch(() => {
-      closeArtifact();
-    });
-  }, [state5.openId, record?.id, record?.active, record?.kind, state5.loaded, state5.loading]);
-  (0, import_react33.useEffect)(() => {
-    if (!shown || !onConversation) return void 0;
-    const before = globalThis.document?.activeElement ?? null;
-    wasOpen.current = true;
-    const timer2 = setTimeout(() => {
-      closeRef.current?.focus?.({ preventScroll: true });
-    }, 0);
-    const onKey = (event) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation?.();
-      closeArtifact();
-    };
-    globalThis.document?.addEventListener?.("keydown", onKey);
-    return () => {
-      clearTimeout(timer2);
-      globalThis.document?.removeEventListener?.("keydown", onKey);
-      wasOpen.current = false;
-      if (before?.isConnected) before.focus?.({ preventScroll: true });
-    };
-  }, [record?.id, record?.kind, shown, onConversation]);
-  (0, import_react33.useEffect)(() => {
-    if (onConversation) return;
-    if (!record || record.kind !== "draft" || record.active === true) return;
-    closeArtifact();
-  }, [onConversation, record?.id, record?.active, record?.kind]);
-  (0, import_react33.useEffect)(() => {
-    if (ghost && state5.openId) closeArtifact();
-  }, [ghost, state5.openId]);
-  if (!shown || !onConversation) return null;
-  if (ghost) return null;
-  const Sheet2 = ARTIFACT_RENDERERS[record.kind]?.Sheet;
-  if (typeof Sheet2 !== "function") return null;
-  const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, "-")}`;
-  const baseTitle = record.kind === "approval" ? approvalArtifactTitle(record) || record.title : record.kind === "draft" ? draftArtifactTitle(record) || record.title : record.title;
-  const title = record.kind === "live" ? liveArtifactTitle(record) || baseTitle : record.kind === "watch" ? watchArtifactTitle(record) || baseTitle : baseTitle;
-  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hj3 hja-overlay", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact": record.id }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hja-scrim", onClick: closeArtifact, "aria-hidden": "true" }), /* @__PURE__ */ import_react33.default.createElement("aside", { className: "hja-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, /* @__PURE__ */ import_react33.default.createElement("header", { className: "hja-sheet-head" }, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hja-sheet-title" }, /* @__PURE__ */ import_react33.default.createElement("p", { className: "hja-sheet-kind" }, artifactLabelOf(record), /* @__PURE__ */ import_react33.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react33.default.createElement("h2", { id: titleId }, title)), /* @__PURE__ */ import_react33.default.createElement("button", { ref: closeRef, type: "button", className: "hja-close", onClick: closeArtifact, "aria-label": "Close artifact" }, /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "close", size: 15 }))), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hja-sheet-body" }, /* @__PURE__ */ import_react33.default.createElement(Sheet2, { artifact: record, onClose: closeArtifact, runStop, runResume }))));
-}
-
-// app/v3/HaxQuestion.jsx
-var import_react34 = __toESM(require("react"), 1);
-
 // app/v3/question-card.js
 var QUESTION_KIND = "question";
 var MAX_WORDS = 2e3;
@@ -72548,23 +72379,24 @@ function cancelQuestionAction(recordId) {
 }
 
 // app/v3/HaxQuestion.jsx
+var import_react33 = __toESM(require("react"), 1);
 var import_hax_question = __toESM(require_hax_question(), 1);
 var clean16 = (value) => typeof value === "string" ? value.trim() : "";
 var titleIdOf = (page) => `hjq-title-${String(page?.key ?? "").replace(/[^A-Za-z0-9_-]/g, "-")}`;
 var say4 = (error2) => clean16(String(error2?.message ?? error2)) || "That did not go through. Try again.";
 var emptyDraft = () => ({ selected: null, words: "" });
 function StatusChip({ waiting }) {
-  return waiting ? /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-status" }, /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you") : /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-status is-stale" }, /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "clock", size: 12 }), "Hax stopped waiting");
+  return waiting ? /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-status" }, /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "wait", size: 12 }), "Waiting for you") : /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-status is-stale" }, /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "clock", size: 12 }), "Hax stopped waiting");
 }
 function Topline({ waiting }) {
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-top" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-topline" }, /* @__PURE__ */ import_react34.default.createElement("span", null, "Hax's question"), /* @__PURE__ */ import_react34.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react34.default.createElement("span", null, "Hax")), /* @__PURE__ */ import_react34.default.createElement(StatusChip, { waiting }));
+  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-top" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-topline" }, /* @__PURE__ */ import_react33.default.createElement("span", null, "Hax's question"), /* @__PURE__ */ import_react33.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react33.default.createElement("span", null, "Hax")), /* @__PURE__ */ import_react33.default.createElement(StatusChip, { waiting }));
 }
 function Pager({ index, count, onIndex }) {
   if (count <= 1) return null;
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-pager", role: "group", "aria-label": "Open questions" }, /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index - 1), disabled: index <= 0, "aria-label": "Previous question" }, /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "back", size: 13 }), /* @__PURE__ */ import_react34.default.createElement("span", null, "Previous")), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-count", "aria-live": "polite" }, index + 1, " / ", count), /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index + 1), disabled: index >= count - 1, "aria-label": "Next question" }, /* @__PURE__ */ import_react34.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "arrow", size: 13 })));
+  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-pager", role: "group", "aria-label": "Open questions" }, /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index - 1), disabled: index <= 0, "aria-label": "Previous question" }, /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "back", size: 13 }), /* @__PURE__ */ import_react33.default.createElement("span", null, "Previous")), /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-count", "aria-live": "polite" }, index + 1, " / ", count), /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-page", onClick: () => onIndex(index + 1), disabled: index >= count - 1, "aria-label": "Next question" }, /* @__PURE__ */ import_react33.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "arrow", size: 13 })));
 }
 function OptionList({ options, selected = null, disabled = false, onPick = null, readOnly = false }) {
-  return /* @__PURE__ */ import_react34.default.createElement("ol", { className: "hjq-options", "aria-label": readOnly ? "Options Hax offered" : "Answers" }, options.map((option, index) => /* @__PURE__ */ import_react34.default.createElement("li", { key: `${index}-${option.label}` }, readOnly ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-option is-readonly" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null)) : /* @__PURE__ */ import_react34.default.createElement(
+  return /* @__PURE__ */ import_react33.default.createElement("ol", { className: "hjq-options", "aria-label": readOnly ? "Options Hax offered" : "Answers" }, options.map((option, index) => /* @__PURE__ */ import_react33.default.createElement("li", { key: `${index}-${option.label}` }, readOnly ? /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-option is-readonly" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1), /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null)) : /* @__PURE__ */ import_react33.default.createElement(
     "button",
     {
       type: "button",
@@ -72573,24 +72405,24 @@ function OptionList({ options, selected = null, disabled = false, onPick = null,
       disabled,
       onClick: () => onPick(selected === option.label ? null : option.label)
     },
-    /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1),
-    /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null),
-    /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-tick", "aria-hidden": "true" }, selected === option.label ? /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "check", size: 14 }) : null)
+    /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-num", "aria-hidden": "true" }, index + 1),
+    /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-main" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-label" }, option.label), option.description ? /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-opt-desc" }, option.description) : null),
+    /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-tick", "aria-hidden": "true" }, selected === option.label ? /* @__PURE__ */ import_react33.default.createElement(Icon2, { name: "check", size: 14 }) : null)
   ))));
 }
 function EarlierQuestions({ rows: rows2 }) {
   if (!rows2.length) return null;
-  return /* @__PURE__ */ import_react34.default.createElement("details", { className: "hjq-earlier" }, /* @__PURE__ */ import_react34.default.createElement("summary", null, "Earlier questions (", rows2.length, ")"), /* @__PURE__ */ import_react34.default.createElement("ul", null, rows2.map((row) => /* @__PURE__ */ import_react34.default.createElement("li", { key: row.key }, /* @__PURE__ */ import_react34.default.createElement("p", { className: "hjq-earlier-q" }, row.question), /* @__PURE__ */ import_react34.default.createElement("p", { className: "hjq-earlier-a" }, row.state === "answered" ? /* @__PURE__ */ import_react34.default.createElement(import_react34.default.Fragment, null, /* @__PURE__ */ import_react34.default.createElement("b", null, row.stateLabel), " ", /* @__PURE__ */ import_react34.default.createElement("span", null, answerWords(row))) : /* @__PURE__ */ import_react34.default.createElement("span", null, answerWords(row)))))));
+  return /* @__PURE__ */ import_react33.default.createElement("details", { className: "hjq-earlier" }, /* @__PURE__ */ import_react33.default.createElement("summary", null, "Earlier questions (", rows2.length, ")"), /* @__PURE__ */ import_react33.default.createElement("ul", null, rows2.map((row) => /* @__PURE__ */ import_react33.default.createElement("li", { key: row.key }, /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-earlier-q" }, row.question), /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-earlier-a" }, row.state === "answered" ? /* @__PURE__ */ import_react33.default.createElement(import_react33.default.Fragment, null, /* @__PURE__ */ import_react33.default.createElement("b", null, row.stateLabel), " ", /* @__PURE__ */ import_react33.default.createElement("span", null, answerWords(row))) : /* @__PURE__ */ import_react33.default.createElement("span", null, answerWords(row)))))));
 }
 function usePaging(pages, resetKey = null) {
-  const [cursor, setCursor] = (0, import_react34.useState)({ key: null, at: 0 });
+  const [cursor, setCursor] = (0, import_react33.useState)({ key: null, at: 0 });
   const held = cursor.key ? pages.findIndex((page2) => page2.key === cursor.key) : -1;
   const index = held >= 0 ? held : Math.min(cursor.at, Math.max(0, pages.length - 1));
   const page = pages[index] ?? null;
   const goTo = (next) => {
     if (next >= 0 && next < pages.length) setCursor({ key: pages[next].key, at: next });
   };
-  (0, import_react34.useEffect)(() => {
+  (0, import_react33.useEffect)(() => {
     if (resetKey !== null) setCursor({ key: null, at: 0 });
   }, [resetKey]);
   return { index, page, goTo };
@@ -72601,11 +72433,11 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   const pages = liveQuestionPages(state5.artifacts, sessionId);
   const history = questionHistory(state5.artifacts, sessionId);
   const { index, page, goTo } = usePaging(pages, sessionId);
-  const [drafts, setDrafts] = (0, import_react34.useState)({});
-  const [busy, setBusy] = (0, import_react34.useState)(null);
-  const [error2, setError] = (0, import_react34.useState)(null);
+  const [drafts, setDrafts] = (0, import_react33.useState)({});
+  const [busy, setBusy] = (0, import_react33.useState)(null);
+  const [error2, setError] = (0, import_react33.useState)(null);
   const pageKey = page?.key ?? null;
-  (0, import_react34.useEffect)(() => {
+  (0, import_react33.useEffect)(() => {
     setError(null);
   }, [pageKey]);
   if (!page) return null;
@@ -72642,7 +72474,7 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   }));
   const skip = () => act2("skip", skipQuestionAction(page.recordId, page.questionId));
   const cancel = () => act2("cancel", cancelQuestionAction(page.recordId));
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-seat", "data-hax-question": page.key }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react34.default.createElement("section", { className: "hjq-card", role: "group", "aria-labelledby": titleIdOf(page), "aria-busy": busy !== null }, /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react34.default.createElement(Topline, { waiting: true })), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react34.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react34.default.createElement(OptionList, { options: page.options, selected: draft.selected, disabled: busy !== null, onPick: (label) => change({ selected: label }) }) : null, /* @__PURE__ */ import_react34.default.createElement("label", { className: "hjq-own" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hjq-own-label" }, "Or answer in my own words"), /* @__PURE__ */ import_react34.default.createElement(
+  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-seat", "data-hax-question": page.key }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react33.default.createElement("section", { className: "hjq-card", role: "group", "aria-labelledby": titleIdOf(page), "aria-busy": busy !== null }, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react33.default.createElement(Topline, { waiting: true })), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react33.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react33.default.createElement(OptionList, { options: page.options, selected: draft.selected, disabled: busy !== null, onPick: (label) => change({ selected: label }) }) : null, /* @__PURE__ */ import_react33.default.createElement("label", { className: "hjq-own" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-own-label" }, "Or answer in my own words"), /* @__PURE__ */ import_react33.default.createElement(
     "textarea",
     {
       className: "hjq-own-text",
@@ -72653,17 +72485,17 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
       placeholder: "Type your answer",
       onChange: (event) => change({ words: event.target.value })
     }
-  ))), error2 ? /* @__PURE__ */ import_react34.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react34.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Skip this question. Hax carries on with what it has.", onClick: skip }, busy === "skip" ? "Skipping\u2026" : "Skip"), /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Cancel this ask. Hax carries on with what it has.", onClick: cancel }, busy === "cancel" ? "Cancelling\u2026" : "Cancel"), /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-send", disabled: busy !== null || !canSend2, onClick: answer2 }, busy === "answer" ? "Sending\u2026" : "Send answer")))), /* @__PURE__ */ import_react34.default.createElement(EarlierQuestions, { rows: history }));
+  ))), error2 ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react33.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Skip this question. Hax carries on with what it has.", onClick: skip }, busy === "skip" ? "Skipping\u2026" : "Skip"), /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Cancel this ask. Hax carries on with what it has.", onClick: cancel }, busy === "cancel" ? "Cancelling\u2026" : "Cancel"), /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-send", disabled: busy !== null || !canSend2, onClick: answer2 }, busy === "answer" ? "Sending\u2026" : "Send answer")))), /* @__PURE__ */ import_react33.default.createElement(EarlierQuestions, { rows: history }));
 }
 function HaxQuestionStale({ sessionId: seat = null } = {}) {
   const state5 = useArtifacts();
   const pages = staleQuestionPages(state5.artifacts, seat);
   const history = questionHistory(state5.artifacts, seat);
   const { index, page, goTo } = usePaging(pages, seat);
-  const [busy, setBusy] = (0, import_react34.useState)(false);
-  const [error2, setError] = (0, import_react34.useState)(null);
+  const [busy, setBusy] = (0, import_react33.useState)(false);
+  const [error2, setError] = (0, import_react33.useState)(null);
   const pageKey = page?.key ?? null;
-  (0, import_react34.useEffect)(() => {
+  (0, import_react33.useEffect)(() => {
     setError(null);
   }, [pageKey]);
   if (!page) return null;
@@ -72679,57 +72511,141 @@ function HaxQuestionStale({ sessionId: seat = null } = {}) {
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-stale-host", "data-hax-question-stale": page.key }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react34.default.createElement("section", { className: "hjq-card hjq-card-stale", role: "group", "aria-labelledby": titleIdOf(page) }, /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react34.default.createElement(Topline, { waiting: false })), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react34.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react34.default.createElement(OptionList, { options: page.options, readOnly: true }) : null, /* @__PURE__ */ import_react34.default.createElement("p", { className: "hjq-stale-say", role: "status" }, "Hax is no longer waiting for this answer. The turn ended or the app restarted, so a reply here cannot reach Hax. Reply in the message box below, or ask Hax to ask again.")), error2 ? /* @__PURE__ */ import_react34.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react34.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy, title: "Put this old question aside. Nothing is sent and Hax is not waiting.", onClick: putAside }, busy ? "Putting aside\u2026" : "Put it aside")))), /* @__PURE__ */ import_react34.default.createElement(EarlierQuestions, { rows: history }));
+  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-stale-host", "data-hax-question-stale": page.key }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react33.default.createElement("section", { className: "hjq-card hjq-card-stale", role: "group", "aria-labelledby": titleIdOf(page) }, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react33.default.createElement(Topline, { waiting: false })), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react33.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react33.default.createElement(OptionList, { options: page.options, readOnly: true }) : null, /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-stale-say", role: "status" }, "Hax is no longer waiting for this answer. The turn ended or the app restarted, so a reply here cannot reach Hax. Reply in the message box below, or ask Hax to ask again.")), error2 ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react33.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy, title: "Put this old question aside. Nothing is sent and Hax is not waiting.", onClick: putAside }, busy ? "Putting aside\u2026" : "Put it aside")))), /* @__PURE__ */ import_react33.default.createElement(EarlierQuestions, { rows: history }));
 }
 
-// app/question-carriers.js
-var QUESTION_INTERACTION_KIND = "haxjobs-question";
-var QUESTION_PRECEDENCE = 3;
-function questionCarrierKey(sessionId) {
-  return `${QUESTION_INTERACTION_KIND}:${sessionId}`;
+// app/artifact-host.jsx
+var import_artifact_host = __toESM(require_artifact_host(), 1);
+var import_artifact_inline = __toESM(require_artifact_inline(), 1);
+var import_hax_tokens = __toESM(require_hax_tokens(), 1);
+var ARTIFACT_RENDERERS = Object.freeze({
+  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
+  approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet },
+  draft: { Card: DraftShelfCard, Sheet: DraftArtifactSheet },
+  live: { Card: LiveShelfCard, Sheet: LiveArtifactSheet },
+  watch: { Card: WatchShelfCard, Sheet: WatchArtifactSheet }
+});
+var refreshAfterTurn = () => {
+  refreshArtifacts().then(() => reloadV3(["plan"]).catch(() => {
+  })).catch(() => {
+  });
+};
+var INLINE_TABS = Object.freeze({ plan: "Plan", approval: "Approval", draft: "Draft", live: "Live", watch: "Watch", question: "Question" });
+function inlineTitleOf(item) {
+  if (item.kind === "question") return item.question;
+  const a = item.artifact;
+  if (item.kind === "plan") return String(a?.title ?? "").trim() || "Plan";
+  if (item.kind === "approval") return approvalArtifactTitle(a);
+  if (item.kind === "draft") return draftArtifactTitle(a);
+  if (item.kind === "live") return liveArtifactTitle(a);
+  if (item.kind === "watch") return watchArtifactTitle(a);
+  return String(a?.title ?? "").trim() || "Artifact";
 }
-function questionCarrier(sessionId) {
-  return { key: questionCarrierKey(sessionId), kind: QUESTION_INTERACTION_KIND, sessionId };
+function inlineStatusOf(item) {
+  if (item.kind === "question") return "Waiting for you";
+  const a = item.artifact;
+  if (item.kind === "approval") return "Needs your decision";
+  if (item.kind === "plan") return a?.trigger === "decision" ? "Time to decide what happens next" : a?.state === "open" ? "Open" : "Plan";
+  if (item.kind === "draft") return draftView(a)?.statusLabel || "Waiting for you";
+  if (item.kind === "live") return a?.live?.running ? "Running" : a?.live?.attention ? "Stopped needing a look" : "Live work";
+  if (item.kind === "watch") return a?.control === "resume" ? "Paused" : "Needs a look";
+  return "";
 }
-function selectQuestionInteraction(pendingInteraction) {
-  return pendingInteraction?.kind === QUESTION_INTERACTION_KIND ? pendingInteraction : null;
-}
-function liveQuestionSessions(artifacts = []) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const record of Array.isArray(artifacts) ? artifacts : []) {
-    if (record?.kind !== "question" || record.state !== "open" || record.active === false || record.waiting !== true) continue;
-    if (typeof record.session_id === "string" && record.session_id) ids.add(record.session_id);
-  }
-  return ids;
-}
-function syncQuestionCarriers({ artifacts = [], published, register, withdraw }) {
-  const wanted = liveQuestionSessions(artifacts);
-  let added = 0;
-  let removed = 0;
-  for (const [sessionId, entry] of [...published.entries()]) {
-    if (wanted.has(sessionId)) continue;
-    withdraw(entry);
-    published.delete(sessionId);
-    removed += 1;
-  }
-  for (const sessionId of wanted) {
-    if (published.has(sessionId)) continue;
-    const carrier = questionCarrier(sessionId);
-    const dispose = register(carrier, async () => {
+function ArtifactInline({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null } = {}) {
+  const v32 = useV3();
+  const state5 = useArtifacts();
+  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
+  const sessionId = seat ?? told;
+  const list6 = typeof useSessions === "function" ? useSessions((s) => s) : null;
+  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
+  const running = typeof useSessionStatus === "function" ? useSessionStatus((s) => {
+    if (!sessionId) return false;
+    const st = typeof s?.get === "function" ? s.get(sessionId) : s?.[sessionId];
+    return st?.running === true;
+  }) : null;
+  const mine = Boolean(sessionId) && ownSession({ list: list6, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
+  const wasRunning = (0, import_react34.useRef)(false);
+  const [selectedId, setSelectedId] = (0, import_react34.useState)(null);
+  const [expandedId, setExpandedId] = (0, import_react34.useState)(null);
+  (0, import_react34.useEffect)(() => {
+    if (!mine) return;
+    loadArtifacts().catch(() => {
     });
-    published.set(sessionId, { carrier, dispose });
-    added += 1;
+  }, [mine]);
+  (0, import_react34.useEffect)(() => {
+    if (!mine) return void 0;
+    const refresh2 = () => {
+      refreshArtifacts().catch(() => {
+      });
+    };
+    globalThis.addEventListener?.("focus", refresh2);
+    const timer2 = setInterval(refresh2, 15e3);
+    return () => {
+      clearInterval(timer2);
+      globalThis.removeEventListener?.("focus", refresh2);
+    };
+  }, [mine]);
+  (0, import_react34.useEffect)(() => {
+    if (!mine) {
+      wasRunning.current = false;
+      return;
+    }
+    if (wasRunning.current && running === false) refreshAfterTurn();
+    wasRunning.current = running === true;
+  }, [mine, running]);
+  const questionsByRecord = /* @__PURE__ */ new Map();
+  if (mine) {
+    for (const page of liveQuestionPages(state5.artifacts, sessionId)) {
+      if (!questionsByRecord.has(page.recordId)) questionsByRecord.set(page.recordId, { id: page.recordId, kind: "question", question: page.question, pages: 1 });
+      else questionsByRecord.get(page.recordId).pages += 1;
+    }
   }
-  return { added, removed };
-}
-function clearQuestionCarriers(published, withdraw) {
-  let removed = 0;
-  for (const entry of [...published.values()]) {
-    withdraw(entry);
-    removed += 1;
+  const questionItems = mine ? [...questionsByRecord.values()].map((q) => ({ ...q, id: q.id })) : [];
+  const artifactItems = mine ? shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS).map((a) => ({ id: a.id, kind: a.kind, artifact: a })) : [];
+  const items = [...questionItems, ...artifactItems];
+  const tabCount = {};
+  for (const item of items) tabCount[item.kind] = (tabCount[item.kind] ?? 0) + 1;
+  const runningTabs = {};
+  for (const item of items) {
+    runningTabs[item.kind] = (runningTabs[item.kind] ?? 0) + 1;
+    item.tab = tabCount[item.kind] > 1 ? `${INLINE_TABS[item.kind] ?? "Item"} ${runningTabs[item.kind]}` : INLINE_TABS[item.kind] ?? "Item";
+    item.title = inlineTitleOf(item);
+    item.status = inlineStatusOf(item);
   }
-  published.clear();
-  return removed;
+  const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
+  const expanded = Boolean(selected) && expandedId === selected.id;
+  (0, import_react34.useEffect)(() => {
+    if (!state5.openId) return;
+    const item = items.find((entry) => entry.id === state5.openId || entry.artifact?.id === state5.openId);
+    if (item) {
+      setSelectedId(item.id);
+      setExpandedId(item.id);
+      closeArtifact();
+    }
+  }, [state5.openId, items.length]);
+  if (!mine || !selected) return null;
+  const Sheet2 = selected.kind === "question" ? null : ARTIFACT_RENDERERS[selected.kind]?.Sheet;
+  const choose = (item) => {
+    setSelectedId(item.id);
+    setExpandedId(null);
+  };
+  const toggle = () => {
+    setSelectedId(selected.id);
+    setExpandedId(expanded ? null : selected.id);
+  };
+  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-inline-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact-inline": selected.id }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_artifact_inline.default + import_hax_tokens.default), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline", "aria-label": "Artifacts" }, items.length > 1 ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-tabs", role: "tablist", "aria-label": "Artifacts" }, items.map((item) => /* @__PURE__ */ import_react34.default.createElement(
+    "button",
+    {
+      key: item.id,
+      type: "button",
+      role: "tab",
+      "aria-selected": item.id === selected.id,
+      className: "hja-inline-tab",
+      onClick: () => choose(item)
+    },
+    item.tab,
+    item.kind === "question" ? /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-dot", "aria-hidden": "true" }) : null
+  ))) : null, /* @__PURE__ */ import_react34.default.createElement("section", { className: `hja-inline-card${expanded ? " is-open" : ""}`, "data-hj-artifact-card": selected.id, "data-kind": selected.kind }, /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hja-inline-head", "aria-expanded": expanded, onClick: toggle, title: expanded ? "Fold this widget" : "Open this widget inline" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-heading" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-kind" }, selected.kind === "question" ? "Question" : artifactLabelOf(selected.artifact) || INLINE_TABS[selected.kind] || "Artifact", /* @__PURE__ */ import_react34.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-title" }, selected.title)), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-side" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-state" }, selected.status), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-chev", "aria-hidden": "true" }, /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "chev", size: 16, className: expanded ? "is-up" : "" })))), expanded ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-body" }, selected.kind === "question" ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-question", "data-hj-inline-question": selected.id }, /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId })) : Sheet2 ? /* @__PURE__ */ import_react34.default.createElement(Sheet2, { artifact: selected.artifact, onClose: () => setExpandedId(null), runStop, runResume }) : null) : null)));
 }
 
 // app/fences.jsx
@@ -84288,52 +84204,6 @@ function apply(ctx, config = {}) {
   });
   if (typeof ctx.effect === "function") ctx.effect(() => keepTitle());
   registerFences(ctx);
-  if (typeof ctx.inject === "function") {
-    ctx.inject(["uiSession"], (c) => {
-      const uiSession = c?.uiSession ?? null;
-      if (typeof uiSession?.registerPendingInteraction !== "function") return void 0;
-      const register = uiSession.registerPendingInteraction(() => QUESTION_PRECEDENCE);
-      const published = /* @__PURE__ */ new Map();
-      const sync = (artifacts) => {
-        try {
-          syncQuestionCarriers({
-            artifacts,
-            published,
-            register: (carrier, delegate) => register(carrier, delegate),
-            withdraw: (entry) => entry.dispose()
-          });
-        } catch (error2) {
-          console.warn("haxjobs: the question card could not take the composer", error2);
-        }
-      };
-      const stopStore = subscribeArtifacts(() => sync(artifactSnapshot().artifacts));
-      sync(artifactSnapshot().artifacts);
-      loadArtifacts().catch(() => {
-      });
-      let lastRefresh = 0;
-      const tick = () => {
-        if (globalThis.document?.visibilityState === "hidden") return;
-        const now = Date.now();
-        if (conversationActive() || now - lastRefresh > 1e4) {
-          lastRefresh = now;
-          refreshArtifacts().catch(() => {
-          });
-        }
-      };
-      const timer2 = globalThis.setInterval?.(tick, 1500) ?? null;
-      const onFocus = () => {
-        refreshArtifacts().catch(() => {
-        });
-      };
-      globalThis.addEventListener?.("focus", onFocus);
-      return () => {
-        if (timer2 !== null) globalThis.clearInterval?.(timer2);
-        globalThis.removeEventListener?.("focus", onFocus);
-        stopStore();
-        clearQuestionCarriers(published, (entry) => entry.dispose());
-      };
-    });
-  }
   ensureWorkspace(ctx, workspace, () => homeKeeper?.touch?.());
   if (typeof ctx.inject === "function") {
     ctx.inject(["sessions"], (c) => {
@@ -84482,13 +84352,6 @@ function apply(ctx, config = {}) {
     inject: () => ({ retain })
   }, SideChat)));
   ctx.effect(() => ctx.slots.inject("hj-side.chat", () => ctx.slots.register({ name: "hj-side.chat", locale: NS }, SideChatView)));
-  ctx.effect(() => ctx.slots.inject("shell.overlay", () => ctx.slots.register({
-    name: "shell.overlay",
-    id: "hj-artifact-sheet",
-    order: 20,
-    locale: NS,
-    inject: () => ({ runStop, runResume })
-  }, ArtifactSheet)));
   for (const place3 of PLACES) {
     if (place3.id === SEARCH.id) continue;
     const Panel = place3.id === "hub" ? HubPage : place3.id === "you" ? YouPage : place3.id === "workshop" ? WorkshopPage : place3.id === "team" ? TeamDeskPage : place3.id === "desk" ? DeskPage : place3.id === "jobs" ? JobsPage : place3.id === "job" ? JobPage : place3.id === "people" ? NetworkPage : null;
@@ -84565,7 +84428,7 @@ function apply(ctx, config = {}) {
     order: 25,
     locale: NS,
     inject: () => ({ runStop, runResume })
-  }, ArtifactShelf)));
+  }, ArtifactInline)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
     id: "hj-live",
@@ -84635,11 +84498,6 @@ function apply(ctx, config = {}) {
     priority: OURS,
     select: ({ pendingInteraction }) => pendingInteraction?.kind === "approval" ? pendingInteraction : null
   }, HaxApprovalPanel)));
-  ctx.effect(() => ctx.slots.inject("conversation.composer", () => ctx.slots.register({
-    name: "conversation.composer",
-    priority: OURS,
-    select: ({ pendingInteraction }) => selectQuestionInteraction(pendingInteraction)
-  }, HaxQuestionComposer)));
   ctx.effect(() => ctx.slots.inject("conversation.input.placeholder", () => ctx.slots.register({
     name: "conversation.input.placeholder",
     priority: OURS,

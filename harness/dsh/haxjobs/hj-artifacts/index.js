@@ -1,8 +1,8 @@
 // hj-artifacts: HaxJobs' artifact records, versions, trigger gate, HaxJobs question tool and read/action route
 // (Plan 059 slice 3). One internal host plugin, no UI pixels. Hax chooses what to show through the `artifact` tool
 // and asks the person through the `ask` tool; HaxJobs checks the real object, the reason, duplicates and outcomes,
-// then stores records in the person's own `artifacts/` folder. The window reads the shelf, the detail sheet, the
-// HaxJobs question card and host-owned approval artifacts through this route. Domain stores stay authoritative:
+// then stores records in the person's own `artifacts/` folder. The window reads the inline widget area, the HaxJobs
+// question widget and host-owned approval artifacts through this route. Domain stores stay authoritative:
 // plan actions go through /haxjobs/plan, approvals through /haxjobs/approval.
 // Live work is resolved from DSH's root Hax sessions in this workspace; a live record is stored once per run and its
 // running state is read fresh. The active watch is synthetic from real settings and the last look, and is never stored.
@@ -338,15 +338,15 @@ function askWords(args, value) {
 }
 
 /**
- * Hax's one HaxJobs question tool. It creates one open question record, shows the HaxJobs question card above the
- * composer and blocks until the person answers, skips or cancels every question in the call. No timeout, no fake
+ * Hax's one HaxJobs question tool. It creates one open question record, shows the HaxJobs question widget inline in the
+ * conversation and waits until the person answers, skips or cancels every question in the call. No timeout, no fake
  * answer and no auto-continue. The answer, skip or cancel is returned to Hax as plain tool output.
  */
 export function askTool({ root, now = () => new Date(), waiters = questionWaiters(root) } = {}) {
   return {
     name: 'ask',
     description: [
-      'Ask the person a real question in the HaxJobs question card above the composer, and wait for their answer.',
+      'Ask the person a real question in the HaxJobs inline question widget, and wait for their answer.',
       'Use it only when the answer is needed to proceed or will materially change the plan, record or next action, and real options exist.',
       'Do not ask when the answer is known or not needed, when it was already asked, or when a card action already asks the same thing.',
       'Pass `questions` with one to three questions, each with two to eight options (a short `label`, optional one-line `description`),',
@@ -354,7 +354,7 @@ export function askTool({ root, now = () => new Date(), waiters = questionWaiter
       'The person can pick an option, write their own words, skip or cancel. The call waits until every question in it is',
       'answered, skipped or cancelled, then returns those answers. There is no timeout and no auto-continue.',
       'A skipped or cancelled question has no answer: proceed with what you have, never invent an answer, and you may ask again later.',
-      'While the card is open the conversation is waiting for the person; do not send unrelated messages or rely on the answer before it returns.',
+      'While the question is open the turn is waiting for the person. The composer stays free, so they may keep talking; do not rely on the answer before it returns.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -436,7 +436,7 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
   return {
     name: 'artifact',
     description: [
-      'Show a real HaxJobs object on the conversation artifact shelf or in this turn, or withdraw your own non-binding item.',
+      'Show a real HaxJobs object as an inline widget in the conversation or as a one-off card in this turn, or withdraw your own non-binding item.',
       'Hax chooses what to show; HaxJobs checks the real state. Use only for a real reason:',
       '"asked" when the person asked to see it or asked for the thing it controls;',
       '"decision" when a real decision, review or approval is due from the person;',
@@ -448,22 +448,22 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
       'For a plan: kind "plan", id is the plan id. Use "offer" for a draft plan waiting for the person\'s yes,',
       '"decision" when a look back or a waiting change is due, "result" when you saved or changed the plan,',
       'and "asked" when the person asks to see it. Do not show an ended plan or a plan that cannot be decided.',
-      'The plan page opens from the artifact sheet; do not draw a plan card or review in your message.',
-      'For a draft email: compose it with mail_compose, which returns the draft id; the draft is already on the shelf.',
+      'The plan page opens from the expanded inline widget or with app_open; do not draw a plan card or review in your message.',
+      'For a draft email: compose it with mail_compose, which returns the draft id; the draft is already in the inline widget area.',
       'Call this with kind "draft", the draft id and reason "offer", "result" or "asked" only to show or update that',
       'draft\'s metadata; edit its wording, recipient or CC through mail_compose with the same draft_id. A missing or',
       'ended draft is refused. Drafts are never sent from here: only the person\'s own press of Send sends one.',
       'For a job or pack: use kind "job" with the real app_id from the timeline, or kind "pack" when the role\'s pack',
-      'folder exists under campaign/applications/<app_id>/. The card is shown in this turn as a one-off card, never on',
-      'the shelf; several stack and fold. A missing role or pack, an object with nothing to act on, and an unchanged',
+      'folder exists under campaign/applications/<app_id>/. The card is shown in this turn as a one-off card, never in',
+      'the inline widget area; several stack and fold. A missing role or pack, an object with nothing to act on, and an unchanged',
       'repeat in the same turn within two minutes are refused.',
       'For live work: use kind "live" with no id or id "current" for this run, or the id of another real root Hax run in',
       'this workspace. Use "asked" when the person asks to see the run or presses View, and "decision" only when the run',
       'has stopped or failed and needs a look. Never show a live card for every running agent or as a routine status;',
-      'a finished run is refused for "asked" and a run that needs no attention is refused for "decision". The card gives',
-      'the person the real Stop, Retry and Open in Under the desk controls; it leaves the shelf when the run ends.',
+      'a finished run is refused for "asked" and a run that needs no attention is refused for "decision". The widget gives',
+      'the person the real Stop, Retry and Open in Under the desk controls; it leaves the inline widget area when the run ends.',
       'For the watch: use kind "watch" with id "active" (or no id) when the watch is paused or its last look failed,',
-      'with reason "asked" or "decision". The watch card exists only while the watch has a real control: a paused',
+      'with reason "asked" or "decision". The watch widget exists only while the watch has a real control: a paused',
       'schedule or a failed last look. When the watch is on and its last look is fine this is refused; open the watch',
       'instead. Never store or withdraw a watch card.',
       'For start: the start card is the one start surface and appears by itself while the conversation is empty.',
@@ -491,7 +491,7 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
       render: (_args, value) => [{
         type: 'text',
         text: value?.ok
-          ? value.message || `The ${String(value?.kind ?? 'artifact')} is on the shelf.`
+          ? value.message || `The ${String(value?.kind ?? 'artifact')} is in the inline widget area.`
           : value?.message || `No card was shown: ${value?.reason ?? 'the request was refused'}`,
       }],
     },
@@ -510,7 +510,7 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
 }
 
 /**
- * GET reads the shelf, history and host approvals; POST answers, skips or cancels a question, or cancels or restores
+ * GET reads active artifacts, history and host approvals; POST answers, skips or cancels a question, or cancels or restores
  * a non-binding artifact. Same-origin only. A question record carries a transient `waiting` flag while its `ask`
  * tool call is still blocked in this server.
  */

@@ -38,7 +38,7 @@ test('3E one-off policy: only persistent kinds have shelf renderers; one-off rec
   for (const kind of ONE_OFF) {
     assert.ok(!new RegExp(`\\b${kind}: \\{ Card:`).test(host), `${kind} has no shelf renderer`)
   }
-  assert.match(host, /One-off job and pack records are turn-bound tool cards and are\s+\*\s+deliberately not here either, so they never reach the shelf/)
+  assert.match(host, /One-off job and pack records are turn-bound tool cards and are deliberately not here either/)
 
   // Even when a one-off record is active, the shelf only takes persistent kinds with a real renderer.
   const renderers = {
