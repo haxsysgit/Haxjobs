@@ -112,8 +112,8 @@ archive and the AppImage. Inputs are cached in `~/.cache/haxjobs/standalone-buil
 bundle and update archive; `--electron-zip` and `--appimagetool` take local copies.
 
 Pushing a `v<version>` tag runs the release workflow: it runs checks, builds the extension zip, builds the AppImage and
-update archive, signs the feed with `HAXJOBS_UPDATE_SIGNING_KEY`, verifies the signature, writes `SHA256SUMS`, and
-attaches all assets to the GitHub release.
+update archive, signs the feed and `SHA256SUMS` with `HAXJOBS_UPDATE_SIGNING_KEY`, verifies both signatures, and attaches
+all assets to the GitHub release. For the repeatable one-command release and proof, see [RELEASING.md](RELEASING.md).
 
 The 2 January 2027 proof built `0.2.0` AppImage and `0.2.1` update archive from these scripts, installed `0.2.0` in a
 temporary home, ran `--check-updates` against a local signed feed, updated to `0.2.1`, started `0.2.1` with the helper

@@ -49,7 +49,7 @@ Pushing a version tag that starts with `v`, for example `v0.2.0`, starts the `re
    signatures and checksums to the release. Tags with a hyphen are marked as pre-releases.
 4. If a release for that tag already exists, the job leaves it as it is and still adds or replaces the assets.
 
-To cut a release, a maintainer runs:
+For the repeatable release and proof command, see [RELEASING.md](RELEASING.md). To cut a release by hand, a maintainer runs:
 
 ```bash
 git switch main
@@ -59,7 +59,7 @@ git push origin v0.2.0
 ```
 
 Releases carry the source snapshot, the direct browser extension zip, the Linux standalone AppImage and update archive,
-and the signed update feed. See [STANDALONE.md](STANDALONE.md) for the download, updates and signing. The DSH Next
+the signed update feed and signed checksums. See [STANDALONE.md](STANDALONE.md) for the download, updates and signing. The DSH Next
 developer install in [INSTALL.md](INSTALL.md) still works. The ten npm packages are published separately through trusted
 publishing (`.github/workflows/publish.yml`). The tags `v0.1.0` and `v0.1.1` are older tags from before this workflow
 and have no GitHub release.
