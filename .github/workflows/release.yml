@@ -51,7 +51,7 @@ jobs:
             echo "Release $tag already exists; nothing to do."
             exit 0
           fi
-          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "HaxJobs $tag source snapshot, the direct browser extension zip, the Linux standalone AppImage and update archive, and the signed update feed (haxjobs-update-feed.json with its .sig signature). Existing standalone installs update from the feed; the live app is updated separately.")
+          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "HaxJobs $tag source snapshot, the direct browser extension zip, the Linux standalone AppImage and update archive, and the signed update feed (haxjobs-update-feed.json with its .sig signature), and signed checksums (SHA256SUMS with SHA256SUMS.sig). Existing standalone installs update from the feed; the live app is updated separately.")
           if [[ "$tag" == *-* ]]; then
             args+=(--prerelease)
           fi
@@ -87,10 +87,10 @@ jobs:
             --public-key harness/dsh/update-public.pub \
             --out-dir dist/standalone
           node scripts/update-feed.mjs verify --feed dist/standalone/haxjobs-update-feed.json --public-key harness/dsh/update-public.pub
-      - name: Attach the release assets
+      - name: Write and sign SHA256SUMS
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
+          HAXJOBS_UPDATE_SIGNING_KEY: ${{ secrets.HAXJOBS_UPDATE_SIGNING_KEY }}
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
@@ -104,4 +104,21 @@ jobs:
             if [[ ! -s "$f" ]]; then echo "::error::missing release asset $f"; exit 1; fi
           done
           sha256sum "dist/haxjobs-extension-${ext}.zip" "$app" "$archive" "$feed" "$sig" > dist/SHA256SUMS
-          gh release upload "$tag" "dist/haxjobs-extension-${ext}.zip" "$app" "$archive" "$feed" "$sig" dist/SHA256SUMS --clobber
+          node scripts/update-feed.mjs sign-file --file dist/SHA256SUMS --out dist/SHA256SUMS.sig --public-key harness/dsh/update-public.pub
+          node scripts/update-feed.mjs verify-file --file dist/SHA256SUMS --signature dist/SHA256SUMS.sig --public-key harness/dsh/update-public.pub
+      - name: Attach the release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          ext=$(node -p "require('./harness/browser/extension/manifest.json').version")
+          gh release upload "$tag" \
+            "dist/haxjobs-extension-${ext}.zip" \
+            "dist/standalone/HaxJobs-${version}-x86_64.AppImage" \
+            "dist/standalone/haxjobs-linux-x64-${version}.tar.gz" \
+            "dist/standalone/haxjobs-update-feed.json" \
+            "dist/standalone/haxjobs-update-feed.json.sig" \
+            dist/SHA256SUMS dist/SHA256SUMS.sig --clobber

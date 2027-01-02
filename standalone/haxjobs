@@ -22,7 +22,7 @@ case "${1:-}" in
   --update-status) shift; run_update status "$@"; exit $? ;;
 esac
 
-mkdir -p "$DATA/dsh-home/profiles" "$DATA/chats" "$DATA/runtime"
+mkdir -p "$DATA/dsh-home/profiles" "$DATA/chats" "$DATA/runtime" "${HAXJOBS_HOME:-$HOME/.haxjobs}"
 PROFILE="$DATA/dsh-home/profiles/HaxjobsSolo"
 if [ ! -d "$PROFILE" ]; then cp -a "$APP_DIR/resources/profile" "$PROFILE"; fi
 VERSION=$(cat "$APP_DIR/VERSION" 2>/dev/null || true)

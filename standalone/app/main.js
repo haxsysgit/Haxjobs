@@ -13,6 +13,7 @@ const kernelBin = join(kernelDir, 'resources', 'app.asar', 'node_modules', '@dee
 const updateKey = join(root, 'resources', 'update-public.pub')
 const updateFeed = process.env.HAXJOBS_UPDATE_FEED || 'https://github.com/haxsysgit/Haxjobs/releases/latest/download/haxjobs-update-feed.json'
 const appHome = process.env.HAXJOBS_HOME || join(homedir(), '.haxjobs')
+mkdirSync(appHome, { recursive: true })
 let workspace = process.env.HAXJOBS_WORKSPACE
 if (!workspace) {
   try {
@@ -72,8 +73,11 @@ app.whenReady().then(async () => {
   const ready = await new Promise((done) => {
     const timer = setTimeout(() => done({ error: 'the kernel did not become ready in 60 seconds' }), 60000)
     const check = () => {
+      const failed = /^\s*hj-guard \((?:file:|\.|\/)[^\n]*?\): (\S.*)$/m.exec(log)
+      if (failed) { clearTimeout(timer); done({ error: `hj-guard did not load: ${failed[1]}` }); return }
       const match = /dsh web: (http:\/\/\S+)/.exec(log)
-      if (match && log.includes('hj-guard: every part is working')) { clearTimeout(timer); done({ url: match[1] }) }
+      // Like serve.mjs: the window opens once the guard is in place, even when a part is limited during first-run setup.
+      if (match && /^hj-guard: ready$/m.test(log)) { clearTimeout(timer); done({ url: match[1] }) }
     }
     kernel.stdout.on('data', (chunk) => { log += chunk; check() })
     kernel.stderr.on('data', (chunk) => { log += chunk; check() })

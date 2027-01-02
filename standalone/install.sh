@@ -4,7 +4,7 @@
 set -eu
 APP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}/haxjobs/standalone"
-mkdir -p "$DATA/dsh-home/profiles" "$DATA/chats" "$DATA/runtime" "$DATA/browser"
+mkdir -p "$DATA/dsh-home/profiles" "$DATA/chats" "$DATA/runtime" "$DATA/browser" "${HAXJOBS_HOME:-$HOME/.haxjobs}"
 PROFILE="$DATA/dsh-home/profiles/HaxjobsSolo"
 if [ ! -d "$PROFILE" ]; then cp -a "$APP_DIR/resources/profile" "$PROFILE"; fi
 export HAXJOBS_HOME="${HAXJOBS_HOME:-$HOME/.haxjobs}"

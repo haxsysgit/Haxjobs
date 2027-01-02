@@ -55,6 +55,16 @@ test('the signing helper makes a key pair, signs a feed and refuses a tampered f
     assert.notEqual(tampered.status, 0)
     assert.match(tampered.stderr, /signature is not valid/)
     assert.match(readFileSync(sigPath, 'utf8'), /^[A-Za-z0-9+/]+=*\n?$/, 'the signature file is base64 text')
+
+    const sums = join(root, 'SHA256SUMS')
+    writeFileSync(sums, `${feed.artifacts['linux-x64'].sha256}  haxjobs-linux-x64-0.2.1.tar.gz\n`)
+    const signedSums = run(['sign-file', '--file', sums, '--key-file', privateKey, '--public-key', publicKey])
+    assert.equal(signedSums.status, 0, signedSums.stderr)
+    assert.equal(run(['verify-file', '--file', sums, '--public-key', publicKey]).status, 0)
+    writeFileSync(sums, `${'0'.repeat(64)}  haxjobs-linux-x64-0.2.1.tar.gz\n`)
+    const badSums = run(['verify-file', '--file', sums, '--public-key', publicKey])
+    assert.notEqual(badSums.status, 0)
+    assert.match(badSums.stderr, /signature is not valid/)
   } finally {
     try { chmodSync(root, 0o700) } catch { /* best effort */ }
     rmSync(root, { recursive: true, force: true })

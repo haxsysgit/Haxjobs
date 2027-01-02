@@ -42,8 +42,8 @@ shared `DSH_HOME`. The [developer install](docs/INSTALL.md) covers the browser e
 environment variables.
 
 You do not need a real search to try HaxJobs. A synthetic demo person lives at `lab/fixtures/demo`. Create your own
-person folder under `~/.haxjobs` with `node hj/bin/hj.mjs init "Your Name"`. Clean-slate onboarding is still being
-built; until it is ready, the CLI and the demo are the way in.
+person folder under `~/.haxjobs` with `node hj/bin/hj.mjs init "Your Name"`, or use the standalone app's first-run
+setup page, which creates the folder after the model connection is ready.
 
 ## What HaxJobs is
 
@@ -143,7 +143,7 @@ and routing for Hax and the track agents, clean-slate onboarding, and packaging 
 
 Not yet built:
 
-- macOS and Windows installers, `.deb`, and in-window update and first-run onboarding; the Linux AppImage and signed update feed are built on release.
+- macOS and Windows installers, `.deb`, and the in-window update button; the Linux AppImage and signed update feed are built on release.
 - The clean-slate onboarding flow in the current app.
 - A browser extension published in a store.
 - A supported DSH version matrix.
