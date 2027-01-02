@@ -9,6 +9,7 @@ import { LEVERS, PERMISSION_VALUES, permissionRank, readPermissions, readStandin
 import { readApprovals, payloadHash, requestApproval } from './approvals.mjs'
 import { contactIdsOf } from './contact.mjs'
 import { readRoleUniverse } from './jobs.mjs'
+import { readStrategy } from './strategy.mjs'
 import { paths } from './root.mjs'
 import { boardUse } from './boarduse.mjs'
 
@@ -187,6 +188,7 @@ export const PAGES = Object.freeze({
   person: { name: 'that person', known: (root, id) => contactIdsOf(root).includes(id), needs: "the contact's id" },
   team: { name: 'Team' },
   desk: { name: 'Under the desk' },
+  plan: { name: 'the plan', known: (root, id) => Boolean(readStrategy(root, id)), needs: "the plan's id" },
   you: { name: 'You', tabs: ['model', 'rules', 'bank', 'docs'] },
   settings: { name: 'Settings', tabs: ['person', 'search', 'notifications', 'team', 'permissions', 'connectors', 'credentials', 'chat', 'appearance', 'privacy', 'desktop', 'parts', 'about'] },
 })
@@ -197,5 +199,8 @@ export function openPage(root, { page, tab, id } = {}) {
   if (!p) throw new Error(`open: "${page}" is not a page. They are ${Object.keys(PAGES).join(', ')}`)
   if (tab !== undefined && !p.tabs?.includes(tab)) throw new Error(p.tabs ? `open: ${p.name} has no "${tab}". It has ${p.tabs.join(', ')}` : `open: ${p.name} has no parts to choose from; leave tab out`)
   if (p.needs && !(typeof id === 'string' && p.known(root, id))) throw new Error(`open: give ${p.needs} as id; "${id ?? ''}" is not one`)
-  return { said: `The window opens ${p.name} now if they are looking at this chat. They leave the chat to see it and can press Back to Hax, so say the rest in one or two sentences.` }
+  const stays = page === 'settings' || page === 'needs_you' || page === 'plan'
+  return { said: stays
+    ? `The window opens ${p.name} over this chat if they are looking at it. They are still in Hax, so say the rest in one or two sentences.`
+    : `The window opens ${p.name} now if they are looking at this chat. They leave the chat to see it and can press Back to Hax, so say the rest in one or two sentences.` }
 }

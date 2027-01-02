@@ -10828,7 +10828,7 @@ var require_live_line = __commonJS({
 // app/artifact-host.css
 var require_artifact_host = __commonJS({
   "app/artifact-host.css"(exports, module2) {
-    module2.exports = "/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell\n   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */\n.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-shelf > * { max-width: 700px; }\n.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }\n.hja-trace-bad { color: var(--ink-2); }\n.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }\n.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }\n.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }\n.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }\n.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }\n.hja-sheet-title { min-width: 0; }\n.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }\n.hja-sheet-kind i { font-style: normal; opacity: .55; }\n.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }\n.hja-close:hover { background: var(--wash); color: var(--ink); }\n.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }\n@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }\n@media (max-width: 700px) {\n  .hja-sheet { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: min(88vh, 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }\n  .hja-sheet-head { padding: 16px 14px 12px 18px; }\n  .hja-sheet-body { padding: 14px 18px 24px; }\n}\n@media (max-width: 600px) {\n  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-sheet { animation: none; }\n}\n";
+    module2.exports = "/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell\n   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */\n.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }\n.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-shelf:empty { display: none; }\n.hja-shelf > * { max-width: 700px; }\n.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }\n.hja-trace-bad { color: var(--ink-2); }\n.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }\n.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }\n.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n\n.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }\n.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }\n.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }\n.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }\n.hja-sheet-title { min-width: 0; }\n.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }\n.hja-sheet-kind i { font-style: normal; opacity: .55; }\n.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }\n.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }\n.hja-close:hover { background: var(--wash); color: var(--ink); }\n.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }\n@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }\n@media (max-width: 900px) {\n  /* The phone places bar is fixed above the overlay layer; leave its 58px clear so the sheet's footer stays usable. */\n  .hja-sheet { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); }\n}\n@media (max-width: 700px) {\n  .hja-sheet { top: auto; left: 0; right: 0; width: 100%; max-height: min(calc(100vh - 70px - env(safe-area-inset-bottom, 0px)), 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }\n  .hja-sheet-head { padding: 16px 14px 12px 18px; }\n  .hja-sheet-body { padding: 14px 18px 24px; }\n}\n@media (max-width: 600px) {\n  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) {\n  .hja-sheet { animation: none; }\n}\n";
   }
 });
 
@@ -11756,6 +11756,42 @@ html.hax-conversation .hjp-body > .hjf-note { display: none !important; }
 .hjk-open svg { color: var(--ink-3); }
 @media (max-width: 600px) {
   .hjk-next { grid-template-columns: 42px 1fr; }
+}
+
+/* Plan 059 slice 3B: the plan on the artifact shelf and in the detail sheet. The old in-thread plan card and review
+   are gone; the sheet holds the real overview, review and decisions, History and Open plan. */
+html.hax-conversation .hja-plan-card-body { margin-top: 2px; }
+html.hax-conversation .hja-plan-card-body .hjk-plan { margin-top: 8px; }
+html.hax-conversation .hja-plan-missing { padding: 13px 15px; }
+.hja-plan-sheet { display: grid; gap: 14px; }
+.hja-plan-sheet .hjk-plan { margin: 0; }
+.hja-plan-sheet .hjk-plan-sum { margin-bottom: 8px; font-size: 13.5px; line-height: 1.55; }
+.hja-plan-sheet .hjk-open { display: none; }
+.hja-plan-section { padding-top: 14px; border-top: 1px solid var(--rule); }
+.hja-plan-h { margin: 0 0 8px; font: 650 16px/1.3 var(--font-display); letter-spacing: -.01em; color: var(--ink); }
+.hja-plan-note { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.hja-plan-wait { margin: 0; padding: 18px 0; font-size: 13.5px; color: var(--ink-2); }
+.hja-plan-wait p { margin: 0 0 8px; }
+.hja-plan-sheet .hjp-body { margin-top: 0; }
+.hja-plan-sheet .hjp-look { margin: 0; padding-bottom: 0; border-bottom: 0; }
+.hja-plan-sheet .hjp-counts { margin: 8px 0 6px; }
+.hja-plan-sheet .hjp-more { margin-top: 8px; }
+.hja-plan-sheet .hjp-mine { margin-top: 0; }
+.hja-plan-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.hja-history { margin: 4px 0 0; }
+.hja-versions { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.hja-versions > li { padding-top: 10px; border-top: 1px solid var(--rule); }
+.hja-version-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.hja-version-head b { color: var(--ink); font-weight: 650; }
+.hja-version-say { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
+.hja-diff { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+.hja-diff li { overflow-wrap: anywhere; }
+.hja-diff s { color: var(--ink-3); }
+.hja-diff ins { text-decoration: none; background: var(--blue-wash); box-shadow: 0 0 0 2px var(--blue-wash); border-radius: 2px; }
+.hja-none { color: var(--ink-3); }
+.hja-same { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) {
+  .hja-plan-sheet * { transition: none; }
 }
 `;
   }
@@ -65292,6 +65328,158 @@ function liveWords(plan, at2 = Date.now()) {
   return now.ended && at2 - now.ended > LINGER_MS ? "Thinking it through" : doingWords(now.text);
 }
 
+// app/plan.js
+var LIVE = ["agreed", "draft", "paused"];
+var REQUIREMENT_WORD = Object.freeze({ present: "Ready", missing: "Not ready", gate: "Your yes at the action" });
+var DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
+function dayWords(value, now = /* @__PURE__ */ new Date()) {
+  const at2 = new Date(String(value ?? "").length === 10 ? `${value}T12:00:00Z` : value);
+  if (!value || Number.isNaN(at2.getTime())) return "";
+  const year = at2.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: "numeric" };
+  return dateFormat("en-GB", { day: "numeric", month: "long", ...year }).format(at2);
+}
+function versionWords(value, now = /* @__PURE__ */ new Date()) {
+  const at2 = new Date(value);
+  if (!value || Number.isNaN(at2.getTime())) return "";
+  return dateFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(at2);
+}
+function expectWords(expect) {
+  if (!expect) return "";
+  const { min, max, per } = expect;
+  return `${min === max ? max : min === 0 ? `up to ${max}` : `${min} to ${max}`} a ${per}`;
+}
+var listWords = (items) => `${items.map((x) => String(x).trim().replace(/[.;]+$/, "")).join("; ")}.`;
+function seenNext(seen, strategy) {
+  const v = strategy.version;
+  if (!seen) return { base: v, latest: v };
+  if (v <= seen.latest) return seen;
+  const old = strategy.past?.[seen.latest];
+  const moved = old && Object.keys({ ...old, ...strategy.lines }).some((k) => old[k] !== strategy.lines[k]);
+  return { base: moved ? seen.latest : seen.base, latest: v };
+}
+function changeList(running, change, now = /* @__PURE__ */ new Date()) {
+  const steps = (plan) => plan.parts.flatMap((p) => p.steps);
+  const has = (list2, id) => list2.find((x) => x.id === id);
+  const low = (text2) => /^[A-Z][a-z]|^A /.test(text2) ? `${text2[0].toLowerCase()}${text2.slice(1)}` : text2;
+  const bare = (text2) => low(String(text2).trim().replace(/[.;]+$/, ""));
+  const extra = (a, b) => (b ?? []).filter((x) => !(a ?? []).includes(x));
+  const [old, next] = [steps(running), steps(change)];
+  const [covers2, uncovers] = [extra(running.tracks, change.tracks), extra(change.tracks, running.tracks)];
+  const looks = extra(running.boards, change.boards).filter((x) => !covers2.includes(x));
+  const unlooks = extra(change.boards, running.boards).filter((x) => !uncovers.includes(x));
+  const some = (list2) => list2.length > 3 ? `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more` : list2.join(", ");
+  const options = (x) => {
+    const list2 = x.choices.map(bare);
+    return `${list2.slice(0, -1).join(", ")}, or ${list2.at(-1)}`;
+  };
+  const chooses = next.filter((x) => x.choices?.length && String(has(old, x.id)?.choices ?? "") !== String(x.choices));
+  const held = /* @__PURE__ */ new Map(), freed = /* @__PURE__ */ new Map();
+  const waits = (x) => x.waits_for ?? [];
+  for (const x of next) {
+    const was = has(old, x.id);
+    if (!was) continue;
+    for (const w of waits(x)) if (!has(waits(was), w.id)) held.set(w.id, { ...w, list: [...held.get(w.id)?.list ?? [], bare(x.label)] });
+    for (const w of waits(was)) if (!has(waits(x), w.id) && has(next, w.id)) freed.set(w.id, { label: has(next, w.id).label, list: [...freed.get(w.id)?.list ?? [], bare(x.label)] });
+  }
+  const changed = next.flatMap((x) => {
+    const was = has(old, x.id);
+    if (!was) return [];
+    const small2 = [
+      ...was.label !== x.label ? [`Was: ${bare(was.label)}`] : [],
+      ...was.who !== x.who ? [x.who === "you" ? "Now yours to do" : "Now for Hax to do"] : [],
+      ...was.yes && !x.yes ? ["No longer waits for your yes"] : !was.yes && x.yes ? ["Now waits for your yes"] : [],
+      // "Five days after: send the note" repeats another step's name, so only its number of days counts as a change.
+      ...was.when.split(" after")[0] !== x.when.split(" after")[0] ? [`Was ${/^\d+ days? after/.test(was.when) || !/^(When|Once|Only)/.test(was.when) ? was.when : low(was.when)}, now ${low(x.when)}`] : []
+    ];
+    return small2.length ? [{ says: x.label, small: small2.join(". "), ...was.yes && !x.yes ? { warns: true } : {} }] : [];
+  });
+  const day3 = (plan) => dayWords(plan.review?.on, now);
+  const reworded = [
+    ["the reason", running.why.says, change.why.says],
+    ["what could hold it back", running.unsure, change.unsure],
+    ["what we leave out", running.not_when, change.not_when],
+    ["when we would change or stop it", [running.review?.change_if, running.review?.stop_if], [change.review?.change_if, change.review?.stop_if]]
+  ].filter(([, a, b]) => JSON.stringify(a ?? []) !== JSON.stringify(b ?? [])).map(([name]) => name);
+  return [
+    ...running.goal !== change.goal ? [{ says: `Goes for: ${bare(change.goal)}`, small: `Was: ${bare(running.goal)}` }] : [],
+    ...covers2.length ? [{ says: `Also covers: ${some(covers2)}` }] : [],
+    ...uncovers.length ? [{ says: `No longer covers: ${some(uncovers)}` }] : [],
+    ...looks.length ? [{ says: `Also looks on: ${some(looks)}` }] : [],
+    ...unlooks.length ? [{ says: `No longer looks on: ${some(unlooks)}` }] : [],
+    ...chooses.map((x) => ({ says: `You choose: ${options(x)}`, small: x.label })),
+    ...next.filter((x) => !has(old, x.id) && !chooses.includes(x)).map((x) => ({ says: x.label, small: `New, for ${x.who === "you" ? "you" : "Hax"} to do. ${x.when}` })),
+    ...[...held.values()].map((w) => ({ says: `Nothing gets past this until it is done: ${bare(w.label)}`, small: `Holds up: ${w.list.join("; ")}`, warns: true })),
+    ...[...freed.values()].map((w) => ({ says: `No longer waits for: ${bare(w.label)}`, small: `Goes ahead: ${w.list.join("; ")}` })),
+    ...old.filter((x) => !has(next, x.id)).map((x) => ({ says: `Stops: ${bare(x.label)}`, ...x.who === "you" ? {} : { small: x.when } })),
+    ...changed,
+    ...change.signs.filter((x) => has(running.signs, x.id)?.label !== x.label).map((x) => ({ says: `Also counts: ${bare(x.label)}` })),
+    ...running.signs.filter((x) => has(change.signs, x.id)?.label !== x.label).map((x) => ({ says: `No longer counts: ${bare(x.label)}` })),
+    ...day3(running) !== day3(change) ? [{ says: day3(change) ? `We look at it again on ${day3(change)}${day3(running) ? `, not ${day3(running)}` : ""}` : "No day is set to look at it again" }] : [],
+    ...reworded.length ? [{ says: `Reworded: ${reworded.join(", ")}` }] : []
+  ];
+}
+var changeStage = (s) => !s.proposed ? null : s.proposed.waits?.for === "hax" ? "writing" : "ready";
+var asChanged = (s) => ({ ...s.proposed, status: "change", look: null, builds_on: s.builds_on, cannot_yet: [], changes: [], past: {} });
+var changeMarks = (s) => Object.fromEntries(Object.keys(s.proposed.lines).filter((k) => k !== "why" && s.proposed.lines[k] !== s.lines[k]).map((k) => [k, null]));
+function changedLines(strategy, seen) {
+  const old = seen && seen.base !== strategy.version ? strategy.past?.[seen.base] : null;
+  if (!old || strategy.status !== "draft") return {};
+  return Object.fromEntries(Object.keys(strategy.lines).filter((k) => old[k] !== strategy.lines[k]).map((k) => [k, old[k] ?? null]));
+}
+function stepGroups(strategy, max = 4) {
+  const steps = strategy.parts.flatMap((p) => p.steps);
+  const hax = steps.filter((s) => !s.yes && s.who !== "you");
+  const first = hax.length > max ? new Set([...hax.filter((s) => s.time), ...hax].slice(0, max - 1)) : new Set(hax);
+  return { you: steps.filter((s) => s.who === "you"), hax: hax.filter((s) => first.has(s)), more: hax.length - first.size, yes: steps.filter((s) => s.yes) };
+}
+var yoursNow = (s) => s.status === "agreed" ? s.parts.flatMap((p) => p.steps).find((x) => x.who === "you" && x.once && x.mark && !x.done?.count) ?? null : null;
+function standing(s, now = /* @__PURE__ */ new Date()) {
+  if (s.status === "agreed") {
+    if (s.look?.open) return { words: "Time to decide what happens next", tone: "yours" };
+    if (changeStage(s) === "ready") return { words: "Hax wants to change this plan", tone: "yours" };
+    return { words: `Running since ${dayWords(s.agreed_at, now)}`, tone: "on" };
+  }
+  if (s.status === "paused") return { words: "Paused", tone: "off" };
+  if (s.status === "ended") return { words: endedWord(s), tone: "off" };
+  if (s.waits?.for === "hax") return { words: "Hax is still finishing this", tone: "off" };
+  return { words: s.waits ? "Suggested, with something for you to do first" : "Suggested, waiting for your yes", tone: "yours" };
+}
+var planShown = (list2, id) => list2.find((s) => s.id === id) ?? null;
+function splitCardId(value) {
+  const [id, name = null, ...rest] = String(value ?? "").split(":");
+  return { id, name, about: rest.length ? rest.join(":") : null };
+}
+function markList(strategy) {
+  const all2 = [...strategy.signs, ...strategy.parts.flatMap((p) => p.steps)].filter((x) => x.mark);
+  return [...new Map(all2.reverse().map((x) => [x.mark, { name: x.mark, label: x.label, ...x.choices ? { choices: x.choices } : {} }])).values()].reverse();
+}
+function judgeWords(strategy, now = /* @__PURE__ */ new Date()) {
+  const { look } = strategy;
+  if (look && look.verdict !== "too_early") return `${look.title}. ${look.because}`;
+  const on = strategy.review?.on;
+  if (!on) return "";
+  if (strategy.review.due) return "It is time to look at this again.";
+  const days = Math.ceil((Date.parse(`${on}T00:00:00Z`) - now.getTime()) / 864e5);
+  return `Too early to judge. We look again on ${dayWords(on, now)}, in ${days} ${days === 1 ? "day" : "days"}.`;
+}
+var changeMessage = (title, line, words6) => `About "${line}" in "${title}": ${words6.trim()}`;
+var open = null;
+var listeners4 = /* @__PURE__ */ new Set();
+var planOpen = () => open;
+var subscribePlanOpen = (fn) => {
+  listeners4.add(fn);
+  return () => listeners4.delete(fn);
+};
+function openPlan(id = "") {
+  open = String(id ?? "");
+  for (const fn of listeners4) fn();
+}
+function closePlan() {
+  open = null;
+  for (const fn of listeners4) fn();
+}
+var endedWord = (s) => s?.agreed_at ? "Stopped" : "Put aside";
+
 // app/screen.js
 var FRESH = 2e4;
 var done = /* @__PURE__ */ new Set();
@@ -65315,6 +65503,10 @@ var OPENS = {
   person: ["their page", ({ about }) => openPerson(about)],
   team: ["Team", () => goPlace("hj-team")],
   desk: ["Under the desk", () => goPlace("hj-desk")],
+  plan: [null, ({ about }) => {
+    goPlace("hj-hax");
+    openPlan(about || "");
+  }],
   you: ["You", ({ tab }) => {
     setYouTab(tab ?? "model");
     goPlace("hj-you");
@@ -65344,14 +65536,14 @@ var import_react9 = __toESM(require("react"), 1);
 var WINDOW_MS = 6500;
 var state2 = { snack: null, tick: 0 };
 var timer = null;
-var listeners4 = /* @__PURE__ */ new Set();
+var listeners5 = /* @__PURE__ */ new Set();
 var emit3 = () => {
   state2 = { ...state2, tick: state2.tick + 1 };
-  for (const l of listeners4) l();
+  for (const l of listeners5) l();
 };
 var subscribe = (l) => {
-  listeners4.add(l);
-  return () => listeners4.delete(l);
+  listeners5.add(l);
+  return () => listeners5.delete(l);
 };
 function showUndo({ text: text2, undo, undoLabel = "Undo" }) {
   if (timer) clearTimeout(timer);
@@ -65462,13 +65654,13 @@ function nextAsk(plan, stored, now = Date.now()) {
 var STORE = "haxjobs.quoteReplies.v1";
 var FROM_STORE = "haxjobs.quoteFrom.v1";
 var target = null;
-var open = null;
+var open2 = null;
 var replies = null;
-var listeners5 = /* @__PURE__ */ new Set();
-var snap = { target, open, version: 0 };
+var listeners6 = /* @__PURE__ */ new Set();
+var snap = { target, open: open2, version: 0 };
 var emit4 = () => {
-  snap = { target, open, version: snap.version + 1 };
-  for (const fn of listeners5) {
+  snap = { target, open: open2, version: snap.version + 1 };
+  for (const fn of listeners6) {
     try {
       fn();
     } catch {
@@ -65476,8 +65668,8 @@ var emit4 = () => {
   }
 };
 function subscribeQuote(fn) {
-  listeners5.add(fn);
-  return () => listeners5.delete(fn);
+  listeners6.add(fn);
+  return () => listeners6.delete(fn);
 }
 function readQuote() {
   return snap;
@@ -65554,13 +65746,13 @@ function setQuoteTarget(next) {
 function openQuoteReply({ text: text2, top = 0, left = 0 } = {}) {
   const clean18 = String(text2 ?? "").replace(/\r\n?/g, "\n").trim();
   if (!clean18) return false;
-  open = { key: quoteKey(clean18), text: clean18, top: Number(top) || 0, left: Number(left) || 0 };
+  open2 = { key: quoteKey(clean18), text: clean18, top: Number(top) || 0, left: Number(left) || 0 };
   emit4();
   return true;
 }
 function closeQuoteReply() {
-  if (!open) return;
-  open = null;
+  if (!open2) return;
+  open2 = null;
   emit4();
 }
 function applyReplies(message) {
@@ -65881,153 +66073,6 @@ function credDay(value) {
 
 // app/v3/SendSheet.jsx
 var import_react13 = __toESM(require("react"), 1);
-
-// app/plan.js
-var LIVE = ["agreed", "draft", "paused"];
-var REQUIREMENT_WORD = Object.freeze({ present: "Ready", missing: "Not ready", gate: "Your yes at the action" });
-var DAYS = [["mon", "Mon"], ["tue", "Tue"], ["wed", "Wed"], ["thu", "Thu"], ["fri", "Fri"], ["sat", "Sat"], ["sun", "Sun"]];
-function dayWords(value, now = /* @__PURE__ */ new Date()) {
-  const at2 = new Date(String(value ?? "").length === 10 ? `${value}T12:00:00Z` : value);
-  if (!value || Number.isNaN(at2.getTime())) return "";
-  const year = at2.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: "numeric" };
-  return dateFormat("en-GB", { day: "numeric", month: "long", ...year }).format(at2);
-}
-function expectWords(expect) {
-  if (!expect) return "";
-  const { min, max, per } = expect;
-  return `${min === max ? max : min === 0 ? `up to ${max}` : `${min} to ${max}`} a ${per}`;
-}
-var listWords = (items) => `${items.map((x) => String(x).trim().replace(/[.;]+$/, "")).join("; ")}.`;
-function seenNext(seen, strategy) {
-  const v = strategy.version;
-  if (!seen) return { base: v, latest: v };
-  if (v <= seen.latest) return seen;
-  const old = strategy.past?.[seen.latest];
-  const moved = old && Object.keys({ ...old, ...strategy.lines }).some((k) => old[k] !== strategy.lines[k]);
-  return { base: moved ? seen.latest : seen.base, latest: v };
-}
-function changeList(running, change, now = /* @__PURE__ */ new Date()) {
-  const steps = (plan) => plan.parts.flatMap((p) => p.steps);
-  const has = (list2, id) => list2.find((x) => x.id === id);
-  const low = (text2) => /^[A-Z][a-z]|^A /.test(text2) ? `${text2[0].toLowerCase()}${text2.slice(1)}` : text2;
-  const bare = (text2) => low(String(text2).trim().replace(/[.;]+$/, ""));
-  const extra = (a, b) => (b ?? []).filter((x) => !(a ?? []).includes(x));
-  const [old, next] = [steps(running), steps(change)];
-  const [covers2, uncovers] = [extra(running.tracks, change.tracks), extra(change.tracks, running.tracks)];
-  const looks = extra(running.boards, change.boards).filter((x) => !covers2.includes(x));
-  const unlooks = extra(change.boards, running.boards).filter((x) => !uncovers.includes(x));
-  const some = (list2) => list2.length > 3 ? `${list2.slice(0, 3).join(", ")} and ${list2.length - 3} more` : list2.join(", ");
-  const options = (x) => {
-    const list2 = x.choices.map(bare);
-    return `${list2.slice(0, -1).join(", ")}, or ${list2.at(-1)}`;
-  };
-  const chooses = next.filter((x) => x.choices?.length && String(has(old, x.id)?.choices ?? "") !== String(x.choices));
-  const held = /* @__PURE__ */ new Map(), freed = /* @__PURE__ */ new Map();
-  const waits = (x) => x.waits_for ?? [];
-  for (const x of next) {
-    const was = has(old, x.id);
-    if (!was) continue;
-    for (const w of waits(x)) if (!has(waits(was), w.id)) held.set(w.id, { ...w, list: [...held.get(w.id)?.list ?? [], bare(x.label)] });
-    for (const w of waits(was)) if (!has(waits(x), w.id) && has(next, w.id)) freed.set(w.id, { label: has(next, w.id).label, list: [...freed.get(w.id)?.list ?? [], bare(x.label)] });
-  }
-  const changed = next.flatMap((x) => {
-    const was = has(old, x.id);
-    if (!was) return [];
-    const small2 = [
-      ...was.label !== x.label ? [`Was: ${bare(was.label)}`] : [],
-      ...was.who !== x.who ? [x.who === "you" ? "Now yours to do" : "Now for Hax to do"] : [],
-      ...was.yes && !x.yes ? ["No longer waits for your yes"] : !was.yes && x.yes ? ["Now waits for your yes"] : [],
-      // "Five days after: send the note" repeats another step's name, so only its number of days counts as a change.
-      ...was.when.split(" after")[0] !== x.when.split(" after")[0] ? [`Was ${/^\d+ days? after/.test(was.when) || !/^(When|Once|Only)/.test(was.when) ? was.when : low(was.when)}, now ${low(x.when)}`] : []
-    ];
-    return small2.length ? [{ says: x.label, small: small2.join(". "), ...was.yes && !x.yes ? { warns: true } : {} }] : [];
-  });
-  const day3 = (plan) => dayWords(plan.review?.on, now);
-  const reworded = [
-    ["the reason", running.why.says, change.why.says],
-    ["what could hold it back", running.unsure, change.unsure],
-    ["what we leave out", running.not_when, change.not_when],
-    ["when we would change or stop it", [running.review?.change_if, running.review?.stop_if], [change.review?.change_if, change.review?.stop_if]]
-  ].filter(([, a, b]) => JSON.stringify(a ?? []) !== JSON.stringify(b ?? [])).map(([name]) => name);
-  return [
-    ...running.goal !== change.goal ? [{ says: `Goes for: ${bare(change.goal)}`, small: `Was: ${bare(running.goal)}` }] : [],
-    ...covers2.length ? [{ says: `Also covers: ${some(covers2)}` }] : [],
-    ...uncovers.length ? [{ says: `No longer covers: ${some(uncovers)}` }] : [],
-    ...looks.length ? [{ says: `Also looks on: ${some(looks)}` }] : [],
-    ...unlooks.length ? [{ says: `No longer looks on: ${some(unlooks)}` }] : [],
-    ...chooses.map((x) => ({ says: `You choose: ${options(x)}`, small: x.label })),
-    ...next.filter((x) => !has(old, x.id) && !chooses.includes(x)).map((x) => ({ says: x.label, small: `New, for ${x.who === "you" ? "you" : "Hax"} to do. ${x.when}` })),
-    ...[...held.values()].map((w) => ({ says: `Nothing gets past this until it is done: ${bare(w.label)}`, small: `Holds up: ${w.list.join("; ")}`, warns: true })),
-    ...[...freed.values()].map((w) => ({ says: `No longer waits for: ${bare(w.label)}`, small: `Goes ahead: ${w.list.join("; ")}` })),
-    ...old.filter((x) => !has(next, x.id)).map((x) => ({ says: `Stops: ${bare(x.label)}`, ...x.who === "you" ? {} : { small: x.when } })),
-    ...changed,
-    ...change.signs.filter((x) => has(running.signs, x.id)?.label !== x.label).map((x) => ({ says: `Also counts: ${bare(x.label)}` })),
-    ...running.signs.filter((x) => has(change.signs, x.id)?.label !== x.label).map((x) => ({ says: `No longer counts: ${bare(x.label)}` })),
-    ...day3(running) !== day3(change) ? [{ says: day3(change) ? `We look at it again on ${day3(change)}${day3(running) ? `, not ${day3(running)}` : ""}` : "No day is set to look at it again" }] : [],
-    ...reworded.length ? [{ says: `Reworded: ${reworded.join(", ")}` }] : []
-  ];
-}
-var changeStage = (s) => !s.proposed ? null : s.proposed.waits?.for === "hax" ? "writing" : "ready";
-var asChanged = (s) => ({ ...s.proposed, status: "change", look: null, builds_on: s.builds_on, cannot_yet: [], changes: [], past: {} });
-var changeMarks = (s) => Object.fromEntries(Object.keys(s.proposed.lines).filter((k) => k !== "why" && s.proposed.lines[k] !== s.lines[k]).map((k) => [k, null]));
-function changedLines(strategy, seen) {
-  const old = seen && seen.base !== strategy.version ? strategy.past?.[seen.base] : null;
-  if (!old || strategy.status !== "draft") return {};
-  return Object.fromEntries(Object.keys(strategy.lines).filter((k) => old[k] !== strategy.lines[k]).map((k) => [k, old[k] ?? null]));
-}
-function stepGroups(strategy, max = 4) {
-  const steps = strategy.parts.flatMap((p) => p.steps);
-  const hax = steps.filter((s) => !s.yes && s.who !== "you");
-  const first = hax.length > max ? new Set([...hax.filter((s) => s.time), ...hax].slice(0, max - 1)) : new Set(hax);
-  return { you: steps.filter((s) => s.who === "you"), hax: hax.filter((s) => first.has(s)), more: hax.length - first.size, yes: steps.filter((s) => s.yes) };
-}
-var yoursNow = (s) => s.status === "agreed" ? s.parts.flatMap((p) => p.steps).find((x) => x.who === "you" && x.once && x.mark && !x.done?.count) ?? null : null;
-function standing(s, now = /* @__PURE__ */ new Date()) {
-  if (s.status === "agreed") {
-    if (s.look?.open) return { words: "Time to decide what happens next", tone: "yours" };
-    if (changeStage(s) === "ready") return { words: "Hax wants to change this plan", tone: "yours" };
-    return { words: `Running since ${dayWords(s.agreed_at, now)}`, tone: "on" };
-  }
-  if (s.status === "paused") return { words: "Paused", tone: "off" };
-  if (s.status === "ended") return { words: endedWord(s), tone: "off" };
-  if (s.waits?.for === "hax") return { words: "Hax is still finishing this", tone: "off" };
-  return { words: s.waits ? "Suggested, with something for you to do first" : "Suggested, waiting for your yes", tone: "yours" };
-}
-var planShown = (list2, id) => list2.find((s) => s.id === id) ?? null;
-function splitCardId(value) {
-  const [id, name = null, ...rest] = String(value ?? "").split(":");
-  return { id, name, about: rest.length ? rest.join(":") : null };
-}
-function markList(strategy) {
-  const all2 = [...strategy.signs, ...strategy.parts.flatMap((p) => p.steps)].filter((x) => x.mark);
-  return [...new Map(all2.reverse().map((x) => [x.mark, { name: x.mark, label: x.label, ...x.choices ? { choices: x.choices } : {} }])).values()].reverse();
-}
-function judgeWords(strategy, now = /* @__PURE__ */ new Date()) {
-  const { look } = strategy;
-  if (look && look.verdict !== "too_early") return `${look.title}. ${look.because}`;
-  const on = strategy.review?.on;
-  if (!on) return "";
-  if (strategy.review.due) return "It is time to look at this again.";
-  const days = Math.ceil((Date.parse(`${on}T00:00:00Z`) - now.getTime()) / 864e5);
-  return `Too early to judge. We look again on ${dayWords(on, now)}, in ${days} ${days === 1 ? "day" : "days"}.`;
-}
-var changeMessage = (title, line, words6) => `About "${line}" in "${title}": ${words6.trim()}`;
-var open2 = null;
-var listeners6 = /* @__PURE__ */ new Set();
-var planOpen = () => open2;
-var subscribePlanOpen = (fn) => {
-  listeners6.add(fn);
-  return () => listeners6.delete(fn);
-};
-function openPlan(id = "") {
-  open2 = String(id ?? "");
-  for (const fn of listeners6) fn();
-}
-function closePlan() {
-  open2 = null;
-  for (const fn of listeners6) fn();
-}
-var endedWord = (s) => s?.agreed_at ? "Stopped" : "Put aside";
 
 // app/v3/compose.js
 var str = (v) => v === void 0 || v === null ? "" : String(v);
@@ -67930,13 +67975,13 @@ function accountText(account) {
 }
 function applyingCards(applying) {
   if (!applying || typeof applying !== "object" || Array.isArray(applying)) return [];
-  const cards2 = [
+  const cards = [
     { label: "Where", value: textOf(applying.site) },
     { label: "Form runs on", value: textOf(applying.platform) },
     { label: "Account", value: accountText(applying.account) },
     { label: "How Hax fills it", value: textOf(applying.mode_label) || textOf(applying.mode) }
   ].filter((c) => c.value);
-  return cards2;
+  return cards;
 }
 function applyingSteps(applying) {
   const steps = asList3(applying?.steps).filter((s) => s && typeof s === "object");
@@ -68891,7 +68936,7 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
     return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, askingId === item.id ? askForm(item) : null, sentToHax.has(item.id) ? sentLine(item.id) : null, itemNotes[item.id] ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[item.id]) : null);
   };
   const first = new Set([...board.needsGroups.now, ...board.needsGroups.week, ...board.needsGroups.later].slice(0, 3).map((n) => n.id).concat(openId ?? []));
-  const cards2 = /* @__PURE__ */ import_react21.default.createElement("div", { className: embedded ? "tm-needs fy-body" : "needs-side-body fy-body", ref: bodyRef }, /* @__PURE__ */ import_react21.default.createElement("style", null, import_needs2.default), note ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "fy-note", role: "alert" }, note) : null, approvalCount || sends.length ? /* @__PURE__ */ import_react21.default.createElement("section", { className: "ny-group ny-approvals", "aria-label": "Waiting for your yes" }, /* @__PURE__ */ import_react21.default.createElement("h3", { className: "ny-group-head" }, "Waiting for your yes"), /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-approval-list" }, approvals.map((req) => /* @__PURE__ */ import_react21.default.createElement(ReviewApproval, { key: req.id, request: req, onOpen: () => {
+  const cards = /* @__PURE__ */ import_react21.default.createElement("div", { className: embedded ? "tm-needs fy-body" : "needs-side-body fy-body", ref: bodyRef }, /* @__PURE__ */ import_react21.default.createElement("style", null, import_needs2.default), note ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "fy-note", role: "alert" }, note) : null, approvalCount || sends.length ? /* @__PURE__ */ import_react21.default.createElement("section", { className: "ny-group ny-approvals", "aria-label": "Waiting for your yes" }, /* @__PURE__ */ import_react21.default.createElement("h3", { className: "ny-group-head" }, "Waiting for your yes"), /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-approval-list" }, approvals.map((req) => /* @__PURE__ */ import_react21.default.createElement(ReviewApproval, { key: req.id, request: req, onOpen: () => {
     if (!embedded) setOpen(false);
     focusApproval(req.id);
   } })), sends.map((card) => /* @__PURE__ */ import_react21.default.createElement(GoneSendCard, { key: card.request_id, card, onSay: (c) => toggleAsk(sendItem(c)), sayForm })))) : null, nothing ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-nothing" }, /* @__PURE__ */ import_react21.default.createElement("h3", null, "Nothing needs you"), /* @__PURE__ */ import_react21.default.createElement("p", null, "Anything that needs you will show here.")) : null, paper ? /* @__PURE__ */ import_react21.default.createElement("section", { className: "fy-paper", "aria-label": paper.title }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-paper-head" }, /* @__PURE__ */ import_react21.default.createElement("strong", null, paper.title), /* @__PURE__ */ import_react21.default.createElement("button", { type: "button", className: "iconbtn", "aria-label": "Close the paper", onClick: () => setPaper(null) }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "close", size: 14 }))), /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-paper-text fold-md" }, /* @__PURE__ */ import_react21.default.createElement(Markdown, { text: String(paper.text || "").replace(/<!--[\s\S]*?-->/g, "") }))) : null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-groups" }, GROUPS2.map(([id, label]) => {
@@ -68899,11 +68944,11 @@ function NeedsSidebar({ focus = null, embedded = false } = {}) {
     if (!list2.length) return null;
     return /* @__PURE__ */ import_react21.default.createElement("section", { key: id, className: "ny-group", "aria-label": label }, /* @__PURE__ */ import_react21.default.createElement("h3", { className: "ny-group-head" }, label), /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, list2.map(needCard)));
   }), embedded && !showAll && active.length > first.size ? /* @__PURE__ */ import_react21.default.createElement("button", { className: "link", type: "button", onClick: () => setShowAll(true) }, "Show all ", active.length) : null, /* @__PURE__ */ import_react21.default.createElement(RecruiterLeads, null), board.needsPutAway.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowAway((v) => !v) }, showAway ? "Hide" : "Show", " ", board.needsPutAway.length, " put away for now ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showAway ? board.needsPutAway.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { className: "need away", key: need.id, ...refAttrs(needRef(need.id), `Needs you \xB7 Put away: ${cleanLabel(need.title || need.work || need.id, 90)}`) }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, [need.source_word, need.kind_label || KIND_LABEL2[need.kind] || "Waiting"].filter(Boolean).join(" \xB7 "))), /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-acts" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "btn small ghost", type: "button", onClick: () => bringBack(need) }, "Bring it back"), /* @__PURE__ */ import_react21.default.createElement("button", { className: "link quiet", type: "button", onClick: () => toggleAsk(need) }, "Ask Hax")), askingId === need.id ? askForm(need) : null, sentToHax.has(need.id) ? sentLine(need.id) : null, itemNotes[need.id] ? /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say urgent-text", role: "alert" }, itemNotes[need.id]) : null))) : null) : null, over.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", "aria-expanded": showOver, onClick: () => setShowOver((v) => !v) }, showOver ? "Hide" : "Show", " ", over.length, " that no longer appl", over.length === 1 ? "ies" : "y", " ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showOver ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, over.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, plainWords(need.title || need.work)), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, need.aside)))))) : null) : null, staleReplies.length ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "ny-putaway" }, /* @__PURE__ */ import_react21.default.createElement("button", { className: "link putaway", type: "button", onClick: () => setShowStale((v) => !v) }, showStale ? "Hide" : "Show", " ", staleReplies.length, " older repl", staleReplies.length === 1 ? "y" : "ies", " set aside ", /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "chev", size: 12 })), showStale ? /* @__PURE__ */ import_react21.default.createElement("div", { className: "fy-list" }, staleReplies.map((need) => /* @__PURE__ */ import_react21.default.createElement("div", { key: need.id, className: "ny-away" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-body ny-away-body" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "need-main" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-ask" }, need.title || need.work), /* @__PURE__ */ import_react21.default.createElement("span", { className: "need-work" }, need.when ? `From ${need.when}` : "Older reply")), /* @__PURE__ */ import_react21.default.createElement("p", { className: "need-say" }, "Kept out of your list because it is more than two weeks old. Open the job or ask Hax if you want to act on it."))))) : null) : null));
-  if (embedded) return cards2;
+  if (embedded) return cards;
   const fromPageEdge = (el) => {
     if (el) el.style.left = `${el.closest(".hj3")?.getBoundingClientRect().left ?? 0}px`;
   };
-  return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-dim", ref: fromPageEdge, "aria-hidden": "true" }), /* @__PURE__ */ import_react21.default.createElement("aside", { className: "needs-side", ref: sideRef, role: "complementary", "aria-label": "Needs you" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-head" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-title" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "needs-side-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Mark, { size: 20 })), /* @__PURE__ */ import_react21.default.createElement("div", null, /* @__PURE__ */ import_react21.default.createElement("h2", null, "Needs you"), count ? /* @__PURE__ */ import_react21.default.createElement("p", null, queueSummary(count, waitingYes)) : null)), /* @__PURE__ */ import_react21.default.createElement("button", { className: "iconbtn", type: "button", onClick: () => setOpen(false), "aria-label": "Close Needs you", title: "Close" }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "close", size: 15 }))), cards2));
+  return /* @__PURE__ */ import_react21.default.createElement(import_react21.default.Fragment, null, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-dim", ref: fromPageEdge, "aria-hidden": "true" }), /* @__PURE__ */ import_react21.default.createElement("aside", { className: "needs-side", ref: sideRef, role: "complementary", "aria-label": "Needs you" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-head" }, /* @__PURE__ */ import_react21.default.createElement("div", { className: "needs-side-title" }, /* @__PURE__ */ import_react21.default.createElement("span", { className: "needs-side-mark", "aria-hidden": "true" }, /* @__PURE__ */ import_react21.default.createElement(Mark, { size: 20 })), /* @__PURE__ */ import_react21.default.createElement("div", null, /* @__PURE__ */ import_react21.default.createElement("h2", null, "Needs you"), count ? /* @__PURE__ */ import_react21.default.createElement("p", null, queueSummary(count, waitingYes)) : null)), /* @__PURE__ */ import_react21.default.createElement("button", { className: "iconbtn", type: "button", onClick: () => setOpen(false), "aria-label": "Close Needs you", title: "Close" }, /* @__PURE__ */ import_react21.default.createElement(Icon2, { name: "close", size: 15 }))), cards));
 }
 function decidedWords(req, decision, out) {
   if (decision !== "allow") return "Declined. Hax was told you said no.";
@@ -69171,7 +69216,7 @@ function LiveLineDock({ useProjection }) {
 }
 
 // app/artifact-host.jsx
-var import_react26 = __toESM(require("react"), 1);
+var import_react28 = __toESM(require("react"), 1);
 
 // app/artifact-store.js
 var import_react25 = require("react");
@@ -69260,7 +69305,14 @@ var KIND_WORD = Object.freeze({
 });
 var artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? "Artifact");
 function shelfArtifacts(artifacts = [], renderers = {}) {
-  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => a?.active === true && typeof renderers?.[a.kind] === "function");
+  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
+    const entry = renderers?.[a?.kind];
+    return a?.active === true && (typeof entry === "function" || typeof entry?.Card === "function");
+  });
+}
+function versionsOf(record) {
+  const list2 = Array.isArray(record?.versions) ? record.versions : [];
+  return [...list2].sort((a, b) => Number(b.version) - Number(a.version));
 }
 function recentTrace(traces = [], { now = Date.now(), withinMs = 10 * 60 * 1e3 } = {}) {
   const list2 = Array.isArray(traces) ? traces : [];
@@ -69270,11 +69322,492 @@ function recentTrace(traces = [], { now = Date.now(), withinMs = 10 * 60 * 1e3 }
   if (!Number.isFinite(at2) || now - at2 > withinMs) return null;
   return last;
 }
+var lineLabel = (key, next, prev) => {
+  if (key === "title") return "Title";
+  if (key === "goal") return "Goal";
+  if (key === "why") return "Why";
+  if (key === "review") return "Review date";
+  if (key.startsWith("step:") || key.startsWith("when:")) {
+    const id = key.slice(key.indexOf(":") + 1);
+    const found = [...next?.steps ?? [], ...prev?.steps ?? []].find((s) => s.id === id);
+    const what = key.startsWith("step:") ? "Step" : "When";
+    return found?.label ? `${what}: ${found.label}` : what;
+  }
+  return key;
+};
+var linesDiff = (prev, next) => {
+  const a = prev?.lines;
+  const b = next?.lines;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return [];
+  const keys = [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])];
+  return keys.filter((key) => String(a[key] ?? "") !== String(b[key] ?? "")).map((key) => ({
+    label: lineLabel(key, next, prev),
+    from: a[key] ?? null,
+    to: b[key] ?? null
+  }));
+};
+var FIELD_ROWS = [["title", "Title"], ["goal", "Goal"], ["status", "Status"], ["next", "Next step"]];
+function versionDiff(previous, next) {
+  if (!previous || !next) return [];
+  const hasLines = previous.lines && next.lines && typeof previous.lines === "object" && typeof next.lines === "object";
+  if (hasLines) {
+    const rows3 = linesDiff(previous, next);
+    if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "") && !rows3.some((row) => row.label === "Review date")) {
+      rows3.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
+    }
+    return rows3;
+  }
+  const rows2 = [];
+  const seen = new Set(rows2.map((row) => row.label));
+  for (const [key, label] of FIELD_ROWS) {
+    if (seen.has(label)) continue;
+    if (String(previous?.[key] ?? "") !== String(next?.[key] ?? "")) rows2.push({ label, from: previous?.[key] ?? null, to: next?.[key] ?? null });
+  }
+  if (String(previous?.review?.on ?? "") !== String(next?.review?.on ?? "")) rows2.push({ label: "Review date", from: previous?.review?.on ?? null, to: next?.review?.on ?? null });
+  return rows2;
+}
+function snapshotOfPlan(s) {
+  if (!s) return null;
+  const steps = (s.parts ?? []).flatMap((p) => p.steps ?? []);
+  const unique3 = [...new Map(steps.map((x) => [x.id, x])).values()];
+  const yours = unique3.filter((x) => x.who === "you");
+  const hax = unique3.filter((x) => x.who !== "you" && !x.yes);
+  const yes = unique3.filter((x) => x.yes);
+  const all2 = [...new Map([...yours, ...hax, ...yes].map((x) => [x.id, x])).values()];
+  const mine = s.status === "agreed" ? yours.find((x) => x.once && x.mark && !x.done?.count) ?? null : null;
+  const next = mine ?? all2.find((x) => !x.done?.count) ?? null;
+  return {
+    title: s.title,
+    goal: s.goal,
+    status: s.status,
+    version: s.version,
+    next: next?.label ?? null,
+    steps: all2.slice(0, 20).map((x) => ({ id: x.id, label: x.label, who: x.who, yes: Boolean(x.yes), done: Boolean(x.done?.count) })),
+    review: { on: s.review?.on ?? null, due: Boolean(s.review?.due) },
+    look: { open: Boolean(s.look?.open), verdict: s.look?.verdict ?? null },
+    proposed: s.proposed ? { version: s.proposed.version, title: s.proposed.title, ready: Boolean(s.proposed.ready) } : null,
+    lines: s.lines ?? null
+  };
+}
+
+// app/plan.jsx
+var import_react27 = __toESM(require("react"), 1);
+
+// app/v3/Fold.jsx
+var import_react26 = __toESM(require("react"), 1);
+var place = (key) => `haxjobs.fold.${getV3().person?.id ?? ""}.${key}`;
+function kept2(key) {
+  try {
+    const v = globalThis.localStorage?.getItem(place(key));
+    return v === null || v === void 0 ? null : v === "1";
+  } catch {
+    return null;
+  }
+}
+function useFold2(key, start = true) {
+  const [chosen, setChosen] = (0, import_react26.useState)({ key, open: kept2(key) });
+  const mine = chosen.key === key ? chosen.open : kept2(key);
+  const open3 = mine ?? start;
+  return [open3, () => {
+    setChosen({ key, open: !open3 });
+    try {
+      globalThis.localStorage?.setItem(place(key), open3 ? "0" : "1");
+    } catch {
+    }
+  }];
+}
+function CardHead({ over, status = null, title, name, onTitle, titleHint, open: open3, onFold, children = null }) {
+  const statusMark = status?.icon ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: status.icon, size: 12 }) : status?.state === "running" ? /* @__PURE__ */ import_react26.default.createElement("span", { className: "hjj-status-dot", "aria-hidden": "true" }) : status?.state === "pending" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "wait", size: 12 }) : status?.state === "done" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "check", size: 12 }) : status?.state === "failed" ? /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "fail", size: 12 }) : null;
+  return /* @__PURE__ */ import_react26.default.createElement("header", { className: "hjj-head", onClick: (e) => {
+    if (!e.target.closest("button, a")) onFold();
+  } }, /* @__PURE__ */ import_react26.default.createElement("div", null, /* @__PURE__ */ import_react26.default.createElement("p", { className: "hjj-co" }, /* @__PURE__ */ import_react26.default.createElement("span", { className: "hjj-top" }, over), status ? /* @__PURE__ */ import_react26.default.createElement("span", { className: `hjj-status is-${status.tone || "quiet"}` }, statusMark, status.label) : null), /* @__PURE__ */ import_react26.default.createElement("h3", null, /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", onClick: onTitle, title: titleHint }, title)), children), /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "hjj-fold", "aria-expanded": open3, "aria-label": `${open3 ? "Fold" : "Open"} ${name}`, title: open3 ? "Fold" : "Open", onClick: onFold }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "chev", size: 16, className: open3 ? "is-up" : "" })));
+}
+
+// app/plan.jsx
+var plainError = (error2) => {
+  const t = String(error2?.message ?? error2).replace(/^(strategy|improve): /, "");
+  return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "That did not go through.";
+};
+var endDot = (text2) => /[.!?]$/.test(text2) ? text2 : `${text2}.`;
+function usePress() {
+  const [busy, setBusy] = (0, import_react27.useState)(false);
+  const [error2, setError] = (0, import_react27.useState)(null);
+  const press = async (body) => {
+    if (busy) return false;
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await planOwner(body);
+      await reloadV3(["plan", "foryou"]);
+      if (out?.unkept) showUndo({ text: "Your choice is saved. It could not be added to your record." });
+      else if (out?.told === false) showUndo({ text: "Saved. Hax could not be reached just now, so send a message when you are ready." });
+      else if (out?.also?.length) showUndo({ text: `Also paused, because it builds on this: ${out.also.join(", ")}` });
+      return out ?? true;
+    } catch (e) {
+      setError(plainError(e));
+      reloadV3(["plan"]).catch(() => {
+      });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { busy, error: error2, press };
+}
+var seenKey = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
+function useChanged(strategy) {
+  let seen = null;
+  try {
+    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey(strategy.id)) ?? "null");
+  } catch {
+    seen = null;
+  }
+  const next = seenNext(seen, strategy);
+  (0, import_react27.useEffect)(() => {
+    try {
+      globalThis.localStorage?.setItem(seenKey(strategy.id), JSON.stringify(next));
+    } catch {
+    }
+  }, [strategy.id, next.base, next.latest]);
+  return changedLines(strategy, next);
+}
+function ConnectionCheck() {
+  const [busy, setBusy] = (0, import_react27.useState)(false);
+  const [note, setNote] = (0, import_react27.useState)(null);
+  const check = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNote(null);
+    try {
+      await reloadV3(["plan", "connections"]);
+      const browser = getV3().data.connections?.browser;
+      setNote(browser?.connected ? "Chrome is connected." : browser?.profile === "HaxjobsDev" ? "Checked just now. The development app uses its temporary browser." : "Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep it open, then try again.");
+    } catch {
+      setNote("Could not check Chrome just now. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-connect-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "btn small primary", disabled: busy, onClick: check }, busy ? "Checking\u2026" : "Check again"), note ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-connect-note", role: "status" }, note) : null);
+}
+function Requirements({ s }) {
+  if (!s.requirements?.length) return null;
+  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-connect hjp-reqs", "aria-label": "What this plan needs" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What this plan needs"), /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-req-list" }, s.requirements.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.key, className: `hjp-req is-${x.state}` }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-req-head" }, /* @__PURE__ */ import_react27.default.createElement("b", null, x.label), /* @__PURE__ */ import_react27.default.createElement("span", null, REQUIREMENT_WORD[x.state] ?? x.state)), x.detail ? /* @__PURE__ */ import_react27.default.createElement("p", null, x.detail) : null, x.action && x.action !== x.detail ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-req-action" }, x.action) : null))), s.requirements.some((x) => x.kind === "connection" && x.state === "missing") ? /* @__PURE__ */ import_react27.default.createElement(ConnectionCheck, null) : null);
+}
+function Words({ k, changed, children }) {
+  if (!(k in changed)) return children;
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, changed[k] ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("s", null, changed[k]), " ") : null, /* @__PURE__ */ import_react27.default.createElement("ins", null, children));
+}
+function Fold({ tone = "", children, action = null }) {
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: `hjp-fold ${tone}`, "data-hj-live": "" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-said" }, children), action);
+}
+var Link = ({ children, ...props }) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-link", ...props }, children);
+var Problem = ({ text: text2 }) => text2 ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-alert", role: "alert" }, text2) : null;
+function Waiting() {
+  const { errors } = useV3();
+  return errors.plan ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card" }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "This could not be opened just now."), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
+  }) }, "Try again"))) : /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card hjf-pending", role: "status" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-pending-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react27.default.createElement("span", null, "Opening\u2026"));
+}
+function Decide({ s, press, busy, children = null }) {
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: `hjp-waits is-${s.waits.for}` }, s.waits.says) : null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, s.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null, s.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, children, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me")));
+}
+function AskHax({ words: words6, children }) {
+  const [state5, setState] = (0, import_react27.useState)("");
+  const send = async () => {
+    setState("sending");
+    try {
+      await sendReply(words6, homeSession.chosen());
+      setState("sent");
+    } catch {
+      setState("failed");
+    }
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: state5 === "sending" || state5 === "sent", onClick: send }, state5 === "sent" ? "Asked" : state5 === "failed" ? "That did not send. Try again" : children);
+}
+function Did({ s, mark, about = null, children }) {
+  const { busy, error: error2, press } = usePress();
+  const [proof, setProof] = (0, import_react27.useState)(null);
+  const did = async (choice = null) => {
+    const out = await press({ action: "did", id: s.id, name: mark.name, about, ...choice ? { choice } : {} });
+    if (out?.proof) setProof({ id: out.proof, choice });
+  };
+  const undo = async () => {
+    if (await press({ action: "undid", id: s.id, proof: proof.id })) setProof(null);
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-did" }, proof ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", { role: "status" }, proof.choice ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "You chose: ", /* @__PURE__ */ import_react27.default.createElement("b", null, proof.choice)) : "Counted"), /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: undo }, "Undo")) : mark.choices ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, mark.choices.map((c) => /* @__PURE__ */ import_react27.default.createElement("button", { key: c, type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => did(c) }, c))) : /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, "aria-label": `Count one: ${mark.label}`, onClick: () => did() }, children ?? "Count one"), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function ChangeDecide({ s, children = null }) {
+  const { busy, error: error2, press } = usePress();
+  const p = s.proposed;
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, p.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: `hjp-waits is-${p.waits.for}` }, p.waits.for === "hax" ? "Hax is still working on this change." : p.waits.says) : null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, p.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: p.version }) }, busy ? "Saving\u2026" : "Agree") : null, p.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish the waiting change to "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => press({ action: "drop_change", id: s.id, version: p.version }) }, "Keep my plan"), children), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function ChangeCard({ s }) {
+  const [open3, fold] = useFold2(`plan:${s.id}:change:${s.proposed.version}`);
+  const read4 = () => openPlan(s.id);
+  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp hjp-change", "data-hj-live": "", "aria-label": `Hax wants to change this plan: ${s.title}` }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: standing(s).words, tone: standing(s).tone, state: standing(s).tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjj-facts" }, "Your plan carries on as it is until you agree.")), open3 ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: read4 }, "See the full plan"))) : null);
+}
+function Counts({ look }) {
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("dl", { className: "hjp-counts" }, look.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react27.default.createElement("dt", null, x.label, x.expected ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-expect" }, ", we hoped for ", x.expected) : null), /* @__PURE__ */ import_react27.default.createElement("dd", null, x.count)))), /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, look.cost.join(". "), "."), look.shared.map((x) => /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note", key: x }, x)), look.owner_runs?.total ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "Your own requests: ", look.owner_runs.total, " ", look.owner_runs.total === 1 ? "run" : "runs", ", ", look.owner_runs.actions, " recorded ", look.owner_runs.actions === 1 ? "action" : "actions", ". They are kept separate from this plan.") : null);
+}
+function LookDecide({ s }) {
+  const { busy, error: error2, press } = usePress();
+  const [record, setRecord] = (0, import_react27.useState)(true);
+  const [hours, setHours] = (0, import_react27.useState)("");
+  const { look } = s;
+  const decide = (choice) => press({ action: "decide", id: s.id, version: s.version, choice, hours, record });
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-suggests" }, "Hax suggests: ", /* @__PURE__ */ import_react27.default.createElement("b", null, look.proposal_words.toLowerCase()), "."), /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-more" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Record this look back"), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-tick" }, /* @__PURE__ */ import_react27.default.createElement("input", { type: "checkbox", checked: record, onChange: (e) => setRecord(e.target.checked) }), /* @__PURE__ */ import_react27.default.createElement("span", null, "Add this to my record, for me only: ", look.learnt)), /* @__PURE__ */ import_react27.default.createElement("small", null, "The plan keeps its own note of this look back either way, and Hax can read it."), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "Hours you put in, if you know", /* @__PURE__ */ import_react27.default.createElement("input", { type: "number", min: "0", max: "1000", step: "0.5", inputMode: "decimal", value: hours, onChange: (e) => setHours(e.target.value) }))), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, look.choices.map(([choice, words6], i) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: choice, className: `hjf-btn ${i === 0 ? "primary" : i === 1 ? "ghost" : "quiet"}`, disabled: busy, onClick: () => decide(choice) }, words6))), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function LookBack({ s }) {
+  const marks = markList(s);
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react27.default.createElement("p", null, /* @__PURE__ */ import_react27.default.createElement("b", null, s.look.title, "."), " ", s.look.because), /* @__PURE__ */ import_react27.default.createElement(Counts, { look: s.look }), marks.length ? /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-marks" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Something not counted yet?"), marks.map((mark) => /* @__PURE__ */ import_react27.default.createElement("div", { key: mark.name }, /* @__PURE__ */ import_react27.default.createElement("span", null, mark.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark })))) : null, /* @__PURE__ */ import_react27.default.createElement(LookDecide, { s }));
+}
+function LegacyPlanLine({ id: asked = "" }) {
+  const { data } = useV3();
+  const { id } = splitCardId(asked);
+  if (!data.plan) return /* @__PURE__ */ import_react27.default.createElement(Fold, null, "Opening the plan\u2026");
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
+  if (!s) return /* @__PURE__ */ import_react27.default.createElement(Fold, { action: /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan() }, "Open plans") }, "A plan from earlier in our talk");
+  return /* @__PURE__ */ import_react27.default.createElement(Fold, { action: /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan(s.id) }, "Open plan") }, "Plan: ", /* @__PURE__ */ import_react27.default.createElement("b", null, s.title));
+}
+function Steps2({ icon, title, steps, tone = "", more = 0 }) {
+  if (!steps.length) return null;
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: `jd-why ${tone}` }, /* @__PURE__ */ import_react27.default.createElement("h4", null, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react27.default.createElement("ul", null, steps.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.id }, x.label, x.when ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.when) : null)), more ? /* @__PURE__ */ import_react27.default.createElement("li", { className: "is-more" }, "and ", more, " more ", more === 1 ? "step" : "steps") : null));
+}
+function PlanCard2({ s }) {
+  return changeStage(s) === "ready" ? /* @__PURE__ */ import_react27.default.createElement(ChangeCard, { s }) : /* @__PURE__ */ import_react27.default.createElement(RunningCard, { s });
+}
+function PlanAnatomy({ s, mine, read: read4, readLabel = "Open the plan" }) {
+  const groups = stepGroups(s);
+  const all2 = [...groups.you, ...groups.hax, ...groups.yes];
+  const steps = all2.filter((x, i) => all2.findIndex((y) => y.id === x.id) === i).slice(0, 3);
+  const next = mine || steps.find((x) => !x.done?.count) || null;
+  if (!s.goal && !steps.length) return null;
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjk-plan" }, s.goal ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjk-plan-sum" }, endDot(s.goal)) : null, next ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjk-next" }, /* @__PURE__ */ import_react27.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react27.default.createElement("strong", null, next.label)) : null, steps.length > 1 ? /* @__PURE__ */ import_react27.default.createElement("ol", { className: "hjk-steps" }, steps.map((x) => {
+    const done2 = Boolean(x.done?.count);
+    const now = x === mine;
+    return /* @__PURE__ */ import_react27.default.createElement("li", { key: x.id, className: done2 ? "is-done" : now ? "is-current" : "is-waiting" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjk-step-mark", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "check", size: 12 }) : now ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjk-step-dot" }) : /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "clock", size: 12 })), /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("strong", null, x.label), /* @__PURE__ */ import_react27.default.createElement("small", null, x.who === "you" ? "You" : "Hax")));
+  })) : null, typeof read4 === "function" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjk-open", onClick: read4 }, readLabel, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "arrow", size: 14 })) : null);
+}
+function RunningCard({ s }) {
+  const { busy, error: error2, press } = usePress();
+  const changed = Object.keys(useChanged(s)).length;
+  const stands = standing(s);
+  const [open3, fold] = useFold2(`plan:${s.id}:${s.status}`, stands.tone === "yours" || s.status === "paused");
+  const read4 = () => openPlan(s.id);
+  const canUndo = s.undo && (s.undo.action === "agree" || s.undo.action === "end" || s.undo.action === "update" && s.status === "draft");
+  const undo = canUndo ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "undo", id: s.id, version: s.version, change_id: s.undo.id }) }, "Undo") : null;
+  const looking = s.status === "agreed" && Boolean(s.look?.open);
+  const g = stepGroups(s);
+  const mine = yoursNow(s);
+  const once = (x) => x.once && s.status !== "draft" ? { ...x, when: x.chose ? `You chose: ${x.chose}` : x.done?.count ? "Done" : "Once" } : x;
+  const readAll = /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: read4 }, "Read it all");
+  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp", "data-hj-live": "", "aria-label": s.title }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine, read: read4 })), !open3 ? null : looking ? /* @__PURE__ */ import_react27.default.createElement(LookBack, { s }) : /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, changed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-changed" }, "Hax changed ", changed, " ", changed === 1 ? "line" : "lines", " since you last read this. They are marked in the whole plan. ", undo) : null, /* @__PURE__ */ import_react27.default.createElement(Requirements, { s }), /* @__PURE__ */ import_react27.default.createElement("div", { className: "jd-whys" }, /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "you", title: "You do", steps: g.you.filter((x) => x !== mine).map(once) }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "play", title: "Hax does", steps: g.hax.map(once), more: g.more, tone: "is-good" }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "lock", title: "Only with your yes", steps: g.yes.map(({ id, label }) => ({ id, label })), tone: "is-worry" }), /* @__PURE__ */ import_react27.default.createElement(Steps2, { icon: "guide", title: "Could hold it back", steps: s.status === "ended" ? [] : s.unsure.slice(0, 1).map((label) => ({ id: label, label })), tone: "is-unknown" })), s.status === "agreed" ? /* @__PURE__ */ import_react27.default.createElement("dl", { className: "hjp-counts" }, s.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react27.default.createElement("dt", null, x.label), /* @__PURE__ */ import_react27.default.createElement("dd", null, x.count ?? 0)))) : null, mine ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hjj-foot" }, /* @__PURE__ */ import_react27.default.createElement("p", null, s.status === "draft" ? s.waits?.says ?? "Nothing starts until you agree." : s.status === "agreed" ? judgeWords(s) : s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : "Nothing in it runs."), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjj-acts" }, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me") : null, s.status === "agreed" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "pause", id: s.id, version: s.version }) }, "Pause") : null, readAll, s.status === "paused" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "resume", id: s.id, version: s.version }) }, "Start again") : null, s.status === "draft" && s.waits?.for === "hax" ? /* @__PURE__ */ import_react27.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, s.ready ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null))), open3 && s.proposed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-undo" }, "Hax is still working on a change to this plan.") : null, open3 && undo && !changed ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-undo" }, undo, " ", s.undo.action === "agree" ? "your yes" : "the last change") : null, /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function DraftDecide({ s }) {
+  const { busy, error: error2, press } = usePress();
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement(Decide, { s, press, busy }), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function PlanHistory({ artifact, current: current2 }) {
+  const versions2 = versionsOf(artifact);
+  return /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history hja-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "History"), versions2.length ? /* @__PURE__ */ import_react27.default.createElement("ol", { className: "hja-versions" }, versions2.map((v) => {
+    const diff = versionDiff(v.snapshot, current2 ?? v.snapshot);
+    return /* @__PURE__ */ import_react27.default.createElement("li", { key: `${v.version}-${v.at}` }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-version-head" }, /* @__PURE__ */ import_react27.default.createElement("b", null, "Version ", v.version), /* @__PURE__ */ import_react27.default.createElement("span", null, versionWords(v.at))), /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-version-say" }, v.summary || "Plan shown"), diff.length ? /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hja-diff" }, diff.map((row) => /* @__PURE__ */ import_react27.default.createElement("li", { key: row.label }, /* @__PURE__ */ import_react27.default.createElement("b", null, row.label), " ", row.from ? /* @__PURE__ */ import_react27.default.createElement("s", null, row.from) : /* @__PURE__ */ import_react27.default.createElement("span", { className: "hja-none" }, "Not set"), " ", /* @__PURE__ */ import_react27.default.createElement("ins", null, row.to ?? "Removed")))) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-same" }, "Same as the plan now."));
+  })) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-same" }, "No earlier versions yet."));
+}
+function PlanShelfCard({ artifact, onOpen }) {
+  const { data, errors } = useV3();
+  const id = splitCardId(artifact?.ref?.id ?? "").id;
+  const [open3, fold] = useFold2(`artifact:${artifact?.id ?? id}`, true);
+  (0, import_react27.useEffect)(() => {
+    if (!data.plan) reloadV3(["plan"]).catch(() => {
+    });
+  }, [id, Boolean(data.plan)]);
+  if (!artifact) return null;
+  if (!data.plan) return errors.plan ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf hjf-card hja-plan-missing" }, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, "This plan could not be read just now.")) : null;
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null;
+  if (!s || !LIVE.includes(s.status)) return null;
+  const stands = standing(s);
+  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjf hjf-card hjj hjp hja-plan-card", "data-hj-artifact-card": artifact.id, "aria-label": s.title }, /* @__PURE__ */ import_react27.default.createElement(CardHead, { over: /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react27.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react27.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: onOpen, titleHint: "Open the plan", open: open3, onFold: fold }), open3 ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-plan-card-body", onClick: (e) => {
+    if (!e.target.closest("button, a")) onOpen?.();
+  } }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine: yoursNow(s), read: onOpen, readLabel: "Open details" })) : null);
+}
+function PlanArtifactSheet({ artifact, onClose = null }) {
+  const { data, errors } = useV3();
+  const id = artifact?.ref?.id ?? "";
+  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null;
+  (0, import_react27.useEffect)(() => {
+    if (!data.plan) reloadV3(["plan"]).catch(() => {
+    });
+  }, [id, Boolean(data.plan)]);
+  (0, import_react27.useEffect)(() => {
+    if (data.plan && (!s || !LIVE.includes(s.status))) onClose?.();
+  }, [Boolean(data.plan), id, s?.status]);
+  (0, import_react27.useEffect)(() => {
+    if (s) refreshArtifacts().catch(() => {
+    });
+  }, [s?.version, s?.status, Boolean(s?.look?.open), s?.proposed?.version]);
+  if (!data.plan && !errors.plan) return /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-wait", role: "status" }, "Opening the plan\u2026");
+  if (!data.plan && errors.plan) return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hja-plan-wait" }, /* @__PURE__ */ import_react27.default.createElement("p", null, "This plan could not be read just now."), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
+  }) }, "Try again"));
+  if (!s || !LIVE.includes(s.status)) return null;
+  const snap2 = snapshotOfPlan(s);
+  const mine = yoursNow(s);
+  const line = s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : judgeWords(s);
+  const openFull = () => {
+    onClose?.();
+    openPlan(s.id);
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hja-plan-sheet", "data-hj-artifact-sheet": artifact.id }, /* @__PURE__ */ import_react27.default.createElement(PlanAnatomy, { s, mine, read: null }), s.look?.open ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "Looking back" }, /* @__PURE__ */ import_react27.default.createElement(LookBack, { s })) : null, s.proposed ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "A change to this plan" }, /* @__PURE__ */ import_react27.default.createElement("h3", { className: "hja-plan-h" }, changeStage(s) === "ready" ? "Hax wants to change this plan" : "Hax is still working on a change"), changeStage(s) === "ready" ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react27.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s })) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, "Your plan carries on as it is until you agree.")) : null, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hja-plan-section", "aria-label": "Your decision on this plan" }, !s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, "Nothing starts until you agree.") : null, /* @__PURE__ */ import_react27.default.createElement(DraftDecide, { s })) : null, mine ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react27.default.createElement("span", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, !s.look?.open && !s.proposed && s.status !== "draft" && line ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hja-plan-note" }, line) : null, /* @__PURE__ */ import_react27.default.createElement(PlanHistory, { artifact, current: snap2 }), /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hja-plan-foot" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: openFull }, "Open plan", /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "arrow", size: 14 }))));
+}
+function Question({ q }) {
+  const { busy, error: error2, press } = usePress();
+  const [typing, setTyping] = (0, import_react27.useState)(false);
+  const [words6, setWords] = (0, import_react27.useState)(q.better ?? "");
+  const say = (decision, more = {}) => press({ action: "answer", id: q.id, decision, ...more });
+  if (q.answered) {
+    const undo = q.answered.can_undo ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "unanswer", id: q.id }) }, "Undo") : null;
+    return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement(Fold, { tone: q.answered.now ? "is-on" : "", action: undo }, q.answered.now ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Your record now says: ", /* @__PURE__ */ import_react27.default.createElement("b", null, q.answered.now)) : q.now ? "Your record stays as it was" : "Left out of your record"), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+  }
+  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjf hjf-card hjp-card", "data-hj-live": "", "aria-label": q.question }, /* @__PURE__ */ import_react27.default.createElement("h3", null, q.question), q.better || q.now ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-two" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react27.default.createElement("p", null, q.now ?? "Nothing yet")), q.better ? /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react27.default.createElement("p", null, q.better)) : null) : null, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjf-note" }, q.matters), typing ? /* @__PURE__ */ import_react27.default.createElement("form", { onSubmit: (e) => {
+    e.preventDefault();
+    if (words6.trim()) say("changed", { words: words6 });
+  } }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field" }, "How should it read?", /* @__PURE__ */ import_react27.default.createElement("textarea", { rows: 3, value: words6, autoFocus: true, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !words6.trim() }, "Save my words"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setTyping(false) }, "Cancel"))) : /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, q.better ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => say("yes") }, "Yes, that is right") : null, q.can_say ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => setTyping(true) }, "Not quite") : null, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => say("no") }, q.now ? "Leave it as it is" : "Leave it out")), !q.better ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Tell Hax in your own words, in the message box.") : null, /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }));
+}
+function QuestionsCard({ ids = [] }) {
+  const { data } = useV3();
+  if (!data.plan) return /* @__PURE__ */ import_react27.default.createElement(Waiting, null);
+  const list2 = data.plan.questions.filter((q) => ids.length ? ids.includes(q.id) : !q.answered);
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack", "data-hj-fence": "improve" }, list2.length ? list2.map((q) => /* @__PURE__ */ import_react27.default.createElement(Question, { key: q.id, q })) : /* @__PURE__ */ import_react27.default.createElement(Fold, { tone: "is-on" }, "No questions about your record are waiting"));
+}
+var usePlanOpen = () => (0, import_react27.useSyncExternalStore)(subscribePlanOpen, planOpen, planOpen);
+function PlanButton() {
+  const { data } = useV3();
+  if (usePlanOpen() !== null || !(data.plan?.strategies ?? []).some((s) => LIVE.includes(s.status))) return null;
+  return /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "foryou", onClick: () => openPlan() }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "plan", size: 14 }), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hax-header-label" }, "Plans"));
+}
+function Row({ s, line, note = null, tone = "", edit = null, children }) {
+  const [asking2, setAsking] = (0, import_react27.useState)(false);
+  const [words6, setWords] = (0, import_react27.useState)("");
+  const [error2, setError] = (0, import_react27.useState)(null);
+  const send = async (e) => {
+    e.preventDefault();
+    if (!words6.trim()) return;
+    try {
+      await sendReply(changeMessage(s.title, line, words6), homeSession.chosen());
+      setAsking(false);
+      setWords("");
+      setError(null);
+      showUndo({ text: "Sent to Hax. The page changes when Hax has rewritten it." });
+    } catch {
+      setError("That did not send. Try again.");
+    }
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-row" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-text" }, children), edit, asking2 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: send }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field" }, "What should be different here?", /* @__PURE__ */ import_react27.default.createElement("textarea", { rows: 2, autoFocus: true, value: words6, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: !words6.trim() }, "Send to Hax"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setAsking(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null), /* @__PURE__ */ import_react27.default.createElement("aside", { className: `${note ? "has-note" : ""} ${tone}` }, note ? /* @__PURE__ */ import_react27.default.createElement("div", null, note) : null, line && s.status !== "ended" && !asking2 ? /* @__PURE__ */ import_react27.default.createElement(Link, { "aria-label": `Change: ${line}`, onClick: () => setAsking(true) }, "Change") : null));
+}
+function When({ s, step, changed }) {
+  const { busy, error: error2, press } = usePress();
+  const [open3, setOpen] = (0, import_react27.useState)(false);
+  const [days, setDays] = (0, import_react27.useState)(step.time?.days ?? []);
+  const [at2, setAt] = (0, import_react27.useState)(step.time?.at ?? "08:00");
+  const words6 = /* @__PURE__ */ import_react27.default.createElement(Words, { k: `when:${step.id}`, changed }, step.when);
+  if (!step.time || s.status === "ended") return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-when" }, step.who === "you" ? "You. " : "", words6);
+  const start = () => {
+    setDays(step.time.days);
+    setAt(step.time.at);
+    setOpen(!open3);
+  };
+  const save3 = async (e) => {
+    e.preventDefault();
+    if (await press({ action: "when", id: s.id, version: s.version, step: step.id, days, at: at2 })) setOpen(false);
+  };
+  return /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-when" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: start }, words6), open3 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-days", role: "group", "aria-label": "Days" }, DAYS.map(([d, name]) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: d, "aria-pressed": days.includes(d), onClick: () => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]) }, name))), /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "At", /* @__PURE__ */ import_react27.default.createElement("input", { type: "time", required: true, value: at2, onChange: (e) => setAt(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !days.length || !at2 }, "Save"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null);
+}
+function ReviewDay({ s, changed }) {
+  const { busy, error: error2, press } = usePress();
+  const [open3, setOpen] = (0, import_react27.useState)(false);
+  const [on, setOn] = (0, import_react27.useState)(s.review.on ?? "");
+  const save3 = async (e) => {
+    e.preventDefault();
+    if (await press({ action: "review_on", id: s.id, version: s.version, on })) setOpen(false);
+  };
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("p", null, "We read this again on ", s.status === "ended" || s.status === "change" ? /* @__PURE__ */ import_react27.default.createElement(Words, { k: "review", changed }, dayWords(s.review.on)) : /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: () => {
+    setOn(s.review.on ?? "");
+    setOpen(!open3);
+  } }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "review", changed: "review" in changed ? { review: dayWords(changed.review) || null } : {} }, dayWords(s.review.on) || "a day we have not picked")), "."), open3 ? /* @__PURE__ */ import_react27.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react27.default.createElement("label", { className: "hjp-field is-row" }, "Look again on", /* @__PURE__ */ import_react27.default.createElement("input", { type: "date", required: true, value: on, onChange: (e) => setOn(e.target.value) })), /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !on }, "Save"), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 })) : null);
+}
+var SURE = { high: "Hax is confident in this", medium: "Hax is fairly sure of this", low: "Hax is not sure of this yet" };
+function Pages({ s, questions, person }) {
+  const stage = changeStage(s);
+  const [asked, setAsked] = (0, import_react27.useState)(null);
+  if (!stage) return /* @__PURE__ */ import_react27.default.createElement(Sheet, { s, questions, person });
+  const show = asked ?? (stage === "ready" ? "change" : "now");
+  return /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-versions", role: "group", "aria-label": "Which version to read" }, [["change", "With the change"], ["now", "As it runs now"]].map(([id, words6]) => /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", key: id, "aria-pressed": show === id, onClick: () => setAsked(id) }, words6))), show === "change" ? /* @__PURE__ */ import_react27.default.createElement(Sheet, { key: "change", s: asChanged(s), questions, person, change: s }) : /* @__PURE__ */ import_react27.default.createElement(Sheet, { key: "now", s, questions, person }));
+}
+function Sheet({ s, questions, person, change = null }) {
+  const { busy, error: error2, press } = usePress();
+  const seen = useChanged(s);
+  const changed = change ? changeMarks(change) : seen;
+  const go2 = (action, more = {}) => press({ action, id: s.id, version: s.version, ...more });
+  const running = s.status === "agreed" || s.status === "paused";
+  return /* @__PURE__ */ import_react27.default.createElement("article", { className: "hjp-sheet" }, /* @__PURE__ */ import_react27.default.createElement("h1", { tabIndex: -1 }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "title", changed }, s.title)), change ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This is how the plan would read. What is new is marked, and nothing changes until you agree.") : null, questions.length ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, questions.map((q) => /* @__PURE__ */ import_react27.default.createElement(Question, { key: q.id, q }))) : null, s.look?.open ? /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-look", "aria-label": "Looking back" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, s.look.title), /* @__PURE__ */ import_react27.default.createElement("p", null, s.look.because), /* @__PURE__ */ import_react27.default.createElement(Counts, { look: s.look }), /* @__PURE__ */ import_react27.default.createElement(LookDecide, { s })) : null, /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: s.goal, note: s.status === "paused" ? "Paused. Nothing in it runs until you start it again." : running && !s.look?.open ? judgeWords(s) : null }, /* @__PURE__ */ import_react27.default.createElement("p", null, "We are going for this: ", /* @__PURE__ */ import_react27.default.createElement("b", null, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "goal", changed }, endDot(s.goal))))), /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: s.why.says, note: s.why.trial ? "A trial, to find out" : SURE[s.why.sure] }, /* @__PURE__ */ import_react27.default.createElement("p", null, /* @__PURE__ */ import_react27.default.createElement(Words, { k: "why", changed }, s.why.says)), s.why.sources.length ? /* @__PURE__ */ import_react27.default.createElement("ul", { className: "hjp-sources" }, s.why.sources.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x.url }, /* @__PURE__ */ import_react27.default.createElement("a", { href: x.url, target: "_blank", rel: "noreferrer noopener" }, x.title), ", ", dayWords(x.date)))) : null, s.why.seen.map((x) => /* @__PURE__ */ import_react27.default.createElement("p", { key: x }, endDot(x)))), s.relies.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What it rests on" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "Why it suits you"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.relies.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react27.default.createElement(Requirements, { s }), s.parts.map((p) => /* @__PURE__ */ import_react27.default.createElement("section", { key: p.name }, /* @__PURE__ */ import_react27.default.createElement("h2", null, p.name), p.steps.map((x) => /* @__PURE__ */ import_react27.default.createElement(
+    Row,
+    {
+      key: x.id,
+      s,
+      line: x.label,
+      tone: x.yes ? "is-ask" : "",
+      note: x.yes ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Nothing goes out without your yes, every time.", x.done?.count ? /* @__PURE__ */ import_react27.default.createElement("b", null, x.done.count, " so far") : null) : x.done?.count ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, x.done.count, " so far"), x.done.says) : null
+    },
+    /* @__PURE__ */ import_react27.default.createElement("p", { className: x.yes ? "is-yes" : "" }, /* @__PURE__ */ import_react27.default.createElement(Words, { k: `step:${x.id}`, changed }, x.label)),
+    /* @__PURE__ */ import_react27.default.createElement(When, { s, step: x, changed }),
+    x.blocked_run ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
+    x.run && x.run.status !== "blocked" && x.run.outcome ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "Last attempt: ", x.run.outcome) : null,
+    !running && x.choices ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "You choose: ", x.choices.join(" or ")) : null,
+    running && x.who === "you" && x.mark && !s.signs.some((sign2) => sign2.mark === x.mark) ? /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: x.mark, label: x.label, choices: x.choices } }, "I did this") : null
+  )))), s.unsure.length || s.cannot_yet.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What could hold it back" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What could hold it back"), /* @__PURE__ */ import_react27.default.createElement("ul", null, [...s.unsure, ...s.cannot_yet].map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, s.not_when.length ? /* @__PURE__ */ import_react27.default.createElement(Row, { s, line: "What we leave out" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "What we leave out"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.not_when.map((x) => /* @__PURE__ */ import_react27.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react27.default.createElement("section", null, /* @__PURE__ */ import_react27.default.createElement("h2", null, "How we will both know it is working"), s.signs.map((x) => /* @__PURE__ */ import_react27.default.createElement(Row, { key: x.id, s, note: running ? /* @__PURE__ */ import_react27.default.createElement("b", null, x.count ?? 0, " so far") : null }, /* @__PURE__ */ import_react27.default.createElement("p", null, x.label, x.expect ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjp-expect" }, ", about ", expectWords(x.expect)) : null), x.mark ? /* @__PURE__ */ import_react27.default.createElement(Did, { s, mark: { name: x.mark, label: x.label } }) : null))), /* @__PURE__ */ import_react27.default.createElement(Row, { s, note: null }, /* @__PURE__ */ import_react27.default.createElement(ReviewDay, { s, changed }), s.review.change_if.length ? /* @__PURE__ */ import_react27.default.createElement("p", null, "We change it if: ", listWords(s.review.change_if)) : null, s.review.stop_if.length ? /* @__PURE__ */ import_react27.default.createElement("p", null, "We stop if: ", listWords(s.review.stop_if)) : null), s.builds_on.length ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "This builds on ", s.builds_on.join(" and "), ".") : null, /* @__PURE__ */ import_react27.default.createElement("footer", { className: "hjp-sign" }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("b", null, "Hax"), change ? "Suggested this change" : /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, "Suggested ", dayWords(s.suggested_at))), /* @__PURE__ */ import_react27.default.createElement("div", null, s.status === "draft" ? /* @__PURE__ */ import_react27.default.createElement(Decide, { s, press, busy }) : null, change ? /* @__PURE__ */ import_react27.default.createElement(ChangeDecide, { s: change }) : null, running ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, person), "Agreed ", dayWords(s.agreed_at), s.status === "paused" ? ", paused now" : "", /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => go2(s.status === "paused" ? "resume" : "pause") }, s.status === "paused" ? "Start again" : "Pause this"), s.status === "paused" ? /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => go2("refuse") }, "Put it aside") : null)) : null, s.status === "ended" ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, /* @__PURE__ */ import_react27.default.createElement("b", null, person), endedWord(s)) : null, s.status === "paused" && s.waits ? /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-waits" }, s.waits.says) : null)), /* @__PURE__ */ import_react27.default.createElement(Problem, { text: error2 }), change ? null : /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "What has changed"), /* @__PURE__ */ import_react27.default.createElement("ul", null, s.changes.map((c) => /* @__PURE__ */ import_react27.default.createElement("li", { key: c.id }, c.says, " ", /* @__PURE__ */ import_react27.default.createElement("span", null, dayWords(c.at)), s.undo?.id === c.id ? /* @__PURE__ */ import_react27.default.createElement(Link, { disabled: busy, onClick: () => go2("undo", { change_id: c.id }) }, "Undo") : null)))));
+}
+var ACTION_WORDS = { job_get_ready: "get it ready", job_apply: "apply for me", prepare_role: "prepare this role", check_role: "check this role", onboard_pack: "get it ready", walk_application: "walk me through it", prepare_interview: "prepare me", lead_ready: "get the lead ready", way_start: "start the way in", way_change: "change the way in", way_ask: "ask about it", person_ask: "ask about them" };
+var STATUS_WORDS = { blocked: "blocked", open: "in progress", done: "done", acted: "did some work", incomplete: "stopped early" };
+function OwnRequests({ list: list2 }) {
+  if (!list2?.length) return null;
+  return /* @__PURE__ */ import_react27.default.createElement("section", { className: "hjp-own", "aria-label": "Your own requests" }, /* @__PURE__ */ import_react27.default.createElement("h2", null, "Your own requests"), /* @__PURE__ */ import_react27.default.createElement("ul", null, list2.map((r) => /* @__PURE__ */ import_react27.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react27.default.createElement("b", null, ACTION_WORDS[r.action] ?? String(r.action ?? "work").replace(/_/g, " ")), r.role ? /* @__PURE__ */ import_react27.default.createElement(import_react27.default.Fragment, null, " for ", /* @__PURE__ */ import_react27.default.createElement("span", null, r.name || r.role)) : null, /* @__PURE__ */ import_react27.default.createElement("small", null, STATUS_WORDS[r.status] ?? r.status, r.outcome ? `: ${r.outcome}` : "", " ", r.actions ? `(${r.actions} recorded ${r.actions === 1 ? "action" : "actions"})` : "")))));
+}
+function AllPlans({ list: list2, own: own2 = [] }) {
+  const live = list2.filter((s) => LIVE.includes(s.status));
+  const over = list2.filter((s) => !LIVE.includes(s.status));
+  return /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-all" }, /* @__PURE__ */ import_react27.default.createElement("h1", { tabIndex: -1 }, "Your plans"), live.length ? /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, live.map((s) => /* @__PURE__ */ import_react27.default.createElement(PlanCard2, { key: s.id, s }))) : /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjp-hint" }, "There is no plan yet. Ask Hax how to get the job you want, and one starts here."), over.length ? /* @__PURE__ */ import_react27.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react27.default.createElement("summary", null, "Stopped or put aside (", over.length, ")"), /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-stack" }, over.map((s) => /* @__PURE__ */ import_react27.default.createElement(PlanCard2, { key: s.id, s })))) : null, /* @__PURE__ */ import_react27.default.createElement(OwnRequests, { list: own2 }));
+}
+function PlanPage() {
+  const { data, person } = useV3();
+  const asked = usePlanOpen();
+  const ref = (0, import_react27.useRef)(null);
+  const strategies = data.plan?.strategies ?? [];
+  const s = planShown(strategies, asked);
+  (0, import_react27.useEffect)(() => {
+    const before = document.activeElement;
+    return () => {
+      if (before?.isConnected) before.focus?.({ preventScroll: true });
+    };
+  }, []);
+  (0, import_react27.useEffect)(() => {
+    if (!ref.current) return;
+    ref.current.scrollTop = 0;
+    ref.current.querySelector("h1")?.focus({ preventScroll: true });
+  }, [s?.id]);
+  return /* @__PURE__ */ import_react27.default.createElement("aside", { className: "hjp-page", "aria-label": s ? s.title : "Your plans", ref, onKeyDown: (e) => {
+    if (e.key === "Escape" && !e.target.closest("form")) {
+      if (s) openPlan();
+      else closePlan();
+    }
+  } }, /* @__PURE__ */ import_react27.default.createElement("div", { className: "hjp-bar" }, s ? /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: () => openPlan() }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "back", size: 13 }), " All plans") : /* @__PURE__ */ import_react27.default.createElement("span", null), /* @__PURE__ */ import_react27.default.createElement(Link, { onClick: closePlan }, "Close")), !data.plan ? /* @__PURE__ */ import_react27.default.createElement(Waiting, null) : s ? /* @__PURE__ */ import_react27.default.createElement(Pages, { key: s.id, s, questions: data.plan.questions.filter((q) => !q.answered), person: person.first }) : /* @__PURE__ */ import_react27.default.createElement(AllPlans, { list: strategies, own: data.plan.own_requests ?? [] }));
+}
 
 // app/artifact-host.jsx
 var import_artifact_host = __toESM(require_artifact_host(), 1);
 var import_hax_tokens = __toESM(require_hax_tokens(), 1);
-var ARTIFACT_RENDERERS = Object.freeze({});
+var ARTIFACT_RENDERERS = Object.freeze({
+  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet }
+});
 var refreshAfterTurn = () => {
   refreshArtifacts().then(() => reloadV3(["plan"]).catch(() => {
   })).catch(() => {
@@ -69293,13 +69826,13 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
     return st?.running === true;
   }) : null;
   const mine = Boolean(sessionId) && ownSession({ list: list2, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
-  const wasRunning = (0, import_react26.useRef)(false);
-  (0, import_react26.useEffect)(() => {
+  const wasRunning = (0, import_react28.useRef)(false);
+  (0, import_react28.useEffect)(() => {
     if (!mine) return;
     loadArtifacts().catch(() => {
     });
   }, [mine]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (!mine) return void 0;
     const refresh2 = () => {
       refreshArtifacts().catch(() => {
@@ -69312,7 +69845,7 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
       globalThis.removeEventListener?.("focus", refresh2);
     };
   }, [mine]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (!mine) {
       wasRunning.current = false;
       return;
@@ -69324,10 +69857,11 @@ function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatu
   const visible = shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS);
   const trace2 = recentTrace(state5.traces);
   if (!visible.length && !trace2 && !state5.error) return null;
-  return /* @__PURE__ */ import_react26.default.createElement("div", { className: "hj3 hja-shelf-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId }, /* @__PURE__ */ import_react26.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react26.default.createElement("div", { className: "hja-shelf", "aria-label": "Artifacts" }, visible.map((artifact) => {
-    const Card5 = ARTIFACT_RENDERERS[artifact.kind];
-    return /* @__PURE__ */ import_react26.default.createElement(Card5, { key: artifact.id, artifact, onOpen: () => openArtifact(artifact.id) });
-  }), trace2 ? /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-trace", role: "status" }, trace2.text) : null, state5.error && !visible.length ? /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-trace hja-trace-bad", role: "status" }, "Artifacts could not be read just now. ", /* @__PURE__ */ import_react26.default.createElement("button", { type: "button", className: "hja-link", onClick: () => {
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hj3 hja-shelf-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-shelf", "aria-label": "Artifacts" }, visible.map((artifact) => {
+    const Card5 = ARTIFACT_RENDERERS[artifact.kind]?.Card;
+    if (typeof Card5 !== "function") return null;
+    return /* @__PURE__ */ import_react28.default.createElement(Card5, { key: artifact.id, artifact, onOpen: () => openArtifact(artifact.id) });
+  }), trace2 ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-trace", role: "status" }, trace2.text) : null, state5.error && !visible.length ? /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-trace hja-trace-bad", role: "status" }, "Artifacts could not be read just now. ", /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "hja-link", onClick: () => {
     refreshArtifacts().catch(() => {
     });
   } }, "Try again")) : null));
@@ -69338,13 +69872,13 @@ function ArtifactSheet({ usePanelInfo } = {}) {
   const activePanel = typeof usePanelInfo === "function" ? usePanelInfo((s) => s?.activePanelId ?? null) : null;
   const record = state5.openId ? state5.artifacts.find((a) => a.id === state5.openId) ?? null : null;
   const onConversation = activePanel === null;
-  const closeRef = (0, import_react26.useRef)(null);
-  const wasOpen = (0, import_react26.useRef)(false);
-  (0, import_react26.useEffect)(() => {
+  const closeRef = (0, import_react28.useRef)(null);
+  const wasOpen = (0, import_react28.useRef)(false);
+  (0, import_react28.useEffect)(() => {
     if (!state5.openId) return;
     if (!record || record.active !== true) closeArtifact();
   }, [state5.openId, record?.id, record?.active]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (!record || !record.active || !onConversation) return void 0;
     const before = globalThis.document?.activeElement ?? null;
     wasOpen.current = true;
@@ -69366,10 +69900,10 @@ function ArtifactSheet({ usePanelInfo } = {}) {
     };
   }, [record?.id, record?.active, onConversation]);
   if (!record || record.active !== true || !onConversation) return null;
-  const Sheet2 = ARTIFACT_RENDERERS[record.kind];
+  const Sheet2 = ARTIFACT_RENDERERS[record.kind]?.Sheet;
   if (typeof Sheet2 !== "function") return null;
   const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, "-")}`;
-  return /* @__PURE__ */ import_react26.default.createElement("div", { className: "hj3 hja-overlay", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact": record.id }, /* @__PURE__ */ import_react26.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react26.default.createElement("div", { className: "hja-scrim", onClick: closeArtifact, "aria-hidden": "true" }), /* @__PURE__ */ import_react26.default.createElement("aside", { className: "hja-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, /* @__PURE__ */ import_react26.default.createElement("header", { className: "hja-sheet-head" }, /* @__PURE__ */ import_react26.default.createElement("div", { className: "hja-sheet-title" }, /* @__PURE__ */ import_react26.default.createElement("p", { className: "hja-sheet-kind" }, artifactKindLabel(record.kind), /* @__PURE__ */ import_react26.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react26.default.createElement("h2", { id: titleId }, record.title)), /* @__PURE__ */ import_react26.default.createElement("button", { ref: closeRef, type: "button", className: "hja-close", onClick: closeArtifact, "aria-label": "Close artifact" }, /* @__PURE__ */ import_react26.default.createElement(Icon2, { name: "close", size: 15 }))), /* @__PURE__ */ import_react26.default.createElement("div", { className: "hja-sheet-body" }, /* @__PURE__ */ import_react26.default.createElement(Sheet2, { artifact: record, onClose: closeArtifact }))));
+  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "hj3 hja-overlay", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact": record.id }, /* @__PURE__ */ import_react28.default.createElement("style", null, import_artifact_host.default + import_hax_tokens.default), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-scrim", onClick: closeArtifact, "aria-hidden": "true" }), /* @__PURE__ */ import_react28.default.createElement("aside", { className: "hja-sheet", role: "dialog", "aria-modal": "true", "aria-labelledby": titleId }, /* @__PURE__ */ import_react28.default.createElement("header", { className: "hja-sheet-head" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-sheet-title" }, /* @__PURE__ */ import_react28.default.createElement("p", { className: "hja-sheet-kind" }, artifactKindLabel(record.kind), /* @__PURE__ */ import_react28.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react28.default.createElement("h2", { id: titleId }, record.title)), /* @__PURE__ */ import_react28.default.createElement("button", { ref: closeRef, type: "button", className: "hja-close", onClick: closeArtifact, "aria-label": "Close artifact" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "close", size: 15 }))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "hja-sheet-body" }, /* @__PURE__ */ import_react28.default.createElement(Sheet2, { artifact: record, onClose: closeArtifact }))));
 }
 
 // app/fences.jsx
@@ -69767,40 +70301,10 @@ function fallbackExcerpt(code, max = 140) {
 }
 
 // app/v3/ChatJob.jsx
-var import_react30 = __toESM(require("react"), 1);
-
-// app/v3/Fold.jsx
-var import_react27 = __toESM(require("react"), 1);
-var place = (key) => `haxjobs.fold.${getV3().person?.id ?? ""}.${key}`;
-function kept2(key) {
-  try {
-    const v = globalThis.localStorage?.getItem(place(key));
-    return v === null || v === void 0 ? null : v === "1";
-  } catch {
-    return null;
-  }
-}
-function useFold2(key, start = true) {
-  const [chosen, setChosen] = (0, import_react27.useState)({ key, open: kept2(key) });
-  const mine = chosen.key === key ? chosen.open : kept2(key);
-  const open3 = mine ?? start;
-  return [open3, () => {
-    setChosen({ key, open: !open3 });
-    try {
-      globalThis.localStorage?.setItem(place(key), open3 ? "0" : "1");
-    } catch {
-    }
-  }];
-}
-function CardHead({ over, status = null, title, name, onTitle, titleHint, open: open3, onFold, children = null }) {
-  const statusMark = status?.icon ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: status.icon, size: 12 }) : status?.state === "running" ? /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjj-status-dot", "aria-hidden": "true" }) : status?.state === "pending" ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "wait", size: 12 }) : status?.state === "done" ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "check", size: 12 }) : status?.state === "failed" ? /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "fail", size: 12 }) : null;
-  return /* @__PURE__ */ import_react27.default.createElement("header", { className: "hjj-head", onClick: (e) => {
-    if (!e.target.closest("button, a")) onFold();
-  } }, /* @__PURE__ */ import_react27.default.createElement("div", null, /* @__PURE__ */ import_react27.default.createElement("p", { className: "hjj-co" }, /* @__PURE__ */ import_react27.default.createElement("span", { className: "hjj-top" }, over), status ? /* @__PURE__ */ import_react27.default.createElement("span", { className: `hjj-status is-${status.tone || "quiet"}` }, statusMark, status.label) : null), /* @__PURE__ */ import_react27.default.createElement("h3", null, /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", onClick: onTitle, title: titleHint }, title)), children), /* @__PURE__ */ import_react27.default.createElement("button", { type: "button", className: "hjj-fold", "aria-expanded": open3, "aria-label": `${open3 ? "Fold" : "Open"} ${name}`, title: open3 ? "Fold" : "Open", onClick: onFold }, /* @__PURE__ */ import_react27.default.createElement(Icon2, { name: "chev", size: 16, className: open3 ? "is-up" : "" })));
-}
+var import_react31 = __toESM(require("react"), 1);
 
 // app/v3/JobDeck.jsx
-var import_react29 = __toESM(require("react"), 1);
+var import_react30 = __toESM(require("react"), 1);
 
 // ../../../../hj/lib/place-format.mjs
 function dayIn(zone, at2 = /* @__PURE__ */ new Date()) {
@@ -71373,9 +71877,9 @@ function nextStep(path) {
 }
 
 // app/v3/PaperSheet.jsx
-var import_react28 = __toESM(require("react"), 1);
+var import_react29 = __toESM(require("react"), 1);
 function PaperSheet({ paper, onClose, attrs = {}, onDiscard = null, busy = false }) {
-  (0, import_react28.useEffect)(() => {
+  (0, import_react29.useEffect)(() => {
     if (!paper) return void 0;
     const onKey = (event) => {
       if (event.key !== "Escape") return;
@@ -71387,9 +71891,9 @@ function PaperSheet({ paper, onClose, attrs = {}, onDiscard = null, busy = false
     return () => document.removeEventListener("keydown", onKey);
   }, [paper, onClose]);
   if (!paper) return null;
-  return /* @__PURE__ */ import_react28.default.createElement("div", { className: "scrim scrim-doc anim", role: "presentation", onMouseDown: (e) => {
+  return /* @__PURE__ */ import_react29.default.createElement("div", { className: "scrim scrim-doc anim", role: "presentation", onMouseDown: (e) => {
     if (e.target === e.currentTarget) onClose();
-  } }, /* @__PURE__ */ import_react28.default.createElement("aside", { className: "doc-sheet anim", role: "dialog", "aria-modal": "true", "aria-label": paper.title }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-head" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-head-main" }, /* @__PURE__ */ import_react28.default.createElement("span", { className: "doc-head-ic" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "file", size: 14 })), /* @__PURE__ */ import_react28.default.createElement("div", null, /* @__PURE__ */ import_react28.default.createElement("h2", null, paper.title), /* @__PURE__ */ import_react28.default.createElement("p", null, "Kept with this job"))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-actions" }, /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "iconbtn", onClick: onClose, "aria-label": "Close the paper" }, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "close", size: 14 })))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-body" }, /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-paper", ...attrs }, /* @__PURE__ */ import_react28.default.createElement(Markdown, { text: String(paper.text || "").replace(/<!--[\s\S]*?-->/g, "").trim() }))), /* @__PURE__ */ import_react28.default.createElement("div", { className: "doc-foot" }, /* @__PURE__ */ import_react28.default.createElement("span", null, /* @__PURE__ */ import_react28.default.createElement(Icon2, { name: "lock", size: 12 }), " Nothing is sent from here."), onDiscard ? /* @__PURE__ */ import_react28.default.createElement("button", { type: "button", className: "btn small quiet doc-drop", disabled: busy, onClick: () => onDiscard(paper) }, busy ? "Discarding\u2026" : "Discard it") : null)));
+  } }, /* @__PURE__ */ import_react29.default.createElement("aside", { className: "doc-sheet anim", role: "dialog", "aria-modal": "true", "aria-label": paper.title }, /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-head" }, /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-head-main" }, /* @__PURE__ */ import_react29.default.createElement("span", { className: "doc-head-ic" }, /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: "file", size: 14 })), /* @__PURE__ */ import_react29.default.createElement("div", null, /* @__PURE__ */ import_react29.default.createElement("h2", null, paper.title), /* @__PURE__ */ import_react29.default.createElement("p", null, "Kept with this job"))), /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-actions" }, /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "iconbtn", onClick: onClose, "aria-label": "Close the paper" }, /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: "close", size: 14 })))), /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-body" }, /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-paper", ...attrs }, /* @__PURE__ */ import_react29.default.createElement(Markdown, { text: String(paper.text || "").replace(/<!--[\s\S]*?-->/g, "").trim() }))), /* @__PURE__ */ import_react29.default.createElement("div", { className: "doc-foot" }, /* @__PURE__ */ import_react29.default.createElement("span", null, /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: "lock", size: 12 }), " Nothing is sent from here."), onDiscard ? /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "btn small quiet doc-drop", disabled: busy, onClick: () => onDiscard(paper) }, busy ? "Discarding\u2026" : "Discard it") : null)));
 }
 var paperTitle = (p) => p.name === "SEND.md" ? "How to send it" : p.title;
 
@@ -71397,9 +71901,9 @@ var paperTitle = (p) => p.name === "SEND.md" ? "How to send it" : p.title;
 var clean10 = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
 var read3 = /* @__PURE__ */ new Map();
 function useRole(appId) {
-  const [view, setView] = (0, import_react29.useState)(() => read3.get(appId) ?? null);
-  const at2 = (0, import_react29.useRef)(appId);
-  const again = (0, import_react29.useCallback)(async () => {
+  const [view, setView] = (0, import_react30.useState)(() => read3.get(appId) ?? null);
+  const at2 = (0, import_react30.useRef)(appId);
+  const again = (0, import_react30.useCallback)(async () => {
     if (!appId) return null;
     try {
       const r = await loadRole(appId);
@@ -71413,7 +71917,7 @@ function useRole(appId) {
       return null;
     }
   }, [appId]);
-  (0, import_react29.useEffect)(() => {
+  (0, import_react30.useEffect)(() => {
     at2.current = appId;
     setView(read3.get(appId) ?? null);
     again();
@@ -71424,27 +71928,27 @@ function useRole(appId) {
   return [view, again];
 }
 function FitReasons({ fit }) {
-  const part = (kind, icon, title, lines) => lines.length ? /* @__PURE__ */ import_react29.default.createElement("div", { className: `jd-why is-${kind}` }, /* @__PURE__ */ import_react29.default.createElement("h4", null, /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react29.default.createElement("ul", null, lines.map((l) => /* @__PURE__ */ import_react29.default.createElement("li", { key: l }, l)))) : null;
-  return /* @__PURE__ */ import_react29.default.createElement("div", { className: "jd-whys" }, part("good", "check", "What fits", fit.good), part("worry", "wait", "What counts against you", fit.worry), part("unknown", "guide", "Still to find out", fit.unknown));
+  const part = (kind, icon, title, lines) => lines.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: `jd-why is-${kind}` }, /* @__PURE__ */ import_react30.default.createElement("h4", null, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react30.default.createElement("ul", null, lines.map((l) => /* @__PURE__ */ import_react30.default.createElement("li", { key: l }, l)))) : null;
+  return /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-whys" }, part("good", "check", "What fits", fit.good), part("worry", "wait", "What counts against you", fit.worry), part("unknown", "guide", "Still to find out", fit.unknown));
 }
 function Reasons({ view }) {
-  if (view === null) return /* @__PURE__ */ import_react29.default.createElement("div", { className: "jd-wait", "aria-label": "Reading the job" }, /* @__PURE__ */ import_react29.default.createElement("i", null), /* @__PURE__ */ import_react29.default.createElement("i", null), /* @__PURE__ */ import_react29.default.createElement("i", null));
+  if (view === null) return /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-wait", "aria-label": "Reading the job" }, /* @__PURE__ */ import_react30.default.createElement("i", null), /* @__PURE__ */ import_react30.default.createElement("i", null), /* @__PURE__ */ import_react30.default.createElement("i", null));
   const fit = view ? view.fit : null;
-  if (!fit?.shown) return /* @__PURE__ */ import_react29.default.createElement("p", { className: "jd-none" }, "Hax kept no short reasons for this one. Open it to read the notes.");
-  return /* @__PURE__ */ import_react29.default.createElement(FitReasons, { fit });
+  if (!fit?.shown) return /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-none" }, "Hax kept no short reasons for this one. Open it to read the notes.");
+  return /* @__PURE__ */ import_react30.default.createElement(FitReasons, { fit });
 }
 function Card2({ row, act: act2, busy, error: error2 }) {
   const [view] = useRole(row.app_id);
-  const [paper, setPaper] = (0, import_react29.useState)(null);
+  const [paper, setPaper] = (0, import_react30.useState)(null);
   const papers = (view?.papers ?? []).filter((p) => p.name !== "SEND.md");
   const actions = actionsOf(row), yes = actions.find((a) => a.primary), no = actions.find((a) => a.id === "aside");
   const has = whoHas(getV3().data, row.app_id);
-  return /* @__PURE__ */ import_react29.default.createElement("article", { className: "jd-card", "aria-label": `${clean10(row.role)} at ${clean10(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react29.default.createElement("header", null, /* @__PURE__ */ import_react29.default.createElement("p", { className: "jd-co" }, clean10(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react29.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react29.default.createElement("h3", null, clean10(row.role) || "Role"), /* @__PURE__ */ import_react29.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react29.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react29.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react29.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react29.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react29.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react29.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react29.default.createElement("footer", null, /* @__PURE__ */ import_react29.default.createElement("p", null, askOf2(row)), /* @__PURE__ */ import_react29.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react29.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react29.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
+  return /* @__PURE__ */ import_react30.default.createElement("article", { className: "jd-card", "aria-label": `${clean10(row.role)} at ${clean10(row.company)}`, ...refAttrs(jobRef(row.app_id), `Jobs \xB7 ${cleanLabel(row.company, 70)}, ${cleanLabel(row.role, 70)}`) }, "      ", /* @__PURE__ */ import_react30.default.createElement("header", null, /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-co" }, clean10(row.company) || "Unknown employer", has ? /* @__PURE__ */ import_react30.default.createElement(Who, { agent: has, named: true }) : null), /* @__PURE__ */ import_react30.default.createElement("h3", null, clean10(row.role) || "Role"), /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-facts" }, cardFacts(row).map((f) => /* @__PURE__ */ import_react30.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text)))), /* @__PURE__ */ import_react30.default.createElement(Reasons, { view }), papers.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-papers" }, /* @__PURE__ */ import_react30.default.createElement("span", null, "What would go"), papers.map((p) => /* @__PURE__ */ import_react30.default.createElement("button", { key: p.name, type: "button", className: "jb-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "file", size: 13 }), paperTitle(p)))) : null, error2 ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "jd-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react30.default.createElement("footer", null, /* @__PURE__ */ import_react30.default.createElement("p", null, askOf2(row)), /* @__PURE__ */ import_react30.default.createElement("span", { className: "jd-acts" }, no ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn quiet", disabled: busy, onClick: () => act2(no) }, no.label) : null, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn ghost", disabled: busy, onClick: () => act2(LATER) }, "Later"), yes ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "btn primary", disabled: busy, onClick: () => act2(yes) }, yes.label) : null)), /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "jd-open", onClick: () => openJob(row.app_id) }, "Open the job ", /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chevR", size: 13 })), /* @__PURE__ */ import_react30.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
 }
 function JobDeck({ rows: rows2, reload, runStop }) {
-  const [front, setFront] = (0, import_react29.useState)(null);
-  const [busy, setBusy] = (0, import_react29.useState)(false);
-  const [error2, setError] = (0, import_react29.useState)(null);
+  const [front, setFront] = (0, import_react30.useState)(null);
+  const [busy, setBusy] = (0, import_react30.useState)(false);
+  const [error2, setError] = (0, import_react30.useState)(null);
   const row = rows2.find((r) => r.app_id === front) ?? rows2[0];
   if (!row) return null;
   const act2 = async (action) => {
@@ -71462,10 +71966,10 @@ function JobDeck({ rows: rows2, reload, runStop }) {
     }
   };
   const rest = rows2.filter((r) => r !== row);
-  return /* @__PURE__ */ import_react29.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react29.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react29.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react29.default.createElement(Card2, { key: row.app_id, row, act: act2, busy, error: error2 })), rest.length ? /* @__PURE__ */ import_react29.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react29.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react29.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react29.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react29.default.createElement("button", { type: "button", onClick: () => {
+  return /* @__PURE__ */ import_react30.default.createElement("div", { className: `jd${rest.length ? "" : " is-one"}` }, /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-stage" }, rest.length ? /* @__PURE__ */ import_react30.default.createElement("span", { className: "jd-under", "aria-hidden": "true" }) : null, /* @__PURE__ */ import_react30.default.createElement(Card2, { key: row.app_id, row, act: act2, busy, error: error2 })), rest.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "jd-next" }, /* @__PURE__ */ import_react30.default.createElement("h3", null, "After this"), /* @__PURE__ */ import_react30.default.createElement("ul", null, rest.slice(0, 7).map((r) => /* @__PURE__ */ import_react30.default.createElement("li", { key: r.app_id }, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", onClick: () => {
     setError(null);
     setFront(r.app_id);
-  } }, /* @__PURE__ */ import_react29.default.createElement("b", null, clean10(r.role)), /* @__PURE__ */ import_react29.default.createElement("span", null, [clean10(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react29.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
+  } }, /* @__PURE__ */ import_react30.default.createElement("b", null, clean10(r.role)), /* @__PURE__ */ import_react30.default.createElement("span", null, [clean10(r.company), ...cardFacts(r).slice(-1).map((f) => f.text.replace(/^Closes/, "closes"))].filter(Boolean).join(", ")))))), rest.length > 7 ? /* @__PURE__ */ import_react30.default.createElement("p", null, "and ", rest.length - 7, " more") : null) : null);
 }
 
 // app/v3/chat-job.js
@@ -71513,13 +72017,13 @@ function chatJob(view) {
 // app/v3/ChatJob.jsx
 function Body({ id, view, again }) {
   const task = useV3().jobTasks?.[id] ?? null;
-  const [busy, setBusy] = (0, import_react30.useState)(null);
-  const [error2, setError] = (0, import_react30.useState)(null);
-  const [paper, setPaper] = (0, import_react30.useState)(null);
+  const [busy, setBusy] = (0, import_react31.useState)(null);
+  const [error2, setError] = (0, import_react31.useState)(null);
+  const [paper, setPaper] = (0, import_react31.useState)(null);
   const job = chatJob(view);
   const papers = (view.papers ?? []).filter((p) => p.name !== "SEND.md");
-  const was = (0, import_react30.useRef)(null);
-  (0, import_react30.useEffect)(() => {
+  const was = (0, import_react31.useRef)(null);
+  (0, import_react31.useEffect)(() => {
     if (!task) {
       was.current = null;
       return void 0;
@@ -71545,392 +72049,37 @@ function Body({ id, view, again }) {
     }
   };
   const { yes, no, later } = job;
-  return /* @__PURE__ */ import_react30.default.createElement(import_react30.default.Fragment, null, job.reasons ? /* @__PURE__ */ import_react30.default.createElement(FitReasons, { fit: job.reasons }) : null, papers.length ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "hjj-papers" }, /* @__PURE__ */ import_react30.default.createElement("h4", null, "Papers in your pack"), papers.map((p) => /* @__PURE__ */ import_react30.default.createElement("button", { key: p.name, type: "button", className: "hjj-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react30.default.createElement("span", null, paperTitle(p)), /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "eye", size: 15 })))) : null, error2 ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hjf-alert", role: "alert" }, error2) : null, task || yes || no || later ? /* @__PURE__ */ import_react30.default.createElement("footer", { className: "hjj-foot" }, task ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hjj-run", onClick: () => openDeskRun(task.sessionId), title: "Watch it work" }, /* @__PURE__ */ import_react30.default.createElement("span", { className: "hjj-dot", "aria-hidden": "true" }), task.label, "\u2026") : null, /* @__PURE__ */ import_react30.default.createElement("span", { className: "hjj-acts" }, !task && no ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: Boolean(busy), onClick: () => act2(no) }, no.label) : null, !task && later ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: Boolean(busy), onClick: () => act2(LATER) }, "Later") : null, !task && yes ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: `hjf-btn ${["restore", "not_later"].includes(yes.id) ? "ghost" : "primary"}`, disabled: Boolean(busy), onClick: () => act2(yes) }, busy === yes.id && yes.kind === "task" ? "Starting\u2026" : yes.label) : null, !yes ? /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => openJob(id) }, "Open the job") : null)) : null, /* @__PURE__ */ import_react30.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
+  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, job.reasons ? /* @__PURE__ */ import_react31.default.createElement(FitReasons, { fit: job.reasons }) : null, papers.length ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjj-papers" }, /* @__PURE__ */ import_react31.default.createElement("h4", null, "Papers in your pack"), papers.map((p) => /* @__PURE__ */ import_react31.default.createElement("button", { key: p.name, type: "button", className: "hjj-paper", onClick: () => setPaper({ ...p, title: paperTitle(p) }) }, /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "file", size: 14 }), /* @__PURE__ */ import_react31.default.createElement("span", null, paperTitle(p)), /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "eye", size: 15 })))) : null, error2 ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-alert", role: "alert" }, error2) : null, task || yes || no || later ? /* @__PURE__ */ import_react31.default.createElement("footer", { className: "hjj-foot" }, task ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjj-run", onClick: () => openDeskRun(task.sessionId), title: "Watch it work" }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjj-dot", "aria-hidden": "true" }), task.label, "\u2026") : null, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjj-acts" }, !task && no ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: Boolean(busy), onClick: () => act2(no) }, no.label) : null, !task && later ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: Boolean(busy), onClick: () => act2(LATER) }, "Later") : null, !task && yes ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: `hjf-btn ${["restore", "not_later"].includes(yes.id) ? "ghost" : "primary"}`, disabled: Boolean(busy), onClick: () => act2(yes) }, busy === yes.id && yes.kind === "task" ? "Starting\u2026" : yes.label) : null, !yes ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => openJob(id) }, "Open the job") : null)) : null, /* @__PURE__ */ import_react31.default.createElement(PaperSheet, { paper, onClose: () => setPaper(null) }));
 }
-var Facts = ({ facts }) => facts.length ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hjj-facts" }, facts.map((f) => /* @__PURE__ */ import_react30.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text))) : null;
+var Facts = ({ facts }) => facts.length ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjj-facts" }, facts.map((f) => /* @__PURE__ */ import_react31.default.createElement("span", { key: f.text, className: f.soon ? "is-soon" : void 0 }, f.text))) : null;
 var initialsOf2 = (name = "") => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-var Employer = ({ view, where }) => /* @__PURE__ */ import_react30.default.createElement("div", { className: "hjj-employer" }, /* @__PURE__ */ import_react30.default.createElement("span", { className: "hjj-employer-mark", "aria-hidden": "true" }, initialsOf2(view.company) || "\u2022"), /* @__PURE__ */ import_react30.default.createElement("span", null, /* @__PURE__ */ import_react30.default.createElement("strong", null, view.company || "Unknown employer"), where ? /* @__PURE__ */ import_react30.default.createElement("small", null, where) : null));
-var Waiting = () => /* @__PURE__ */ import_react30.default.createElement("div", { className: "hjj-wait", "aria-label": "Reading the job" }, /* @__PURE__ */ import_react30.default.createElement("i", null), /* @__PURE__ */ import_react30.default.createElement("i", null));
+var Employer = ({ view, where }) => /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjj-employer" }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjj-employer-mark", "aria-hidden": "true" }, initialsOf2(view.company) || "\u2022"), /* @__PURE__ */ import_react31.default.createElement("span", null, /* @__PURE__ */ import_react31.default.createElement("strong", null, view.company || "Unknown employer"), where ? /* @__PURE__ */ import_react31.default.createElement("small", null, where) : null));
+var Waiting2 = () => /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjj-wait", "aria-label": "Reading the job" }, /* @__PURE__ */ import_react31.default.createElement("i", null), /* @__PURE__ */ import_react31.default.createElement("i", null));
 function ChatJob({ id, kind = "role" }) {
   const [view, again] = useRole(id);
   const [open3, fold] = useFold2(`job:${id}`);
   const has = whoHas(getV3().data, id);
   const job = view ? chatJob(view) : null;
-  if (view === false) return /* @__PURE__ */ import_react30.default.createElement("div", { className: "hjf hjf-card hjj", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `job:${id}` }, /* @__PURE__ */ import_react30.default.createElement("p", { className: "hjf-note" }, "This job is not in your search any more."));
-  return /* @__PURE__ */ import_react30.default.createElement("article", { className: "hjf hjf-card hjj", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `job:${id}`, "aria-label": view ? `${view.role} at ${view.company}` : "A job" }, view ? /* @__PURE__ */ import_react30.default.createElement(import_react30.default.Fragment, null, /* @__PURE__ */ import_react30.default.createElement(CardHead, { over: /* @__PURE__ */ import_react30.default.createElement(import_react30.default.Fragment, null, /* @__PURE__ */ import_react30.default.createElement("span", null, "Job"), /* @__PURE__ */ import_react30.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react30.default.createElement("span", null, "Hax"), has ? /* @__PURE__ */ import_react30.default.createElement(Who, { agent: has, named: true }) : null), status: job ? { label: job.short, tone: view.ended ? "off" : "quiet", state: !view.ended && /^to decide/i.test(job.short) ? "pending" : void 0 } : null, title: view.role, name: `${view.role} at ${view.company}`, onTitle: () => openJob(id), titleHint: "Open the job", open: open3, onFold: fold }, /* @__PURE__ */ import_react30.default.createElement(Employer, { view, where: job?.where }), job?.summary ? /* @__PURE__ */ import_react30.default.createElement("p", { className: "hjj-sum" }, job.summary) : null, /* @__PURE__ */ import_react30.default.createElement(Facts, { facts: job?.facts ?? [] })), open3 ? /* @__PURE__ */ import_react30.default.createElement(Body, { id, view, again }) : null) : /* @__PURE__ */ import_react30.default.createElement(Waiting, null));
+  if (view === false) return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf hjf-card hjj", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `job:${id}` }, /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note" }, "This job is not in your search any more."));
+  return /* @__PURE__ */ import_react31.default.createElement("article", { className: "hjf hjf-card hjj", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `job:${id}`, "aria-label": view ? `${view.role} at ${view.company}` : "A job" }, view ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement(CardHead, { over: /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("span", null, "Job"), /* @__PURE__ */ import_react31.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react31.default.createElement("span", null, "Hax"), has ? /* @__PURE__ */ import_react31.default.createElement(Who, { agent: has, named: true }) : null), status: job ? { label: job.short, tone: view.ended ? "off" : "quiet", state: !view.ended && /^to decide/i.test(job.short) ? "pending" : void 0 } : null, title: view.role, name: `${view.role} at ${view.company}`, onTitle: () => openJob(id), titleHint: "Open the job", open: open3, onFold: fold }, /* @__PURE__ */ import_react31.default.createElement(Employer, { view, where: job?.where }), job?.summary ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjj-sum" }, job.summary) : null, /* @__PURE__ */ import_react31.default.createElement(Facts, { facts: job?.facts ?? [] })), open3 ? /* @__PURE__ */ import_react31.default.createElement(Body, { id, view, again }) : null) : /* @__PURE__ */ import_react31.default.createElement(Waiting2, null));
 }
-function Row({ id, open: open3, onToggle }) {
+function Row2({ id, open: open3, onToggle }) {
   const [view, again] = useRole(id);
   const task = useV3().jobTasks?.[id] ?? null;
   if (view === false) return null;
   const job = view ? chatJob(view) : null;
-  return /* @__PURE__ */ import_react30.default.createElement("li", { className: open3 ? "is-open" : void 0 }, /* @__PURE__ */ import_react30.default.createElement("button", { type: "button", className: "hjj-row", "aria-expanded": open3, onClick: onToggle, disabled: !view }, /* @__PURE__ */ import_react30.default.createElement("span", null, /* @__PURE__ */ import_react30.default.createElement("b", null, view ? view.role : "Reading the job\u2026"), view ? /* @__PURE__ */ import_react30.default.createElement("em", null, [view.company, ...job.facts.map((f) => f.text)].join(" \xB7 ")) : null), task ? /* @__PURE__ */ import_react30.default.createElement("i", null, task.label) : job && !job.ask ? /* @__PURE__ */ import_react30.default.createElement("i", null, job.short) : null, /* @__PURE__ */ import_react30.default.createElement(Icon2, { name: "chev", size: 14, className: open3 ? "is-up" : "" })), open3 && view ? /* @__PURE__ */ import_react30.default.createElement("div", { className: "hjj-open" }, /* @__PURE__ */ import_react30.default.createElement(Body, { id, view, again })) : null);
+  return /* @__PURE__ */ import_react31.default.createElement("li", { className: open3 ? "is-open" : void 0 }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjj-row", "aria-expanded": open3, onClick: onToggle, disabled: !view }, /* @__PURE__ */ import_react31.default.createElement("span", null, /* @__PURE__ */ import_react31.default.createElement("b", null, view ? view.role : "Reading the job\u2026"), view ? /* @__PURE__ */ import_react31.default.createElement("em", null, [view.company, ...job.facts.map((f) => f.text)].join(" \xB7 ")) : null), task ? /* @__PURE__ */ import_react31.default.createElement("i", null, task.label) : job && !job.ask ? /* @__PURE__ */ import_react31.default.createElement("i", null, job.short) : null, /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "chev", size: 14, className: open3 ? "is-up" : "" })), open3 && view ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjj-open" }, /* @__PURE__ */ import_react31.default.createElement(Body, { id, view, again })) : null);
 }
 function ChatJobs({ title, ids, kind = "roles" }) {
-  const [open3, setOpen] = (0, import_react30.useState)(null);
-  return /* @__PURE__ */ import_react30.default.createElement("section", { className: "hjf hjf-card hjj hjj-list", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `jobs:${ids.join(",")}`, "aria-label": title }, /* @__PURE__ */ import_react30.default.createElement("h3", null, title), /* @__PURE__ */ import_react30.default.createElement("ul", null, ids.map((id) => /* @__PURE__ */ import_react30.default.createElement(Row, { key: id, id, open: open3 === id, onToggle: () => setOpen(open3 === id ? null : id) }))));
-}
-
-// app/plan.jsx
-var import_react31 = __toESM(require("react"), 1);
-var plainError = (error2) => {
-  const t = String(error2?.message ?? error2).replace(/^(strategy|improve): /, "");
-  return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}` : "That did not go through.";
-};
-var endDot = (text2) => /[.!?]$/.test(text2) ? text2 : `${text2}.`;
-function usePress() {
-  const [busy, setBusy] = (0, import_react31.useState)(false);
-  const [error2, setError] = (0, import_react31.useState)(null);
-  const press = async (body) => {
-    if (busy) return false;
-    setBusy(true);
-    setError(null);
-    try {
-      const out = await planOwner(body);
-      await reloadV3(["plan", "foryou"]);
-      if (out?.unkept) showUndo({ text: "Your choice is saved. It could not be added to your record." });
-      else if (out?.told === false) showUndo({ text: "Saved. Hax could not be reached just now, so send a message when you are ready." });
-      else if (out?.also?.length) showUndo({ text: `Also paused, because it builds on this: ${out.also.join(", ")}` });
-      return out ?? true;
-    } catch (e) {
-      setError(plainError(e));
-      reloadV3(["plan"]).catch(() => {
-      });
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, error: error2, press };
-}
-var seenKey = (id) => `haxjobs.plan-seen.${getV3().person.id}.${id}`;
-function useChanged(strategy) {
-  let seen = null;
-  try {
-    seen = JSON.parse(globalThis.localStorage?.getItem(seenKey(strategy.id)) ?? "null");
-  } catch {
-    seen = null;
-  }
-  const next = seenNext(seen, strategy);
-  (0, import_react31.useEffect)(() => {
-    try {
-      globalThis.localStorage?.setItem(seenKey(strategy.id), JSON.stringify(next));
-    } catch {
-    }
-  }, [strategy.id, next.base, next.latest]);
-  return changedLines(strategy, next);
-}
-function ConnectionCheck() {
-  const [busy, setBusy] = (0, import_react31.useState)(false);
-  const [note, setNote] = (0, import_react31.useState)(null);
-  const check = async () => {
-    if (busy) return;
-    setBusy(true);
-    setNote(null);
-    try {
-      await reloadV3(["plan", "connections"]);
-      const browser = getV3().data.connections?.browser;
-      setNote(browser?.connected ? "Chrome is connected." : browser?.profile === "HaxjobsDev" ? "Checked just now. The development app uses its temporary browser." : "Checked just now. Chrome is still not connected. Install the HaxJobs extension in Chrome, keep it open, then try again.");
-    } catch {
-      setNote("Could not check Chrome just now. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-connect-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "btn small primary", disabled: busy, onClick: check }, busy ? "Checking\u2026" : "Check again"), note ? /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-connect-note", role: "status" }, note) : null);
-}
-function Requirements({ s }) {
-  if (!s.requirements?.length) return null;
-  return /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjp-connect hjp-reqs", "aria-label": "What this plan needs" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, "What this plan needs"), /* @__PURE__ */ import_react31.default.createElement("ul", { className: "hjp-req-list" }, s.requirements.map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x.key, className: `hjp-req is-${x.state}` }, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-req-head" }, /* @__PURE__ */ import_react31.default.createElement("b", null, x.label), /* @__PURE__ */ import_react31.default.createElement("span", null, REQUIREMENT_WORD[x.state] ?? x.state)), x.detail ? /* @__PURE__ */ import_react31.default.createElement("p", null, x.detail) : null, x.action && x.action !== x.detail ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-req-action" }, x.action) : null))), s.requirements.some((x) => x.kind === "connection" && x.state === "missing") ? /* @__PURE__ */ import_react31.default.createElement(ConnectionCheck, null) : null);
-}
-function Words({ k, changed, children }) {
-  if (!(k in changed)) return children;
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, changed[k] ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("s", null, changed[k]), " ") : null, /* @__PURE__ */ import_react31.default.createElement("ins", null, children));
-}
-var cards = /* @__PURE__ */ new Map();
-function useNewest(id) {
-  const ref = (0, import_react31.useRef)(null);
-  const [newest, setNewest] = (0, import_react31.useState)(true);
-  (0, import_react31.useEffect)(() => {
-    const el = ref.current;
-    if (!el) return void 0;
-    const group = cards.get(id) ?? cards.set(id, /* @__PURE__ */ new Map()).get(id);
-    const check = () => {
-      for (const [one, set3] of group) set3(![...group.keys()].some((other) => other !== one && one.compareDocumentPosition(other) & 4));
-    };
-    group.set(el, setNewest);
-    check();
-    return () => {
-      group.delete(el);
-      check();
-    };
-  }, [id]);
-  return [ref, newest];
-}
-function Fold({ tone = "", children, action = null }) {
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: `hjp-fold ${tone}`, "data-hj-live": "" }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-said" }, children), action);
-}
-var Link = ({ children, ...props }) => /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjp-link", ...props }, children);
-var Problem = ({ text: text2 }) => text2 ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-alert", role: "alert" }, text2) : null;
-function Waiting2() {
-  const { errors } = useV3();
-  return errors.plan ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf hjf-card" }, /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note" }, "This could not be opened just now."), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: () => reloadV3(["plan"]).catch(() => {
-  }) }, "Try again"))) : /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf hjf-card hjf-pending", role: "status" }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjf-pending-dot", "aria-hidden": "true" }), /* @__PURE__ */ import_react31.default.createElement("span", null, "Opening\u2026"));
-}
-function Decide({ s, press, busy, children = null }) {
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, s.waits ? /* @__PURE__ */ import_react31.default.createElement("p", { className: `hjp-waits is-${s.waits.for}` }, s.waits.says) : null, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, s.ready ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null, s.waits?.for === "hax" ? /* @__PURE__ */ import_react31.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, children, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me")));
-}
-function AskHax({ words: words6, children }) {
-  const [state5, setState] = (0, import_react31.useState)("");
-  const send = async () => {
-    setState("sending");
-    try {
-      await sendReply(words6, homeSession.chosen());
-      setState("sent");
-    } catch {
-      setState("failed");
-    }
-  };
-  return /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: state5 === "sending" || state5 === "sent", onClick: send }, state5 === "sent" ? "Asked" : state5 === "failed" ? "That did not send. Try again" : children);
-}
-function Did({ s, mark, about = null, children }) {
-  const { busy, error: error2, press } = usePress();
-  const [proof, setProof] = (0, import_react31.useState)(null);
-  const did = async (choice = null) => {
-    const out = await press({ action: "did", id: s.id, name: mark.name, about, ...choice ? { choice } : {} });
-    if (out?.proof) setProof({ id: out.proof, choice });
-  };
-  const undo = async () => {
-    if (await press({ action: "undid", id: s.id, proof: proof.id })) setProof(null);
-  };
-  return /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-did" }, proof ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("span", { role: "status" }, proof.choice ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, "You chose: ", /* @__PURE__ */ import_react31.default.createElement("b", null, proof.choice)) : "Counted"), /* @__PURE__ */ import_react31.default.createElement(Link, { disabled: busy, onClick: undo }, "Undo")) : mark.choices ? /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjf-acts" }, mark.choices.map((c) => /* @__PURE__ */ import_react31.default.createElement("button", { key: c, type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => did(c) }, c))) : /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, "aria-label": `Count one: ${mark.label}`, onClick: () => did() }, children ?? "Count one"), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-}
-function ChangeDecide({ s, children = null }) {
-  const { busy, error: error2, press } = usePress();
-  const p = s.proposed;
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, p.waits ? /* @__PURE__ */ import_react31.default.createElement("p", { className: `hjp-waits is-${p.waits.for}` }, p.waits.for === "hax" ? "Hax is still working on this change." : p.waits.says) : null, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, p.ready ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: p.version }) }, busy ? "Saving\u2026" : "Agree") : null, p.waits?.for === "hax" ? /* @__PURE__ */ import_react31.default.createElement(AskHax, { words: `Please finish the waiting change to "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => press({ action: "drop_change", id: s.id, version: p.version }) }, "Keep my plan"), children), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-}
-function ChangeCard({ s }) {
-  const [open3, fold] = useFold2(`plan:${s.id}:change:${s.proposed.version}`);
-  const read4 = () => openPlan(s.id);
-  return /* @__PURE__ */ import_react31.default.createElement("article", { className: "hjf hjf-card hjj hjp hjp-change", "data-hj-live": "", "aria-label": `Hax wants to change this plan: ${s.title}` }, /* @__PURE__ */ import_react31.default.createElement(CardHead, { over: /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react31.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react31.default.createElement("span", null, "Hax")), status: { label: standing(s).words, tone: standing(s).tone, state: standing(s).tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjj-facts" }, "Your plan carries on as it is until you agree.")), open3 ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react31.default.createElement("ul", { className: "hjp-list" }, changeList(s, s.proposed).map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x.says, className: x.warns ? "is-warning" : "" }, x.says, x.small ? /* @__PURE__ */ import_react31.default.createElement("small", null, x.small) : null))), /* @__PURE__ */ import_react31.default.createElement(ChangeDecide, { s }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: read4 }, "See the full plan"))) : null);
-}
-function Counts({ look }) {
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("dl", { className: "hjp-counts" }, look.signs.map((x) => /* @__PURE__ */ import_react31.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react31.default.createElement("dt", null, x.label, x.expected ? /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-expect" }, ", we hoped for ", x.expected) : null), /* @__PURE__ */ import_react31.default.createElement("dd", null, x.count)))), /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note" }, look.cost.join(". "), "."), look.shared.map((x) => /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note", key: x }, x)), look.owner_runs?.total ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note" }, "Your own requests: ", look.owner_runs.total, " ", look.owner_runs.total === 1 ? "run" : "runs", ", ", look.owner_runs.actions, " recorded ", look.owner_runs.actions === 1 ? "action" : "actions", ". They are kept separate from this plan.") : null);
-}
-function LookDecide({ s }) {
-  const { busy, error: error2, press } = usePress();
-  const [record, setRecord] = (0, import_react31.useState)(true);
-  const [hours, setHours] = (0, import_react31.useState)("");
-  const { look } = s;
-  const decide = (choice) => press({ action: "decide", id: s.id, version: s.version, choice, hours, record });
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-suggests" }, "Hax suggests: ", /* @__PURE__ */ import_react31.default.createElement("b", null, look.proposal_words.toLowerCase()), "."), /* @__PURE__ */ import_react31.default.createElement("details", { className: "hjp-more" }, /* @__PURE__ */ import_react31.default.createElement("summary", null, "Record this look back"), /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-tick" }, /* @__PURE__ */ import_react31.default.createElement("input", { type: "checkbox", checked: record, onChange: (e) => setRecord(e.target.checked) }), /* @__PURE__ */ import_react31.default.createElement("span", null, "Add this to my record, for me only: ", look.learnt)), /* @__PURE__ */ import_react31.default.createElement("small", null, "The plan keeps its own note of this look back either way, and Hax can read it."), /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-field is-row" }, "Hours you put in, if you know", /* @__PURE__ */ import_react31.default.createElement("input", { type: "number", min: "0", max: "1000", step: "0.5", inputMode: "decimal", value: hours, onChange: (e) => setHours(e.target.value) }))), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, look.choices.map(([choice, words6], i) => /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", key: choice, className: `hjf-btn ${i === 0 ? "primary" : i === 1 ? "ghost" : "quiet"}`, disabled: busy, onClick: () => decide(choice) }, words6))), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-}
-function LookBack({ s }) {
-  const marks = markList(s);
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-body" }, /* @__PURE__ */ import_react31.default.createElement("p", null, /* @__PURE__ */ import_react31.default.createElement("b", null, s.look.title, "."), " ", s.look.because), /* @__PURE__ */ import_react31.default.createElement(Counts, { look: s.look }), marks.length ? /* @__PURE__ */ import_react31.default.createElement("details", { className: "hjp-marks" }, /* @__PURE__ */ import_react31.default.createElement("summary", null, "Something not counted yet?"), marks.map((mark) => /* @__PURE__ */ import_react31.default.createElement("div", { key: mark.name }, /* @__PURE__ */ import_react31.default.createElement("span", null, mark.label), /* @__PURE__ */ import_react31.default.createElement(Did, { s, mark })))) : null, /* @__PURE__ */ import_react31.default.createElement(LookDecide, { s }));
-}
-function DidCard({ s, name, about }) {
-  const mark = markList(s).find((m) => m.name === name);
-  const step = !s.signs.some((x) => x.mark === name);
-  if (!mark) return /* @__PURE__ */ import_react31.default.createElement(Fold, { action: /* @__PURE__ */ import_react31.default.createElement(Link, { onClick: () => openPlan(s.id) }, "Read the plan") }, s.title);
-  return /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjf hjf-card hjp-card", "data-hj-live": "", "aria-label": mark.label }, /* @__PURE__ */ import_react31.default.createElement("h3", null, mark.label), /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-goal" }, mark.choices ? "Your choice, for" : step ? "This one is yours. Tell Hax when it is done, for" : "Did this happen? Only you can say, for", " ", /* @__PURE__ */ import_react31.default.createElement("b", null, s.title), "."), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement(Did, { s, mark, about }, step ? "I did this" : "Yes, count it")));
-}
-function StrategyCard({ id: asked }) {
-  const { data } = useV3();
-  const [ref, newest] = useNewest(asked);
-  const { id, name, about } = splitCardId(asked);
-  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null;
-  return /* @__PURE__ */ import_react31.default.createElement("div", { ref, "data-hj-fence": "strategy" }, !data.plan ? /* @__PURE__ */ import_react31.default.createElement(Waiting2, null) : !s ? /* @__PURE__ */ import_react31.default.createElement(Fold, null, "A plan that is no longer kept") : !newest ? /* @__PURE__ */ import_react31.default.createElement(Fold, { action: /* @__PURE__ */ import_react31.default.createElement(Link, { onClick: () => openPlan(id) }, "Open") }, s.title, ", earlier in our talk") : name ? /* @__PURE__ */ import_react31.default.createElement(DidCard, { s, name, about }) : changeStage(s) === "writing" ? /* @__PURE__ */ import_react31.default.createElement(Fold, { action: /* @__PURE__ */ import_react31.default.createElement(Link, { onClick: () => openPlan(id) }, "Read the plan") }, "Hax is still working on a change to ", /* @__PURE__ */ import_react31.default.createElement("b", null, s.title)) : /* @__PURE__ */ import_react31.default.createElement(PlanCard2, { s }));
-}
-function Steps2({ icon, title, steps, tone = "", more = 0 }) {
-  if (!steps.length) return null;
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: `jd-why ${tone}` }, /* @__PURE__ */ import_react31.default.createElement("h4", null, /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: icon, size: 13 }), " ", title), /* @__PURE__ */ import_react31.default.createElement("ul", null, steps.map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x.id }, x.label, x.when ? /* @__PURE__ */ import_react31.default.createElement("small", null, x.when) : null)), more ? /* @__PURE__ */ import_react31.default.createElement("li", { className: "is-more" }, "and ", more, " more ", more === 1 ? "step" : "steps") : null));
-}
-function PlanCard2({ s }) {
-  return changeStage(s) === "ready" ? /* @__PURE__ */ import_react31.default.createElement(ChangeCard, { s }) : /* @__PURE__ */ import_react31.default.createElement(RunningCard, { s });
-}
-function PlanAnatomy({ s, mine, read: read4 }) {
-  const groups = stepGroups(s);
-  const all2 = [...groups.you, ...groups.hax, ...groups.yes];
-  const steps = all2.filter((x, i) => all2.findIndex((y) => y.id === x.id) === i).slice(0, 3);
-  const next = mine || steps.find((x) => !x.done?.count) || null;
-  if (!s.goal && !steps.length) return null;
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjk-plan" }, s.goal ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjk-plan-sum" }, endDot(s.goal)) : null, next ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjk-next" }, /* @__PURE__ */ import_react31.default.createElement("span", null, "Next"), /* @__PURE__ */ import_react31.default.createElement("strong", null, next.label)) : null, steps.length > 1 ? /* @__PURE__ */ import_react31.default.createElement("ol", { className: "hjk-steps" }, steps.map((x) => {
-    const done2 = Boolean(x.done?.count);
-    const now = x === mine;
-    return /* @__PURE__ */ import_react31.default.createElement("li", { key: x.id, className: done2 ? "is-done" : now ? "is-current" : "is-waiting" }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjk-step-mark", "aria-hidden": "true" }, done2 ? /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "check", size: 12 }) : now ? /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjk-step-dot" }) : /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "clock", size: 12 })), /* @__PURE__ */ import_react31.default.createElement("span", null, /* @__PURE__ */ import_react31.default.createElement("strong", null, x.label), /* @__PURE__ */ import_react31.default.createElement("small", null, x.who === "you" ? "You" : "Hax")));
-  })) : null, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjk-open", onClick: read4 }, "Open the plan", /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "arrow", size: 14 })));
-}
-function RunningCard({ s }) {
-  const { busy, error: error2, press } = usePress();
-  const changed = Object.keys(useChanged(s)).length;
-  const stands = standing(s);
-  const [open3, fold] = useFold2(`plan:${s.id}:${s.status}`, stands.tone === "yours" || s.status === "paused");
-  const read4 = () => openPlan(s.id);
-  const canUndo = s.undo && (s.undo.action === "agree" || s.undo.action === "end" || s.undo.action === "update" && s.status === "draft");
-  const undo = canUndo ? /* @__PURE__ */ import_react31.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "undo", id: s.id, version: s.version, change_id: s.undo.id }) }, "Undo") : null;
-  const looking = s.status === "agreed" && Boolean(s.look?.open);
-  const g = stepGroups(s);
-  const mine = yoursNow(s);
-  const once = (x) => x.once && s.status !== "draft" ? { ...x, when: x.chose ? `You chose: ${x.chose}` : x.done?.count ? "Done" : "Once" } : x;
-  const readAll = /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", onClick: read4 }, "Read it all");
-  return /* @__PURE__ */ import_react31.default.createElement("article", { className: "hjf hjf-card hjj hjp", "data-hj-live": "", "aria-label": s.title }, /* @__PURE__ */ import_react31.default.createElement(CardHead, { over: /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("span", null, "Plan"), /* @__PURE__ */ import_react31.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), /* @__PURE__ */ import_react31.default.createElement("span", null, "Hax")), status: { label: stands.words, tone: stands.tone, state: stands.tone === "yours" ? "pending" : void 0 }, title: s.title, name: s.title, onTitle: read4, titleHint: "Read the whole plan", open: open3, onFold: fold }, /* @__PURE__ */ import_react31.default.createElement(PlanAnatomy, { s, mine, read: read4 })), !open3 ? null : looking ? /* @__PURE__ */ import_react31.default.createElement(LookBack, { s }) : /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, changed ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-changed" }, "Hax changed ", changed, " ", changed === 1 ? "line" : "lines", " since you last read this. They are marked in the whole plan. ", undo) : null, /* @__PURE__ */ import_react31.default.createElement(Requirements, { s }), /* @__PURE__ */ import_react31.default.createElement("div", { className: "jd-whys" }, /* @__PURE__ */ import_react31.default.createElement(Steps2, { icon: "you", title: "You do", steps: g.you.filter((x) => x !== mine).map(once) }), /* @__PURE__ */ import_react31.default.createElement(Steps2, { icon: "play", title: "Hax does", steps: g.hax.map(once), more: g.more, tone: "is-good" }), /* @__PURE__ */ import_react31.default.createElement(Steps2, { icon: "lock", title: "Only with your yes", steps: g.yes.map(({ id, label }) => ({ id, label })), tone: "is-worry" }), /* @__PURE__ */ import_react31.default.createElement(Steps2, { icon: "guide", title: "Could hold it back", steps: s.status === "ended" ? [] : s.unsure.slice(0, 1).map((label) => ({ id: label, label })), tone: "is-unknown" })), s.status === "agreed" ? /* @__PURE__ */ import_react31.default.createElement("dl", { className: "hjp-counts" }, s.signs.map((x) => /* @__PURE__ */ import_react31.default.createElement("div", { key: x.id }, /* @__PURE__ */ import_react31.default.createElement("dt", null, x.label), /* @__PURE__ */ import_react31.default.createElement("dd", null, x.count ?? 0)))) : null, mine ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-mine" }, /* @__PURE__ */ import_react31.default.createElement("span", null, /* @__PURE__ */ import_react31.default.createElement("b", null, "Yours to do now"), mine.label), /* @__PURE__ */ import_react31.default.createElement(Did, { s, mark: { name: mine.mark, label: mine.label, choices: mine.choices } }, "I did this")) : null, /* @__PURE__ */ import_react31.default.createElement("footer", { className: "hjj-foot" }, /* @__PURE__ */ import_react31.default.createElement("p", null, s.status === "draft" ? s.waits?.says ?? "Nothing starts until you agree." : s.status === "agreed" ? judgeWords(s) : s.status === "paused" ? s.waits?.says ?? "Nothing in it runs until you start it again." : "Nothing in it runs."), /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjj-acts" }, s.status === "draft" ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "refuse", id: s.id, version: s.version }) }, "Not for me") : null, s.status === "agreed" ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => press({ action: "pause", id: s.id, version: s.version }) }, "Pause") : null, readAll, s.status === "paused" ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "resume", id: s.id, version: s.version }) }, "Start again") : null, s.status === "draft" && s.waits?.for === "hax" ? /* @__PURE__ */ import_react31.default.createElement(AskHax, { words: `Please finish "${s.title}" and have it checked, so I can agree to it.` }, "Ask Hax to finish it") : null, s.ready ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => press({ action: "agree", id: s.id, version: s.version }) }, busy ? "Saving\u2026" : "Agree") : null))), open3 && s.proposed ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-undo" }, "Hax is still working on a change to this plan.") : null, open3 && undo && !changed ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-undo" }, undo, " ", s.undo.action === "agree" ? "your yes" : "the last change") : null, /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-}
-function Question({ q }) {
-  const { busy, error: error2, press } = usePress();
-  const [typing, setTyping] = (0, import_react31.useState)(false);
-  const [words6, setWords] = (0, import_react31.useState)(q.better ?? "");
-  const say = (decision, more = {}) => press({ action: "answer", id: q.id, decision, ...more });
-  if (q.answered) {
-    const undo = q.answered.can_undo ? /* @__PURE__ */ import_react31.default.createElement(Link, { disabled: busy, onClick: () => press({ action: "unanswer", id: q.id }) }, "Undo") : null;
-    return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement(Fold, { tone: q.answered.now ? "is-on" : "", action: undo }, q.answered.now ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, "Your record now says: ", /* @__PURE__ */ import_react31.default.createElement("b", null, q.answered.now)) : q.now ? "Your record stays as it was" : "Left out of your record"), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-  }
-  return /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjf hjf-card hjp-card", "data-hj-live": "", "aria-label": q.question }, /* @__PURE__ */ import_react31.default.createElement("h3", null, q.question), q.better || q.now ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-two" }, /* @__PURE__ */ import_react31.default.createElement("div", null, /* @__PURE__ */ import_react31.default.createElement("small", null, q.guess ? "Hax worked this out, you never said it" : "Your record says"), /* @__PURE__ */ import_react31.default.createElement("p", null, q.now ?? "Nothing yet")), q.better ? /* @__PURE__ */ import_react31.default.createElement("div", null, /* @__PURE__ */ import_react31.default.createElement("small", null, "Hax would write"), /* @__PURE__ */ import_react31.default.createElement("p", null, q.better)) : null) : null, /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjf-note" }, q.matters), typing ? /* @__PURE__ */ import_react31.default.createElement("form", { onSubmit: (e) => {
-    e.preventDefault();
-    if (words6.trim()) say("changed", { words: words6 });
-  } }, /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-field" }, "How should it read?", /* @__PURE__ */ import_react31.default.createElement("textarea", { rows: 3, value: words6, autoFocus: true, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !words6.trim() }, "Save my words"), /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setTyping(false) }, "Cancel"))) : /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, q.better ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn primary", disabled: busy, onClick: () => say("yes") }, "Yes, that is right") : null, q.can_say ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => setTyping(true) }, "Not quite") : null, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => say("no") }, q.now ? "Leave it as it is" : "Leave it out")), !q.better ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "Tell Hax in your own words, in the message box.") : null, /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }));
-}
-function QuestionsCard({ ids = [] }) {
-  const { data } = useV3();
-  if (!data.plan) return /* @__PURE__ */ import_react31.default.createElement(Waiting2, null);
-  const list2 = data.plan.questions.filter((q) => ids.length ? ids.includes(q.id) : !q.answered);
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-stack", "data-hj-fence": "improve" }, list2.length ? list2.map((q) => /* @__PURE__ */ import_react31.default.createElement(Question, { key: q.id, q })) : /* @__PURE__ */ import_react31.default.createElement(Fold, { tone: "is-on" }, "No questions about your record are waiting"));
-}
-function StrategiesCard() {
-  const { data } = useV3();
-  if (!data.plan) return /* @__PURE__ */ import_react31.default.createElement(Waiting2, null);
-  const list2 = data.plan.strategies.filter((s) => LIVE.includes(s.status));
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-stack", "data-hj-fence": "strategies" }, list2.length ? list2.map((s) => /* @__PURE__ */ import_react31.default.createElement(PlanCard2, { key: s.id, s })) : /* @__PURE__ */ import_react31.default.createElement(Fold, null, "We have not agreed a plan yet"));
-}
-var usePlanOpen = () => (0, import_react31.useSyncExternalStore)(subscribePlanOpen, planOpen, planOpen);
-function PlanButton() {
-  const { data } = useV3();
-  if (usePlanOpen() !== null || !(data.plan?.strategies ?? []).some((s) => LIVE.includes(s.status))) return null;
-  return /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "foryou", onClick: () => openPlan() }, /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "plan", size: 14 }), /* @__PURE__ */ import_react31.default.createElement("span", { className: "hax-header-label" }, "Plans"));
-}
-function Row2({ s, line, note = null, tone = "", edit = null, children }) {
-  const [asking2, setAsking] = (0, import_react31.useState)(false);
-  const [words6, setWords] = (0, import_react31.useState)("");
-  const [error2, setError] = (0, import_react31.useState)(null);
-  const send = async (e) => {
-    e.preventDefault();
-    if (!words6.trim()) return;
-    try {
-      await sendReply(changeMessage(s.title, line, words6), homeSession.chosen());
-      setAsking(false);
-      setWords("");
-      setError(null);
-      showUndo({ text: "Sent to Hax. The page changes when Hax has rewritten it." });
-    } catch {
-      setError("That did not send. Try again.");
-    }
-  };
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-row" }, /* @__PURE__ */ import_react31.default.createElement("div", null, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-text" }, children), edit, asking2 ? /* @__PURE__ */ import_react31.default.createElement("form", { className: "hjp-edit", onSubmit: send }, /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-field" }, "What should be different here?", /* @__PURE__ */ import_react31.default.createElement("textarea", { rows: 2, autoFocus: true, value: words6, onChange: (e) => setWords(e.target.value) })), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: !words6.trim() }, "Send to Hax"), /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setAsking(false) }, "Cancel")), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 })) : null), /* @__PURE__ */ import_react31.default.createElement("aside", { className: `${note ? "has-note" : ""} ${tone}` }, note ? /* @__PURE__ */ import_react31.default.createElement("div", null, note) : null, line && s.status !== "ended" && !asking2 ? /* @__PURE__ */ import_react31.default.createElement(Link, { "aria-label": `Change: ${line}`, onClick: () => setAsking(true) }, "Change") : null));
-}
-function When({ s, step, changed }) {
-  const { busy, error: error2, press } = usePress();
-  const [open3, setOpen] = (0, import_react31.useState)(false);
-  const [days, setDays] = (0, import_react31.useState)(step.time?.days ?? []);
-  const [at2, setAt] = (0, import_react31.useState)(step.time?.at ?? "08:00");
-  const words6 = /* @__PURE__ */ import_react31.default.createElement(Words, { k: `when:${step.id}`, changed }, step.when);
-  if (!step.time || s.status === "ended") return /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-when" }, step.who === "you" ? "You. " : "", words6);
-  const start = () => {
-    setDays(step.time.days);
-    setAt(step.time.at);
-    setOpen(!open3);
-  };
-  const save3 = async (e) => {
-    e.preventDefault();
-    if (await press({ action: "when", id: s.id, version: s.version, step: step.id, days, at: at2 })) setOpen(false);
-  };
-  return /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-when" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: start }, words6), open3 ? /* @__PURE__ */ import_react31.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-days", role: "group", "aria-label": "Days" }, DAYS.map(([d, name]) => /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", key: d, "aria-pressed": days.includes(d), onClick: () => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]) }, name))), /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-field is-row" }, "At", /* @__PURE__ */ import_react31.default.createElement("input", { type: "time", required: true, value: at2, onChange: (e) => setAt(e.target.value) })), /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !days.length || !at2 }, "Save"), /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 })) : null);
-}
-function ReviewDay({ s, changed }) {
-  const { busy, error: error2, press } = usePress();
-  const [open3, setOpen] = (0, import_react31.useState)(false);
-  const [on, setOn] = (0, import_react31.useState)(s.review.on ?? "");
-  const save3 = async (e) => {
-    e.preventDefault();
-    if (await press({ action: "review_on", id: s.id, version: s.version, on })) setOpen(false);
-  };
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("p", null, "We read this again on ", s.status === "ended" || s.status === "change" ? /* @__PURE__ */ import_react31.default.createElement(Words, { k: "review", changed }, dayWords(s.review.on)) : /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjp-press", "aria-expanded": open3, onClick: () => {
-    setOn(s.review.on ?? "");
-    setOpen(!open3);
-  } }, /* @__PURE__ */ import_react31.default.createElement(Words, { k: "review", changed: "review" in changed ? { review: dayWords(changed.review) || null } : {} }, dayWords(s.review.on) || "a day we have not picked")), "."), open3 ? /* @__PURE__ */ import_react31.default.createElement("form", { className: "hjp-edit", onSubmit: save3 }, /* @__PURE__ */ import_react31.default.createElement("label", { className: "hjp-field is-row" }, "Look again on", /* @__PURE__ */ import_react31.default.createElement("input", { type: "date", required: true, value: on, onChange: (e) => setOn(e.target.value) })), /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "submit", className: "hjf-btn primary", disabled: busy || !on }, "Save"), /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", onClick: () => setOpen(false) }, "Cancel")), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 })) : null);
-}
-var SURE = { high: "Hax is confident in this", medium: "Hax is fairly sure of this", low: "Hax is not sure of this yet" };
-function Pages({ s, questions, person }) {
-  const stage = changeStage(s);
-  const [asked, setAsked] = (0, import_react31.useState)(null);
-  if (!stage) return /* @__PURE__ */ import_react31.default.createElement(Sheet, { s, questions, person });
-  const show = asked ?? (stage === "ready" ? "change" : "now");
-  return /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-versions", role: "group", "aria-label": "Which version to read" }, [["change", "With the change"], ["now", "As it runs now"]].map(([id, words6]) => /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", key: id, "aria-pressed": show === id, onClick: () => setAsked(id) }, words6))), show === "change" ? /* @__PURE__ */ import_react31.default.createElement(Sheet, { key: "change", s: asChanged(s), questions, person, change: s }) : /* @__PURE__ */ import_react31.default.createElement(Sheet, { key: "now", s, questions, person }));
-}
-function Sheet({ s, questions, person, change = null }) {
-  const { busy, error: error2, press } = usePress();
-  const seen = useChanged(s);
-  const changed = change ? changeMarks(change) : seen;
-  const go2 = (action, more = {}) => press({ action, id: s.id, version: s.version, ...more });
-  const running = s.status === "agreed" || s.status === "paused";
-  return /* @__PURE__ */ import_react31.default.createElement("article", { className: "hjp-sheet" }, /* @__PURE__ */ import_react31.default.createElement("h1", { tabIndex: -1 }, /* @__PURE__ */ import_react31.default.createElement(Words, { k: "title", changed }, s.title)), change ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "This is how the plan would read. What is new is marked, and nothing changes until you agree.") : null, questions.length ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-stack" }, questions.map((q) => /* @__PURE__ */ import_react31.default.createElement(Question, { key: q.id, q }))) : null, s.look?.open ? /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjp-look", "aria-label": "Looking back" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, s.look.title), /* @__PURE__ */ import_react31.default.createElement("p", null, s.look.because), /* @__PURE__ */ import_react31.default.createElement(Counts, { look: s.look }), /* @__PURE__ */ import_react31.default.createElement(LookDecide, { s })) : null, /* @__PURE__ */ import_react31.default.createElement(Row2, { s, line: s.goal, note: s.status === "paused" ? "Paused. Nothing in it runs until you start it again." : running && !s.look?.open ? judgeWords(s) : null }, /* @__PURE__ */ import_react31.default.createElement("p", null, "We are going for this: ", /* @__PURE__ */ import_react31.default.createElement("b", null, /* @__PURE__ */ import_react31.default.createElement(Words, { k: "goal", changed }, endDot(s.goal))))), /* @__PURE__ */ import_react31.default.createElement(Row2, { s, line: s.why.says, note: s.why.trial ? "A trial, to find out" : SURE[s.why.sure] }, /* @__PURE__ */ import_react31.default.createElement("p", null, /* @__PURE__ */ import_react31.default.createElement(Words, { k: "why", changed }, s.why.says)), s.why.sources.length ? /* @__PURE__ */ import_react31.default.createElement("ul", { className: "hjp-sources" }, s.why.sources.map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x.url }, /* @__PURE__ */ import_react31.default.createElement("a", { href: x.url, target: "_blank", rel: "noreferrer noopener" }, x.title), ", ", dayWords(x.date)))) : null, s.why.seen.map((x) => /* @__PURE__ */ import_react31.default.createElement("p", { key: x }, endDot(x)))), s.relies.length ? /* @__PURE__ */ import_react31.default.createElement(Row2, { s, line: "What it rests on" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, "Why it suits you"), /* @__PURE__ */ import_react31.default.createElement("ul", null, s.relies.map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react31.default.createElement(Requirements, { s }), s.parts.map((p) => /* @__PURE__ */ import_react31.default.createElement("section", { key: p.name }, /* @__PURE__ */ import_react31.default.createElement("h2", null, p.name), p.steps.map((x) => /* @__PURE__ */ import_react31.default.createElement(
-    Row2,
-    {
-      key: x.id,
-      s,
-      line: x.label,
-      tone: x.yes ? "is-ask" : "",
-      note: x.yes ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, "Nothing goes out without your yes, every time.", x.done?.count ? /* @__PURE__ */ import_react31.default.createElement("b", null, x.done.count, " so far") : null) : x.done?.count ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("b", null, x.done.count, " so far"), x.done.says) : null
-    },
-    /* @__PURE__ */ import_react31.default.createElement("p", { className: x.yes ? "is-yes" : "" }, /* @__PURE__ */ import_react31.default.createElement(Words, { k: `step:${x.id}`, changed }, x.label)),
-    /* @__PURE__ */ import_react31.default.createElement(When, { s, step: x, changed }),
-    x.blocked_run ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, x.blocked_run.says) : x.blocked ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "This step waits until the needed requirements above are ready.") : null,
-    x.run && x.run.status !== "blocked" && x.run.outcome ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "Last attempt: ", x.run.outcome) : null,
-    !running && x.choices ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "You choose: ", x.choices.join(" or ")) : null,
-    running && x.who === "you" && x.mark && !s.signs.some((sign2) => sign2.mark === x.mark) ? /* @__PURE__ */ import_react31.default.createElement(Did, { s, mark: { name: x.mark, label: x.label, choices: x.choices } }, "I did this") : null
-  )))), s.unsure.length || s.cannot_yet.length ? /* @__PURE__ */ import_react31.default.createElement(Row2, { s, line: "What could hold it back" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, "What could hold it back"), /* @__PURE__ */ import_react31.default.createElement("ul", null, [...s.unsure, ...s.cannot_yet].map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x }, x)))) : null, s.not_when.length ? /* @__PURE__ */ import_react31.default.createElement(Row2, { s, line: "What we leave out" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, "What we leave out"), /* @__PURE__ */ import_react31.default.createElement("ul", null, s.not_when.map((x) => /* @__PURE__ */ import_react31.default.createElement("li", { key: x }, x)))) : null, /* @__PURE__ */ import_react31.default.createElement("section", null, /* @__PURE__ */ import_react31.default.createElement("h2", null, "How we will both know it is working"), s.signs.map((x) => /* @__PURE__ */ import_react31.default.createElement(Row2, { key: x.id, s, note: running ? /* @__PURE__ */ import_react31.default.createElement("b", null, x.count ?? 0, " so far") : null }, /* @__PURE__ */ import_react31.default.createElement("p", null, x.label, x.expect ? /* @__PURE__ */ import_react31.default.createElement("span", { className: "hjp-expect" }, ", about ", expectWords(x.expect)) : null), x.mark ? /* @__PURE__ */ import_react31.default.createElement(Did, { s, mark: { name: x.mark, label: x.label } }) : null))), /* @__PURE__ */ import_react31.default.createElement(Row2, { s, note: null }, /* @__PURE__ */ import_react31.default.createElement(ReviewDay, { s, changed }), s.review.change_if.length ? /* @__PURE__ */ import_react31.default.createElement("p", null, "We change it if: ", listWords(s.review.change_if)) : null, s.review.stop_if.length ? /* @__PURE__ */ import_react31.default.createElement("p", null, "We stop if: ", listWords(s.review.stop_if)) : null), s.builds_on.length ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "This builds on ", s.builds_on.join(" and "), ".") : null, /* @__PURE__ */ import_react31.default.createElement("footer", { className: "hjp-sign" }, /* @__PURE__ */ import_react31.default.createElement("div", null, /* @__PURE__ */ import_react31.default.createElement("b", null, "Hax"), change ? "Suggested this change" : /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, "Suggested ", dayWords(s.suggested_at))), /* @__PURE__ */ import_react31.default.createElement("div", null, s.status === "draft" ? /* @__PURE__ */ import_react31.default.createElement(Decide, { s, press, busy }) : null, change ? /* @__PURE__ */ import_react31.default.createElement(ChangeDecide, { s: change }) : null, running ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("b", null, person), "Agreed ", dayWords(s.agreed_at), s.status === "paused" ? ", paused now" : "", /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjf-acts" }, /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn ghost", disabled: busy, onClick: () => go2(s.status === "paused" ? "resume" : "pause") }, s.status === "paused" ? "Start again" : "Pause this"), s.status === "paused" ? /* @__PURE__ */ import_react31.default.createElement("button", { type: "button", className: "hjf-btn quiet", disabled: busy, onClick: () => go2("refuse") }, "Put it aside") : null)) : null, s.status === "ended" ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, /* @__PURE__ */ import_react31.default.createElement("b", null, person), endedWord(s)) : null, s.status === "paused" && s.waits ? /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-waits" }, s.waits.says) : null)), /* @__PURE__ */ import_react31.default.createElement(Problem, { text: error2 }), change ? null : /* @__PURE__ */ import_react31.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react31.default.createElement("summary", null, "What has changed"), /* @__PURE__ */ import_react31.default.createElement("ul", null, s.changes.map((c) => /* @__PURE__ */ import_react31.default.createElement("li", { key: c.id }, c.says, " ", /* @__PURE__ */ import_react31.default.createElement("span", null, dayWords(c.at)), s.undo?.id === c.id ? /* @__PURE__ */ import_react31.default.createElement(Link, { disabled: busy, onClick: () => go2("undo", { change_id: c.id }) }, "Undo") : null)))));
-}
-var ACTION_WORDS = { job_get_ready: "get it ready", job_apply: "apply for me", prepare_role: "prepare this role", check_role: "check this role", onboard_pack: "get it ready", walk_application: "walk me through it", prepare_interview: "prepare me", lead_ready: "get the lead ready", way_start: "start the way in", way_change: "change the way in", way_ask: "ask about it", person_ask: "ask about them" };
-var STATUS_WORDS = { blocked: "blocked", open: "in progress", done: "done", acted: "did some work", incomplete: "stopped early" };
-function OwnRequests({ list: list2 }) {
-  if (!list2?.length) return null;
-  return /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjp-own", "aria-label": "Your own requests" }, /* @__PURE__ */ import_react31.default.createElement("h2", null, "Your own requests"), /* @__PURE__ */ import_react31.default.createElement("ul", null, list2.map((r) => /* @__PURE__ */ import_react31.default.createElement("li", { key: r.id }, /* @__PURE__ */ import_react31.default.createElement("b", null, ACTION_WORDS[r.action] ?? String(r.action ?? "work").replace(/_/g, " ")), r.role ? /* @__PURE__ */ import_react31.default.createElement(import_react31.default.Fragment, null, " for ", /* @__PURE__ */ import_react31.default.createElement("span", null, r.name || r.role)) : null, /* @__PURE__ */ import_react31.default.createElement("small", null, STATUS_WORDS[r.status] ?? r.status, r.outcome ? `: ${r.outcome}` : "", " ", r.actions ? `(${r.actions} recorded ${r.actions === 1 ? "action" : "actions"})` : "")))));
-}
-function AllPlans({ list: list2, own: own2 = [] }) {
-  const live = list2.filter((s) => LIVE.includes(s.status));
-  const over = list2.filter((s) => !LIVE.includes(s.status));
-  return /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-all" }, /* @__PURE__ */ import_react31.default.createElement("h1", { tabIndex: -1 }, "Your plans"), live.length ? /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-stack" }, live.map((s) => /* @__PURE__ */ import_react31.default.createElement(PlanCard2, { key: s.id, s }))) : /* @__PURE__ */ import_react31.default.createElement("p", { className: "hjp-hint" }, "There is no plan yet. Ask Hax how to get the job you want, and one starts here."), over.length ? /* @__PURE__ */ import_react31.default.createElement("details", { className: "hjp-history" }, /* @__PURE__ */ import_react31.default.createElement("summary", null, "Stopped or put aside (", over.length, ")"), /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-stack" }, over.map((s) => /* @__PURE__ */ import_react31.default.createElement(PlanCard2, { key: s.id, s })))) : null, /* @__PURE__ */ import_react31.default.createElement(OwnRequests, { list: own2 }));
-}
-function PlanPage() {
-  const { data, person } = useV3();
-  const asked = usePlanOpen();
-  const ref = (0, import_react31.useRef)(null);
-  const strategies = data.plan?.strategies ?? [];
-  const s = planShown(strategies, asked);
-  (0, import_react31.useEffect)(() => {
-    const before = document.activeElement;
-    return () => {
-      if (before?.isConnected) before.focus?.({ preventScroll: true });
-    };
-  }, []);
-  (0, import_react31.useEffect)(() => {
-    if (!ref.current) return;
-    ref.current.scrollTop = 0;
-    ref.current.querySelector("h1")?.focus({ preventScroll: true });
-  }, [s?.id]);
-  return /* @__PURE__ */ import_react31.default.createElement("aside", { className: "hjp-page", "aria-label": s ? s.title : "Your plans", ref, onKeyDown: (e) => {
-    if (e.key === "Escape" && !e.target.closest("form")) {
-      if (s) openPlan();
-      else closePlan();
-    }
-  } }, /* @__PURE__ */ import_react31.default.createElement("div", { className: "hjp-bar" }, s ? /* @__PURE__ */ import_react31.default.createElement(Link, { onClick: () => openPlan() }, /* @__PURE__ */ import_react31.default.createElement(Icon2, { name: "back", size: 13 }), " All plans") : /* @__PURE__ */ import_react31.default.createElement("span", null), /* @__PURE__ */ import_react31.default.createElement(Link, { onClick: closePlan }, "Close")), !data.plan ? /* @__PURE__ */ import_react31.default.createElement(Waiting2, null) : s ? /* @__PURE__ */ import_react31.default.createElement(Pages, { key: s.id, s, questions: data.plan.questions.filter((q) => !q.answered), person: person.first }) : /* @__PURE__ */ import_react31.default.createElement(AllPlans, { list: strategies, own: data.plan.own_requests ?? [] }));
+  const [open3, setOpen] = (0, import_react31.useState)(null);
+  return /* @__PURE__ */ import_react31.default.createElement("section", { className: "hjf hjf-card hjj hjj-list", "data-hj-live": "", "data-hj-fence": kind, "data-hj-card": `jobs:${ids.join(",")}`, "aria-label": title }, /* @__PURE__ */ import_react31.default.createElement("h3", null, title), /* @__PURE__ */ import_react31.default.createElement("ul", null, ids.map((id) => /* @__PURE__ */ import_react31.default.createElement(Row2, { key: id, id, open: open3 === id, onToggle: () => setOpen(open3 === id ? null : id) }))));
 }
 
 // app/fences.jsx
 var import_chat = __toESM(require_chat(), 1);
 var import_fences2 = __toESM(require_fences(), 1);
 var import_run4 = __toESM(require_run(), 1);
-var import_plan4 = __toESM(require_plan(), 1);
+var import_plan6 = __toESM(require_plan(), 1);
 var openForYou2 = () => {
   try {
     globalThis.dispatchEvent?.(new CustomEvent("haxjobs:open-foryou"));
@@ -72023,8 +72172,8 @@ function FenceView({ lang, code, meta, sessionId }) {
     return /* @__PURE__ */ import_react32.default.createElement(FallbackCard, { lang, code });
   }
   if (kind === "choice") return /* @__PURE__ */ import_react32.default.createElement(ChoiceCard, { parsed, sessionId, code });
-  if (kind === "strategy") return /* @__PURE__ */ import_react32.default.createElement(StrategyCard, { id: parsed.id });
-  if (kind === "strategies") return /* @__PURE__ */ import_react32.default.createElement(StrategiesCard, null);
+  if (kind === "strategy") return /* @__PURE__ */ import_react32.default.createElement(LegacyPlanLine, { id: parsed.id });
+  if (kind === "strategies") return /* @__PURE__ */ import_react32.default.createElement(LegacyPlanLine, null);
   if (kind === "improve") return /* @__PURE__ */ import_react32.default.createElement(QuestionsCard, { ids: parsed.ids });
   if (kind === "today" || kind === "deck") {
     const counts = forYouCount(data.foryou);
@@ -72100,7 +72249,7 @@ function HaxChatStyle({ useChat } = {}) {
       clearCurrentDays();
     };
   }, []);
-  return /* @__PURE__ */ import_react32.default.createElement("style", { "data-hj-chat-style": true }, import_chat.default + import_fences2.default + import_run4.default + import_plan4.default);
+  return /* @__PURE__ */ import_react32.default.createElement("style", { "data-hj-chat-style": true }, import_chat.default + import_fences2.default + import_run4.default + import_plan6.default);
 }
 function registerFences(ctx) {
   for (const lang of FENCE_REGISTER_KEYS) {
@@ -75015,7 +75164,7 @@ function proposalView(proposal, agents, kindName = (id) => id) {
   let acceptLabel = "Accept change";
   let missingRoster = false;
   const effects = [];
-  const cards2 = [];
+  const cards = [];
   const editRows = [];
   const targets = [];
   const merges = [];
@@ -75024,16 +75173,16 @@ function proposalView(proposal, agents, kindName = (id) => id) {
     title = "Hax suggests a team";
     acceptLabel = "Accept team";
     for (const entry of entries) {
-      cards2.push({ id: cleanText(entry.id), name: newNameFor(entry), role: cleanText(entry.name), area: cleanText(entry.area), purpose: cleanText(entry.purpose), instructions: cleanBlock(entry.instructions), reason: cleanText(entry.reason), changed: cleanText(entry.changed), kinds: (entry.kinds ?? []).map(kindName), words: entry.words ?? [], basis: basisOf(entry) });
+      cards.push({ id: cleanText(entry.id), name: newNameFor(entry), role: cleanText(entry.name), area: cleanText(entry.area), purpose: cleanText(entry.purpose), instructions: cleanBlock(entry.instructions), reason: cleanText(entry.reason), changed: cleanText(entry.changed), kinds: (entry.kinds ?? []).map(kindName), words: entry.words ?? [], basis: basisOf(entry) });
     }
-    if (cards2.length) effects.push(cards2.length > 1 ? "They join your team as active agents." : "They join your team as an active agent.");
+    if (cards.length) effects.push(cards.length > 1 ? "They join your team as active agents." : "They join your team as an active agent.");
   } else if (kind === "add") {
     for (const entry of entries) {
-      cards2.push({ id: cleanText(entry.id), name: newNameFor(entry), role: cleanText(entry.name), area: cleanText(entry.area), purpose: cleanText(entry.purpose), instructions: cleanBlock(entry.instructions), reason: cleanText(entry.reason), changed: cleanText(entry.changed), kinds: (entry.kinds ?? []).map(kindName), words: entry.words ?? [], basis: basisOf(entry) });
+      cards.push({ id: cleanText(entry.id), name: newNameFor(entry), role: cleanText(entry.name), area: cleanText(entry.area), purpose: cleanText(entry.purpose), instructions: cleanBlock(entry.instructions), reason: cleanText(entry.reason), changed: cleanText(entry.changed), kinds: (entry.kinds ?? []).map(kindName), words: entry.words ?? [], basis: basisOf(entry) });
     }
-    title = cards2.length ? `Hax suggests adding ${listNames(cards2.map((card) => card.name))}` : "Hax suggests adding an agent";
+    title = cards.length ? `Hax suggests adding ${listNames(cards.map((card) => card.name))}` : "Hax suggests adding an agent";
     acceptLabel = "Add to team";
-    if (cards2.length) effects.push(cards2.length > 1 ? "They join your team as active agents." : "They join your team as an active agent.");
+    if (cards.length) effects.push(cards.length > 1 ? "They join your team as active agents." : "They join your team as an active agent.");
   } else if (kind === "edit") {
     missingRoster = entries.some((entry) => !usable(entry.id));
     for (const entry of entries) {
@@ -75091,7 +75240,7 @@ function proposalView(proposal, agents, kindName = (id) => id) {
     title = entries.length ? `Hax suggests replacing ${listNames(replaces.map((item) => `${item.oldName} with ${item.next.name || "a new agent"}`))}` : "Hax suggests replacing an agent";
     acceptLabel = "Replace agent";
   }
-  return { kind, title, summary, when, acceptLabel, missingRoster, effects, cards: cards2, editRows, targets, merges, replaces, entries };
+  return { kind, title, summary, when, acceptLabel, missingRoster, effects, cards, editRows, targets, merges, replaces, entries };
 }
 function changeView(entry, agents) {
   const byId = new Map((Array.isArray(agents) ? agents : []).map((agent) => [agent.id, agent]));

@@ -19,7 +19,7 @@ test('artifact host: one shelf entry and one detail sheet registered in the exis
   assert.equal((entry.match(/ArtifactShelf/g) ?? []).length, 2, 'one import and one shelf registration')
   assert.equal((entry.match(/ArtifactSheet/g) ?? []).length, 2, 'one import and one sheet registration')
   const host = src('artifact-host.jsx')
-  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\}\)/)
+  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*\}\)/)
   assert.match(host, /export function ArtifactShelf/)
   assert.match(host, /export function ArtifactSheet/)
   assert.match(host, /if \(!mine\) return null/)
@@ -46,7 +46,8 @@ test('artifact store: one read/action route, no local fake artifact, one open ar
 test('artifact host CSS: tokens only, 430px sheet on the right and a bottom sheet on the phone', () => {
   const css = src('artifact-host.css')
   assert.match(css, /\.hja-sheet \{[^}]*width: 430px/)
-  assert.match(css, /@media \(max-width: 700px\)[\s\S]*?\.hja-sheet \{[^}]*bottom: 0;[^}]*width: 100%/)
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.hja-sheet \{ bottom: calc\(58px \+ env\(safe-area-inset-bottom, 0px\)\); \}/)
+  assert.match(css, /@media \(max-width: 700px\)[\s\S]*?\.hja-sheet \{[^}]*width: 100%/)
   assert.match(css, /prefers-reduced-motion: reduce/)
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'no literal colour in artifact-host.css')
   assert.match(css, /var\(--scrim\)/)
@@ -55,7 +56,7 @@ test('artifact host CSS: tokens only, 430px sheet on the right and a bottom shee
 })
 
 test('artifact format: only active artifacts with a renderer reach the shelf', () => {
-  const renderers = { plan: () => null }
+  const renderers = { plan: { Card: () => null, Sheet: () => null } }
   const artifacts = [
     { id: 'plan:a', kind: 'plan', active: true },
     { id: 'plan:b', kind: 'plan', active: false },

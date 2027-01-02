@@ -8,7 +8,9 @@ import { homeSession } from './store.js'
 import { CardHead, useFold } from './v3/Fold.jsx'
 import { Icon } from './v3/icons.jsx'
 import { planOwner, sendReply } from './live.js'
-import { DAYS, LIVE, REQUIREMENT_WORD, asChanged, changeList, changeMarks, changeMessage, changeStage, changedLines, closePlan, dayWords, expectWords, judgeWords, openPlan, listWords, markList, planOpen, planShown, seenNext, splitCardId, standing, stepGroups, subscribePlanOpen, yoursNow, endedWord } from './plan.js'
+import { DAYS, LIVE, REQUIREMENT_WORD, asChanged, changeList, changeMarks, changeMessage, changeStage, changedLines, closePlan, dayWords, expectWords, judgeWords, openPlan, listWords, markList, planOpen, planShown, seenNext, splitCardId, standing, stepGroups, subscribePlanOpen, versionWords, yoursNow, endedWord } from './plan.js'
+import { refreshArtifacts } from './artifact-store.js'
+import { snapshotOfPlan, versionDiff, versionsOf } from './artifact-format.js'
 
 const plainError = (error) => { const t = String(error?.message ?? error).replace(/^(strategy|improve): /, ''); return t ? `${t[0].toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? '' : '.'}` : 'That did not go through.' }
 const endDot = (text) => (/[.!?]$/.test(text) ? text : `${text}.`)
@@ -92,23 +94,6 @@ function Requirements({ s }) {
 function Words({ k, changed, children }) {
   if (!(k in changed)) return children
   return <>{changed[k] ? <><s>{changed[k]}</s> </> : null}<ins>{children}</ins></>
-}
-
-// A card shows how things stand now, not what was sent then, so it can be pressed from any day of the conversation.
-// The same strategy can appear in the conversation more than once. Only the newest card is live; the rest fold away.
-const cards = new Map()
-function useNewest(id) {
-  const ref = useRef(null)
-  const [newest, setNewest] = useState(true)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    const group = cards.get(id) ?? cards.set(id, new Map()).get(id)
-    const check = () => { for (const [one, set] of group) set(![...group.keys()].some((other) => other !== one && one.compareDocumentPosition(other) & 4)) }
-    group.set(el, setNewest); check()
-    return () => { group.delete(el); check() }
-  }, [id])
-  return [ref, newest]
 }
 
 function Fold({ tone = '', children, action = null }) {
@@ -255,27 +240,17 @@ function LookBack({ s }) {
   )
 }
 
-/** A card that asks about one thing, because Hax may not say the person did it. */
-function DidCard({ s, name, about }) {
-  const mark = markList(s).find((m) => m.name === name)
-  const step = !s.signs.some((x) => x.mark === name)
-  if (!mark) return <Fold action={<Link onClick={() => openPlan(s.id)}>Read the plan</Link>}>{s.title}</Fold>
-  return (
-    <section className="hjf hjf-card hjp-card" data-hj-live="" aria-label={mark.label}>
-      <h3>{mark.label}</h3>
-      <p className="hjp-goal">{mark.choices ? 'Your choice, for' : step ? 'This one is yours. Tell Hax when it is done, for' : 'Did this happen? Only you can say, for'} <b>{s.title}</b>.</p>
-      <div className="hjf-acts"><Did s={s} mark={mark} about={about}>{step ? 'I did this' : 'Yes, count it'}</Did></div>
-    </section>
-  )
-}
-
-export function StrategyCard({ id: asked }) {
+/**
+ * An earlier plan block in the transcript. Plans now live on the artifact shelf and in the detail sheet; old messages
+ * keep one quiet line with the real plan page link and never draw the old card or its review in the thread.
+ */
+export function LegacyPlanLine({ id: asked = '' }) {
   const { data } = useV3()
-  const [ref, newest] = useNewest(asked)
-  const { id, name, about } = splitCardId(asked)
-  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null
-  return <div ref={ref} data-hj-fence="strategy">{!data.plan ? <Waiting /> : !s ? <Fold>A plan that is no longer kept</Fold> : !newest ? <Fold action={<Link onClick={() => openPlan(id)}>Open</Link>}>{s.title}, earlier in our talk</Fold> : name ? <DidCard s={s} name={name} about={about} />
-    : changeStage(s) === 'writing' ? <Fold action={<Link onClick={() => openPlan(id)}>Read the plan</Link>}>Hax is still working on a change to <b>{s.title}</b></Fold> : <PlanCard s={s} />}</div>
+  const { id } = splitCardId(asked)
+  if (!data.plan) return <Fold>Opening the plan…</Fold>
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null
+  if (!s) return <Fold action={<Link onClick={() => openPlan()}>Open plans</Link>}>A plan from earlier in our talk</Fold>
+  return <Fold action={<Link onClick={() => openPlan(s.id)}>Open plan</Link>}>Plan: <b>{s.title}</b></Fold>
 }
 
 function Steps({ icon, title, steps, tone = '', more = 0 }) {
@@ -294,7 +269,7 @@ export function PlanCard({ s }) {
 }
 
 /** The Kimi plan shape: the real goal, the next real step, three real steps and the real plan link. */
-function PlanAnatomy({ s, mine, read }) {
+function PlanAnatomy({ s, mine, read, readLabel = 'Open the plan' }) {
   const groups = stepGroups(s)
   const all = [...groups.you, ...groups.hax, ...groups.yes]
   const steps = all.filter((x, i) => all.findIndex((y) => y.id === x.id) === i).slice(0, 3)
@@ -318,7 +293,7 @@ function PlanAnatomy({ s, mine, read }) {
           })}
         </ol>
       ) : null}
-      <button type="button" className="hjk-open" onClick={read}>Open the plan<Icon name="arrow" size={14} /></button>
+      {typeof read === 'function' ? <button type="button" className="hjk-open" onClick={read}>{readLabel}<Icon name="arrow" size={14} /></button> : null}
     </div>
   )
 }
@@ -375,6 +350,108 @@ function RunningCard({ s }) {
   )
 }
 
+function DraftDecide({ s }) {
+  const { busy, error, press } = usePress()
+  return <><Decide s={s} press={press} busy={busy} /><Problem text={error} /></>
+}
+
+/** The quiet History control in the detail sheet: versions and a short diff to the plan now. Older versions are read only. */
+function PlanHistory({ artifact, current }) {
+  const versions = versionsOf(artifact)
+  return (
+    <details className="hjp-history hja-history">
+      <summary>History</summary>
+      {versions.length ? (
+        <ol className="hja-versions">
+          {versions.map((v) => {
+            const diff = versionDiff(v.snapshot, current ?? v.snapshot)
+            return (
+              <li key={`${v.version}-${v.at}`}>
+                <p className="hja-version-head"><b>Version {v.version}</b><span>{versionWords(v.at)}</span></p>
+                <p className="hja-version-say">{v.summary || 'Plan shown'}</p>
+                {diff.length ? (
+                  <ul className="hja-diff">
+                    {diff.map((row) => <li key={row.label}><b>{row.label}</b> {row.from ? <s>{row.from}</s> : <span className="hja-none">Not set</span>} <ins>{row.to ?? 'Removed'}</ins></li>)}
+                  </ul>
+                ) : <p className="hja-same">Same as the plan now.</p>}
+              </li>
+            )
+          })}
+        </ol>
+      ) : <p className="hja-same">No earlier versions yet.</p>}
+    </details>
+  )
+}
+
+/** The plan artifact on the shelf: the compact Kimi overview with its fold chevron. Opening it shows the detail sheet. */
+export function PlanShelfCard({ artifact, onOpen }) {
+  const { data, errors } = useV3()
+  const id = splitCardId(artifact?.ref?.id ?? '').id
+  const [open, fold] = useFold(`artifact:${artifact?.id ?? id}`, true)
+  useEffect(() => { if (!data.plan) reloadV3(['plan']).catch(() => {}) }, [id, Boolean(data.plan)])
+  if (!artifact) return null
+  if (!data.plan) return errors.plan ? <div className="hjf hjf-card hja-plan-missing"><p className="hjf-note">This plan could not be read just now.</p></div> : null
+  const s = data.plan.strategies.find((x) => x.id === id) ?? null
+  if (!s || !LIVE.includes(s.status)) return null
+  const stands = standing(s)
+  return (
+    <article className="hjf hjf-card hjj hjp hja-plan-card" data-hj-artifact-card={artifact.id} aria-label={s.title}>
+      <CardHead over={<><span>Plan</span><i aria-hidden="true">·</i><span>Hax</span></>} status={{ label: stands.words, tone: stands.tone, state: stands.tone === 'yours' ? 'pending' : undefined }} title={s.title} name={s.title} onTitle={onOpen} titleHint="Open the plan" open={open} onFold={fold} />
+      {open ? (
+        <div className="hja-plan-card-body" onClick={(e) => { if (!e.target.closest('button, a')) onOpen?.() }}>
+          <PlanAnatomy s={s} mine={yoursNow(s)} read={onOpen} readLabel="Open details" />
+        </div>
+      ) : null}
+    </article>
+  )
+}
+
+/** The plan in the artifact detail sheet: the real overview, review and decisions, Open plan and History. */
+export function PlanArtifactSheet({ artifact, onClose = null }) {
+  const { data, errors } = useV3()
+  const id = artifact?.ref?.id ?? ''
+  const s = data.plan?.strategies?.find((x) => x.id === id) ?? null
+  useEffect(() => { if (!data.plan) reloadV3(['plan']).catch(() => {}) }, [id, Boolean(data.plan)])
+  useEffect(() => { if (data.plan && (!s || !LIVE.includes(s.status))) onClose?.() }, [Boolean(data.plan), id, s?.status])
+  useEffect(() => { if (s) refreshArtifacts().catch(() => {}) }, [s?.version, s?.status, Boolean(s?.look?.open), s?.proposed?.version])
+  if (!data.plan && !errors.plan) return <p className="hja-plan-wait" role="status">Opening the plan…</p>
+  if (!data.plan && errors.plan) return <div className="hja-plan-wait"><p>This plan could not be read just now.</p><button type="button" className="hjf-btn ghost" onClick={() => reloadV3(['plan']).catch(() => {})}>Try again</button></div>
+  if (!s || !LIVE.includes(s.status)) return null
+  const snap = snapshotOfPlan(s)
+  const mine = yoursNow(s)
+  const line = s.status === 'paused' ? s.waits?.says ?? 'Nothing in it runs until you start it again.' : judgeWords(s)
+  const openFull = () => { onClose?.(); openPlan(s.id) }
+  return (
+    <article className="hja-plan-sheet" data-hj-artifact-sheet={artifact.id}>
+      <PlanAnatomy s={s} mine={mine} read={null} />
+      {s.look?.open ? <section className="hja-plan-section" aria-label="Looking back"><LookBack s={s} /></section> : null}
+      {s.proposed ? (
+        <section className="hja-plan-section" aria-label="A change to this plan">
+          <h3 className="hja-plan-h">{changeStage(s) === 'ready' ? 'Hax wants to change this plan' : 'Hax is still working on a change'}</h3>
+          {changeStage(s) === 'ready' ? (
+            <>
+              <ul className="hjp-list">{changeList(s, s.proposed).map((x) => <li key={x.says} className={x.warns ? 'is-warning' : ''}>{x.says}{x.small ? <small>{x.small}</small> : null}</li>)}</ul>
+              <ChangeDecide s={s} />
+            </>
+          ) : <p className="hja-plan-note">Your plan carries on as it is until you agree.</p>}
+        </section>
+      ) : null}
+      {s.status === 'draft' ? (
+        <section className="hja-plan-section" aria-label="Your decision on this plan">
+          {!s.waits ? <p className="hja-plan-note">Nothing starts until you agree.</p> : null}
+          <DraftDecide s={s} />
+        </section>
+      ) : null}
+      {mine ? <div className="hjp-mine"><span><b>Yours to do now</b>{mine.label}</span><Did s={s} mark={{ name: mine.mark, label: mine.label, choices: mine.choices }}>I did this</Did></div> : null}
+      {!s.look?.open && !s.proposed && s.status !== 'draft' && line ? <p className="hja-plan-note">{line}</p> : null}
+      <PlanHistory artifact={artifact} current={snap} />
+      <footer className="hja-plan-foot">
+        <button type="button" className="hjf-btn ghost" onClick={openFull}>Open plan<Icon name="arrow" size={14} /></button>
+      </footer>
+    </article>
+  )
+}
+
 function Question({ q }) {
   const { busy, error, press } = usePress()
   const [typing, setTyping] = useState(false)
@@ -418,14 +495,6 @@ export function QuestionsCard({ ids = [] }) {
   // Named ones stay where they were asked, answered or not. With none named, the ones waiting now are kept on screen.
   const list = data.plan.questions.filter((q) => (ids.length ? ids.includes(q.id) : !q.answered))
   return <div className="hjp-stack" data-hj-fence="improve">{list.length ? list.map((q) => <Question key={q.id} q={q} />) : <Fold tone="is-on">No questions about your record are waiting</Fold>}</div>
-}
-
-/** How it is going: the same cards, for what is running, paused or waiting for a yes. */
-export function StrategiesCard() {
-  const { data } = useV3()
-  if (!data.plan) return <Waiting />
-  const list = data.plan.strategies.filter((s) => LIVE.includes(s.status))
-  return <div className="hjp-stack" data-hj-fence="strategies">{list.length ? list.map((s) => <PlanCard key={s.id} s={s} />) : <Fold>We have not agreed a plan yet</Fold>}</div>
 }
 
 /* ---------- the page beside the chat ---------- */

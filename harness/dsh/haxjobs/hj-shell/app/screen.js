@@ -2,6 +2,7 @@
 // says what Hax did (hj-turn/screen.mjs); this acts on it once, and only while it is fresh, so going back to the chat or
 // loading it again never opens a page a second time.
 import { goPlace, openJob, openNetwork, openPerson, openSettings, reloadV3, setCameFrom, setJobTab, setYouTab } from './v3/store.js'
+import { openPlan } from './plan.js'
 
 /** Anything older than this happened while the person was elsewhere, so it is left alone. */
 const FRESH = 20000
@@ -17,6 +18,7 @@ export const OPENS = {
   person: ['their page', ({ about }) => openPerson(about)],
   team: ['Team', () => goPlace('hj-team')],
   desk: ['Under the desk', () => goPlace('hj-desk')],
+  plan: [null, ({ about }) => { goPlace('hj-hax'); openPlan(about || '') }],
   you: ['You', ({ tab }) => { setYouTab(tab ?? 'model'); goPlace('hj-you') }],
   // These two lie over the chat, so the person has not left it and needs no way back.
   settings: [null, ({ tab }) => openSettings(tab ?? 'person')],

@@ -10,7 +10,10 @@ export const artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? 'Ar
 
 /** The active artifacts that have a renderer. History stays in the app and never shows on the shelf. */
 export function shelfArtifacts(artifacts = [], renderers = {}) {
-  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => a?.active === true && typeof renderers?.[a.kind] === 'function')
+  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
+    const entry = renderers?.[a?.kind]
+    return a?.active === true && (typeof entry === 'function' || typeof entry?.Card === 'function')
+  })
 }
 
 /** The newest version first, only where the record carries versions. */
