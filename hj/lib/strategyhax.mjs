@@ -313,7 +313,7 @@ let kit = null
 export function starters() {
   kit ??= JSON.parse(readFileSync(new URL('../data/strategy-starters.json', import.meta.url), 'utf8'))
   // One home for the method: the skill file. It is handed over here because a model may never open a skill.
-  const method = readFileSync(new URL('../../.agents/skills/strategy/SKILL.md', import.meta.url), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
+  const method = readFileSync(new URL('../../skills/strategy/SKILL.md', import.meta.url), 'utf8').replace(/^---[\s\S]*?---\s*/, '')
   return {
     method,
     ...kit,

@@ -14,6 +14,7 @@ import { ABOUT as NAMES_ABOUT, SCHEMA as NAMES_SCHEMA } from '../model/lib/names
 import { SOURCE_SCHEMA } from '../model/schema/types.mjs'
 import { MANIFEST } from './person.mjs'
 import { CODE_ROOT } from './code.mjs'
+import { installShippedSkills } from './skill-install.mjs'
 
 /** The folder name for a full name: the first name, lower case, safe for a path. */
 export function personId(fullName) {
@@ -238,6 +239,7 @@ export function initPerson(fullName, { home = homeDir(), now = new Date(), dryRu
   if (existsSync(dir)) throw new Error(`init: ${dir} is already there; nothing was written`)
 
   ensureHome(home)
+  try { installShippedSkills({ home }) } catch (err) { console.error(`init: shipped Hax skills were not installed: ${err.message}`) }
   writeStarter(dir, files)
 
   // PERSON.md from the files the manifest names, and AGENTS.md from the code's person-facing rules: DSH reads the

@@ -229,7 +229,7 @@ test('A5: a specialist role is added to this person\'s team after the person say
 test('A5: a guide is saved in this person\'s own skills after the person says yes', async () => {
   const place = box()
   const first = testedExtension(place, 'skill', { skill: GUIDE })
-  const file = join(place.person, '.agents/skills', GUIDE.id, 'SKILL.md')
+  const file = join(place.home, '.agents/skills', GUIDE.id, 'SKILL.md')
   assert.equal(existsSync(file), false)
   const out = await decide(place, first.presented.request_id, 'allow')
   assert.equal(out.status, 200, JSON.stringify(out.body))

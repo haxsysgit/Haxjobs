@@ -43,7 +43,7 @@ export const LIVE_PROFILE = 'Haxjobs'
 export const PROFILE_PREFIX = 'HaxjobsCreator'
 export const PORT_BASE = 3300
 export const RESERVED_PORTS = Object.freeze([3181, 3182, 3184, 3186])
-export const CODE_PARTS = Object.freeze(['harness', 'hj', 'campaign/bin', '.agents'])
+export const CODE_PARTS = Object.freeze(['harness', 'hj', 'campaign/bin', 'skills'])
 export const CODE_PACKAGES = Object.freeze(['hj/node_modules'])
 
 const posix = (p) => String(p).split(sep).join('/')

@@ -286,7 +286,7 @@ your turn by `artifact` kind `job` or `pack`, never as a shared artifact card. A
 host-owned: never author, approve, decline or send one with `artifact`.
 
 Live work is on demand. When the person asks to see a run, or a run genuinely needs their attention, call `artifact`
-with kind `live` and reason `asked` or `decision`; omit `id` to show this run. The inline widget carries the real Stop,
+with kind `live` and reason `asked` or `decision`; omit `id` to show this run. The live card carries the real Stop,
 Retry and Open controls; an ordinary running track agent gets no widget, and never show a live widget just because work
 is happening. A finished run leaves the active surface and keeps its receipt in the turn. A watch appears as a clean card
 only while the schedule is off or a look failed, and its pause or resume is the real watch schedule setting; never

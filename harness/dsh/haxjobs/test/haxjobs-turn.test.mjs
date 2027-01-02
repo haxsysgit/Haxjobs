@@ -3,7 +3,7 @@
 // session is copied into the repo.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   KEY,
@@ -375,9 +375,8 @@ test('Plan 039: the Hax persona opens with the get-hired objective, hierarchy an
 })
 
 test('Plan 039: the lead skill carries the default workflow, case chain, two reviews and no-send no-bin boundaries', () => {
-  const skill = readFileSync(join(HERE, '..', '..', '..', '..', '.agents', 'skills', 'lead', 'SKILL.md'), 'utf8')
-  const claudeCopy = readFileSync(join(HERE, '..', '..', '..', '..', '.claude', 'skills', 'lead', 'SKILL.md'), 'utf8')
-  assert.equal(claudeCopy, skill, 'the Claude skills copy is in step with .agents/skills')
+  const skill = readFileSync(join(HERE, '..', '..', '..', '..', 'skills', 'lead', 'SKILL.md'), 'utf8')
+  assert.equal(existsSync(join(HERE, '..', '..', '..', '..', '.claude', 'skills', 'lead')), false, 'the lead skill is shipped, not a developer skill')
   assert.match(skill, /^---\nname: lead\ndescription: .*recruiter lead.*\nargument-hint: <app_id or lead message>\n---/)
   const flat = skill.replace(/\s+/g, ' ')
   for (const needed of [
@@ -406,12 +405,12 @@ test('Plan 039: the lead skill carries the default workflow, case chain, two rev
     '`job_aside` / `not_for_me` guard',
     '`lead_ready` task operation',
     // Owner-owned questions and the two fresh reviews.
-    'The card sits above the message box and the turn waits for their answer.',
+    'The card sits in the turn where you asked it and stays there with the answer;',
     'harness/dsh/haxjobs/review/auditor.md',
     'harness/dsh/haxjobs/review/critic.md',
     'fresh `subagent`, never `subagent_fork`',
-    '`hax-auditor` when wired',
-    '`hax-critic` when wired',
+    '`harness/dsh/haxjobs/review/auditor.md`',
+    '`harness/dsh/haxjobs/review/critic.md`',
     'ONLY the role, company research and outgoing materials',
   ]) assert.ok(flat.includes(needed), `lead skill carries: ${needed}`)
   assert.match(skill, /full case with `decision: "pursue"`/)

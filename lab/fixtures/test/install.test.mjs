@@ -14,9 +14,13 @@ const DOCTOR = join(REPO, 'scripts', 'doctor.mjs')
 
 test('044: install-profile writes a relocatable profile and doctor accepts it', () => {
   const home = mkdtempSync(join(tmpdir(), 'hj-install-'))
+  const appHome = join(home, 'app-home')
   try {
-    const out = execFileSync(process.execPath, [INSTALL, '--home', home, '--profile', 'HaxJobsTest', '--no-install'], { cwd: REPO, encoding: 'utf8' })
+    const out = execFileSync(process.execPath, [INSTALL, '--home', home, '--profile', 'HaxJobsTest', '--no-install', '--app-home', appHome], { cwd: REPO, encoding: 'utf8' })
     assert.match(out, /wrote package\.json and profile patch/)
+    assert.ok(existsSync(join(appHome, '.agents', 'skills', 'assess', 'SKILL.md')), 'install-profile installs the shipped skills when given an app home')
+    assert.ok(existsSync(join(appHome, '.agents', 'shipped-skills.json')))
+    assert.equal(existsSync(join(appHome, '.agents', 'skills', 'haxjobs-build')), false, 'a developer skill is not installed')
     const dir = join(home, 'profiles', 'HaxJobsTest')
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
     for (const name of ['@haxsys/dsh-hax', '@haxsys/dsh-haxjobs', '@haxsys/dsh-haxjobs-web', '@haxsys/dsh-hj-conversation', '@haxsys/dsh-hj-sidebar', '@haxsys/dsh-hj-policy']) {

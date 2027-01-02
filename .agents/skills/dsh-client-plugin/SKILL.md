@@ -31,7 +31,7 @@ the host logs nothing, and the UI only says "Failed to load plugins".
 For the HaxJobs bundle (the `haxjobs-build` skill has the rest):
 
     node --test "harness/dsh/haxjobs/test/*.test.mjs"
-    node harness/dsh/haxjobs/haxjobs-shell/build.mjs --check
+    node harness/dsh/haxjobs/hj-shell/build.mjs --check
 
 Then open the profile in a browser (HaxjobsDev: launch entry `haxjobs-dev`, port 3182) and read the console. The
 contract tests load the client in a VM; only a real page proves there is no "Failed to load plugins" banner. Never
@@ -44,7 +44,7 @@ report a client plugin as working from the host log alone.
    ad-hoc recipe is in the repo history: headless Chrome with
    `--remote-debugging-port`, connect over WebSocket, enable `Runtime`, reload,
    read `Runtime.consoleAPICalled`.
-3. Read the exact API shape from an installed package rather than guessing:
-   the packages inside `/opt/DSH NEXT/resources/app.asar/node_modules/@deepseek-ai/`, read with Electron's Node
-   (`ELECTRON_RUN_AS_NODE=1 "/opt/DSH NEXT/dsh-desktop-next" script.cjs`; `lab/REPLICATION.md`). Shipped bundles are the
+3. Read the exact API shape from an installed package rather than guessing. HaxJobs runs on its own DSH copy;
+   `node harness/dsh/bin/dsh-app.mjs` says which one. The packages are inside that copy's `node_modules/@deepseek-ai/`,
+   read with Electron's Node (`ELECTRON_RUN_AS_NODE=1 .../dsh-desktop-next script.cjs`). Shipped bundles are the
    contract examples.

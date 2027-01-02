@@ -213,7 +213,7 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
       return { kind: 'row', writable: true, row, part: part.id, zone, rel: r }
     }
     if (/(?:^|\/)node_modules\//.test(r)) return neverResult('dependencies', { zone, rel: r })
-    if (/^(?:harness|hj|campaign\/bin|\.agents)(?:\/|$)/.test(r)) return { kind: 'row', writable: true, row: 'candidate', part: null, zone, rel: r }
+    if (/^(?:harness|hj|campaign\/bin|skills)(?:\/|$)/.test(r)) return { kind: 'row', writable: true, row: 'candidate', part: null, zone, rel: r }
     return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: `the code path ${r} is not under a part or a known code folder` }
   }
 
@@ -239,6 +239,10 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
 
   if (zone === 'home') {
     if (r === 'haxjobs.json') return neverResult('copy-control', { zone, rel: r })
+    if (r === '.agents' || r.startsWith('.agents/')) {
+      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) return { kind: 'row', writable: true, row: 'hax', part: 'own-notes', zone, rel: r }
+      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'only the app home .agents/skills folder (shipped and created skills) is Hax-editable here' }
+    }
     if (HOME_OTHER.some((re) => re.test(r.replaceAll('OPEN', person)))) return neverResult('other-person', { zone, rel: r })
     if (r.startsWith('authority/')) return neverResult('approvals', { zone, rel: r })
     return { kind: 'copy-data', writable: true, row: null, zone, rel: r }

@@ -150,10 +150,9 @@ edited. The person's wording rules, public-text decisions and voice live in the 
 ## Onboarding and model growth
 
 - **Setup gates the app.** Onboarding is a chat-first Setup place that runs until it is done or explicitly skipped
-  (`onboarding.json`). While it is not done, load the `onboard` skill: start from the person's own material, ask a few
-  questions drawn from it with cards and chips, build the model and a direction, then finish setup and go straight to one
-  real role with Hax. Do not block setup on finding a posting. Do not restart a done or skipped onboarding unless the
-  person asks.
+  (`onboarding.json`). While it is not done, load the `elicitation` skill and follow it: start from the person's own
+  material, ask one earned question at a time, and leave them with a first strategy; then go straight to one real role
+  with Hax. Do not block setup on finding a posting. Do not restart a done or skipped onboarding unless the person asks.
 - **The model keeps growing.** New facts and gaps surface as "Hax still needs" cards in For you or You, answerable in
   place, with model health on You. Record what Hax noticed and what only the owner can answer (`onboard_note`,
   `onboard_ask`, `onboard_gaps`, and `hj onboard needs`); propose inferred values as `derived`, never as fact. Run
@@ -218,9 +217,9 @@ voice samples in §6 and the person file's Voice section. Run `hj lint`. Say "sa
 - **End.** Write `hj log` for any by-hand edit, multi-step job or failure (what was asked, what was done, files, how to
   check, how to undo, what was not done) and `hj handoff --doing ... --next ... --question ... --file ...`, so the next
   session starts where this one stopped. Never hide a failure.
-- **Skills.** `.agents/skills/` is the source; `.claude/skills/` is a copy synced with `node campaign/bin/sync-skills.mjs`.
-  Edit only `.agents/skills/`, load the skill the site record names, and after a fill that reaches review or a submission
-  patch that site's skill.
+- **Skills.** Hax's shipped skills and this person's own guides live in the app home's `.agents/skills`, loaded by Hax;
+  the product's `skills/` folder is their source. Load the skill the site record names, and after a fill that reaches
+  review or a submission patch that site's skill.
 - **Rules.** `campaign/rules-homes.json` names each rule's one home; change a rule there and run
   `node campaign/bin/rules-check.mjs --drift`. Do not duplicate a rule or repeat a number out of its home.
 - **Tidy.** Work in this folder only; no stray files; temporary files live in the system temp folder and are removed after.

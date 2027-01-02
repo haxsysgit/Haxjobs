@@ -12,7 +12,8 @@ safety rules.
 | `harness/` | DSH bundles and the app: the HaxJobs bundle, the Hax lead bundle, the interface shell, the browser extension and its native helper. |
 | `campaign/bin/` | Product tooling that operates on a person's campaign folder: watch, lint, sources, discovery, skills sync. Code, not campaign data. |
 | `lab/` | Synthetic fixtures, recorded public pages and test helpers. |
-| `.agents/skills/` | Playbooks loaded by Hax and track agents. `.claude/skills/` is a synced copy. |
+| `skills/` | Shipped Hax skills, installed into the app home's `.agents/skills`, where Hax loads them. |
+| `.agents/skills/` | Developer and build skills, never shipped to Hax; `.claude/skills/` is a synced copy. |
 | `scripts/` | Developer install, doctor, boundary scan and public test runner. |
 | `docs/` | Product story, architecture and roadmap. |
 

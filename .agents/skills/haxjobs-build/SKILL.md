@@ -5,138 +5,157 @@ description: Build or change the HaxJobs app (the Haxjobs and HaxjobsDev DSH pro
 
 # Building HaxJobs on DSH
 
-HaxJobs is a user interface over `hj` and the applicant model. DSH is the runtime under it: everything in DSH is a
-plugin, and the app replaces or adds plugins. It does not ask the user to go into a DSH chat to see its work. Read
-`harness/dsh/haxjobs/README.md` first, then `lab/dsh-how-it-works.md` for the background.
+HaxJobs is a job-search app over `hj` and the applicant model. DSH is the runtime under it: everything in DSH is a
+plugin, and the app fills DSH's seats with its own plugins, pages and two forks. The person never goes into a DSH coding
+chat to see the work: Hax is the conversation, and the places are HaxJobs' own.
+
+The product code lives in the Haxjobs checkout at its repository root: this checkout, not a private records copy. A
+change to a bundle is live in a new session only. Read these first:
+
+1. `harness/dsh/haxjobs/README.md` (this bundle), `harness/dsh/hax/README.md` (the Hax layer) and
+   `harness/browser/README.md` (the browser path).
+2. `AGENTS.md`, `CLAUDE.md` and `docs/ARCHITECTURE.md`, `docs/DESIGN.md` for the current rules and design.
+3. `harness/dsh/surfaces.json`: the 37 parts HaxJobs ships on, their kinds and what each is for.
+
+Current places, profiles, versions and homes are shown in the app and described in `harness/dsh/haxjobs/README.md`; do not
+copy dated profile or place facts into this skill.
 
 ## The pieces
 
 - **Cordis plugin**: a module with `name`, `inject` and `apply(ctx, config)`. It starts only when every injected service
   exists, and everything it registers goes away when it unloads (`ctx.effect`).
-- **Host half** (Node, in the dsh process): files, processes, `hj`, routes (`ctx.webServer.register`), agents
-  (`ctx.agents.create` with a preset mount, as `haxjobs-data`'s `makeCreator` does), session projections
+- **Host half** (Node, in the DSH process): files, processes, `hj`, routes (`ctx.webServer.register`), agents
+  (`ctx.agents.create` with a preset mount, as `hj-data`'s `makeCreator` does), session projections
   (`ctx.sessionProjections.register`). **Client half** (the browser): React through `window.__ModuleLoader__`, slots only.
-- **Profile**: `~/.dsh/profiles/<name>/` with `package.json` (`dsh.profile.bundles`, in order) and `cordis.patch.yml`.
-  The plugin list is built in layers: our forks of dsh-base and dsh-web-app (`harness/dsh/haxjobs-base`, `haxjobs-web`,
-  Plan 018), `@haxsys/dsh-hax`, `@haxsys/dsh-haxjobs`, the profile's
-  patch, then `--patch`. A patch row switches a row off (`disabled: true`), replaces its whole `config`, or `insert`s
-  rows. `dsh --profile Haxjobs --dump-config` prints the result, with which layer changed each row.
-- **Slots**: the window is a tree of seats. `single`: the lowest `priority` wins, so `priority: -1` replaces DSH's
-  occupant; since Plan 018 a part the app does not want is cut from our bundles or changed in a fork
-  (`harness/dsh/haxjobs-*`, built by `harness/dsh/bin/fork-build.mjs`), never outranked or hidden. `keyed`: one entry per key, and an occupied key is a replacement point. `list`: additive, by `id` and
-  `order`. `hoc`: layers by `id` and optional `key`; a layer that renders no `children` replaces the content. `chain`: the
-  first `select` that matches draws. `ctx.slots.inject(name, () => ctx.slots.register({...}, Component))` waits for the
-  seat's owner.
+- **Bundle order** in the app profiles: `@deepseek-ai/dsh-base`, `@haxsys/dsh-haxjobs-web`, `@haxsys/dsh-hax`,
+  `@haxsys/dsh-haxjobs`, then the profile's own patch and `--patch`. Later patches win per row. A patch row switches a row
+  off (`disabled: true`), replaces its whole `config`, or inserts rows.
+- **Profiles**: `Haxjobs` (3184, live) and `HaxjobsDev` (3182, development). `HaxjobsCopy` is not a permanent profile:
+  `live-copy.mjs make` makes a named rehearsal copy and a temporary profile on demand, and `remove` deletes it. Profiles
+  and the DSH data they need live in HaxJobs' own DSH home, `~/.local/share/haxjobs/dsh-home/profiles`; the old `~/.dsh`
+  copies are left as they were. `node harness/dsh/bin/dsh-home.mjs status` shows the homes.
+- **Slots**: the window is a tree of seats. `single`: the lowest `priority` wins. `keyed`: one entry per key. `list`:
+  additive, by `id` and `order`. `hoc`: layers by `id` and optional `key`; a layer that renders no `children` replaces
+  the content. `chain`: the first `select` that matches draws. `ctx.slots.inject(name, () => ctx.slots.register({...},
+  Component))` waits for the seat's owner. A part the app does not want is cut from the web bundle or changed in a fork,
+  never outranked or hidden.
 
 ## Where each part of the app goes
 
+The registered seats are in `harness/dsh/haxjobs/hj-shell/app/entry.jsx`. `surfaces.json` carries the rows, services and
+slots the upgrade loop watches; add a row there when a new seat or part must be watched.
+
 | You want | Seat or service | Notes |
 |---|---|---|
-| The left column | `sidebar` (single), the rail as its only occupant; `ui-sidebar` is not in `haxjobs-web` | declare `sidebar.settings` so Settings stays |
-| The theme of DSH's chrome | `harness/dsh/haxjobs-conversation/src/client/haxjobs-theme.css` | the Register palette on DSH's colour aliases, dark and light |
-| The window title | `harness/dsh/haxjobs-layout` (fork of `dsh-client-ui-layout`), built with `DSH_CLIENT_TITLE` | |
-| A page | `main`, keyed `haxjobs-<place>`; `ctx.layout.selectPanel(key)` | `selectPanel(null)` is the chat |
-| The input bar | the fork's own `HaxComposer` (`harness/dsh/haxjobs-conversation/src/client/skeleton/`), registered by the fork in `conversation.composer.bar` | Plan 018 slice 4: no override from the shell; the empty chat's first message goes out as a `haxjobs:start-chat` window event that `haxjobs-shell` answers |
-| A message kind drawn your way | `conversation.chat.node`, keyed by node kind (`user`, `assistant-step`, `tool-call`, `turn-tail`...) | replacing `assistant-step` loses streaming, reasoning folding, images and file mentions; prefer the seats below |
-| An hj call as a line in words | `tool.call.toolview`, keyed by wire name `mcp__hj__<tool>` | props `phase`, `block` (`'kind' in block` means settled; `call.argsRaw`, `isError`), `inspect` |
-| A live object in Hax's reply | a row in `VIEW_TABLE` (`haxjobs-shell/pages/views.js`), which registers it on `conversation.chat.markdown.fence` keyed by the fence language | owner props `lang`, `code`, `streaming`, `meta`; never register a fence by hand outside the table; taken by DSH: `diff`, `math`, `patch` |
-| Something under a turn | `conversation.chat.turnTail` (list) | owner `turn` is a location object: its number is `turn.turn` |
-| Empty chat | `conversation.hero.brand.mark` (single) | the fork's hero draws only the mark and Hax's question; DSH's whale frame left with `ui-brand-official`, cut from the web bundle (Plan 018 slice 4) |
-| Above the input | `conversation.input.dock` (list, session) | the to-do dock and queue live there |
-| A right-hand tab | `sidebarRightTabs.register` plus `sidebar.right.pane.tab` keyed | |
-| State from the chat log | a session projection, read with `useProjection(key)` | pure fold over events (`turn/start` has `data.turn`; `tool/call` and `tool/ptc-dispatch-start` carry `name` and `arguments`; hj tools are `mcp__hj__<tool>`) |
-| The campaign's data | `haxjobs-data` reads behind `GET /haxjobs/read` | run `hj --json` from the workspace root |
-| A button that does something | an operation in `hj/lib/ops.mjs`, run through `POST /haxjobs/op` | instant: a checked hj write with an undo; task: Hax in a background chat, its steps in the card's `haxjobs.oplane` seat. Never a sentence typed into a chat |
-| A full-window flow (onboarding, a wizard) | a `main` page keyed `haxjobs-<place>` with its own source file in `haxjobs-shell/pages/` | the window shows it by `ctx.layout.selectPanel`; `pages/onboarding.js` is the first-session page |
-| A chat the app starts | `makeCreator` in `haxjobs-data` | pass `agentOptions` from `agentDefaultModel`, as DSH's session controller does, or the first turn fails with no model |
+| The left column | `sidebar.workspaces` (rail), plus `sidebar.brand.mark`, `sidebar.brand.name`, `sidebar.settings` | `harness/dsh/hj-sidebar` is the fork; it has no New session control. `V3Rail` fills the rows. |
+| A place | `main`, keyed by the place key (`hj-hub`, `hj-jobs`, `hj-team`, `hj-people`, `hj-you`, `hj-job`, `hj-desk`) | Defined in `app/places.js`, registered in `entry.jsx`. Hax opens DSH's conversation panel (`null`), not a HaxJobs page. `A job` sits under Jobs and `Under the desk` under Team. |
+| Hax's header | `conversation.header.frame`, `conversation.header.leading`, `conversation.session.header.actions` | `HaxHeaderLayer`, the For you and profile label, and the run header. |
+| A chat message drawn your way | `conversation.chat.node`, keyed by node kind | Used for `turn-process`, `turn-trigger` and the dormant morning row. Replacing `assistant-step` loses streaming, reasoning folding and file mentions; prefer the seats below. |
+| A tool row in words | `tool.call.toolview`, keyed by wire name `mcp__hj__<tool>` | Words live in `hj-shell/app/run.js` (`HJ_WORDS`; the test checks it covers every offered `hj` tool). |
+| Something under a turn | `conversation.chat.turnTail` (list) | The receipt reads `useProjection('haxjobs.receipt')`, and `TurnArtifacts` renders the turn's artifacts there (`artifact-host.jsx`). |
+| Conversation artifacts | `conversation.chat.turnTail` for turn cards; `v3/*Artifact.jsx` and `v3/HaxQuestion.jsx` | Clean cards in the turn, no shelf, no side sheet and no composer-fixed area. Read the `haxjobs-artifacts` skill before changing one. |
+| The composer and its dock | `conversation.composer`, `conversation.input.dock` (list, session), `conversation.input.permission`, `conversation.input.placeholder`, `conversation.hero.brand.mark` | `harness/dsh/hj-conversation` is the fork. The dock carries the working list, live line, start card and quote reply. |
+| A full-window flow (onboarding, Setup) | a `main` page or the first-run `SetupGate` | `v3/SetupGate.jsx` and `v3/StartCard.jsx`; `v3/ElicitationPanel.jsx` is the learning sheet. |
+| A screen action Hax requests | `PAGES` in `hj/lib/app-control.mjs` and `OPENS` in `hj-shell/app/screen.js` | They must match; `haxjobs-screen.test.mjs` checks parity. The projection is `haxjobs.screen`. |
+| Ask Hax beside a page | `shell.overlay` (`hj-side`) and `hj-side.chat` | `v3/SideChat.jsx`, host in `hj-data/side-chat.mjs`. |
+| A right-hand tab | `sidebarRightTabs.register` plus `sidebar.right.pane.tab` keyed | Check DSH's slot docs before using; HaxJobs does not use it today. |
+| State from the chat log | a session projection, read with `useProjection(key)` | Current projections: `haxjobs.task`, `haxjobs.receipt` in `hj-tasks`; `haxjobs.plan`, `haxjobs.screen` in `hj-turn`. Pure folds over events; `turn/start` has `data.turn`, and `tool/call` / `tool/ptc-dispatch-start` carry `name` and `arguments`. |
+| The person's data | `hj-data` reads behind `GET /haxjobs/read` | A fixed table of 25 read-only `hj --json` commands; the person's own screen is not scrubbed. |
+| A button that does something | an operation in `hj/lib/ops.mjs`, run through `POST /haxjobs/op` | Instant: a checked `hj` write with an undo. Task: Hax or the job's track agent in a chat of its own, shown through `haxjobs.plan` and `haxjobs.task`. Never a sentence typed into a chat. |
+| An owner-only action | a dedicated host route in `hj-data/index.js` | `makeApproval`, `makeSettings`, `makeYou`, `makeTeam`, `makePlan`, `makeApp`; same-origin and local-host guard. Never expose it as a Hax tool. |
+| A chat the app starts | `makeCreator` in `hj-data` | Pass `agentOptions` from `agentDefaultModel`, as DSH's session controller does, or the first turn fails with no model. |
 
-## The window's code (since Plan 029, 11 December)
+## The window's code
 
-- **Source and build.** `haxjobs-shell` is written as one file per page (`parts.js`, then `pages/*.js`, in the order of
-  `FILES` in `haxjobs-shell/build.mjs`) and built into `client.js` with the forks' pinned esbuild:
-  `node harness/dsh/haxjobs/haxjobs-shell/build.mjs`. Never edit `client.js` by hand; `build.mjs --check` (a test runs
-  it) fails when it is stale. A new page file goes into `FILES`. The files are the body of one `__ModuleLoader__` factory:
-  they share scope, so names must not clash, and `pages/apply.js` closes the plugin object.
-- **Modules.** DSH's page gives `react`, `react/jsx-runtime`, `react-dom`, `zod` and
-  `@deepseek-ai/dsh-client-ui-primitives` (`TextShimmer`, `DisclosureRow`, `AnimatedRows`, `HoverCard`, `StateDot`,
-  `Toast`) through `require`. DSH ships no motion library: `framer-motion@11.18.2` is bundled into `client.js` and
-  reached through `motionLib()` in `parts.js`; never add a second React.
-- **Motion.** One vocabulary in `parts.js`: `MOTION` (durations, springs, stagger), `riseIn(i)`, and `MotionRoot`,
-  which every root the app draws sits under so the Motion setting (Full or Off) and the computer's reduce-motion switch
-  both apply. Animate transform and opacity; keep height animations short. The prototype
-  (`deliverables/029-the-app/prototype-react`, launch entry `haxjobs-layouts`, port 5179) is the reference for how each
-  thing moves.
-- **Themes.** `SKINS` in `parts.js` and the theme sheet map each theme onto DSH's `--dsw-alias-*` tokens; Hax is the
-  default. Use the tokens (`--paper`, `--ink`, `--ink2`, `--ink3`, `--line`, `--accent`, `--sunk`), never a colour.
-- **Views in the chat.** A row in `VIEW_TABLE` gives a fence language its parser (junk returns null, which shows the
-  plain code block) and its view. The shared wrapper already gives the placeholder while `streaming`, the fallback when
-  the view throws, and one enter animation. Hax names things by id; the view reads the rest from `/haxjobs/read`, so it
-  cannot show something Hax made up. Teach Hax the fence in its persona (`harness/dsh/hax/persona.md`) in the same change.
-- **Remounts.** The chat unmounts and remounts views at any time and folds finished turns. Nothing a person did may live
-  only in component state: truth comes from reads, and a local choice (a card put Later, an answer given) goes in the
-  views store `haxjobs.views.v1`, keyed by item id.
-- **Scrolling.** The chat owns the scroll and follows the tail. A sideways drag (the deck) uses `drag="x"` and
-  `touch-action: pan-y`, so vertical scrolling stays the chat's.
-- **The deck** (`pages/deck.js`) is the one swipe component: right is the yes, left is later, buttons and arrow keys do
-  the same. Reuse it for any stack of decisions rather than writing another.
+- **Source and build.** React lives under `harness/dsh/haxjobs/hj-shell/app/`; `entry.jsx` registers the seats and
+  `v3/` holds the current place pages and helpers. `app/proto/` holds prototype-derived pieces. The client is bundled
+  into the generated `client.js` by `node harness/dsh/haxjobs/hj-shell/build.mjs` (esbuild, with framer-motion and the
+  CSS inlined as text). Never edit `client.js` by hand; `build.mjs --check` fails when it is stale.
+- **Shared modules.** React and React DOM come from DSH's page. Framer Motion is bundled once inside the factory and
+  reached through `motionLib()`. Never add a second React.
+- **Themes.** `v3/themes.js` is the one place a colour is chosen. `v3/tokens/check-palettes.mjs --write` writes the CSS
+  theme blocks; `v3.css`, `settings.css` and `chat.css` use them. Use the tokens (`--paper`, `--card`, `--ink`, `--ink-2`,
+  `--ink-3`, `--rule`, `--blue`, `--action`, and their light and dark values), never a colour in a component. Hax is the
+  default theme.
+- **Motion.** Motion shows hierarchy and life. Keep it short and respect `prefers-reduced-motion: reduce`. Do not add a
+  second animation library; framer-motion is already in the bundle.
+- **Views in the chat.** Fences and custom reply pieces register through `entry.jsx` and `fences.jsx` (for example
+  `hjQuoteRule` and `hjCarryRule`). Teach Hax any new fence in its persona and a skill in the same change.
+- **Remounts.** The chat unmounts and remounts views and folds finished turns. Nothing a person did may live only in
+  component state: truth comes from reads and projections, and a local choice goes in the appropriate persisted store or
+  the host.
+- **Reading state.** Reload the right keys after an action (`reloadV3([...])` or `appStore`); use `showUndo` where the
+  action is reversible; use `refAttrs` so Ask Hax can quote the item.
 
 ## Hax's side of a change
 
-- **Tools.** Every `hj` MCP tool reaches Hax through the `mcp-hj` row in `harness/dsh/hax/cordis.patch.yml`, so a new
-  tool in `hj/bin/hj-mcp.mjs` needs no DSH change; it needs its words in `HJ_WORDS` (`pages/running.js`) in the same
-  commit, and it is seen in a new chat only.
-- **Behaviour.** Hax's standing instructions are `harness/dsh/hax/persona.md`, and its skills are `.agents/skills/`
-  (copied by `node campaign/bin/sync-skills.mjs`). A change to the bundle is live in a new session only.
-- **Ops.** A button's action is a row in `OPS` (`hj/lib/ops.mjs`): `instant` (a checked hj write with an undo) or `task`
-  (Hax in a background chat). Hax calls the same op through `op_run`, so both callers share one path.
-- **Reads.** A new read is a row in `READS` (`haxjobs-data/index.js`) naming the `hj ... --json` command it runs.
+- **Persona and skills.** Hax's standing instructions are the `hax` preset in `harness/dsh/hax/cordis.patch.yml` and
+  `harness/dsh/hax/persona.md`; the test keeps them equal. Shipped Hax skills live in `skills/` and are installed into
+  the app home's `.agents/skills` (`~/.haxjobs` live, `~/.haxjobs-dev` in Dev); Hax loads that folder, then the person's
+  own `.agents/skills`. Build and design skills live in `.agents/skills/` and are never shipped or loaded by Hax. Edit
+  Hax skills only in `skills/` and developer skills only in `.agents/skills/`; `.claude/skills/` is a synced copy of
+  `.agents/skills`, made by `node campaign/bin/sync-skills.mjs`. A change to the Hax bundle is live in a new session only.
+- **Tools.** Every `hj` MCP tool reaches Hax through the `mcp-hj` row. A new tool in `hj/bin/hj-mcp.mjs` needs its words
+  in `hj-shell/app/run.js` (`HJ_WORDS`) and a role kind in `hj/lib/roles.mjs`; a new native tool needs registration in its
+  plugin. Tools are seen in a new chat only.
+- **Ops.** A button's action is a row in `OPS` (`hj/lib/ops.mjs`): `instant` (a checked `hj` write with an undo) or
+  `task` (Hax or a track agent in a background chat). Hax calls the same op through `op_run`, so both callers share one
+  path. Every op needs a role rule.
+- **Reads.** A new read is a row in `READS` (`hj-data/index.js`) naming the `hj ... --json` command it runs, plus the
+  client key in `v3/store.js`.
 
 ## Building a slice, in order
 
-1. The `hj` command and MCP tool, with tests (`node --test hj/test/`), on fixtures (the Ada person,
+1. The `hj` command and MCP tool, with tests (`node --test "hj/test/*.test.mjs"`), on fixtures (such as the Ada person,
    `hj/test/fixtures/person-ada`) or a temporary folder.
-2. The read or op that exposes it to the window, with a test.
-3. The page or view, its pure parts tested in the VM loader (`harness/dsh/haxjobs/test/`), then `build.mjs`.
-4. The persona and skill lines that teach Hax to use it.
-5. HaxjobsDev: reload for client changes, restart for host changes; used by click at 1440 and 1280 wide, light and
-   dark, no banner, no console error.
+2. The read or op that exposes it to the window, with a test (`haxjobs-data`, `haxjobs-v3-reads`, `ops`, `roles`).
+3. The page, view or projection, its pure parts tested in the VM loader (`harness/dsh/haxjobs/test/`), then run
+   `node harness/dsh/haxjobs/hj-shell/build.mjs`.
+4. The persona and skill lines that teach Hax to use it, and the words in `HJ_WORDS` if it is a tool.
+5. HaxjobsDev: restart for host changes and patches, reload for client changes after the build; use it by click at 1440
+   and 1280 wide, light and dark, with no failed-plugin banner and no console error.
+6. Run `node scripts/boundary-scan.mjs`, `node scripts/run-public-tests.mjs` and the focused tests, then the work log.
+   Cut a version when the slice is finished and the owner agrees.
 
-The full seat tree is in DSH's `docs/subsystems/slots.md`, inside `/opt/DSH NEXT/resources/app.asar`. Read it with
-`ELECTRON_RUN_AS_NODE=1 "/opt/DSH NEXT/dsh-desktop-next" -e '...fs.readFileSync(...)'`; the archive is the authority, and
-the online guides are older.
+The full seat tree is in DSH's own docs inside the DSH copy HaxJobs runs on. Read the installed version rather than an
+old online guide. HaxJobs runs on its own copy of DSH (Plan 054) under `~/.local/share/haxjobs/dsh/`;
+`node harness/dsh/bin/dsh-app.mjs` says which copy.
 
 ## Rules that bite
 
-1. **The data rule.** The owner's `Haxjobs` writes the real search only through `hj` tools, which check every write;
-   no browser rows, so nothing sends or submits. `HaxjobsDev` runs on the sandbox copy through `dev.patch.yml`. A new
-   write goes into `hj` first, as a command and a tool, and the app calls that. Never write campaign files from the app.
+1. **Data and browsers.** In `Haxjobs`, Hax writes the real search only through `hj` tools, which check every write, and
+   fills forms through the owner's Chrome with the HaxJobs extension. `HaxjobsDev` uses made-up synthetic data, test
+   services and its own throwaway browser, switched on in `dev.patch.yml`; reset it with
+   `node harness/dsh/bin/dev-env.mjs reset`. No test, dev run or rehearsal may use the real search, real mail or a
+   signed-in site as a fixture. Never write campaign files from the app.
 2. **One operation, two callers.** A button and Hax's tool call the same `hj` operation. A button that types a sentence
    into a chat is the shape the owner rejected on 2026-12-07.
-3. **Names.** Nothing permanent is called HaxApp. Packages `@haxsys/dsh-haxjobs*`, plugin ids `haxjobs-*`, routes
-   `/haxjobs/*`, keys `haxjobs-*`, projections `haxjobs.*`. The visible name is `appName` in the patch.
-4. **Styles inside DSH's chat** go into the page once and use a class pair (`.hx-theme.hj-...`), because a later copy of
-   the Register sheet wins a tie. Match DSH's row metrics (13px, 24px lines) when sitting beside its rows.
-5. **Words.** Every hj tool has a line in `HJ_WORDS` (the test checks it against `hj-mcp.mjs`). A new hj tool needs its
-   words in the same change. Unknown tools keep their own name; never invent words for them.
-6. **One working copy** (owner, 2026-12-09). Code is written and committed in the checkout root (branch
-   `main`), tried in HaxjobsDev on its sandbox, and reaches the owner's app only in a numbered version
-   (`AGENTS.md`, "The live app runs a numbered version"). Never
-   prove on the owner's real search what HaxjobsDev can prove.
-7. **The DSH NEXT desktop app** opens only profiles whose bundles name `@deepseek-ai/dsh-base` and
-   `@deepseek-ai/dsh-web-app`; Haxjobs and HaxjobsDev, on our forks (Plan 018), open in the browser only. Renaming or removing a
-   profile while the desktop app is open leaves its menu stale, and choosing the old name sends it to Recovery Mode:
-   restart the desktop app after any profile rename.
-8. **Client contract** (the `dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists
-   packages, `ctx.locale.register(ns, { en: {...} })`, `apply` wrapped in try/catch that logs and rethrows.
+3. **Names.** Nothing permanent is called HaxApp. Packages `@haxsys/dsh-haxjobs*`, plugin ids `haxjobs-*` and `hj-*`,
+   routes `/haxjobs/*`, projections `haxjobs.*`. The visible name is `appName` in the patch.
+4. **Generated files.** `hj-shell/client.js`, `haxjobs-web/cordis.patch.yml` and fork `lib/client.js` are generated.
+   Change sources and rebuild; never hand-edit them.
+5. **Words.** Every offered `hj` tool has a line in `HJ_WORDS`; the test checks it against `hj-mcp.mjs`. A new tool needs
+   its words in the same change. Unknown tools keep their own name; never invent words for them.
+6. **One working copy and versions.** Code is built, tested and committed in the Haxjobs checkout on `main`, tried in
+   HaxjobsDev, and reaches the owner's app only in a numbered version (`~/.local/share/haxjobs/app/<number>`), cut with
+   `node harness/dsh/bin/release.mjs cut` and chosen in Settings, Desktop and app, or with `release.mjs use`. Never edit
+   a version folder or switch version during a run or while the owner is mid-application.
+7. **Seats and surfaces.** A new part needs a row in `surfaces.json` (`guard.test.mjs` fails without it) and a row in
+   `harness/dsh/creator-authority.json`. A part can report `health(config)` instead of throwing from an async `apply`; DSH
+   stops the whole app on an async throw.
+8. **Docs stay current.** Update the public docs when behaviour, labels or setup change. Do not copy dated profile or
+   place facts into guides; `harness/dsh/haxjobs/README.md` and the app are the current description.
+9. **Client contract** (`dsh-client-plugin` skill): name and version in every package, `dsh.client.inject` lists packages,
+   `ctx.locale.register(ns, { en: {...} })`, `apply` wrapped in try/catch that logs and rethrows.
 
 ## How to work
 
-1. Tests first: `node --test "harness/dsh/haxjobs/test/*.test.mjs"`. Pure functions go in the client's `shape` and are
-   tested in the VM loader; `apply` is tested against a recording ctx.
+1. Tests first: `node --test "harness/dsh/haxjobs/test/*.test.mjs"` for the app; engine tests for `hj` (`node --test
+   "hj/test/*.test.mjs"`). Pure functions go in a shape module or helper and are tested in the VM loader; `apply` is
+   tested against a recording ctx.
 2. Build in HaxjobsDev: the `haxjobs-dev` launch entry; open the sign-in link it prints; reload the page for client
-   changes, and restart the server for host changes and patches.
-3. Prove it live: no "Failed to load plugins" banner, no console error from a `haxjobs-*` plugin, the feature used by
-   click at 1440 and 1280 wide. A rehearsal that runs Hax is said first (what, how long, `deepseek-flash`, the cost)
-   and runs on the sandbox.
-4. Then `node harness/dsh/haxjobs/snapshot.mjs` if the profile changed, `hj map --write`, the work log, and cut a
-   version when the slice is finished.
+   changes after `build.mjs`, and restart the server for host changes and patches.
+3. Prove it: no "Failed to load plugins" banner, no console error from a `haxjobs-*` plugin, the feature used by click at
+   1440 and 1280 wide, light and dark. A run that uses Hax is said first (what, how long, `deepseek-flash`, the cost).
+4. Then `node harness/dsh/haxjobs/snapshot.mjs` if the profile changed, the work log, the public checks, and cut a version
+   when the slice is finished.

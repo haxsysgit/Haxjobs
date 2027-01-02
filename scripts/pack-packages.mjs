@@ -15,7 +15,7 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The packages installed into a HaxJobs DSH profile, in dependency-safe order. */
 export const PACKAGES = [
-  { name: '@haxsys/skills', folder: '.agents' },
+  { name: '@haxsys/skills', folder: 'skills' },
   { name: '@haxsys/hj', folder: 'hj' },
   { name: '@haxsys/hax-browser', folder: 'harness/browser' },
   { name: '@haxsys/dsh-runtime', folder: 'harness/dsh' },

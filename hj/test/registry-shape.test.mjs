@@ -8,7 +8,7 @@ import { checkRegistry } from '../../campaign/bin/lib/sources.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..', '..')
 const REG = JSON.parse(readFileSync(join(ROOT, 'hj', 'data', 'sites', 'registry.json'), 'utf8'))
-const SKILLS = readdirSync(join(ROOT, '.agents', 'skills'))
+const SKILLS = readdirSync(join(ROOT, 'skills'))
 const ACTIONS = ['browse', 'apply', 'watch', 'connect', 'people', 'message', 'profile']
 const copy = () => structuredClone(REG)
 

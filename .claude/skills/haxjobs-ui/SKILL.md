@@ -9,7 +9,7 @@ Read the upstream `frontend-design` skill, the project `taste-skill`, `taste-cop
 
 ## Start with the whole product
 
-- Read `docs/PRODUCT.md`, `docs/current-state.md`, `plans/discussion/haxjobs-v3/` (historical, not current behaviour), and the flow of the page you are changing. The five questions are: what is the person trying to get done, what can they do here, what happens next, how do they undo or change it, and how does this page connect to Hax and the other places?
+- Read `docs/PRODUCT.md`, `docs/DESIGN.md`, `harness/dsh/haxjobs/README.md` and the flow of the page you are changing. The five questions are: what is the person trying to get done, what can they do here, what happens next, how do they undo or change it, and how does this page connect to Hax and the other places?
 - The places are For you, Hax, Workshop, Team, Jobs, Network, You, A job and Under the desk. Hax leads; the places are not equal-weight dashboard tiles.
 - A change that only styles a surface without fixing the action, state, data read or empty state is not done. Do not add a cosmetic card without a real action or a real fact.
 
@@ -32,6 +32,6 @@ Read the upstream `frontend-design` skill, the project `taste-skill`, `taste-cop
 
 ## Verify
 
-- Use `impeccable` for rendering and screenshot checks, and read `reference/craft-floor.md` before editing. Use the running app at 1440 and 1280 wide, light and dark, with no failed-plugin banner and no console error.
+- Use `impeccable` for rendering and screenshot checks, and follow its craft-floor guidance before editing. Use the running app at 1440 and 1280 wide, light and dark, with no failed-plugin banner and no console error.
 - Check the rendered result at desktop and 390px mobile. Check focus, keyboard, hover, disabled, loading, error and empty states. Look at the screenshot, not only the tests.
 - Use the clean-person flow and the fresh Setup flow. Never use the live search as a fixture.

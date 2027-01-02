@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import { paths } from '../lib/root.mjs'
-import { turnOffExtension } from '../lib/creator-extension.mjs'
+import { applyExtension, turnOffExtension } from '../lib/creator-extension.mjs'
 import { draftRule, agreeRule, rulesList } from '../lib/person-rules.mjs'
 import { addRecipe, readRecipe } from '../lib/watchrecipes.mjs'
 import { siteSet } from '../lib/write.mjs'
@@ -71,11 +71,28 @@ test('turn off uses the existing rule, source, site, role and guide stores and k
   turnOffExtension(root, 'role', { role: { id: 'example-helper', name: 'Example helper' } })
   assert.equal(readRoster(root).agents.find((a) => a.id === 'example-helper').state, 'paused')
 
-  const file = join(paths(root).root, '.agents', 'skills', 'example-guide', 'SKILL.md')
-  mkdirSync(join(paths(root).root, '.agents', 'skills', 'example-guide'), { recursive: true })
+  const home = mkdtempSync(join(tmpdir(), 'hax-extension-guides-'))
+  made.push(home)
+  const file = join(home, '.agents', 'skills', 'example-guide', 'SKILL.md')
+  mkdirSync(join(home, '.agents', 'skills', 'example-guide'), { recursive: true })
   writeFileSync(file, '---\nname: Example guide\ndescription: A made-up guide.\n---\n\nUse it.\n')
-  turnOffExtension(root, 'skill', { skill: { id: 'example-guide', name: 'Example guide', description: 'A made-up guide.', guide: 'Use it.' } })
+  turnOffExtension(root, 'skill', { skill: { id: 'example-guide', name: 'Example guide', description: 'A made-up guide.', guide: 'Use it.' } }, { home })
   assert.equal(existsSync(file), false)
-  assert.equal(existsSync(join(paths(root).root, '.agents', 'creator-off', 'skills', 'example-guide', 'SKILL.md')), true)
+  assert.equal(existsSync(join(home, '.agents', 'creator-off', 'skills', 'example-guide', 'SKILL.md')), true)
   assert.equal(person, 'test')
+})
+
+test('a guide made for a person is saved in the app home and a shipped skill cannot be replaced', () => {
+  const root = fixture('hax-extension-apply-')
+  const home = mkdtempSync(join(tmpdir(), 'hax-extension-apply-home-'))
+  made.push(home)
+  const guide = { id: 'example-guide', name: 'Example guide', description: 'A made-up guide.', guide: 'Use it.' }
+  const out = applyExtension(root, 'skill', { skill: guide }, { home })
+  const file = join(home, '.agents', 'skills', 'example-guide', 'SKILL.md')
+  assert.equal(out.skill.id, 'example-guide')
+  assert.equal(existsSync(file), true)
+  assert.match(readFileSync(file, 'utf8'), /name: Example guide/)
+  assert.equal(existsSync(join(root, '.agents', 'skills', 'example-guide', 'SKILL.md')), false, 'no guide is written into the person folder')
+  assert.throws(() => applyExtension(root, 'skill', { skill: { ...guide, id: 'assess', name: 'Assess' } }, { home }), /shipped skill name/)
+  assert.throws(() => turnOffExtension(root, 'skill', { skill: { ...guide, id: 'assess', name: 'Assess' } }, { home }), /shipped skill cannot be turned off/)
 })

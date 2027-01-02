@@ -293,7 +293,6 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
       {clean ? (
         <footer className="cmp-foot cmp-foot-clean">
           <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}><CopyMark />{copied ? 'Copied' : 'Copy'}</button>
-          <span className="cmp-clean-space" />
           <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{view.email ? <GmailMark /> : null}{busy === 'send' ? 'Sending…' : view.email ? 'Send via Gmail' : view.send}{view.email ? null : <Icon name="send" size={15} />}</button>
         </footer>
       ) : asking ? (

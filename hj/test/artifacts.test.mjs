@@ -171,7 +171,7 @@ test('one plan is one artifact: an edit updates it in place and appends an appen
   assert.equal(record.audit.at(-1).by, 'hax')
 })
 
-test('a look back or a waiting change is a real decision, and an ended plan is hidden from the shelf', () => {
+test('a look back or a waiting change is a real decision, and an ended plan is not shown in the conversation', () => {
   const r = root()
   addStrategy(r, plan('review-plan', { review: { on: '2027-01-01', change_if: [], stop_if: [] } }), { now: NOW, by: 'hax', model: 'test' })
   agreeStrategy(r, 'review-plan', { now: NOW, by: 'person', words: 'Yes please.' })
@@ -184,7 +184,7 @@ test('a look back or a waiting change is a real decision, and an ended plan is h
   endStrategy(r, 'review-plan', { now: later, by: 'person', why: 'The person stopped it.' })
   const state = artifactState(r, { now: later })
   assert.equal(state.artifacts.length, 1)
-  assert.equal(state.artifacts[0].active, false, 'an ended plan leaves the shelf')
+  assert.equal(state.artifacts[0].active, false, 'an ended plan leaves the conversation')
   assert.equal(state.artifacts[0].audit.length, 1, 'the history stays')
 })
 
@@ -247,7 +247,7 @@ test('cancel and restore work only for non-binding items; restoring makes a new 
   assert.equal(draftAfterRestore.versions.at(-1).version, 3)
   assert.equal(draftAfterRestore.versions.at(-1).summary, 'Draft email restored')
   assert.equal(draftAfterRestore.versions[0].snapshot.payload.subject, 'Hi', 'the past version is unchanged')
-  assert.equal(store.traces.at(-1).text, 'The draft email is back on the shelf.')
+  assert.equal(store.traces.at(-1).text, 'The draft email is back in the conversation.')
 
   const again = restoreArtifact(r, 'draft:reply-1', { now: NOW, by: 'person' })
   assert.equal(again.ok, false)
@@ -564,7 +564,7 @@ test('questions cannot be withdrawn or restored; generic cancel resolves an open
   const draftRestored = restoreArtifact(d, 'draft:reply-1', { now: NOW, by: 'person' })
   assert.equal(draftRestored.ok, true)
   assert.equal(draftRestored.version, 3)
-  assert.equal(readArtifactStore(d).traces.at(-1).text, 'The draft email is back on the shelf.')
+  assert.equal(readArtifactStore(d).traces.at(-1).text, 'The draft email is back in the conversation.')
   assert.equal(cancelArtifact(d, 'approval:approval-1', { now: NOW }).code, 'not-cancellable')
 })
 
@@ -718,7 +718,7 @@ test('live gate: current run, explicit run, missing, invalid, foreign and unavai
   assert.equal(created.live.status, 'running')
   assert.equal(created.live.title, 'Plan the week')
   assert.deepEqual(created.live.steps, [{ text: 'Check the boards', status: 'in_progress' }])
-  assert.match(created.message, /live work is now on the shelf/)
+  assert.match(created.message, /live work is now shown in the conversation/)
 
   const store = readArtifactStore(r)
   assert.equal(store.records.length, 1)
@@ -784,7 +784,7 @@ test('live gate: current run, explicit run, missing, invalid, foreign and unavai
   assert.equal(explicitWithoutList.code, 'unavailable')
 })
 
-test('live state: running is active, an asked run ending leaves the shelf, and a decision run stays while it needs a look', async () => {
+test('live state: running is active, an asked run ending leaves the conversation, and a decision run stays while it needs a look', async () => {
   const r = root()
   const states = { 'run-1': liveRun('run-1') }
   const lookup = liveLookup(states)
@@ -804,7 +804,7 @@ test('live state: running is active, an asked run ending leaves the shelf, and a
   states['run-1'] = liveRun('run-1', { running: false, state: 'stopped', status: 'stopped', attention: true, ended: { reason: 'error' } })
   view = artifactState(r, { now: NOW, liveResolver: lookup })
   live = view.artifacts[0]
-  assert.equal(live.active, false, 'an asked run that stopped leaves the shelf')
+  assert.equal(live.active, false, 'an asked run that stopped leaves the conversation')
   assert.equal(live.state, 'ended')
   assert.equal(live.live.running, false)
   assert.equal(live.live.state, 'stopped')
@@ -818,14 +818,14 @@ test('live state: running is active, an asked run ending leaves the shelf, and a
   assert.equal(decided.version, 2)
   view = artifactState(r, { now: NOW, liveResolver: lookup })
   live = view.artifacts[0]
-  assert.equal(live.active, true, 'a decision run stopped for a look stays on the shelf')
+  assert.equal(live.active, true, 'a decision run stopped for a look stays in the conversation')
   assert.equal(live.state, 'open')
   assert.equal(live.trigger, 'decision')
   assert.equal(live.live.attention, true)
 
   states['run-1'] = liveRun('run-1', { running: false, state: 'done', status: 'done', attention: false, ended: { reason: 'completed' } })
   view = artifactState(r, { now: NOW, liveResolver: lookup })
-  assert.equal(view.artifacts[0].active, false, 'a finished decision run leaves the shelf')
+  assert.equal(view.artifacts[0].active, false, 'a finished decision run leaves the conversation')
   assert.equal(view.artifacts[0].live.attention, false)
 
   const endedAsked = presentArtifact(r, { kind: 'live', id: 'run-1', reason: 'asked' }, { now: NOW, sessionId: 'run-1', liveResolver: lookup })
@@ -975,7 +975,7 @@ test('watch: a paused schedule or a failed last look gives one active control; a
   assert.equal(shown.title, 'Watch paused')
   assert.equal(shown.control, 'resume')
   assert.equal(shown.outcome, 'show')
-  assert.match(shown.message, /Watch paused is on the shelf/)
+  assert.match(shown.message, /Watch paused is shown in the conversation/)
   assert.equal(presentArtifact(r, { kind: 'watch', id: 'active', reason: 'decision' }, { now: NOW }).ok, true)
   assert.equal(existsSync(artifactStorePath(r)), false, 'presenting a watch still writes nothing')
   const wrongId = presentArtifact(r, { kind: 'watch', id: 'other', reason: 'asked' }, { now: NOW })
@@ -1025,7 +1025,7 @@ test('watch: a paused schedule or a failed last look gives one active control; a
   assert.equal(artifactState(r, { now: NOW }).artifacts.some((a) => a.kind === 'watch'), false)
   assert.equal(presentArtifact(r, { kind: 'watch', reason: 'asked' }, { now: NOW }).code, 'no-control')
 
-  // A stored watch record is never trusted: the shelf only shows the real host state.
+  // A stored watch record is never trusted: the app only shows the real host state.
   const stale = root()
   seedRecords(stale, {
     schema: 'haxjobs.artifact/1', id: 'watch:stale', kind: 'watch', mode: 'persistent', owner: 'app',

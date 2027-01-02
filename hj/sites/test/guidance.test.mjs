@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { loadRegistry } from '../../../hj/lib/sites.mjs'
 
 const ROOT = join(import.meta.dirname, '..', '..', '..')
-const SKILLS = join(ROOT, '.agents', 'skills')
+const SKILLS = join(ROOT, 'skills')
 const registry = loadRegistry()
 const SECTIONS = ['## How this site is worked', '## When the adapter stops', '## What this site never allows', '## What a strange page means']
 const MAX_SKILL = 2900

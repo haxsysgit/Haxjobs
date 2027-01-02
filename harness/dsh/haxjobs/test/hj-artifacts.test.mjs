@@ -116,7 +116,7 @@ test('3A tool: it shows a real plan, refuses a bad reason, a fake approval and a
   assert.equal(first.ok, true)
   assert.equal(first.id, 'plan:test-plan')
   assert.equal(first.version, 1)
-  assert.match(tool.output.render({}, first)[0].text, /now on the shelf/)
+  assert.match(tool.output.render({}, first)[0].text, /now shown in the conversation/)
 
   const fake = await tool.execute({ kind: 'plan', id: 'no-such-plan', reason: 'result' })
   assert.equal(fake.ok, false)
@@ -144,7 +144,7 @@ test('3A tool: it shows a real plan, refuses a bad reason, a fake approval and a
   assert.equal(updated.updated, true)
   assert.equal(updated.id, first.id)
   assert.equal(updated.version, 2)
-  assert.match(updatedTool.output.render({}, updated)[0].text, /Updated the plan on the shelf/)
+  assert.match(updatedTool.output.render({}, updated)[0].text, /Updated the plan in the conversation/)
 
   const store = JSON.parse(readFileSync(artifactStorePath(r), 'utf8'))
   assert.equal(store.records.length, 1)
@@ -162,7 +162,7 @@ test('3A tool: withdraw is refused for a plan and allowed only for Hax\'s own no
   assert.match(refused.reason, /not Hax's to withdraw/)
 })
 
-test('3A route: same-origin only, GET returns the shelf and history, and plan cancel is refused', async () => {
+test('3A route: same-origin only, GET returns the artifacts and history, and plan cancel is refused', async () => {
   const r = root()
   addStrategy(r, plan(), { now: NOW, by: 'hax', model: 'test' })
   const tool = artifactTool({ root: r, now: () => NOW })
@@ -225,7 +225,7 @@ test('3A route: cancel and restore work for a seeded non-binding draft and retur
   assert.equal(restored.status, 200)
   assert.equal(restored.body.result.version, 2)
   assert.equal(restored.body.artifacts.find((x) => x.id === 'draft:reply-1').active, true)
-  assert.equal(restored.body.traces.at(-1).text, 'The draft email is back on the shelf.')
+  assert.equal(restored.body.traces.at(-1).text, 'The draft email is back in the conversation.')
 })
 
 test('3C ask tool: validates the shape with a clear reason and needs a live session', async () => {
@@ -651,7 +651,7 @@ function liveHost(r, { sessions = {}, cold = {}, running = [], tasks = {}, title
   return { ctx, live, coldSessions, runningIds, tasks, titles }
 }
 
-test('3E live: the tool shows this run, the route reads real running state, ending clears the shelf and a decision stays for a look', async () => {
+test('3E live: the tool shows this run, the route reads real running state, ending clears the live card and a decision stays for a look', async () => {
   const r = root()
   const events = [{ type: 'turn/start', data: { turn: 1 } }, { type: 'user/message', data: { content: 'Plan the week' } }]
   const host = liveHost(r, {
@@ -677,7 +677,7 @@ test('3E live: the tool shows this run, the route reads real running state, endi
   assert.equal(out.live.title, 'Plan the week')
   assert.equal(out.live.available, true)
   assert.deepEqual(out.links, [{ kind: 'run', id: 'run-1' }])
-  assert.match(tool.output.render({}, out)[0].text, /live work is now on the shelf/)
+  assert.match(tool.output.render({}, out)[0].text, /live work is now shown in the conversation/)
 
   let got = await call(route)
   assert.equal(got.status, 200)
@@ -701,19 +701,19 @@ test('3E live: the tool shows this run, the route reads real running state, endi
   assert.deepEqual(moved.live.steps, [{ text: 'Read the first posting', status: 'in_progress' }, { text: 'Send the note', status: 'pending' }])
   assert.equal(readArtifactStore(r).records.filter((x) => x.id === 'live:run-1').length, 1)
 
-  // The run stops with an error: an asked run leaves the shelf with no ghost.
+  // The run stops with an error: an asked run leaves the conversation with no ghost.
   host.runningIds.delete('run-1')
   host.tasks['run-1'] = { title: 'Plan the week', running: false, steps: [], ended: { reason: 'error' } }
   host.live['run-1'].readEvents = async () => [{ type: 'turn/start', data: { turn: 1 } }, { type: 'turn/end', data: { turn: 1, reason: { kind: 'error' } } }]
   got = await call(route)
   live = got.body.artifacts.find((a) => a.id === 'live:run-1')
-  assert.equal(live.active, false, 'an asked run that stopped leaves the shelf')
+  assert.equal(live.active, false, 'an asked run that stopped leaves the conversation')
   assert.equal(live.live.running, false)
   assert.equal(live.live.state, 'stopped')
   assert.equal(live.live.attention, true)
   assert.equal(live.live.ended.reason, 'error')
 
-  // A decision card stays on the shelf while the stopped run needs a look.
+  // A decision card stays in the conversation while the stopped run needs a look.
   const decided = await tool.execute({ kind: 'live', reason: 'decision' }, exec)
   assert.equal(decided.ok, true)
   assert.equal(decided.outcome, 'update')
@@ -727,7 +727,7 @@ test('3E live: the tool shows this run, the route reads real running state, endi
   assert.equal(live.state, 'open')
   assert.equal(live.trigger, 'decision')
 
-  // Retried and completed normally: it leaves the shelf.
+  // Retried and completed normally: it leaves the conversation.
   host.tasks['run-1'] = { title: 'Plan the week', running: false, steps: [], ended: { reason: 'completed' } }
   host.live['run-1'].readEvents = async () => [{ type: 'turn/start', data: { turn: 1 } }, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }]
   got = await call(route)
@@ -876,7 +876,7 @@ test('3E watch and start: one real watch control shows only while needed, refuse
   assert.equal(shown.title, 'Watch paused')
   assert.equal(shown.control, 'resume')
   assert.equal(shown.active, true)
-  assert.match(shown.message, /Watch paused is on the shelf/)
+  assert.match(shown.message, /Watch paused is shown in the conversation/)
   const cancel = await call(route, { method: 'POST', body: { action: 'cancel', id: 'watch:active' } })
   assert.equal(cancel.status, 409)
   assert.equal(cancel.body.code, 'not-cancellable')

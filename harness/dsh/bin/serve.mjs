@@ -25,6 +25,7 @@ import { selectedCandidate } from './dsh-candidate.mjs'
 import { ownDshHome } from './dsh-home.mjs'
 import { linkProfile, linksNeeded, profileInUse } from './profile-links.mjs'
 import { linkWorkspacePackages } from './package-links.mjs'
+import { installShippedSkills } from '@haxsys/hj/lib/skill-install.mjs'
 import { MANIFEST as VERSION_FILE, useVersion, versionOf } from './release.mjs'
 
 export const DIR = join(homedir(), '.dsh', 'haxjobs-open')
@@ -155,6 +156,24 @@ export function resolveWorkspace(home, { mkdir = true } = {}) {
   const candidate = join(root, 'people', id)
   if (!isPersonWorkspace(candidate, root)) return fallback(`the open person "${id}" has no valid people/${id}/hax.person.json`)
   return { workspace: candidate, valid: true, setup: false, reason: null }
+}
+
+/**
+ * Installs the shipped Hax skills into the app home, where Hax loads them. A failure is said, not fatal: the app still
+ * opens, with the person's own skills and a clear line about what is missing.
+ */
+export function prepareAppHome({ home, repo = REPO, now = new Date(), log = console.error } = {}) {
+  try {
+    const local = join(repo, 'skills')
+    const r = installShippedSkills({ home, ...(existsSync(local) ? { source: local } : {}), now })
+    if (r.changed) log(`serve: shipped skills installed in ${r.dir} (${r.installed.length} new, ${r.updated.length} updated, ${r.removed.length} removed)`)
+    if (r.kept.length) log(`serve: left ${r.kept.length} existing skill folder(s) alone: ${r.kept.join(', ')}`)
+    if (r.manifest_error) log(`serve: ${r.manifest_error}; existing skill folders were left alone`)
+    return r
+  } catch (error) {
+    log(`serve: shipped skills not installed: ${error.message}`)
+    return null
+  }
 }
 
 /** The environment DSH and its rows run with. Exported so tests can prove HOME is never the workspace. */
@@ -296,6 +315,9 @@ async function run() {
   } else {
     console.error(`serve: ${profile}: ${reason}; using empty setup workspace ${workspace} (never the app home; no secrets are inside it)`)
   }
+
+  // The shipped Hax skills live in the app home, where Hax loads them. A failure is said, not fatal.
+  prepareAppHome({ home: HOME })
 
   // Plan 054: the profile loads the folder this file is in, so a start from another folder runs that folder's code and no other's.
   try {

@@ -37,7 +37,7 @@ export function miniCode(at) {
     'harness/dsh/creator-authority.json', 'harness/dsh/surfaces.json',
     'harness/dsh/haxjobs/hj-roles/index.js', 'harness/dsh/hax/hax-activity/index.js',
     'harness/dsh/haxjobs/hj-shell/index.js', 'harness/dsh/haxjobs/hj-data/index.js', 'hj/lib/next.mjs',
-    '.agents/skills/example/SKILL.md', 'hj/node_modules/left-pad/index.js',
+    'skills/example/SKILL.md', 'hj/node_modules/left-pad/index.js',
     'harness/dsh/haxjobs/profile/package.json', 'harness/dsh/haxjobs/profile/cordis.patch.yml',
   ]) put(rel)
   for (const rel of ['harness/browser', 'harness/dsh/hax', 'harness/dsh/haxjobs', 'harness/dsh/haxjobs-web', 'harness/dsh/hj-conversation', 'harness/dsh/hj-sidebar', 'harness/dsh/hj-policy']) {

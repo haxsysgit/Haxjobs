@@ -62,7 +62,7 @@ export function checkRegistry(registry, skills = []) {
     if (!SENSITIVITY.includes(s.bot_sensitivity)) errs.push(`${id}: bot_sensitivity "${s.bot_sensitivity}" is not low, medium or high`)
     if (!SIGN_INS.includes(s.sign_in)) errs.push(`${id}: sign_in "${s.sign_in}" is not none, google or account`)
     if (!Array.isArray(s.hosts) || s.hosts.length === 0) errs.push(`${id}: hosts must list at least one host`)
-    for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in .agents/skills`)
+    for (const sk of s.skills ?? []) if (skills.length && !skills.includes(sk)) errs.push(`${id}: skill "${sk}" has no folder in skills/`)
     // Plan 023: the machine-readable fields, for every site, once the registry declares version 2.
     if (registry.schema === REGISTRY_SCHEMA) {
       if (!Array.isArray(s.match) || (s.match.length === 0 && s.employer_only !== true)) errs.push(`${id}: no match`)

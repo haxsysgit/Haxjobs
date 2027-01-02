@@ -33,12 +33,13 @@
 .hja-turn .cmp.clean .cmp-sheet { padding: 0 18px 6px; overflow: visible; }
 .hja-turn .cmp.clean .cmp-text { min-height: 168px; padding: 15px 0 12px; font-size: 15px; line-height: 1.65; resize: none; }
 .hja-turn .cmp.clean .cmp-foot-clean { justify-content: flex-start; gap: 10px; padding: 10px 14px 14px 18px; border-top: 1px solid var(--rule); }
-.hja-turn .cmp.clean .cmp-clean-space { flex: 1; }
 .hja-turn .cmp.clean .cmp-copy { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font: 600 13px/1.3 var(--font-ui); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
 .hja-turn .cmp.clean .cmp-copy:hover:not(:disabled) { background: var(--wash); border-color: var(--rule); }
 .hja-turn .cmp.clean .cmp-copy:active:not(:disabled) { transform: translateY(1px); }
 .hja-turn .cmp.clean .cmp-copy svg { flex: none; }
-.hja-turn .cmp.clean .cmp-send { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; }
+.hja-turn .cmp.clean .cmp-send { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 15px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; cursor: pointer; transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+.hja-turn .cmp.clean .cmp-send:hover:not(:disabled) { background: var(--blue-wash); border-color: var(--action); color: var(--blue-ink); }
+.hja-turn .cmp.clean .cmp-send:active:not(:disabled) { transform: translateY(1px); }
 .hja-turn .cmp.clean .cmp-send svg { flex: none; }
 .hja-turn .cmp.clean .cmp-files > .cmp-line { min-height: 38px; }
 .hja-turn .cmp.clean .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }

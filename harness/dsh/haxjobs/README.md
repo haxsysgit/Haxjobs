@@ -99,8 +99,9 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
   live work and an active watch use their real body as a clean card in the turn. A HaxJobs question appears as a clean
   card in the turn where Hax asked, stays there persisted after it is answered, skipped or cancelled, and leaves the
   composer free; the ask tool returns at once so Hax ends its turn and the answer arrives as the next message. Job and pack
-  cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app and pages, not
-  in the card. The old AskBox, the inline approval dock, DSH's
+  cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app: the plan card
+  in the turn keeps one quiet, read-only History disclosure with its real versions and a short diff, and no other card
+  shows version chrome. The old AskBox, the inline approval dock, DSH's
   `ui-user-questions` card, the timed `tool-ask-user` row, the `wrap_up` question fields and the old job-card fences are
   retired; old plan and job blocks keep only a quiet line with a real Open link. Host approvals, sends, permissions and
   credentials stay host-owned.
@@ -183,7 +184,7 @@ as failed while there is one. `hj-policy` does this when the permissions file ca
 **A new part** needs a row in `surfaces.json` and a row for it in `harness/dsh/creator-authority.json` (`test/creator-self.test.mjs` fails without them), must not throw from an async `apply` (DSH then stops the
 whole app; throw at once, or use `health`), and may lean on core and safety parts, never on a window part.
 
-**What Hax may change:** `harness/dsh/creator-authority.json` is the one home for the rows. Hax may keep its own notes and site guides in the person's own folder; wording and tools for one person need that person's yes; app code, including the core and safety parts, goes through a candidate that the owner accepts and promotes; the loaded baseline and judge, the safety parts in place, approvals, permissions, sending, spending, truth rules, one person's data from another's, and the plugin manager stay never Hax-editable in place. `haxjobs_self` lists the row each part falls under.
+**What Hax may change:** `harness/dsh/creator-authority.json` is the one home for the rows. Hax may keep its own guides in the app home's `.agents/skills` folder, beside the shipped skills; wording and tools for one person need that person's yes; app code, including the core and safety parts, goes through a candidate that the owner accepts and promotes; the loaded baseline and judge, the safety parts in place, approvals, permissions, sending, spending, truth rules, one person's data from another's, and the plugin manager stay never Hax-editable in place. `haxjobs_self` lists the row each part falls under.
 
 ### Tools Hax makes for one person
 

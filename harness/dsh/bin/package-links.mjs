@@ -4,7 +4,7 @@ import { existsSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } f
 import { join } from 'node:path'
 
 export const WORKSPACE_PACKAGES = Object.freeze({
-  '@haxsys/skills': '.agents',
+  '@haxsys/skills': 'skills',
   '@haxsys/hj': 'hj',
   '@haxsys/hax-browser': 'harness/browser',
   '@haxsys/dsh-runtime': 'harness/dsh',

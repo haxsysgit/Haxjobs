@@ -49,4 +49,4 @@ A new person connects a model, names their folder, and lands in Hax. They give H
 
 Use the running app, not only tests. Check 1440 and 1280 wide, light and dark, no failed-plugin banner and no console error. Check 390px mobile, focus, hover, disabled, loading, error and empty states. Use the clean-person flow and a fresh Setup profile. Never use the live search as a fixture.
 
-The authoritative installed UI skill is `.agents/skills/frontend-design` (Anthropic, Apache 2.0) applied through `.agents/skills/haxjobs-ui`. The current tokens live in `harness/dsh/haxjobs/hj-shell/app/v3/v3.css` and `themes.js`.
+The authoritative UI skills for building the app live in the developer set: `.agents/skills/frontend-design` (Anthropic, Apache 2.0) applied through `.agents/skills/haxjobs-ui`. They are not shipped to Hax; shipped Hax skills live in `skills/`. The current tokens live in `harness/dsh/haxjobs/hj-shell/app/v3/v3.css` and `themes.js`.

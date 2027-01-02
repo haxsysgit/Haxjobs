@@ -107,7 +107,7 @@ export function diagnose(root) {
   const open = all.filter((p) => !p.answered)
   return {
     ...(inApp() && open.length ? { ask_now: `Waiting for the person: ${cardFor(open.map((p) => p.id))}` } : {}),
-    method: readFileSync(new URL('../../.agents/skills/improve-model/SKILL.md', import.meta.url), 'utf8').replace(/^---[\s\S]*?---\s*/, ''),
+    method: readFileSync(new URL('../../skills/improve-model/SKILL.md', import.meta.url), 'utf8').replace(/^---[\s\S]*?---\s*/, ''),
     wants: facts.filter((f) => f.path.startsWith('track/')).map((f) => ({ path: f.path, name: f.values.name ?? null, aim: f.values.aim ?? null })),
     facts,
     strategies: readStrategyRecords(root).filter((s) => s.status !== 'ended').map((s) => ({ id: s.id, status: s.status, relies_on: s.fit.relies_on, missing: s.fit.missing })),

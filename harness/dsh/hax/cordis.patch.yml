@@ -459,7 +459,7 @@
                 host-owned: never author, approve, decline or send one with `artifact`.
 
                 Live work is on demand. When the person asks to see a run, or a run genuinely needs their attention, call `artifact`
-                with kind `live` and reason `asked` or `decision`; omit `id` to show this run. The inline widget carries the real Stop,
+                with kind `live` and reason `asked` or `decision`; omit `id` to show this run. The live card carries the real Stop,
                 Retry and Open controls; an ordinary running track agent gets no widget, and never show a live widget just because work
                 is happening. A finished run leaves the active surface and keeps its receipt in the turn. A watch appears as a clean card
                 only while the schedule is off or a look failed, and its pause or resume is the real watch schedule setting; never
@@ -696,11 +696,12 @@
               includeDefaultRoots: false
               customSkillDirs:
                 - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('@deepseek-ai/dsh-agent-preset/package.json')), 'skills')
-                # The campaign's own skills, so Hax sees assess, draft, pack and the site skills as
-                # skills and not just as files. They come from the folder the app was started from.
-                - !!js "(function(){const fs=process.getBuiltinModule('node:fs');const path=process.getBuiltinModule('node:path');const c=[process.env.HAXJOBS_PROFILE_DIR&&path.join(process.env.HAXJOBS_PROFILE_DIR,'node_modules','@haxsys','skills','skills'),process.env.HJ_CODE&&path.join(process.env.HJ_CODE,'.agents','skills'),process.env.HAXJOBS_ROOT&&path.join(process.env.HAXJOBS_ROOT,'.agents','skills'),path.join(process.cwd(),'.agents','skills')].filter(Boolean);return c.find(p=>fs.existsSync(p))||c[c.length-1]})()"
-                # Then the open person's folder, for skills of their own. The app's copy of a shared skill wins: a folder's
-                # older copy of the LinkedIn skills sent without asking the `Send connection notes` permission row.
+                # The shipped skills and any guides Hax made for the person live in the app home, installed before the
+                # session starts (serve.mjs, hj init, the standalone shell). No repository .agents folder is loaded:
+                # build and design skills stay for the developers.
+                - !!js "(process.env.HAXJOBS_HOME || (process.env.HOME || '') + '/.haxjobs') + '/.agents/skills'"
+                # Then the open person's folder, for notes of their own. The app home's copy of a shared skill wins: a
+                # folder's older copy of the LinkedIn skills sent without asking the `Send connection notes` permission row.
                 - !!js "(process.env.HAXJOBS_WORKSPACE || process.env.HJ_WORKSPACE || process.cwd()) + '/.agents/skills'"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'

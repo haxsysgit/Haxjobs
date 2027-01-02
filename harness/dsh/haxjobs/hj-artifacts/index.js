@@ -1,8 +1,8 @@
 // hj-artifacts: HaxJobs' artifact records, versions, trigger gate, HaxJobs question tool and read/action route
 // (Plan 059 slice 3). One internal host plugin, no UI pixels. Hax chooses what to show through the `artifact` tool
 // and asks the person through the `ask` tool; HaxJobs checks the real object, the reason, duplicates and outcomes,
-// then stores records in the person's own `artifacts/` folder. The window reads the inline widget area, the HaxJobs
-// question widget and host-owned approval artifacts through this route. Domain stores stay authoritative:
+// then stores records in the person's own `artifacts/` folder. The window reads the turn artifacts, the HaxJobs
+// question card and host-owned approval artifacts through this route. Domain stores stay authoritative:
 // plan actions go through /haxjobs/plan, approvals through /haxjobs/approval.
 // Live work is resolved from DSH's root Hax sessions in this workspace; a live record is stored once per run and its
 // running state is read fresh. The active watch is synthetic from real settings and the last look, and is never stored.
@@ -471,7 +471,7 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
       'this workspace. Use "asked" when the person asks to see the run or presses View, and "decision" only when the run',
       'has stopped or failed and needs a look. Never show a live card for every running agent or as a routine status;',
       'a finished run is refused for "asked" and a run that needs no attention is refused for "decision". The widget gives',
-      'the person the real Stop, Retry and Open in Under the desk controls; it leaves the active surface when the run ends.',
+      'the person the real Stop, Retry and Open in Under the desk controls; it leaves the conversation when the run ends.',
       'For the watch: use kind "watch" with id "active" (or no id) when the watch is paused or its last look failed,',
       'with reason "asked" or "decision". The watch widget exists only while the watch has a real control: a paused',
       'schedule or a failed last look. When the watch is on and its last look is fine this is refused; open the watch',

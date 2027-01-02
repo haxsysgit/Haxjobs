@@ -80,7 +80,7 @@ test('3B version history: the sheet lists versions, a short diff and no restore 
 test('3B instructions: Hax persona and the strategy skill teach the plan artifact and no old plan fence; the patch matches', () => {
   const persona = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'persona.md'), 'utf8')
   const patch = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'cordis.patch.yml'), 'utf8')
-  const skill = readFileSync(join(REPO, '.agents', 'skills', 'strategy', 'SKILL.md'), 'utf8')
+  const skill = readFileSync(join(REPO, 'skills', 'strategy', 'SKILL.md'), 'utf8')
   for (const text of ['`artifact` tool', 'kind `plan`', '`offer` for a draft plan', '`decision` when a look back', '`result` when you saved', '`asked` when they ask', 'app_open', 'Open plan']) {
     assert.ok(persona.includes(text), `persona teaches ${text}`)
   }

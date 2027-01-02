@@ -12,7 +12,7 @@
 //
 // Before writing it refuses: an object that breaks its type, a reference to nothing, a change log out of step with
 // model.json, an answer bank that breaks its rules, and any of the person's private values written into a skill
-// (.agents/skills, the code's) or the bank. It prints, for each correction in the latest revision, the files that
+// (skills/, the code's shipped set) or the bank. It prints, for each correction in the latest revision, the files that
 // cited the corrected path, marking those already sent (B3 break 9).
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -24,6 +24,7 @@ import { loadObjects, checkObjects, checkChanges, buildModel, formOnlyValues, sc
 import { SOURCE_SCHEMA } from './schema/types.mjs'
 import { checkBank } from './lib/bank.mjs'
 import { citedBy } from './lib/cited.mjs'
+import { shippedSkillsSource } from '../lib/skill-install.mjs'
 
 const dir = dirname(fileURLToPath(import.meta.url))
 /** The checkout: where the code, the schema and the skills are (hj/model is two below it). */
@@ -42,7 +43,7 @@ function filesUnder(d) {
 }
 
 /** Builds and checks one person's model; returns { text, model, problems }. */
-export function build({ root, modelDir = null, bank = undefined, skillsDir = join(CODE, '.agents', 'skills') } = {}) {
+export function build({ root, modelDir = null, bank = undefined, skillsDir = null } = {}) {
   const person = loadPerson(root)
   const sourceDir = modelDir ?? person.paths.model_sources
   const header = readJson(join(sourceDir, 'model.json'))
@@ -56,7 +57,8 @@ export function build({ root, modelDir = null, bank = undefined, skillsDir = joi
   const bankData = bank !== undefined ? bank : (existsSync(person.paths.answer_bank) ? readJson(person.paths.answer_bank) : null)
   if (bankData) for (const p of checkBank(bankData, model)) problems.push(`answer bank: ${p}`)
   const values = formOnlyValues(model)
-  for (const f of filesUnder(skillsDir).filter((x) => /\.(md|json|mjs)$/.test(x))) {
+  const scanDir = skillsDir ?? shippedSkillsSource({ code: CODE })
+  for (const f of filesUnder(scanDir).filter((x) => /\.(md|json|mjs)$/.test(x))) {
     for (const path of scanForValues(readFileSync(f, 'utf8'), values)) problems.push(`${relative(CODE, f)} holds the value of ${path}: a skill names the path, never the person's value`)
   }
   return { text: JSON.stringify(model, null, 2) + '\n', model, problems }

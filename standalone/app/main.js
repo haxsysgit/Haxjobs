@@ -6,6 +6,7 @@ const { createServer } = require('node:net')
 const { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } = require('node:fs')
 const { homedir } = require('node:os')
 const { dirname, join, resolve } = require('node:path')
+const { pathToFileURL } = require('node:url')
 
 const root = resolve(__dirname, '..', '..')
 const kernelDir = join(root, 'resources', 'dsh-kernel', 'app')
@@ -38,6 +39,7 @@ const removeOpenMarker = () => {
   try { unlinkSync(openMarker) } catch { /* not there */ }
 }
 
+const childDshHome = () => process.env.DSH_HOME || join(homedir(), '.local', 'share', 'haxjobs', 'standalone', 'dsh-home')
 let kernel = null
 let quitting = false
 const stopKernel = () => {
@@ -53,12 +55,24 @@ app.whenReady().then(async () => {
     app.exit(1)
     return
   }
+  // The shipped Hax skills live in the app home, where Hax loads them. The standalone profile carries the
+  // @haxsys/skills package; install its folders beside the kernel's HAXJOBS_HOME before DSH starts.
+  try {
+    const profileDir = process.env.HAXJOBS_PROFILE_DIR || join(childDshHome(), 'profiles', process.env.HAXJOBS_PROFILE || 'HaxjobsSolo')
+    const installer = join(profileDir, 'node_modules', '@haxsys', 'hj', 'lib', 'skill-install.mjs')
+    const source = join(profileDir, 'node_modules', '@haxsys', 'skills')
+    const { installShippedSkills } = await import(pathToFileURL(installer).href)
+    const done = installShippedSkills({ home: appHome, source })
+    if (done.changed) console.error(`HAXJOBS_SKILLS ${done.dir} (${done.installed.length} new, ${done.updated.length} updated, ${done.removed.length} removed)`)
+  } catch (error) {
+    console.error('HAXJOBS_SKILLS_ERROR ' + (error && error.message ? error.message : String(error)))
+  }
   const port = await freePort()
   const childEnv = {
     ...process.env,
     ELECTRON_RUN_AS_NODE: '1',
     DSH_APP: kernelDir,
-    DSH_HOME: process.env.DSH_HOME || join(homedir(), '.local', 'share', 'haxjobs', 'standalone', 'dsh-home'),
+    DSH_HOME: childDshHome(),
     HAXJOBS_HOME: appHome,
     HAXJOBS_WORKSPACE: workspace,
     HJ_WORKSPACE: workspace,

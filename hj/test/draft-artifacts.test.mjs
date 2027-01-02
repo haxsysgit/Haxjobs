@@ -264,7 +264,7 @@ test('person edits and the request for a change stay on the draft, and Hax carri
   assert.equal(state.artifacts[0].approval.id, next.card)
 })
 
-test('a failed send keeps the words on the same draft with its problem; a sent draft derives sent and leaves the shelf', async () => {
+test('a failed send keeps the words on the same draft with its problem; a sent draft derives sent and leaves the conversation', async () => {
   const p = person()
   const out = await p.write({ to: 'dana@example.test', subject: 'x', body: 'Hello.' })
   const failing = async () => ({ send: async () => { throw Object.assign(new Error('gmail: refused (HTTP 403)'), { status: 403 }) } })
@@ -412,7 +412,7 @@ test('cancel declines the pending request, restore makes a fresh one, restore_ve
   assert.equal(approvals.grants.filter((g) => g.state === 'active' && g.payload_hash === payloadHash(payload)).length, 0, 'no unspent grant is reused')
 })
 
-test('Hax may withdraw its own draft: the pending request is declined and the draft leaves the shelf; approvals and sends stay host-only', async () => {
+test('Hax may withdraw its own draft: the pending request is declined and the draft leaves the conversation; approvals and sends stay host-only', async () => {
   const p = person()
   const out = await p.write({ to: 'dana@example.test', subject: 'x', body: 'Hello.' })
 

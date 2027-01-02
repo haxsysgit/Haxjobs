@@ -22,7 +22,7 @@ import { queueCounts } from '../../../hj/lib/wakequeue.mjs'
 
 export const REPO = resolve(import.meta.dirname, '..', '..', '..')
 /** What a version is made of, the same list release.mjs uses. */
-export const PARTS = ['harness', 'hj', 'campaign/bin', '.agents']
+export const PARTS = ['harness', 'hj', 'campaign/bin', 'skills']
 /** The packages this checkout runs and tests from. Other lockfiles do not affect the auto-updated app. */
 export const INSTALL_DIRS = ['hj', 'harness/dsh/haxjobs/hj-shell']
 export const UNIT_SERVICE = 'haxjobs-auto-update.service'

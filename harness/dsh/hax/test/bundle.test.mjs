@@ -51,16 +51,18 @@ test('047: Hax carries no goal or workflow tools, only its own skills, and conde
   }
 })
 
-test('the campaign skills folder is on the skill loader, so Hax sees assess, draft and pack', () => {
+test('the app home skills folder is on the skill loader, so Hax sees assess, draft and pack', () => {
   const from = PATCH.indexOf('id: skill-filesystem')
   const to = PATCH.indexOf('id: tool-skill')
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')
   const block = PATCH.slice(from, to)
   assert.match(block, /customSkillDirs:/)
-  const app = block.indexOf(`'@haxsys','skills','skills'`)
-  assert.ok(app >= 0, 'the packaged skills are listed')
-  assert.match(block, /'\.agents','skills'/, 'the checkout skills are listed too')
-  assert.ok(app < block.indexOf('HAXJOBS_WORKSPACE'), 'the app\'s copy of a shared skill wins')
+  const app = block.indexOf('HAXJOBS_HOME')
+  assert.ok(app >= 0, 'the app home skills are listed')
+  assert.match(block, /process\.env\.HAXJOBS_HOME \|\| \(process\.env\.HOME \|\| ''\) \+ '\/\.haxjobs'\) \+ '\/\.agents\/skills'/)
+  assert.doesNotMatch(block, /@haxsys['"],\s*['"]skills/, 'the package or checkout .agents folder is not loaded')
+  assert.doesNotMatch(block, /HAXJOBS_PROFILE_DIR|HAXJOBS_ROOT|HJ_CODE/, 'no repository .agents fallback is loaded')
+  assert.ok(app < block.indexOf('HAXJOBS_WORKSPACE'), 'the app home copy of a shared skill wins over the person\'s notes')
 })
 
 test('AGENTS.md and PERSON.md (the person\'s pack, Plan 020) are the instruction files, and no CLAUDE.md is read', () => {
@@ -241,15 +243,20 @@ test('Plan 042 S4: DSH Agent Teams is mounted inside runs, off by default', () =
 test('047: every skill header can be read, so no skill is dropped from Hax\'s list without a word', () => {
   // An unquoted value holding ": " is not valid YAML, and DSH skips such a skill silently (assess, lead, modelling, pack
   // and discover-sweep were missing this way).
-  const dir = new URL('../../../../.agents/skills/', import.meta.url)
+  const dir = new URL('../../../../skills/', import.meta.url)
+  let checked = 0
   for (const name of readdirSync(dir)) {
-    const text = readFileSync(new URL(`${name}/SKILL.md`, dir), 'utf8')
+    const file = new URL(`${name}/SKILL.md`, dir)
+    if (!existsSync(file)) continue
+    checked += 1
+    const text = readFileSync(file, 'utf8')
     const header = text.slice(4, text.indexOf('\n---', 4))
     for (const line of header.split('\n')) {
       const m = /^(?:description|argument-hint): (.*)$/.exec(line)
       if (m && !/^["'>|]/.test(m[1])) assert.doesNotMatch(m[1], /: | #/, `${name}: put quotes round "${line.slice(0, 60)}"`)
     }
   }
+  assert.ok(checked >= 36, `checked ${checked} shipped skill headers`)
 })
 
 test('a chat\'s saved log stays on this computer (Plan 053b slice 2)', () => {

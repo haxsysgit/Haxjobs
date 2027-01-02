@@ -9,12 +9,13 @@ import { test } from 'node:test'
 import { PACKAGES, REPO, packAll } from '../../../scripts/pack-packages.mjs'
 import { dshApp } from '../../../harness/dsh/bin/dsh-app.mjs'
 import { resetDev } from '../../../hj/lib/dev-env.mjs'
+import { DEV_SKILLS } from '../../../hj/lib/skill-install.mjs'
 
 const byName = (name) => PACKAGES.find((pkg) => pkg.name === name)
 const manifest = (pkg) => JSON.parse(readFileSync(join(REPO, pkg.folder, 'package.json'), 'utf8'))
 
 const requiredFiles = {
-  '@haxsys/skills': ['LICENSE', 'skills/assess/SKILL.md', 'skills/pack/SKILL.md'],
+  '@haxsys/skills': ['LICENSE', 'assess/SKILL.md', 'pack/SKILL.md', 'haxjobs-artifacts/SKILL.md'],
   '@haxsys/hj': [
     'LICENSE',
     'bin/hj.mjs',
@@ -95,9 +96,13 @@ test('044: every published package carries its runtime files and publication met
     const listed = json.files.join('\n')
     for (const file of files) {
       assert.ok(existsSync(join(REPO, byName(name).folder, file)), `${name} has ${file}`)
-      if (file !== 'LICENSE') assert.ok(listed.includes(file.split('/')[0]), `${name} ships ${file}`)
+      if (file === 'LICENSE') continue
+      if (name === '@haxsys/skills') assert.ok(listed.includes('*'), `${name} ships its skill folders`)
+      else assert.ok(listed.includes(file.split('/')[0]), `${name} ships ${file}`)
     }
   }
+  assert.equal(manifest(byName('@haxsys/skills')).repository.directory, 'skills')
+  for (const dev of DEV_SKILLS) assert.equal(existsSync(join(REPO, 'skills', dev)), false, `skills/${dev} is a developer skill and must not be shipped`)
   assert.deepEqual(manifest(byName('@haxsys/dsh-haxjobs')).dependencies, {
     '@haxsys/dsh-hax': v,
     '@haxsys/dsh-hj-policy': v,
@@ -132,6 +137,9 @@ test('044: packed tarballs install into a temporary DSH home without source link
       assert.equal(item.files.some((file) => /(^|\/)node_modules\//.test(file)), false, `${item.name} carries no nested node_modules`)
       for (const file of requiredFiles[item.name]) {
         assert.ok(item.files.includes(file), `${item.name} tarball contains ${file}`)
+      }
+      if (item.name === '@haxsys/skills') {
+        for (const dev of DEV_SKILLS) assert.equal(item.files.some((file) => file === `${dev}/SKILL.md` || file.startsWith(`${dev}/`)), false, `${item.name} tarball must not carry developer skill ${dev}`)
       }
     }
 
