@@ -12,7 +12,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ownDshHome } from '../harness/dsh/bin/dsh-home.mjs'
 import { linkPackages } from './link-workspace-packages.mjs'
-import { installShippedSkills } from '../hj/lib/skill-install.mjs'
+import { installShippedSkills, migratePersonSkills } from '../hj/lib/skill-install.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -81,7 +81,7 @@ console.log(`  home: ${home}`)
 console.log(`  dir:  ${dir}`)
 console.log(`  repo: ${REPO}`)
 if (dryRun) {
-  console.log('  dry run: would write package.json, copy profile/cordis.patch.yml' + (appHome ? `, install shipped skills into ${resolve(appHome)}` : '') + ' and run pnpm install')
+  console.log('  dry run: would write package.json, copy profile/cordis.patch.yml' + (appHome ? `, install shipped skills and migrate old person skills into ${resolve(appHome)}` : '') + ' and run pnpm install')
   process.exit(0)
 }
 
@@ -91,8 +91,21 @@ const patch = join(REPO, 'harness', 'dsh', 'haxjobs', 'profile', 'cordis.patch.y
 if (existsSync(patch) && !existsSync(join(dir, 'cordis.patch.yml'))) copyFileSync(patch, join(dir, 'cordis.patch.yml'))
 console.log('  wrote package.json and profile patch')
 if (appHome) {
-  const done = installShippedSkills({ home: resolve(appHome), source: join(REPO, 'skills') })
+  const target = resolve(appHome)
+  const source = join(REPO, 'skills')
+  const done = installShippedSkills({ home: target, source })
   console.log(`  shipped skills installed in ${done.dir} (${done.installed.length} new, ${done.updated.length} updated, ${done.removed.length} removed)`)
+  try {
+    const migrated = migratePersonSkills({ home: target, source })
+    const commits = migrated.git.filter((x) => x.committed).length
+    if (migrated.changed || migrated.conflicts.length || migrated.left.length) {
+      const saved = migrated.backedUp.filter((x) => !x.reused).length
+      console.log(`  old person skills: ${saved} backed up, ${migrated.copied.length} guide(s) copied, ${migrated.removed.length} old copies removed, ${migrated.conflicts.length} conflict(s), ${migrated.left.length} left${commits ? `, ${commits} commit(s)` : ''}`)
+    }
+    for (const g of migrated.git.filter((x) => x.error)) console.error(`  old person skills in ${g.person} were not committed: ${g.error}`)
+  } catch (error) {
+    console.error(`  old person skills were not migrated: ${error.message}`)
+  }
 }
 
 if (install) {

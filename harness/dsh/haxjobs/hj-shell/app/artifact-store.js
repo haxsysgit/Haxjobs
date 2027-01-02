@@ -1,5 +1,6 @@
-// The window's one artifact store: GET /haxjobs/artifacts for the shelf, the detail sheet and (later) the question
-// card, plus the POST cancel and restore actions. No local fake artifact and no local state that outlives a read.
+// The window's one artifact store: GET /haxjobs/artifacts for the turn cards, plus the POST actions a card sends. A
+// short-lived focus id lets a link such as Needs you Review in Hax scroll to the matching card in the turn. No local
+// fake artifact and no local state that outlives a read.
 import { useSyncExternalStore } from 'react'
 
 const initial = { loaded: false, loading: false, error: null, artifacts: [], traces: [], openId: null, at: null }
@@ -50,7 +51,7 @@ export async function refreshArtifacts() {
   return loadArtifacts({ force: true })
 }
 
-/** The person's cancel or restore. The host checks the rules again and returns the new shelf and trace. */
+/** The person's real action on a card. The host checks the rules again and returns the new artifacts and trace. */
 export async function artifactAction(body) {
   if (typeof globalThis.fetch !== 'function') throw new Error('the page cannot change artifacts')
   const r = await globalThis.fetch('/haxjobs/artifacts', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })
@@ -65,6 +66,7 @@ export async function artifactAction(body) {
   return out
 }
 
+/** Ask the turn cards to bring one artifact into view; the card that shows it clears the request. */
 export function openArtifact(id) {
   const value = typeof id === 'string' && id ? id : null
   if (state.openId === value) return
@@ -72,6 +74,7 @@ export function openArtifact(id) {
   emit()
 }
 
+/** Clear the focus request once a turn card has brought the artifact into view, or when none is mounted. */
 export function closeArtifact() {
   if (state.openId === null) return
   state = { ...state, openId: null }

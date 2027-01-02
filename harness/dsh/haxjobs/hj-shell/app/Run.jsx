@@ -12,7 +12,11 @@ import {
   runHeaderModel,
   roleTitle,
   oneOffArtifactCard,
+  artifactRefused,
+  askRefused,
+  hiddenToolRow,
 } from './run.js'
+import { refreshArtifacts } from './artifact-store.js'
 import { changeRows } from './changes.js'
 import { ChangeList } from './Changes.jsx'
 import { ChatJob } from './v3/ChatJob.jsx'
@@ -167,7 +171,6 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
   const theme = schemeOf(useTheme)
   const appRoles = useRoles()
   const args = toolArgs(block)
-  const words = toolSay(toolName, args, { roles: appRoles })
   const state = toolState(phase, block)
   const raw = toolArgsRaw(block)
   const out = toolResultText(block)
@@ -180,13 +183,22 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
   const stopped = !failed && (stateKey === 'stopped' || stateKey === 'interrupted' || block?.error?.code === 'interrupted')
   const working = !failed && !stopped && (phase === 'preparing' || phase === 'start'
     || stateKey === 'running' || stateKey === 'preparing' || stateKey === 'working')
+  const refused = toolName === 'artifact' ? artifactRefused(block, out) : toolName === 'ask' ? askRefused(block, out) : false
+  const bad = failed || refused
+  const words = toolSay(toolName, args, { roles: appRoles, active: working, failed: bad, stopped })
   const rowState = working
     ? ((phase === 'preparing' || stateKey === 'preparing') ? 'preparing' : 'running')
-    : failed ? 'error' : stopped ? 'stopped' : 'ok'
+    : bad ? 'error' : stopped ? 'stopped' : 'ok'
 
   // Plan 059 slice 3D: a shown one-off job or pack sits where Hax's artifact call sits in the turn, stacks and folds
-  // there, and never touches the shelf. A failed or refused call keeps the ordinary tool row.
+  // there. A failed or refused call keeps the ordinary tool row.
   const oneOff = oneOffArtifactCard(toolName, args, { failed, stopped, block, out })
+  // Read the artifacts again as soon as an ask or artifact call settles, so its card in the turn appears at once.
+  useEffect(() => {
+    if (toolName !== 'ask' && toolName !== 'artifact') return
+    if (working) return
+    refreshArtifacts().catch(() => {})
+  }, [toolName, working, stateKey, out])
   if (oneOff) {
     return (
       <div className="hx-tool hx-tool-card" data-theme={theme} data-state={rowState} data-tool={toolName || undefined} data-hj-oneoff={oneOff.kind}>
@@ -194,14 +206,19 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
       </div>
     )
   }
+  // The card in the turn is the surface for a shown ask or artifact; only a refused call keeps its row.
+  if (hiddenToolRow(toolName, { failed, stopped, refused, args, block, out })) return null
 
   const say = clean(words?.say)
     || clean(args?.app_id ? roleTitle(args.app_id) : '')
     || clean(String(toolName ?? '').replace(/^mcp__(?:hj|browser)__/, '').replace(/[_-]+/g, ' '))
-    || 'Tool call'
+    || 'Did a step'
   const rehearsal = args?.dry_run === true || args?.dryRun === true
   const errorLine = firstLine(out) || firstLine(block?.error?.message) || clean(block?.error?.code) || 'failed'
-  const stateText = working ? 'Working' : failed ? `Failed: ${errorLine}` : stopped ? 'Stopped' : ''
+  const stateText = working
+    ? (words?.present ? '' : 'Working')
+    : bad ? (words?.present ? errorLine : `Couldn't finish: ${errorLine}`)
+      : stopped ? 'Stopped' : ''
 
   const rawText = typeof raw === 'string' ? raw : (raw && typeof raw === 'object' ? JSON.stringify(raw, null, 2) : '')
   const outText = typeof out === 'string' ? out : (out && typeof out === 'object' ? JSON.stringify(out, null, 2) : '')
@@ -217,6 +234,12 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
       </button>
       {expanded ? (
         <div className="hx-tool-body">
+          {toolName === 'run_code' && clean(args?.description) ? (
+            <div className="hx-tool-sec">
+              <span className="hx-tool-label">Step</span>
+              <p className="hx-tool-step">{clip(clean(args.description), 300)}</p>
+            </div>
+          ) : null}
           {rawText ? (
             <div className="hx-tool-sec">
               <span className="hx-tool-label">Call</span>

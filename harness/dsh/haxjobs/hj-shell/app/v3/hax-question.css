@@ -1,8 +1,7 @@
-/* Plan 059 slice 3C: the HaxJobs question card in the composer seat and the non-blocking notice for an old ask.
-   Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. The seat sets the font
-   tokens so the card reads the same in Hax's chat and in an agent's chat. */
-.hjq-seat,
-.hjq-stale-host {
+/* Plan 059 slice 3C: the HaxJobs question card in the turn. Tokens only, from the HaxJobs themes; no literal colour
+   and no green theme of its own. The seat sets the font tokens so the card reads the same in Hax's chat and in an
+   agent's chat. */
+.hjq-seat {
   --font-ui: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Archivo', 'Public Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -11,14 +10,9 @@
 .hjq-seat,
 .hjq-seat *,
 .hjq-seat *::before,
-.hjq-seat *::after,
-.hjq-stale-host,
-.hjq-stale-host *,
-.hjq-stale-host *::before,
-.hjq-stale-host *::after { box-sizing: border-box; }
+.hjq-seat *::after { box-sizing: border-box; }
 
 .hjq-seat { width: 100%; max-width: var(--dsh-chat-content-width, 760px); margin: 0 auto; padding: 8px 16px 12px; }
-.hjq-stale-host { width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }
 
 .hjq-card {
   display: flex; flex-direction: column; width: 100%; max-width: 760px; max-height: min(64vh, 560px);
@@ -26,15 +20,6 @@
   background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden;
   animation: hjq-in .2s ease-out;
 }
-.hjq-stale-host .hjq-card { max-width: 700px; max-height: min(58vh, 460px); }
-.hjq-card-stale { border-left-color: var(--amber); }
-
-.hjq-head { flex: none; padding: 14px 18px 2px; }
-.hjq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; color: var(--ink-3); font: 500 10px/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .07em; }
-.hjq-topline { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.hjq-topline i { font-style: normal; opacity: .5; }
-.hjq-status { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 24px; padding: 3px 8px; border: 1px solid var(--rule); border-radius: 20px; background: var(--paper-2); color: var(--ink-2); font: 500 10px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.hjq-status.is-stale { border-color: var(--rule-2); color: var(--amber); }
 
 .hjq-body { min-height: 0; overflow-y: auto; padding: 6px 18px 12px; }
 .hjq-q { margin: 0; color: var(--ink); font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -46,8 +31,6 @@
 .hjq-option:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hjq-option.is-on { border-color: var(--action); background: var(--wash); box-shadow: inset 0 0 0 1px var(--action); }
 .hjq-option:disabled { opacity: .6; cursor: default; }
-.hjq-option.is-readonly { cursor: default; }
-.hjq-option.is-readonly:hover { border-color: var(--rule); background: var(--paper-2); }
 .hjq-num { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--rule-2); border-radius: 8px; background: var(--card); color: var(--ink-2); font: 600 11px/1 var(--font-mono); }
 .hjq-option.is-on .hjq-num { border-color: var(--action); color: var(--action); }
 .hjq-opt-main { flex: 1; min-width: 0; display: grid; gap: 2px; padding-top: 2px; }
@@ -59,7 +42,6 @@
 .hjq-own-text { width: 100%; min-height: 58px; padding: 9px 11px; border: 1px solid var(--rule-2); border-radius: 11px; background: var(--paper); color: var(--ink); font: 400 14px/1.45 var(--font-ui); resize: vertical; }
 .hjq-own-text::placeholder { color: var(--ink-3); }
 .hjq-own-text:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
-.hjq-stale-say { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 11px; background: var(--paper-2); color: var(--ink-2); font: 400 13px/1.5 var(--font-ui); }
 
 .hjq-error { flex: none; margin: 0; padding: 0 18px 8px; color: var(--red); font: 500 12px/1.45 var(--font-ui); }
 
@@ -80,27 +62,19 @@
 .hjq-send:disabled { opacity: .5; cursor: default; }
 .hjq-send:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
-.hjq-earlier { margin: 8px 0 0; max-width: 760px; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }
-.hjq-stale-host .hjq-earlier { max-width: 700px; }
-.hjq-earlier > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 6px; border-radius: 8px; cursor: pointer; font-weight: 600; list-style: none; }
-.hjq-earlier > summary::-webkit-details-marker { display: none; }
-.hjq-earlier > summary::before { content: '\203A'; display: inline-block; font-size: 15px; line-height: 1; transition: transform .15s ease; }
-.hjq-earlier[open] > summary::before { transform: rotate(90deg); }
-.hjq-earlier > summary:hover { color: var(--ink-2); }
-.hjq-earlier > summary:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
-.hjq-earlier ul { display: grid; gap: 8px; margin: 4px 0 0; padding: 0 0 0 8px; list-style: none; }
-.hjq-earlier li { padding-left: 10px; border-left: 2px solid var(--rule); }
-.hjq-earlier-q { margin: 0; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
-.hjq-earlier-a { margin: 2px 0 0; color: var(--ink-3); overflow-wrap: anywhere; }
-.hjq-earlier-a b { color: var(--ink-2); font-weight: 600; }
-
 @keyframes hjq-in { from { opacity: .6; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+
+@media (pointer: coarse) {
+  .hjq-own-text { min-height: 64px; font-size: 16px; }
+  .hjq-option { min-height: 52px; }
+  .hjq-page { min-height: 44px; }
+  .hjq-quiet { min-height: 44px; }
+  .hjq-send { min-height: 44px; }
+}
 
 @media (max-width: 600px) {
   .hjq-seat { padding: 8px 10px 10px; }
-  .hjq-stale-host { width: calc(100% - 24px); padding-left: 0; }
   .hjq-card { border-radius: 16px; max-height: min(70vh, 600px); }
-  .hjq-head { padding: 13px 14px 2px; }
   .hjq-body { padding: 6px 14px 10px; }
   .hjq-error { padding: 0 14px 8px; }
   .hjq-foot { padding: 10px 14px 12px; }
@@ -109,10 +83,8 @@
   .hjq-quiet { flex: 1 1 auto; min-height: 42px; }
   .hjq-page { min-height: 40px; }
   .hjq-option { min-height: 52px; }
-  .hjq-stale-host .hjq-quiet { flex: 0 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hjq-card { animation: none; }
-  .hjq-earlier > summary::before { transition: none; }
 }

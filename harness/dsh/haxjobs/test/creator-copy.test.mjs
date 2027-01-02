@@ -47,6 +47,16 @@ test('a numbered copy has its own folder, number, profile and home, and holds th
   const root = tempHome('haxjobs-copy-')
   try {
     const live = makeLive(root)
+    // The live app home holds one created guide and one shipped skill; only the created guide belongs in the copy.
+    const liveGuide = join(live.appHome, '.agents', 'skills', 'my-guide')
+    mkdirSync(join(liveGuide, 'notes'), { recursive: true })
+    writeFileSync(join(liveGuide, 'SKILL.md'), '---\nname: my-guide\ndescription: Made-up guide.\n---\n\nA made-up guide.\n')
+    writeFileSync(join(liveGuide, 'notes', 'one.md'), 'Guide note\n')
+    mkdirSync(join(live.appHome, '.agents', 'skills', 'assess'), { recursive: true })
+    writeFileSync(join(live.appHome, '.agents', 'skills', 'assess', 'SKILL.md'), 'shipped copy\n')
+    writeFileSync(join(live.appHome, '.agents', 'shipped-skills.json'), `${JSON.stringify({ schema: 'haxjobs.shipped-skills/1', version: 'test', updated_at: '2027-01-02T00:00:00.000Z', skills: ['assess'] }, null, 2)}\n`)
+    mkdirSync(join(live.person, '.claude', 'skills', 'old-claude'), { recursive: true })
+    writeFileSync(join(live.person, '.claude', 'skills', 'old-claude', 'SKILL.md'), '# An old Claude note\n')
     const before = liveDigest(live)
     const copy = makeCreatorCopy({ home: live.home, env: {}, runtime: live.runtime, appHome: live.appHome, liveDshHome: live.liveDshHome })
     assert.equal(copy.dir, join(live.runtime, 'creator', '1'))
@@ -69,6 +79,8 @@ test('a numbered copy has its own folder, number, profile and home, and holds th
     assert.equal(marker.port, 3301)
     assert.deepEqual(marker.channels, { browser: false, mail: false, sending: false, watching: false })
     assert.ok(marker.stripped.includes('campaign/mail'))
+    assert.ok(marker.stripped.includes('.agents/skills'))
+    assert.ok(marker.stripped.includes('.claude/skills'))
 
     // The copy's own profile points at the copy's own code and loads the real HaxJobs and Hax bundles.
     const profileDir = join(copy.dir, 'dsh-home', 'profiles', copy.profile)
@@ -106,8 +118,13 @@ test('a numbered copy has its own folder, number, profile and home, and holds th
     const person = join(home, 'people', PERSON_ID)
     assert.equal(readFileSync(join(person, 'campaign', 'timeline.jsonl'), 'utf8'), readFileSync(join(live.person, 'campaign', 'timeline.jsonl'), 'utf8'))
     assert.equal(readFileSync(join(person, 'model', 'build.json'), 'utf8'), readFileSync(join(live.person, 'model', 'build.json'), 'utf8'))
-    assert.equal(readFileSync(join(person, '.agents', 'skills', 'my-note', 'SKILL.md'), 'utf8'), '# A made-up note\n')
+    assert.equal(existsSync(join(person, '.agents', 'skills', 'my-note')), false, 'old person-folder skill copies are stripped')
+    assert.equal(existsSync(join(person, '.claude', 'skills', 'old-claude')), false, 'old .claude skill copies are stripped')
     assert.equal(existsSync(join(person, 'plugins', 'my-tool', 'plugin.json')), true)
+    // The copy's home keeps the live app home's created guide, and not the shipped skill the copy code installs itself.
+    assert.equal(readFileSync(join(home, '.agents', 'skills', 'my-guide', 'SKILL.md'), 'utf8'), '---\nname: my-guide\ndescription: Made-up guide.\n---\n\nA made-up guide.\n')
+    assert.equal(readFileSync(join(home, '.agents', 'skills', 'my-guide', 'notes', 'one.md'), 'utf8'), 'Guide note\n')
+    assert.equal(existsSync(join(home, '.agents', 'skills', 'assess')), false)
     for (const at of ['campaign/mail', 'campaign/secrets', 'campaign/watch', '.env', 'campaign/actions/approvals.jsonl', 'campaign/actions/signin-rules.json', 'campaign/actions/credential-prompts.jsonl', 'campaign/permissions.json', 'campaign/settings.json', 'campaign/network/network.json', 'campaign/mail/tool-permissions.json']) {
       assert.equal(existsSync(join(person, at)), false, `${at} is stripped from the copy`)
     }

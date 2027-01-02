@@ -96,7 +96,7 @@
       "why": "artifact records, versions, the trigger gate, Hax's artifact tool and the read/action route",
       "kind": "machinery",
       "label": "Artifacts in Hax",
-      "without": "Hax cannot put a real plan or other artifact on the conversation shelf"
+      "without": "Hax cannot show a real plan or other artifact as a clean card in the turn"
     },
     {
       "surface": "hax",

@@ -1,10 +1,10 @@
-// Plan 059 slice 3D: one-off job and pack cards live at Hax's `artifact` tool call in the turn, never on the shelf, and
-// the old job/pack fences keep only a quiet line. Pure words and shaping plus source guards; no browser and no model.
+// Plan 059 slice 3D: one-off job and pack cards live at Hax's `artifact` tool call in the turn, never as turn cards,
+// and the old job/pack fences keep only a quiet line. Pure words and shaping plus source guards; no browser and no model.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { shelfArtifacts } from '../hj-shell/app/artifact-format.js'
+import { turnArtifacts } from '../hj-shell/app/artifact-format.js'
 import { knownRoleTitleFrom, parseFence, parsePack, parsePreview, parseRole, parseRoles } from '../hj-shell/app/fences.js'
 import { artifactRefused, oneOffArtifactCard, toolSay, toolTools } from '../hj-shell/app/run.js'
 
@@ -93,14 +93,14 @@ test('3D one-off ToolRowView: a shown artifact call renders ChatJob where Hax ca
   assert.deepEqual(renders, ['Run.jsx'], 'ChatJob is rendered only at the artifact tool call')
 })
 
-test('3D one-off shelf: job and pack records are turn-bound and never reach the artifact shelf', () => {
-  const renderers = { plan: { Card: () => null }, approval: { Card: () => null }, draft: { Card: () => null } }
+test('3D one-off cards: job and pack records are turn-bound and never reach the turn cards', () => {
+  const renderers = { plan: { TurnCard: () => null }, approval: { TurnCard: () => null }, draft: { TurnCard: () => null } }
   const artifacts = [
     { id: 'job:role-a', kind: 'job', mode: 'turn', active: true, links: [{ kind: 'job', id: 'role-a' }] },
     { id: 'pack:role-b', kind: 'pack', mode: 'turn', active: true, links: [{ kind: 'job', id: 'role-b' }] },
     { id: 'draft:abc', kind: 'draft', active: true },
   ]
-  assert.deepEqual(shelfArtifacts(artifacts, renderers).map((a) => a.id), ['draft:abc'])
+  assert.deepEqual(turnArtifacts(artifacts, renderers).map((a) => a.id), ['draft:abc'])
   const host = src('artifact-host.jsx')
   assert.ok(!host.includes('job: {'), 'the renderer map has no job entry')
   assert.ok(!host.includes('pack: {'), 'the renderer map has no pack entry')

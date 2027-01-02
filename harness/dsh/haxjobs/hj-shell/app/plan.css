@@ -210,38 +210,27 @@ html.hax-conversation .hjp-body > .hjf-note { display: none !important; }
   .hjk-next { grid-template-columns: 42px 1fr; }
 }
 
-/* Plan 059 slice 3B: the plan on the artifact shelf and in the detail sheet. The old in-thread plan card and review
-   are gone; the sheet holds the real overview, review and decisions, History and Open plan. */
-html.hax-conversation .hja-plan-card-body { margin-top: 2px; }
-html.hax-conversation .hja-plan-card-body .hjk-plan { margin-top: 8px; }
-html.hax-conversation .hja-plan-missing { padding: 13px 15px; }
-.hja-plan-sheet { display: grid; gap: 14px; }
-.hja-plan-sheet .hjk-plan { margin: 0; }
-.hja-plan-sheet .hjk-plan-sum { margin-bottom: 8px; font-size: 13.5px; line-height: 1.55; }
-.hja-plan-sheet .hjk-open { display: none; }
+/* Plan 059 slice 3B: the clean plan card in the turn. The old in-thread plan card and review are gone; the card holds
+   the real overview, review, decisions and Open plan, and History stays on the plan page. */
+.hja-plan-card { display: grid; gap: 14px; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+.hja-plan-title { margin: 0; color: var(--ink); font: 650 18px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.hja-plan-card .hjk-plan { margin: 0; }
+.hja-plan-card .hjk-plan-sum { margin-bottom: 8px; font-size: 13.5px; line-height: 1.55; }
+.hja-plan-card .hjk-open { display: none; }
 .hja-plan-section { padding-top: 14px; border-top: 1px solid var(--rule); }
 .hja-plan-h { margin: 0 0 8px; font: 650 16px/1.3 var(--font-display); letter-spacing: -.01em; color: var(--ink); }
 .hja-plan-note { margin: 8px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
 .hja-plan-wait { margin: 0; padding: 18px 0; font-size: 13.5px; color: var(--ink-2); }
 .hja-plan-wait p { margin: 0 0 8px; }
-.hja-plan-sheet .hjp-body { margin-top: 0; }
-.hja-plan-sheet .hjp-look { margin: 0; padding-bottom: 0; border-bottom: 0; }
-.hja-plan-sheet .hjp-counts { margin: 8px 0 6px; }
-.hja-plan-sheet .hjp-more { margin-top: 8px; }
-.hja-plan-sheet .hjp-mine { margin-top: 0; }
+.hja-plan-card .hjp-body { margin-top: 0; }
+.hja-plan-card .hjp-look { margin: 0; padding-bottom: 0; border-bottom: 0; }
+.hja-plan-card .hjp-counts { margin: 8px 0 6px; }
+.hja-plan-card .hjp-more { margin-top: 8px; }
+.hja-plan-card .hjp-mine { margin-top: 0; }
 .hja-plan-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--rule); }
-.hja-history { margin: 4px 0 0; }
-.hja-versions { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
-.hja-versions > li { padding-top: 10px; border-top: 1px solid var(--rule); }
-.hja-version-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; font-size: 12.5px; color: var(--ink-2); }
-.hja-version-head b { color: var(--ink); font-weight: 650; }
-.hja-version-say { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-3); }
-.hja-diff { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
-.hja-diff li { overflow-wrap: anywhere; }
-.hja-diff s { color: var(--ink-3); }
-.hja-diff ins { text-decoration: none; background: var(--blue-wash); box-shadow: 0 0 0 2px var(--blue-wash); border-radius: 2px; }
-.hja-none { color: var(--ink-3); }
-.hja-same { margin: 6px 0 0; font-size: 12.5px; color: var(--ink-3); }
+@media (max-width: 600px) {
+  .hja-plan-card { padding: 14px 14px; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .hja-plan-sheet * { transition: none; }
+  .hja-plan-card * { transition: none; }
 }

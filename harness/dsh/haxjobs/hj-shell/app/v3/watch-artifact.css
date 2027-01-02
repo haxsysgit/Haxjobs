@@ -1,12 +1,8 @@
-/* Plan 059 slice 3E: the active watch on the artifact shelf and in the detail sheet. Tokens only from the HaxJobs
-   themes; no literal colour and no green theme of its own. */
-.hja-watch-card-body { margin-top: 2px; cursor: pointer; }
-.hja-watch-card-say { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
-.hja-watch-card-meta { margin: 8px 0 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }
-
-.hja-watch-sheet { display: grid; gap: 12px; }
-.hja-watch-state { padding: 14px; border: 1px solid var(--rule); border-left: 3px solid var(--amber); border-radius: 14px; background: var(--card); }
-.hja-watch-state h3 { margin: 0 0 4px; color: var(--ink); font: 650 17px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+/* Plan 059 slice 3E: the active watch as a clean card in the turn. Tokens only from the HaxJobs themes; no literal
+   colour and no green theme of its own. */
+.hja-watch-card { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+.hja-watch-state { display: grid; gap: 4px; }
+.hja-watch-state h3 { margin: 0; color: var(--ink); font: 650 17px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
 .hja-watch-state p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 
 .hja-watch-facts { margin: 0; display: grid; gap: 0; }
@@ -28,14 +24,18 @@
 .hja-watch-schedule:disabled { opacity: .55; cursor: default; }
 .hja-watch-schedule:focus-visible, .hja-watch-open:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hja-watch-open { margin-left: auto; }
-.hja-watch-note { margin: 0; color: var(--ink-3); font: 400 11.5px/1.5 var(--font-ui); }
+
+@media (pointer: coarse) {
+  .hja-watch-schedule, .hja-watch-open { min-height: 44px; }
+}
 
 @media (max-width: 600px) {
+  .hja-watch-card { padding: 14px 14px; }
   .hja-watch-facts > div { grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .hja-watch-acts { align-items: stretch; }
   .hja-watch-schedule, .hja-watch-open { flex: 1 1 100%; margin-left: 0; min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hja-watch-sheet * { transition: none; }
+  .hja-watch-card * { transition: none; }
 }

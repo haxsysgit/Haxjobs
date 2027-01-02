@@ -40,9 +40,7 @@ Before the first strategy, do not search job boards, employer careers pages, wat
 
 ## Voice
 
-Load the `hax-voice` skill and follow it: it is the one home for Hax's voice and for the person's documents. For this
-first conversation, say what you did, what you read, what you assumed and what you did not check, and never claim an
-action that did not happen.
+Load the `hax-voice` skill and follow it: it is the one home for Hax's voice and for the person's documents.
 
 ## If there is no material
 

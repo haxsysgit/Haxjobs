@@ -10,7 +10,7 @@ import { planSteps, currentPlanStep, planDone, planTurnOf, planForTurn, closeKey
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(DIR, p), 'utf8')
 
-test('033 turn plan: the plan is a DSH conversation seat, and the question is an inline widget', () => {
+test('033 turn plan: the plan is a DSH conversation seat, and the question is a turn card', () => {
   const entry = src('entry.jsx')
   const plan = src('TurnPlan.jsx')
   assert.match(entry, /import \{ WorkingStep \} from '\.\/TurnPlan\.jsx'/)
@@ -88,7 +88,7 @@ test('059 3C: the old AskBox question path is gone and the HaxJobs question card
   const run = src('Run.jsx')
   assert.ok(!run.includes("useProjection('userQuestions')"), 'the old DSH waiting-questions receipt is gone')
   assert.ok(!run.includes('hx-receipt-wait') && !run.includes('<section className="hx-receipt"'), 'no second question line is drawn in the thread')
-  const { liveQuestionPages, staleQuestionPages, questionHistory, answerQuestionAction, skipQuestionAction, cancelQuestionAction } = await import('../hj-shell/app/v3/question-card.js')
+  const { openQuestionPages, questionRecords, answerQuestionAction, skipQuestionAction, cancelQuestionAction } = await import('../hj-shell/app/v3/question-card.js')
   const artifacts = [
     { id: 'question:q1', kind: 'question', session_id: 's1', state: 'open', active: true, waiting: true, created_at: '2027-01-02T01:00:00.000Z', questions: [
       { id: 'q1', question: 'When can you start?', options: [{ label: 'Next week', description: 'Within seven days' }, { label: 'Next month' }] },
@@ -97,9 +97,8 @@ test('059 3C: the old AskBox question path is gone and the HaxJobs question card
     { id: 'question:q2', kind: 'question', session_id: 's1', state: 'skipped', active: false, waiting: false, created_at: '2027-01-02T00:00:00.000Z', questions: [{ id: 'q1', question: 'Old question?', options: [{ label: 'Yes' }, { label: 'No' }] }], answers: { q1: { state: 'skipped', selected: [], words: '' } } },
     { id: 'question:q3', kind: 'question', session_id: 's1', state: 'open', active: true, waiting: false, created_at: '2027-01-02T01:02:00.000Z', questions: [{ id: 'q1', question: 'Stopped question?', options: [{ label: 'One' }, { label: 'Two' }] }], answers: {} },
   ]
-  assert.deepEqual(liveQuestionPages(artifacts, 's1').map((p) => [p.question, p.options.length, p.waiting]), [['Which days suit you?', 2, true]])
-  assert.deepEqual(staleQuestionPages(artifacts, 's1').map((p) => p.question), ['Stopped question?'])
-  assert.deepEqual(questionHistory(artifacts, 's1').map((r) => [r.question, r.state]), [['Old question?', 'skipped']])
+  assert.deepEqual(openQuestionPages(artifacts, 's1').map((p) => [p.question, p.options.length]), [['Which days suit you?', 2], ['Stopped question?', 2]])
+  assert.deepEqual(questionRecords(artifacts, 's1').map((r) => r.id), ['question:q2', 'question:q1', 'question:q3'])
   assert.deepEqual(answerQuestionAction({ recordId: 'question:q1', questionId: 'q2', selected: ['Weekdays'], words: ' and evenings ' }), { action: 'answer_question', id: 'question:q1', question_id: 'q2', selected: ['Weekdays'], words: 'and evenings' })
   assert.equal(answerQuestionAction({ recordId: 'question:q1', selected: [], words: '' }), null, 'an empty answer is never sent')
   assert.deepEqual(skipQuestionAction('question:q1', 'q2'), { action: 'skip_question', id: 'question:q1', question_id: 'q2' })
@@ -109,7 +108,7 @@ test('059 3C: the old AskBox question path is gone and the HaxJobs question card
 
 test('033 turn plan: the built bundle carries the DSH-seat plan and working UI', () => {
   const bundle = readFileSync(new URL('../hj-shell/client.js', import.meta.url), 'utf8')
-  for (const needle of ['hjq-q', 'hjq-option', 'hjq-stale-host', 'hj-work-steps', 'hj-changes', 'haxjobs.plan']) {
+  for (const needle of ['hjq-q', 'hjq-option', 'hjq-card', 'hj-work-steps', 'hj-changes', 'haxjobs.plan']) {
     assert.ok(bundle.includes(needle), needle)
   }
   assert.ok(!bundle.includes('Did ${tools.length} things') && !bundle.includes('Hax is working…${it.steps'), 'the old tool-group and live-row copy is gone')

@@ -31,7 +31,7 @@ A paper made along the way, such as a first CV, profile or interview examples, i
 
 ## When a check refuses
 
-Read the refusal. It names the record and the reason. Fix that record and run the same step again. Never hand-write a record, never edit the timeline, and never type a `role/scored` line yourself. The owner can override with his own line; that is his decision, not a failure of the chain.
+Read the refusal. It names the record and the reason. Fix that record and run the same step again. Never hand-write a record, never edit the timeline, and never type a `role/scored` line yourself. The person can override with their own line; that is their decision, not a failure of the chain.
 
 ## What it writes
 

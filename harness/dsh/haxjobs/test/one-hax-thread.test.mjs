@@ -253,11 +253,11 @@ test('Plan 033 thread: the shell fills the seat with lazy earlier days, quiet di
   assert.match(css, /\.hj-day-divider \{/)
   assert.match(css, /\.hj-earlier-day :not\(button\)\[class\*="_frame"\] > :not\(\[class\*="_root"\]\)/)
   assert.match(css, /\.hj-earlier-day button,[\s\S]*pointer-events: none !important;/)
-  // Plan 059 3C: Hax's question card is scoped to the open session only, and never reaches into another chat's history.
+  // Plan 059 3C: Hax's question card is scoped to the open session only, shows open questions and leaves history out.
   const ask = src('v3/HaxQuestion.jsx')
   assert.match(ask, /openQuestionPages\(state\.artifacts, sessionId\)/)
-  assert.match(ask, /questionHistory\(state\.artifacts, sessionId\)/)
-  assert.match(ask, /staleQuestionPages\(state\.artifacts, seat\)/)
+  assert.ok(!ask.includes('questionHistory') && !ask.includes('staleQuestionPages') && !ask.includes('HaxQuestionStale'), 'the old history and stale question paths are gone')
+  assert.match(src('HaxHeader.jsx'), /openQuestionPages\(artifacts\.artifacts, sessionId\)\.length/)
   const fences = src('fences.jsx')
   assert.match(fences, /useHistoryReadOnly/)
   assert.match(fences, /Boolean\(sent\) \|\| readOnly/)

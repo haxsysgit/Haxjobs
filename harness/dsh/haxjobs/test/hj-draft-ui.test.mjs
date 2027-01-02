@@ -1,10 +1,10 @@
-// Plan 059 slice 3D: the draft email or message as an app-owned artifact. Pure shaping for the shelf card, the sheet
-// and History, plus source guards that keep ComposeCard the only editor and sender and the host outbox the only sender.
+// Plan 059 slice 3D: a draft email or message as a clean card in the turn. Pure shaping for the draft words and
+// versions, plus source guards that keep ComposeCard the only editor and sender and the host outbox the only sender.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { artifactLabelOf, shelfArtifacts, versionsOf } from '../hj-shell/app/artifact-format.js'
+import { artifactLabelOf, turnArtifacts, versionsOf } from '../hj-shell/app/artifact-format.js'
 import {
   canRestoreDraft, canRestoreVersion, cancelDraftAction, draftChanging, draftDiff, draftDisplayState, draftIsOpen, draftJobLink,
   draftPayload, draftRequest, draftState, draftView, endedDraftWords, latestVersionOf, restoreDraftAction,
@@ -66,7 +66,7 @@ test('3D draft view: the real kind, title and waiting or expiry words come from 
   assert.equal(messageView.line, 'Maya Chen · Hello Maya, I would like to talk about the role.')
   assert.equal(artifactLabelOf(message), 'Draft message')
 
-  // No expiry means the shelf says it is not sent yet, never an invented time.
+  // No expiry means the card says it is not sent yet, never an invented time.
   const noExpiry = draft({ approval: request({ expires_at: undefined }) })
   assert.equal(draftView(noExpiry, { now: NOW }).expiry, '')
   assert.equal(draftView(noExpiry, { now: NOW }).meta, 'Not sent yet · Can be put aside')
@@ -93,7 +93,7 @@ test('3D draft states: only an active draft with a real send request is open; en
   assert.deepEqual(endedDraftWords(cancelled), { title: 'Put aside', say: 'You put this draft aside. Nothing was sent.' })
   assert.equal(draftView(cancelled, { now: NOW }).statusLabel, 'Put aside')
 
-  // After "Ask Hax to change it" the old request is declined for a change: the sheet says Hax is changing it, not put aside.
+  // After "Ask Hax to change it" the old request is declined for a change: the card says Hax is changing it, not put aside.
   const changing = draft({
     active: false, state: 'inactive',
     approval: request({ state: 'declined', declined_reason: 'Asked for a change: Shorter' }),
@@ -124,7 +124,7 @@ test('3D draft links and actions: the real job link, put aside, bring back and r
   assert.equal(restoreVersionAction('draft:abc123', 'one'), null)
 })
 
-test('3D draft History: a short real diff of To, Cc, Subject, Files and wording, then what can be restored', () => {
+test('3D draft history shaping: a short real diff of To, Cc, Subject, Files and wording, then what can be restored', () => {
   const before = payload()
   const after = payload({
     to: ['dana@example.test', 'sam@example.test'], cc: ['hr@example.test'],
@@ -163,7 +163,7 @@ test('3D draft History: a short real diff of To, Cc, Subject, Files and wording,
   assert.equal(canRestoreVersion(draft({ state: 'sent', active: false }), 1), false, 'a sent draft keeps old versions for reading only')
   assert.equal(canRestoreDraft(draft({ state: 'cancelled', active: false })), true, 'a put-aside draft can be brought back')
   assert.equal(canRestoreDraft(draft({ state: 'inactive', active: false, approval: request({ state: 'expired' }) })), true, 'an expired draft can be brought back')
-  assert.equal(canRestoreDraft(draft()), false, 'an open draft is already on the shelf')
+  assert.equal(canRestoreDraft(draft()), false, 'an open draft is already in the turn')
   assert.equal(canRestoreDraft(draft({ state: 'sent', active: false })), false)
   assert.equal(canRestoreDraft(draft({ state: 'inactive', active: false, approval: request({ state: 'declined', declined_reason: 'Asked for a change: Shorter' }) })), false, 'no restore beside Hax changing it')
   assert.equal(versionByWords({ by: 'hax' }), 'Hax')
@@ -172,64 +172,73 @@ test('3D draft History: a short real diff of To, Cc, Subject, Files and wording,
   assert.equal(versionByWords({}), '')
 })
 
-test('3D draft shelf and sheet: one renderer in the artifact host, ComposeCard inline, History and Put aside with Undo', () => {
+test('3D clean draft card: ComposeCard clean with trust rails, Gmail connect and a quiet More menu', () => {
   const host = src('artifact-host.jsx')
-  assert.match(host, /import \{ DraftShelfCard, DraftArtifactSheet, draftArtifactTitle \} from '\.\/v3\/DraftArtifact\.jsx'/)
-  assert.match(host, /draft: \{ Card: DraftShelfCard, Sheet: DraftArtifactSheet \}/)
-  assert.ok(!/job: \{ Card|pack: \{ Card/.test(host), 'one-off job and pack records never reach the shelf')
-  assert.match(host, /const shown = Boolean\(record\) && \(record\.active === true \|\| record\.kind === 'draft'\)/)
-  assert.match(host, /if \(record && record\.kind === 'draft'\) \{ probed\.current = null; return \}/, 'an ended draft keeps its honest sheet open')
-  assert.match(host, /if \(!shown \|\| !onConversation\) return null/)
-  assert.match(host, /if \(onConversation\) return\s*if \(!record \|\| record\.kind !== 'draft' \|\| record\.active === true\) return\s*closeArtifact\(\)/, 'leaving the conversation closes an ended draft sheet, so it never reopens as a ghost')
-  assert.match(host, /const approvalOwnedByDraft = \(draft, artifactId\) =>/)
-  assert.match(host, /const owned = next\.artifacts\.find\(\(a\) => approvalOwnedByDraft\(a, probed\.current\)\)/)
-  assert.match(host, /if \(owned\) openArtifact\(owned\.id\)/, 'a Needs you link to a draft-owned send request opens the draft')
-  assert.match(host, /record\.kind === 'draft' \? draftArtifactTitle\(record\) \|\| record\.title : record\.title/)
-
-  const sheet = src('v3/DraftArtifact.jsx')
-  for (const needed of [
-    'export function DraftShelfCard', 'export function DraftArtifactSheet', 'export function draftArtifactTitle',
-    'ComposeCard', 'request={request} inline composeKey={artifact.id} showDiscard={false}',
-    '<summary>History</summary>', 'Restore this version', 'Put aside', 'Restore draft', 'Open job',
-    'canRestoreDraft(artifact)', 'showUndo', 'artifactAction', 'cancelDraftAction', 'restoreDraftAction', 'restoreVersionAction',
-    'openJob(jobLink.id)', 'data-hj-artifact-card={artifact.id}', 'data-hj-artifact-sheet={artifact.id}',
-    'Nothing is sent until you press Send. Hax cannot send it for you.', 'CardHead', 'useFold', 'versionsOf',
-  ]) assert.ok(sheet.includes(needed), `DraftArtifact.jsx carries ${needed}`)
-  assert.match(sheet, /if \(!artifact\?\.id \|\| artifact\.kind !== 'draft' \|\| artifact\.active !== true\) return null/, 'an inactive draft never draws a ghost shelf card')
-  assert.match(sheet, /undo: async \(\) => \{\s*await artifactAction\(restoreDraftAction\(artifact\.id\)\)/, 'Undo restores the put-aside draft through the host')
-  assert.match(sheet, /onRestore=\{restoreVersion\}/)
-  assert.ok(!sheet.includes("action: 'send'") && !sheet.includes("action: 'decide'"), 'the draft sheet never sends or decides by itself')
-  assert.ok(!sheet.includes('approval_token') && !sheet.includes('owner_approved') && !sheet.includes('approved: true'), 'no approval flag is invented')
-  assert.ok(!emDash.test(sheet), 'no em dash in the draft renderer')
+  assert.match(host, /draft: \{ TurnCard: DraftTurnCard \}/)
+  assert.match(host, /<ComposeCard key=\{request\.id\} request=\{request\} inline composeKey=\{artifact\.id\} showDiscard=\{false\} clean variants=\{variants\} \/>/)
+  assert.ok(!host.includes('DraftArtifact'), 'the old draft sheet renderer is gone')
+  assert.ok(!host.includes('job: { TurnCard') && !host.includes('pack: { TurnCard'), 'one-off job and pack records never reach the turn renderers')
+  assert.ok(!host.includes('DraftShelfCard') && !host.includes('DraftArtifactSheet'), 'no shelf card or sheet export')
+  assert.equal(existsSync(join(DIR, 'v3', 'DraftArtifact.jsx')), false, 'DraftArtifact.jsx is deleted')
+  assert.equal(existsSync(join(DIR, 'v3', 'draft-artifact.css')), false, 'draft-artifact.css is deleted')
 
   const compose = src('v3/ComposeCard.jsx')
   for (const needed of [
     'composeKey = null', 'showDiscard = true', 'const storeKey = composeKey || request.id', 'keep(storeKey',
     'artifactSnapshot', 'refreshArtifacts', "approvalOwner({ action: 'send'", "approvalOwner({ action: 'change'",
     'const hosted = (artifactSnapshot().artifacts ?? []).some', 'showDiscard ?', 'openCard(back.id)',
+    // Trust rails in clean mode.
+    'const labelProps = clean', "'aria-label': view.title", 'aria-labelledby',
+    'clean && (aside || missing || stop)', '<p className="cmp-say" role="status">{aside}</p>', '<p className="cmp-say" role="status">{missing}</p>',
+    '<p className="cmp-say cmp-blocked" role="status">{stop}</p>', 'cmp-notes',
+    // Cc and files stay reachable in clean mode.
+    '{cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}',
+    '{cc ? <Addresses label="Cc"', '<Files request={request} value={draft.files}',
+    // Gmail connect through the real connector.
+    "import { connectorStatus } from './connectors.js'", 'const gmail = mail ? connectorStatus(mail) : null',
+    'const connectGmail = view.email && gmail !== null && gmail.connected !== true',
+    "openConnector('gmail')", 'Connect Gmail', 'Gmail is not connected yet. Connect it to send from your account.',
+    "view.email ? 'Send via Gmail' : view.send", 'cmp-connect',
+    // A quiet More menu holds the secondary routes.
+    'cmp-more-btn', 'aria-haspopup="menu"', 'cmp-menu', 'role="menuitem"',
+    '>History<', '>Put aside<', '>Open job<',
+    'DraftHistoryPanel', 'draftDiff(version.snapshot, current)', 'canRestoreVersion(artifact, version.version)',
+    'restoreVersionAction(draftCard.id, version)', 'cancelDraftAction(draftCard.id)', 'restoreDraftAction(draftCard.id)',
+    'draftJobLink(draftCard)', 'openJob(jobLink.id)',
+    'const canAskHax = Boolean(!draftCard && request.type === \'send\')',
+    'Ask Hax to change it',
   ]) assert.ok(compose.includes(needed), `ComposeCard.jsx carries ${needed}`)
   assert.match(compose, /const send = \(\) => run\('send'[\s\S]*?await refresh\(\)/)
   assert.match(compose, /const ask = \(text\) => run\('ask'[\s\S]*?await refresh\(\)/)
   assert.match(compose, /const refresh = \(\) => Promise\.allSettled\(\[\s*Promise\.resolve\(\)\.then\(\(\) => reloadV3\(\[[^\]]*\]\)\),\s*refreshArtifacts\(\),/)
   assert.ok(!compose.includes('owner_approved') && !compose.includes('approval_token'), 'no approval flag is forged in ComposeCard')
+  assert.ok(!compose.includes('Nothing is sent until you press Send'), 'no mechanism note in the clean card')
+  assert.ok(!compose.includes('cmp-clean-space'), 'Copy and Send sit together, with no spacer between them')
+  assert.ok(compose.indexOf('className="cmp-copy"') < compose.indexOf('className="cmp-send"'), 'Copy comes before Send')
+  assert.match(compose, /className="cmp-foot cmp-foot-clean"/)
+  assert.match(compose, /\{clean \? null : \[aside, missing\]/)
+  const cleanFootAt = compose.indexOf('cmp-foot-clean')
+  const cleanFoot = compose.slice(cleanFootAt, compose.indexOf(')) : (askForm ?? (', cleanFootAt))
+  assert.ok(!cleanFoot.includes('cmp-quiet') && !cleanFoot.includes('Discard'), 'the clean footer has no mechanism controls')
+  assert.ok(cleanFoot.includes('aria-expanded={menuOpen}') && cleanFoot.includes('className="cmp-menu"'), 'secondary routes sit in the closed-by-default More menu')
+  assert.match(compose, /\{canAskHax \? <button type="button" role="menuitem" onClick=\{\(\) => \{ setMenuOpen\(false\); setAsking\(true\) \}\}>Ask Hax to change it<\/button> : null\}/, 'ask Hax only shows for a legacy send approval, not a draft')
+  assert.match(compose, /const \[menuOpen, setMenuOpen\] = useState\(false\)/, 'the menu starts closed')
 
-  const css = src('v3/draft-artifact.css')
-  for (const needed of ['.hja-draft-card-body', '.hja-draft-sheet', '.hja-draft-ended', '.hja-draft-history', '.hja-draft-foot', 'prefers-reduced-motion: reduce', 'var(--card)', 'var(--ink)']) {
-    assert.ok(css.includes(needed), `draft-artifact.css carries ${needed}`)
+  const css = src('turn-artifacts.css')
+  for (const needed of ['.hja-turn .cmp.clean .cmp-notes', '.hja-turn .cmp.clean .cmp-more', '.hja-turn .cmp.clean .cmp-menu', '.hja-turn .cmp.clean .cmp-history', '.hja-turn .cmp.clean .cmp-versions', '.hja-turn .cmp.clean .cmp-diff', '.hja-turn .cmp.clean .cmp-note', '@media (pointer: coarse)']) {
+    assert.ok(css.includes(needed), `turn-artifacts.css carries ${needed}`)
   }
-  assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'draft-artifact.css uses tokens, not literal colours')
-  assert.ok(!css.includes('!important'), 'no !important in draft-artifact.css')
-  assert.ok(!emDash.test(css), 'no em dash in draft-artifact.css')
-  for (const file of ['v3/draft-artifact.js', 'v3/DraftArtifact.jsx']) assert.ok(!emDash.test(src(file)), `${file} has no em dash`)
+  assert.ok(!css.includes('hja-draft-'), 'no retired draft sheet styles')
+  assert.ok(!emDash.test(css), 'no em dash in the draft card CSS')
 })
 
-test('3D draft no ghost: a sent or cancelled draft leaves the shelf and one send request never draws two cards', () => {
-  const renderers = { plan: { Card: () => null, Sheet: () => null }, approval: { Card: () => null, Sheet: () => null }, draft: { Card: () => null, Sheet: () => null } }
-  assert.deepEqual(shelfArtifacts([draft({ active: false, state: 'sent' })], renderers), [])
-  assert.deepEqual(shelfArtifacts([draft({ active: false, state: 'cancelled' })], renderers), [])
-  const live = shelfArtifacts([draft()], renderers)
+test('3D draft no ghost: a sent or cancelled draft leaves the turn and one send request never draws two cards', () => {
+  const renderers = { plan: { TurnCard: () => null }, approval: { TurnCard: () => null }, draft: { TurnCard: () => null } }
+  assert.deepEqual(turnArtifacts([draft({ active: false, state: 'sent' })], renderers), [])
+  assert.deepEqual(turnArtifacts([draft({ active: false, state: 'cancelled' })], renderers), [])
+  const live = turnArtifacts([draft()], renderers)
   assert.deepEqual(live.map((a) => a.id), ['draft:abc123'])
-  const both = shelfArtifacts([
+  const both = turnArtifacts([
     draft(),
     { id: 'approval:apr-1', kind: 'approval', active: true, compose: true, approval: { id: 'apr-1', type: 'send', payload: payload() } },
     { id: 'approval:apr-legacy', kind: 'approval', active: true, compose: true, approval: { id: 'apr-legacy', type: 'send', payload: payload({ to: ['other@example.test'] }) } },

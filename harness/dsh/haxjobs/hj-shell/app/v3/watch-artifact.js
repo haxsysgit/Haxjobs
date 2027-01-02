@@ -1,8 +1,8 @@
-// Plan 059 slice 3E: pure shaping for an active watch on the artifact shelf and in the detail sheet. No React, no fetch
-// and no colours. The host returns this record only while the real schedule is off or the last look failed, and the
-// schedule control calls the real Settings owner route. Nothing here invents a time, a schedule or a failure string;
-// a failed look is shown as the real last look, last found and next look the watch host holds.
-import { watchNeedsShelf } from '../artifact-format.js'
+// Plan 059 slice 3E: pure shaping for an active watch as a clean card in the turn. No React, no fetch and no colours.
+// The host returns this record only while the real schedule is off or the last look failed, and the schedule control
+// calls the real Settings owner route. Nothing here invents a time, a schedule or a failure string; a failed look is
+// shown as the real last look, last found and next look the watch host holds.
+import { watchShowsInTurn } from '../artifact-format.js'
 
 export const WATCH_KIND = 'watch'
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -54,7 +54,7 @@ export function watchOn(artifact, control = watchControl(artifact)) {
   return off === true ? false : off === false ? true : null
 }
 
-/** The one real schedule control the sheet may draw, or null when the host gave no schedule state to change. */
+/** The one real schedule control the card may draw, or null when the host gave no schedule state to change. */
 export function watchToggle(artifact) {
   const control = watchControl(artifact)
   if (control === 'resume') return { action: 'resume', on: false, next: true, label: 'Resume schedule', busyLabel: 'Resuming…' }
@@ -62,9 +62,9 @@ export function watchToggle(artifact) {
   return null
 }
 
-/** Whether a watch record belongs on the shelf: only while the host sends the real active control. */
-export function watchOnShelf(artifact) {
-  return watchNeedsShelf(artifact)
+/** Whether a watch record shows a card in the turn: only while the host sends the real active control. */
+export function watchShows(artifact) {
+  return watchShowsInTurn(artifact)
 }
 
 function hourWords(value) {
@@ -144,7 +144,7 @@ const foundOf = (snapshot) => {
   return Number.isFinite(number) ? number : null
 }
 
-/** The real title, state, schedule facts and control the shelf card and the sheet show for an active watch. */
+/** The real title, state, schedule facts and control the watch card in the turn shows. */
 export function watchView(artifact) {
   const snapshot = watchSnapshot(artifact)
   const control = watchControl(artifact)
@@ -212,5 +212,5 @@ export function watchView(artifact) {
 }
 
 export default {
-  WATCH_KIND, watchControl, watchHours, watchOn, watchOnShelf, watchSnapshot, watchToggle, watchView, watchWhenWords,
+  WATCH_KIND, watchControl, watchHours, watchOn, watchShows, watchSnapshot, watchToggle, watchView, watchWhenWords,
 }

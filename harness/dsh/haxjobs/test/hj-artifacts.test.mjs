@@ -276,11 +276,12 @@ test('3C apply: the registered ask tool returns at once and its question card an
   assert.equal(got.status, 200)
   const open = got.body.artifacts[0]
   assert.equal(open.state, 'open')
-  assert.equal(open.waiting, false, 'the ask tool no longer holds the turn open')
+  assert.equal(open.waiting, true, 'an open question waits for the person')
   assert.equal(open.session_id, 'session-apply')
   const answered = await call(route, { method: 'POST', body: { action: 'answer_question', id: open.id, selected: ['Yes'] } })
   assert.equal(answered.status, 200)
   assert.equal(answered.body.artifacts[0].state, 'answered')
+  assert.equal(answered.body.artifacts[0].waiting, false, 'an answered question no longer waits')
   for (const cleanup of ctx.cleanups) cleanup?.()
 })
 
@@ -360,7 +361,7 @@ test('3C ask tool: blocks with no timeout until the route answers, then returns 
   assert.match(words, /no answer was given/)
 
   const after = await call(route)
-  assert.equal(after.body.artifacts.find((a) => a.id === question.id).waiting, false, 'a closed question has no live wait')
+  assert.equal(after.body.artifacts.find((a) => a.id === question.id).waiting, false, 'a closed question is no longer waiting')
   assert.equal(readArtifactStore(r).records.length, 1, 'one ask call makes one question record')
 })
 
@@ -436,7 +437,7 @@ test('3C ask tool: skip and cancel resolve with no invented answer and return it
   assert.match(cancelWords, /no answer was given/)
 })
 
-test('3C route question actions: 400, 404 and 409 statuses, same-origin guard and no live wait without a tool', async () => {
+test('3C route question actions: 400, 404 and 409 statuses, same-origin guard and an open question reads as waiting', async () => {
   const r = root()
   const created = createQuestionRecord(r, {
     questions: [
@@ -459,7 +460,7 @@ test('3C route question actions: 400, 404 and 409 statuses, same-origin guard an
   const open = got.body.artifacts.find((a) => a.id === created.id)
   assert.equal(open.state, 'open')
   assert.equal(open.active, true)
-  assert.equal(open.waiting, false, 'an open record with no ask tool waiting is honestly not live')
+  assert.equal(open.waiting, true, 'an open question waits for the person, with or without a tool wait')
   assert.equal(got.body.artifacts.some((a) => a.kind === 'draft'), true)
 
   const foreign = await call(route, { method: 'POST', body: { action: 'answer_question', id: created.id, selected: ['Next week'] }, headers: { host: 'evil.example:3199' } })
@@ -528,7 +529,7 @@ test('3C route: the generic cancel action also resolves a waiting ask and its tr
   assert.deepEqual(await pending, { ok: true, answers: [{ id: 'q1', state: 'cancelled', selected: [], words: '' }], resolved: true })
 })
 
-test('3C ask tool: a stopped or restarted wait leaves the open record with waiting false', async () => {
+test('3C ask tool: a stopped or restarted wait leaves the open question waiting for the person', async () => {
   const r = root()
   const controller = new AbortController()
   const tool = askTool({ root: r, now: () => NOW })
@@ -543,15 +544,16 @@ test('3C ask tool: a stopped or restarted wait leaves the open record with waiti
   got = await call(route)
   assert.equal(got.body.artifacts[0].state, 'open')
   assert.equal(got.body.artifacts[0].active, true)
-  assert.equal(got.body.artifacts[0].waiting, false, 'the record stays open but Hax is no longer waiting')
+  assert.equal(got.body.artifacts[0].waiting, true, 'the question stays open, so the person still has it waiting')
   assert.deepEqual(got.body.artifacts[0].answers, {})
   assert.equal(got.body.artifacts[0].history.length, 0)
   const cancelled = await call(route, { method: 'POST', body: { action: 'cancel_question', id: got.body.artifacts[0].id } })
   assert.equal(cancelled.status, 200)
   assert.equal(cancelled.body.artifacts[0].state, 'cancelled')
+  assert.equal(cancelled.body.artifacts[0].waiting, false)
 
   // A fresh waiters set is what a restarted server holds: an ask that is still waiting in the old server
-  // does not read as live through the new route.
+  // leaves the open question waiting for the person through the new route.
   const other = root()
   const sharedTool = askTool({ root: other, now: () => NOW })
   const restartedRoute = makeArtifactsRoute({ port: 3199, root: other, now: () => NOW, waiters: createQuestionWaiters() })
@@ -561,7 +563,8 @@ test('3C ask tool: a stopped or restarted wait leaves the open record with waiti
   const stale = await call(restartedRoute)
   assert.equal(stale.body.artifacts.length, 1)
   assert.equal(stale.body.artifacts[0].state, 'open')
-  assert.equal(stale.body.artifacts[0].waiting, false)
+  assert.equal(stale.body.artifacts[0].waiting, true)
+  await call(restartedRoute, { method: 'POST', body: { action: 'cancel_question', id: stale.body.artifacts[0].id } })
   controller2.abort()
   await assert.rejects(waiting, (error) => error?.name === 'AbortError')
 })

@@ -59,7 +59,8 @@ HaxJobs is:
 - a **question** is a turn-based persisted card; Hax asks and ends the turn, and the answer arrives as the next message;
 - an **approval** is a binding permission for an action and blocks that action, not the chat;
 - an **interrupt/stop** is a control over running work, not a decision or consent;
-- a finished turn with nothing pending is `done`; a turn with a blocking dependency is `waiting`.
+- a finished turn with nothing pending is `done`; a turn with an open question is waiting for the person, and the
+  question card stays in the turn.
 
 A 2026 agency-aware interface paper makes the same separation: approval steps, interrupts, stop buttons and human
 takeover are different agency mechanisms and should not be merged into one confirmation. [ACM: Emerging
@@ -98,23 +99,24 @@ persisted receipt in that turn, the composer stays free, and the next message ca
 ## 5. What this means for HaxJobs
 
 No single product has HaxJobs's exact job-search shape. The closest proven parts are Claude's artifact home and version
-history, Claude Code's session and blocked/done state, AskUserQuestion's blocking input, and ChatGPT Canvas's
+history, Claude Code's session and waiting/done state, AskUserQuestion's question flow, and ChatGPT Canvas's
 side-by-side workspace. HaxJobs composes them into a fresh, adapted model:
 
 - HaxJobs artifacts are app-owned persistent objects shown as clean cards in the turn where Hax presents them, in the
   conversation flow, with the full page behind an Open link. There is no artifact shelf, no detail sheet and no widget
   area fixed to the composer. The rail stays adjustable and the thread stays clean; there is no permanent third column.
-- A turn with a blocking dependency is `waiting`, not `done`. A question is a turn-based persisted card; Hax asks, ends
-  the turn and the answer arrives as the next message. An approval or plan review blocks its action or plan while the
-  chat stays usable. The question card and its tool are HaxJobs-owned and redesigned for HaxJobs; AskUserQuestion is
-  evidence for blocking input, not a component to reuse.
+- Waiting means the person has an open question, not a blocked tool or composer. A question is a turn-based persisted
+  card; Hax asks, ends the turn and the answer arrives as the next message, and the card stays in the turn as a receipt.
+  An approval or plan review blocks its action or plan while the chat stays usable. The question card and its tool are
+  HaxJobs-owned and redesigned for HaxJobs; AskUserQuestion is evidence for how questions can be asked, not a component
+  to reuse.
 - Non-binding artifacts can be cancelled and restored from app history; approvals and binding decisions resolve only by
   real action and are never restored from a cancel.
-- The app keeps the version history; the visible artifact is the latest version; older versions are read-only. The plan
-  card in the turn keeps one quiet History disclosure with a short read-only diff, and no other card shows version
-  chrome. Restore creates a new version rather than rewriting the past.
+- The app keeps the version history; the visible artifact is the latest version; older versions are read-only. History
+  lives on the plan page and in the draft card's quiet More menu, with a short read-only diff and restore; no card shows
+  a visible History row or version chrome. Restore creates a new version rather than rewriting the past.
 
 The remaining choices are implementation choices, not product questions: timeout for an unanswered question (default:
-none), the exact clean card layout, and how much history the plan card's quiet History disclosure shows before the full
-history view. Variants are optional: one version is the normal email and Hax decides when two or three approaches help.
+none) and the exact clean card layout. Variants are optional: one version is the normal email and Hax decides when two
+or three approaches help.
 Copy and Send via Gmail use the connected Gmail account and the Claude card's quiet buttons.

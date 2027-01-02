@@ -11,8 +11,7 @@ metadata:
 
 Some employers never appear on a board: a cleaning contractor that holds a London office contract, an agency that
 staffs events, a small AI company that hires through its own page. They are found by asking a question and searching
-for the answer, the way the owner does it by hand (owner, 2026-11-30: "pure info gathering and google search and
-research"). This skill makes that repeatable: the questions are data, the searches are budgeted and recorded, and a
+for the answer. This skill makes that repeatable: the questions are data, the searches are budgeted and recorded, and a
 question answered this month is not searched again.
 
 The plan is `plans/014-discovery.md` Part B. The data are `campaign/watch/recon.json` and

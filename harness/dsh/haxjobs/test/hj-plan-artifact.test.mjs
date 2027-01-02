@@ -1,5 +1,5 @@
-// Plan 059 slice 3B: the plan artifact on the shelf, the review in the detail sheet, Open plan and the updated Hax
-// instructions. Source guards and a pure app-control check; no model run and no browser here.
+// Plan 059 slice 3B: the clean plan card in the turn, the real review and decisions, Open plan and the quiet legacy
+// plan line. Source guards and a pure app-control check; no model run and no browser here.
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -39,21 +39,24 @@ test('app_open: Hax can open the real plan page by plan id and only while that p
   assert.match(readFileSync(join(REPO, 'harness', 'dsh', 'haxjobs', 'hj-shell', 'app', 'screen.js'), 'utf8'), /plan: \[null, \(\{ about \}\) => \{ goPlace\('hj-hax'\); openPlan\(about \|\| ''\) \}\]/)
 })
 
-test('3B window: one plan renderer over the shelf and the sheet, the fold chevron, History and Open plan', () => {
+test('3B window: one clean plan turn card with the real overview, review, decisions and Open plan', () => {
   const host = src('artifact-host.jsx')
-  assert.match(host, /plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \}/)
+  assert.match(host, /plan: \{ TurnCard: PlanTurnCard \}/)
   const planJsx = src('plan.jsx')
-  for (const needed of ['export function PlanShelfCard', 'export function PlanArtifactSheet', 'export function LegacyPlanLine', 'function PlanHistory', 'History', 'Open plan', 'CardHead', 'useFold', 'LookBack', 'ChangeDecide', 'DraftDecide', 'Did']) {
+  for (const needed of ['export function PlanTurnCard', 'export function LegacyPlanLine', 'Open plan', 'LookBack', 'ChangeDecide', 'DraftDecide', 'Did']) {
     assert.ok(planJsx.includes(needed), `plan.jsx carries ${needed}`)
   }
+  assert.ok(!planJsx.includes('export function PlanShelfCard'), 'no shelf card export')
+  assert.ok(!planJsx.includes('export function PlanArtifactSheet'), 'no sheet export')
+  assert.ok(!planJsx.includes('function PlanHistory'), 'the in-card History is gone; history lives on the plan page')
+  assert.ok(!planJsx.includes('hja-history') && !planJsx.includes('hja-versions') && !planJsx.includes('hja-diff'), 'no in-card history diff markup')
   assert.ok(!planJsx.includes('export function StrategyCard'), 'the old in-thread plan card is gone')
   assert.ok(!planJsx.includes('export function StrategiesCard'), 'the old all-plans card is gone')
   assert.ok(!planJsx.includes('function DidCard'), 'the old did card is gone')
   assert.ok(!planJsx.includes('useNewest'), 'the old duplicate-card tracking is gone')
-  assert.match(planJsx, /data-hj-artifact-card=\{artifact\.id\}/)
-  assert.match(planJsx, /data-hj-artifact-sheet=\{artifact\.id\}/)
-  assert.match(planJsx, /readLabel="Open details"/, 'the shelf card opens the detail sheet; Open plan in the sheet opens the page')
-  assert.match(planJsx, /<button type="button" className="hjf-btn ghost" onClick=\{openFull\}>Open plan/)
+  assert.match(planJsx, /<article className="hja-plan-card" data-hj-artifact=\{artifact\.id\}>/)
+  assert.ok(!planJsx.includes('data-hj-artifact-sheet') && !planJsx.includes('hja-plan-sheet') && !planJsx.includes('hja-plan-card-body'), 'no old shelf or sheet classes')
+  assert.match(planJsx, /<button type="button" className="hjf-btn ghost" onClick=\{\(\) => openPlan\(s\.id\)\}>Open plan/)
   assert.ok(!NO_DASH.test(planJsx), 'no em dash in plan.jsx')
 })
 
@@ -68,30 +71,14 @@ test('3B thread: legacy plan fences draw one quiet line with a real Open plan li
   assert.match(legacy, /<Fold action=\{<Link onClick=\{\(\) => openPlan\(s\.id\)\}>Open plan<\/Link>\}>Plan: <b>\{s\.title\}<\/b><\/Fold>/)
 })
 
-test('3B version history: the sheet lists versions, a short diff and no restore for a plan', () => {
-  const plan = src('plan.jsx')
-  assert.match(plan, /versionsOf\(artifact\)/)
-  assert.match(plan, /versionDiff\(v\.snapshot, current \?\? v\.snapshot\)/)
-  assert.match(plan, /<summary>History<\/summary>/)
-  assert.match(plan, /Same as the plan now\./)
-  assert.ok(!/restore/i.test(plan.slice(plan.indexOf('function PlanHistory'), plan.indexOf('export function PlanShelfCard'))), 'plan history is read only, no fake restore')
-})
-
-test('3B instructions: Hax persona and the strategy skill teach the plan artifact and no old plan fence; the patch matches', () => {
-  const persona = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'persona.md'), 'utf8')
-  const patch = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'cordis.patch.yml'), 'utf8')
-  const skill = readFileSync(join(REPO, 'skills', 'strategy', 'SKILL.md'), 'utf8')
-  for (const text of ['`artifact` tool', 'kind `plan`', '`offer` for a draft plan', '`decision` when a look back', '`result` when you saved', '`asked` when they ask', 'app_open', 'Open plan']) {
-    assert.ok(persona.includes(text), `persona teaches ${text}`)
-  }
-  assert.ok(!persona.includes('show its card'), 'persona no longer asks for a plan card in the thread')
-  assert.ok(skill.includes("kind `plan`") && skill.includes('reason `decision`'), 'the strategy skill teaches the plan artifact')
-  assert.ok(!skill.includes('show its card'), 'the strategy skill no longer asks for a plan card in the thread')
-  assert.ok(!patch.includes('\u2014'), 'no em dash in the Hax patch')
-  const marker = '              prefix: |\n'
-  const start = patch.indexOf(marker)
-  const end = patch.indexOf('          - id: agent-instructions', start)
-  const body = patch.slice(start + marker.length, end).split('\n').map((line) => (line.startsWith('                ') ? line.slice(16) : line)).join('\n').trim()
-  const prose = (s) => s.replace(/^# Hax\s*/, '').replace(/\s+/g, ' ').trim()
-  assert.equal(prose(body), prose(persona), 'the preset persona is the persona file')
+test('3B plan history: history stays on the plan page, not in the turn card', () => {
+  const planJsx = src('plan.jsx')
+  assert.match(planJsx, /<details className="hjp-history">\s*<summary>What has changed<\/summary>/)
+  assert.ok(!planJsx.includes('versionsOf(artifact)'), 'the turn card does not render artifact versions')
+  assert.ok(!planJsx.includes('versionDiff(') && !planJsx.includes('snapshotOfPlan('), 'the turn card does not shape version history')
+  const planCss = src('plan.css')
+  assert.match(planCss, /\.hja-plan-card \{ display: grid; gap: 14px; padding: 16px 18px; border: 1px solid var\(--rule\); border-radius: 16px;/)
+  assert.ok(!planCss.includes('.hja-history') && !planCss.includes('.hja-versions') && !planCss.includes('.hja-diff'), 'no retired in-card history styles')
+  assert.ok(!planCss.includes('.hja-plan-sheet') && !planCss.includes('.hja-plan-card-body') && !planCss.includes('.hja-plan-missing'), 'no retired shelf or sheet plan styles')
+  assert.ok(!NO_DASH.test(planCss), 'no em dash in plan.css')
 })

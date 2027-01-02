@@ -1,6 +1,7 @@
 // The skills split (owner, 2 January 2027): shipped Hax skills live in skills/ and are installed into the app home's
-// .agents/skills; build and design skills stay in .agents/skills, copied to .claude/skills. Hax loads the app home
-// folder and the person's own notes, never the repository's .agents folder.
+// .agents/skills; build and design skills stay in .agents/skills, copied to .claude/skills. Hax loads the preset root
+// and the app home folder, never the repository's .agents folder or an old person-folder copy: old person-folder notes
+// are moved into the app home by skill-install.mjs.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -144,6 +145,18 @@ test('serve prepares the app home with the shipped skills, and hj-context reads 
   const entry = registered.find((row) => row.name === skill)
   assert.ok(entry, `${skill} is registered as a skill`)
   assert.match(entry.content, /INSTALLED COPY MARKER/)
+})
+
+test('serve moves old person-folder notes into the app home, with a backup, before Hax loads skills', () => {
+  const home = temp('hax-skills-serve-migrate-')
+  putSkill(join(home, 'people', 'ada', '.agents', 'skills'), 'site-mitie-apply')
+  const done = prepareAppHome({ home, now: new Date('2027-01-02T18:12:31Z'), log: () => {} })
+  assert.ok(done && done.migration)
+  assert.deepEqual(done.migration.copied.map((x) => x.skill), ['site-mitie-apply'])
+  assert.equal(existsSync(join(installedSkillsDir(home), 'site-mitie-apply', 'SKILL.md')), true)
+  assert.equal(existsSync(join(home, 'people', 'ada', '.agents')), false)
+  assert.equal(existsSync(join(done.migration.backup_dir, 'ada', '.agents', 'skills', 'site-mitie-apply', 'SKILL.md')), true)
+  assert.equal(done.skills.includes('site-mitie-apply'), false, 'a migrated person guide is not a shipped skill')
 })
 
 test('Hax cannot write app-home skills directly: a guide goes through Creator Hax', async () => {

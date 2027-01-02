@@ -56,14 +56,26 @@ app.whenReady().then(async () => {
     return
   }
   // The shipped Hax skills live in the app home, where Hax loads them. The standalone profile carries the
-  // @haxsys/skills package; install its folders beside the kernel's HAXJOBS_HOME before DSH starts.
+  // @haxsys/skills package; install its folders beside the kernel's HAXJOBS_HOME before DSH starts, then move any old
+  // person-folder skills into the app home too.
   try {
     const profileDir = process.env.HAXJOBS_PROFILE_DIR || join(childDshHome(), 'profiles', process.env.HAXJOBS_PROFILE || 'HaxjobsSolo')
     const installer = join(profileDir, 'node_modules', '@haxsys', 'hj', 'lib', 'skill-install.mjs')
     const source = join(profileDir, 'node_modules', '@haxsys', 'skills')
-    const { installShippedSkills } = await import(pathToFileURL(installer).href)
+    const { installShippedSkills, migratePersonSkills } = await import(pathToFileURL(installer).href)
     const done = installShippedSkills({ home: appHome, source })
     if (done.changed) console.error(`HAXJOBS_SKILLS ${done.dir} (${done.installed.length} new, ${done.updated.length} updated, ${done.removed.length} removed)`)
+    try {
+      const migrated = migratePersonSkills({ home: appHome, source })
+      if (migrated.changed) {
+        const saved = migrated.backedUp.filter((x) => !x.reused).length
+        const commits = migrated.git.filter((x) => x.committed).length
+        console.error(`HAXJOBS_SKILLS_MIGRATED ${saved} backed up, ${migrated.copied.length} guide(s) copied, ${migrated.removed.length} old copies removed${commits ? `, ${commits} commit(s)` : ''}`)
+      }
+      for (const g of migrated.git.filter((x) => x.error)) console.error(`HAXJOBS_SKILLS_GIT_ERROR ${g.person}: ${g.error}`)
+    } catch (error) {
+      console.error('HAXJOBS_SKILLS_MIGRATE_ERROR ' + (error && error.message ? error.message : String(error)))
+    }
   } catch (error) {
     console.error('HAXJOBS_SKILLS_ERROR ' + (error && error.message ? error.message : String(error)))
   }

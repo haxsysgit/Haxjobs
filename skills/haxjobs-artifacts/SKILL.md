@@ -1,18 +1,18 @@
 ---
 name: haxjobs-artifacts
-description: "Design, gate and build HaxJobs conversation artifacts: clean cards in the turn for plans, drafts, approvals, live work and watch; one-off cards for jobs, packs, team, receipts and references; persisted turn questions; optional variants; Copy and Send via Gmail; cancellation, versions and history; Hax triggers, deep links and the conversation layout beside the adjustable rail. Use before adding or changing any HaxJobs artifact, card, trigger, question, approval, inline widget or conversation layout, or when deciding whether a HaxJobs control belongs in the conversation, a page or both."
+description: "Design, gate and build HaxJobs conversation artifacts: clean cards in the turn for plans, drafts, approvals, live work and watch; one-off cards for jobs, packs, team, receipts and references; persisted turn questions; optional variants; Copy and Send via Gmail; cancellation, versions and history; Hax triggers, deep links and the conversation layout beside the adjustable rail. Use before adding or changing any HaxJobs artifact, card, trigger, question, approval or conversation layout, or when deciding whether a HaxJobs control belongs in the conversation, a page or both."
 ---
 
 # HaxJobs conversation artifacts
 
 The working agreement for the conversation as HaxJobs' control surface. Load it before adding or changing an artifact, card
-trigger, lifecycle state, question, approval, inline widget or conversation layout. The evidence is in
+trigger, lifecycle state, question, approval or conversation layout. The evidence is in
 [`references/research.md`](references/research.md).
 
-**Owner override, 2 January 2027:** turn-based inline widgets, clean like the Claude draft card, with less side UI and no
-mechanism text. "Inline" means in the turn where Hax presents it, in the conversation flow, not in a widget area fixed to
-the composer. The artifact shelf and the detail sheet are retired. Questions are turn-based and persisted: `ask` returns
-at once, Hax ends the turn, the card sits in the turn where Hax asked, and the answer arrives as the next message.
+**The current direction:** clean turn-based cards, like the Claude draft card, with less side UI and no mechanism text.
+"Inline" means in the turn where Hax presents it, in the conversation flow, not in an area fixed to the composer. The
+artifact shelf and the detail sheet are retired. Questions are turn-based and persisted: `ask` returns at once, Hax ends
+the turn with one short sentence, the card sits in the turn where Hax asked, and the answer arrives as the next message.
 
 ## The rules
 
@@ -26,11 +26,25 @@ at once, Hax ends the turn, the card sits in the turn where Hax asked, and the a
 - **No shelf, no side sheet, no composer-fixed area.** Artifacts render in the turn where Hax called `artifact`, in the
   conversation flow, like the Claude draft card. The conversation and composer own the page.
 - **Cards are clean.** No kind eyebrow, title bar, status pill, explanation, "changed by you", "nothing is sent" note or
-  other mechanism. The draft card is one clean widget: optional A/B tabs, To, Subject and body, then Copy and Send via
-  Gmail. Secondary controls live on the real page, never as prose. The fold chevron stays.
-- **History.** The visible artifact is the latest version. The plan card in the turn keeps one quiet History disclosure
-  with its real versions and a short read-only diff. No other card shows version chrome, and versions and restore stay in
-  the app. There is no version stepper in the thread.
+  other mechanism. The draft card is one clean card: optional A/B tabs, To, Subject and body, then Copy and Send via
+  Gmail. At most two primary actions sit on a card. Secondary controls live on the real page, never as prose. The fold
+  chevron stays.
+- **One lead widget per turn.** Hax's message gives one or two sentences of context, then the card. Hax's prose says
+  which thing and why; it never repeats the card's content, mechanism, status or fields. Several informational cards may
+  exist, but one live decision at a time. Use a card only when the person must inspect, edit or decide; otherwise a short
+  sentence or a quiet tool row. Draft, plan, approval and question are decisions; job, pack, team, receipt and reference
+  are one-offs; routine work stays in the quiet activity row.
+- **Before an approval or send.** Say in one plain sentence what will happen, to whom, and what cannot be undone; never
+  a generic "approve". Editing a pending object makes an earlier yes stale and needs fresh approval.
+- **Tool rows and results.** Activity labels are present then past, outcome-first and object-specific ("Checking Acme's
+  careers page for the role" then "Checked Acme's careers page for the role"). No raw tool names, endpoints, paths, ids,
+  "tool call", MCP, model, agent, DSH or raw JSON in person-facing text. A failure says what failed and the next real
+  step. A result gives the outcome, the facts that change the next step, stable ids and the next lawful step; a refusal
+  says what did not happen, why in one plain sentence and what the person can do. No error codes or JSON in what the
+  person reads.
+- **History.** The visible artifact is the latest version. History stays on the plan page and in the draft card's quiet
+  More menu (versions, a short read-only diff and restore); no card shows a visible History row or version stepper in
+  the thread. Restoring creates a new version.
 - **Live work is on demand.** The header can show a compact, true working state. A live card appears only when asked,
   through View, or when a run needs attention. Never inject a card for every running track agent.
 - **No fake state.** Real reads, real actions, real host authority. No mock data or invented grant.
@@ -68,20 +82,23 @@ or double asks. Questions page inside their turn card; approvals stay in Needs y
 A question is a first-class HaxJobs artifact: HaxJobs owns the record, the `ask` tool, the card, the answer routing, the
 waiting state and answer history.
 
-- `ask` takes one to three questions, each with two to eight options (`label`, optional one-line `description`), or a
-  single question with its options. It returns at once with the card in the turn. Then make no more tool calls except
-  `wrap_up`, write one short sentence and end the turn; never continue work that depends on the answer or assume one.
-  The answer arrives as the next message.
-- The card shows the real question, numbered options, own words, Skip, Cancel and paging; the composer stays free. Skip
-  and cancel are resolved asks with no answer: Hax proceeds with what it has and does not re-ask.
-- The card stays in the turn as a persisted receipt showing the question and the answer, skip or cancel. No page link,
-  no timeout and no auto-continue. One question path: DSH's `AskUserQuestion`, the old AskBox card and `wrap_up` question
-  fields are retired.
+- The tool accepts one to three questions, each with two to eight options (`label`, optional one-line `description`), or
+  a single question with its options. Ask one question at a time when you can, with two to four real options; put more
+  on one card only when the work genuinely needs it. It returns at once with the card in the turn. Then make no more
+  tool calls except `wrap_up`, write one short sentence and end the turn; never continue work that depends on the answer
+  or assume one. The answer arrives as the next message.
+- The card shows the real question, numbered options, own words, distinct Skip and Cancel controls and paging; the
+  answer, skip or cancel becomes a persisted receipt in that turn, and the composer stays free. Skip and cancel are
+  resolved asks with no answer: Hax proceeds with what it has and does not re-ask.
+- Ask only what is needed to proceed, and never a question the record, the rules or the conversation already answers.
+  The card has no page link, no timeout and no auto-continue. One question path: DSH's `AskUserQuestion`, the old AskBox
+  card and `wrap_up` question fields are retired.
 
 ## Turns, blocking, cancellation and history
 
-- A question is a turn-based ask. While it waits the header can say "Waiting for you"; Hax has ended the turn and the
-  answer arrives as the next message. The card stays in its turn and Needs you keeps the ask reachable.
+- A question is a turn-based ask. "Waiting" means the person has an open question, not a blocked tool or composer; while
+  it is open the header can say "Waiting for you". Hax has ended the turn and the answer arrives as the next message.
+  The card stays in its turn and Needs you keeps the ask reachable.
 - An approval blocks its action and task, not the chat. It is host-owned and persistent while pending: it cannot be
   dismissed, skipped or cancelled and resolves only by a real approve, decline or expiry. Hax never treats prose, another
   message or another agent's word as consent.
@@ -135,7 +152,7 @@ space; updating an existing persistent artifact is an update, not a new artifact
 
 - Client host: `harness/dsh/haxjobs/hj-shell/app/artifact-host.jsx` renders the turn artifacts (`TurnArtifacts` in
   `conversation.chat.turnTail`) over `ARTIFACT_RENDERERS`; `v3/HaxQuestion.jsx`, `v3/ComposeCard.jsx`,
-  `v3/DraftArtifact.jsx` and the same real sheet bodies hold the cards. Never add a second artifact host or a parallel
+  `v3/draft-artifact.js` and the same real card bodies hold the cards. Never add a second artifact host or a parallel
   card system.
 - Host half: `harness/dsh/haxjobs/hj-artifacts` and `hj/lib/artifacts.mjs` own records, versions, the trigger gate, the
   `artifact` and `ask` tools and the `/haxjobs/artifacts` route. Domain stores stay authoritative.
@@ -147,16 +164,21 @@ space; updating an existing persistent artifact is an update, not a new artifact
 - **A new or changed artifact needs, before code:**
   1. One line of purpose: what would the person otherwise leave Hax to do?
   2. Mode and place: persistent clean card in the turn, or turn-bound one-off; which card and page.
-  3. Blocking and cancellation: which action or turn it holds; who can cancel; what remains.
+  3. Blocking and cancellation: whether it blocks its action or plan, or nothing (a question does not block the turn);
+     who can cancel; what remains.
   4. Trigger and gate: which of asked, decision, result or offer applies; what HaxJobs refuses.
   5. Outcome and link: action, answer or Open link. A question has no link.
   6. Version rule: same id, new version on edit; what History shows; how restore works.
   7. Hax instructions: update the persona or the relevant skill in the same change.
-  8. Proof on HaxjobsDev: real state, the clean card in its turn, a real open question, cancellation and restore, update in
-     place, links, no console error, at 1440 and 390. Use the recorded browser, never the live search.
+  8. Proof in a rehearsal copy: real state, the clean card in its turn, a real open question, cancellation and restore,
+     update in place, links, no console error, at 1440 and 390. Use the recorded browser, never the live search.
 - **Review checklist:**
   - [ ] Does the card give an action, an answer or a real Open link?
   - [ ] Is it in its turn, clean, with no shelf, sheet, composer-fixed area or mechanism text?
+  - [ ] Is there one lead widget per turn, one live decision at a time, and at most two primary actions?
+  - [ ] Does Hax's prose give context and not repeat the card's content, mechanism, status or fields?
+  - [ ] Before an approval or send, does one plain sentence say what will happen, to whom, and what cannot be undone?
+  - [ ] Do tool rows and results give outcome first, plain words and no raw tool names, ids or JSON?
   - [ ] Does it update the same artifact by id and append a version, never spawn a duplicate?
   - [ ] Is history where the rule says: the plan card's quiet read-only disclosure, or the app?
   - [ ] Are questions turn-based, persisted, paged, answerable, skippable and cancellable, with no link?
@@ -174,12 +196,3 @@ turn-based persisted questions with no auto-continue; a clean card in the turn, 
 items restorable, approvals and plan decisions not; questions owned by HaxJobs. Remaining choices are layout details.
 Variants are optional: one version is normal and Hax decides when two or three help. Copy and Send via Gmail use the
 connected Gmail account and the Claude card's quiet buttons.
-
-## Owner's words to keep
-
-- "INLINE WIDGET AND LESS OF SIDE UI LIKE THIS, THE SHOULD BE EXPANDABLE AND USABLE INLINE, WIDGETS" (2 January 2027).
-- "WHEN I SAY INLINE, I MEAN TURN BASED ... THIS SHOULD BE FIXED TO THE COMPOSER AT ALLLL" (2 January 2027: turn-based, not a composer-fixed widget).
-- "STOP THESE MECHANISM AND EXPALNATIONS IN CARD, LET IT BE CLEAN ... I WANT IT EXACTLY TO LOOK LIKE THIS" (2 January 2027: clean cards, no mechanism text, the Claude draft layout).
-- "IT USES THE GMAIL ... CONNECTED TO OUR GMAIL CONNECTOR ... FOR NOW WE ARE ONLY SUPPORTING GMAIL" (2 January 2027: Copy and Send via Gmail).
-- "SOMETIMES 2 VARIANTS ISNT NEEDED ... VARIANTS CAN BE DECIDED BY THE LLM OR AGENT, HAX. IT'S OPTIONAL" (2 January 2027: optional variants).
-- "QUESTIONS SHOULD NATURALLY BE TURN BASED ... A QUESTION CAN BE TURN BASED AND STILL BE PERSISTED, THE UI WILL BE CONNECTED TO THE TURN" (2 January 2027: turn-based persisted questions).

@@ -55,10 +55,11 @@ The 017i Register mockup that the window was built from moved to `archive/2026-1
 The design source is `haxjobs-design` (`PRODUCT.md`, `interface/prototype-v3/`, its `DESIGN.md`); copies of
 the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `plans/033-haxjobs-v3.md`.
 
-- **Places:** Today (the lead session `hax-lead`: chat, morning, one ask, opportunity cards, composer), For you (a sheet
-  of needs and updates), Track team (the roster: Hax and one track agent per active track), Under the desk (runs by day,
-  then one session; raw trail behind the power switch), Jobs and A job, People, You (Applicant model, Person rules,
-  Answer bank, Documents, Permissions, Settings). No Plan place.
+- **Places:** For you (the hub and front page), Hax (the conversation), Workshop (the bench of things Hax has asked for or
+  put in use), Team (Hax and its team of agents, with Under the desk below it for runs), Jobs and A job, Network (people,
+  mail, events, agencies and communities), You (About you, Your rules, Form answers, Documents, and shortcuts to
+  Permissions, Connectors, Passwords and Settings). Needs you is the owner's decision queue beside Notifications in every
+  top bar. No Plan place.
 - **Roles (Plan 047):** `hj-roles` refuses work outside an agent's role before the tool runs, stamps the agent's name on its
   shell commands and gives it the instructions saved on the Team page. The rules are in `hj/lib/roles.mjs`; a new tool or
   command needs a kind there.
@@ -94,21 +95,22 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
 - **Conversation artifacts** (Plan 059 slice 3): one host plugin, `hj-artifacts`, owns records, versions, answer history
   and the trigger gate in the person's `artifacts/` folder; one artifact host in `hj-shell` renders the widgets a turn
   produced in that turn, in the conversation flow, through one renderer map. There is no shelf of stacked cards, no
-  artifact side sheet and no widget area fixed to the composer. A draft email is one clean Claude-style card: A/B
-  variant tabs when there are alternatives, To, Subject, body, Copy and Send, with no mechanism text; plans, approvals,
-  live work and an active watch use their real body as a clean card in the turn. A HaxJobs question appears as a clean
-  card in the turn where Hax asked, stays there persisted after it is answered, skipped or cancelled, and leaves the
-  composer free; the ask tool returns at once so Hax ends its turn and the answer arrives as the next message. Job and pack
-  cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app: the plan card
-  in the turn keeps one quiet, read-only History disclosure with its real versions and a short diff, and no other card
-  shows version chrome. The old AskBox, the inline approval dock, DSH's
+  artifact side sheet and no widget area fixed to the composer. A draft email is one clean Claude-style card: optional
+  A/B variant tabs, To, Subject, body, Copy and Send via Gmail on the connected Gmail account, with no mechanism text;
+  plans, approvals, live work and an active watch use their real body as a clean card in the turn. A HaxJobs question
+  appears as a clean card in the turn where Hax asked, stays there persisted after it is answered, skipped or cancelled,
+  and leaves the composer free; an open question reads as waiting for the person, the ask tool returns at once, Hax ends
+  the turn with one short sentence and the answer arrives as the next message. Job and pack
+  cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app and pages: the
+  plan page keeps its versions, the draft card's quiet More menu opens draft History and restore, and no card shows a
+  visible History row or version chrome. The old AskBox, the inline approval dock, DSH's
   `ui-user-questions` card, the timed `tool-ask-user` row, the `wrap_up` question fields and the old job-card fences are
   retired; old plan and job blocks keep only a quiet line with a real Open link. Host approvals, sends, permissions and
   credentials stay host-owned.
 - **Reads are kept** (Plan 047): `hj-data/read-cache.mjs` answers a repeated read from memory until a file in the person's
   folder changes, so opening and switching places do not start the same programs again.
-- **Presets:** `hax-lead`; `hax-track-<track>` one per active track; run presets `hax-run-watch`, `hax-run-check`,
-  `hax-run-pack`, `hax-run-followup`, `hax-run-mail`. A proposed track starts no agent until the person agrees;
+- **Presets:** `hax` (the default), `hax-track-<id>` (one per tracked or Team agent) and `creator-hax` (for extensions).
+  Old `hax-lead` and `hax-run-*` names are not registered. A proposed track starts no agent until the person agrees;
   `track_remove` stops an added track's agent.
 - **Lanes:** `hj` (`hj/`, `hj/test/`), data (`hj-data/`), app (this bundle's UI and `harness/dsh/hax/`); the read
   lands first in every slice.

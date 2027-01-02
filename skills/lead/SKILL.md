@@ -162,7 +162,7 @@ hard rule failure may be a fast, named skip; the owner can override. A score alo
 - Sending remains the owner's to name. `job_get_ready` and `job_apply` refuse a lead or a case-backed role until the case is
   ready; once the owner names the send, continue with the existing pack, apply or site workflow. An application is always the
   owner's to name.
-- Keep the case within the owner's cap of about $0.10 to $0.30 and report any overage. Store company research, recruiter
+- Keep the case within the cap of about $0.10 to $0.30 and report any overage. Store company research, recruiter
   threads, owner edits and outcomes in the person folder for improvement; ask the owner again before any model training.
 
 ## When to tier down or stop

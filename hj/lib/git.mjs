@@ -75,6 +75,47 @@ export function commitSince(root, before, tool, what = '', home = homeDir()) {
   return commitAll(root, tool, what, home)
 }
 
+/** Which of the named relative paths hold tracked files in the person's repo; read-only. */
+export function trackedPaths(root, paths, home = homeDir()) {
+  const rel = [...new Set((paths ?? []).map(String).filter(Boolean))]
+  if (!rel.length || !isPersonRepo(root, home)) return []
+  const listed = git(root, ['--literal-pathspecs', 'ls-files', '--', ...rel])
+  if (!listed.ok) return []
+  const files = listed.out.split('\n').filter(Boolean)
+  return rel.filter((path) => files.some((file) => file === path || file.startsWith(`${path}/`)))
+}
+
+/**
+ * Commits only the named paths, including ones already removed from the working tree, and leaves every other change
+ * in the person folder untouched. Returns { committed, subject, paths, tracked, reason, error }. `paths` and `tracked`
+ * are the tracked paths it considered; `reason` says why nothing was committed when it was not.
+ */
+export function commitPaths(root, paths, tool, what = '', home = homeDir()) {
+  const rel = [...new Set((paths ?? []).map(String).filter(Boolean))]
+  const subject = message(tool, what)
+  const out = { committed: false, subject, paths: [], tracked: [], reason: null, error: null }
+  if (!rel.length) { out.reason = 'no paths'; return out }
+  if (process.env.HJ_NO_HISTORY === '1') { out.reason = 'history off'; return out }
+  if (!isPersonRepo(root, home)) { out.reason = 'not a person repo'; return out }
+  if (rel.some((path) => sensitive(path))) { out.reason = 'sensitive path refused'; return out }
+  const tracked = trackedPaths(root, rel, home)
+  out.tracked = tracked
+  out.paths = tracked
+  if (!tracked.length) { out.reason = 'nothing tracked'; return out }
+  const add = git(root, ['--literal-pathspecs', 'add', '-A', '--', ...tracked])
+  if (!add.ok) { out.error = `git add failed: ${add.err || 'unknown error'}`; return out }
+  const staged = git(root, ['--literal-pathspecs', 'diff', '--cached', '--quiet', '--', ...tracked])
+  if (staged.status === 0) { out.reason = 'nothing staged'; return out }
+  const commit = git(root, ['--literal-pathspecs', 'commit', '-q', '-m', subject, '--', ...tracked])
+  if (!commit.ok) {
+    git(root, ['--literal-pathspecs', 'reset', '-q', '--', ...tracked])
+    out.error = `git commit failed: ${commit.err || 'unknown error'}`
+    return out
+  }
+  out.committed = true
+  return out
+}
+
 /** Makes a folder a repository with its own identity and one first commit. Refuses outside the app's home. */
 export function initRepo(root, { subject = 'hj: init', home = homeDir() } = {}) {
   if (!isUnderHome(root, home)) throw new Error(`git: ${root} is not under the app's home folder, so it keeps no history of its own`)

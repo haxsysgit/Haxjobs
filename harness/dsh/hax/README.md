@@ -1,12 +1,11 @@
 # The Hax bundle
 
-This is the `HaxJobs` DeepSeek Harness profile as a package in git (HaxJobs Plan 007, slices 2
-and 6; the profile was called `Hax` until the owner renamed it on 2026-11-04). The profile runs `deepseek-flash` on the owner's DeepSeek account, uses the `Hax` preset
-(the Creator preset's tools with the Hax persona), reads `AGENTS.md` as its only instruction
-file, has the `hj` campaign tools as MCP server `hj`, and
-writes one masked line per tool call to `logs/hax/`. `hj-policy` is not mounted since 2026-11-14
-(owner: "remove it entirely ... for now it's in development, sandbox and policy is a blocker");
-its code stays in `harness/dsh/hj-policy/` for the public release.
+This is the Hax bundle for the HaxJobs app (HaxJobs Plan 007, slices 2 and 6; the bundle was called
+`Hax` until 2026-11-04). The app runs `deepseek-flash` on the person's own DeepSeek account or API
+key, uses the `Hax` preset (the Creator preset's tools with the Hax persona), reads the person's
+`AGENTS.md` and `PERSON.md` as its instruction files, has the `hj` tools as MCP server `hj`, and
+writes one masked line per tool call to `logs/hax/`. Hax's shipped skills are installed in the app
+home's `.agents/skills` folder. `hj-policy` is not mounted in this bundle.
 
 Because the bundle lives here, every change Creator makes to Hax is a diff Claude and the
 owner can read with `git diff harness/dsh/hax`.
@@ -27,18 +26,19 @@ The rows, in order:
 | Row | Plugin | Note |
 | --- | --- | --- |
 | `hax-activity` | `harness/dsh/hax/hax-activity/index.js` | Inserted first, so its `tools/pre-execute` listener wraps any later one and a refused call is still logged. Logs to `logs/hax/`. |
-| `mcp-hj` | `@deepseek-ai/dsh-mcp-client` | The `hj` tools (Plan 005), run with `cwd` set to the campaign folder. |
+| `mcp-hj` | `@deepseek-ai/dsh-mcp-client` | The `hj` tools (Plan 005), run with `cwd` set to the person's folder. |
 | `mcp-browser` | `@deepseek-ai/dsh-mcp-client` | The agent's own visible Chrome. |
 | `mcp-browser-owner` | `@deepseek-ai/dsh-mcp-client` | The owner's Chrome through the HaxJobs extension, when `HJ_BROWSER=owner` (Plan 009). |
 | `hax-label` | `harness/dsh/hax/hax-label/index.js` | The profile label in the header. Host half publishes `config.label` to the page; the browser half (`hax-label/client.js`) draws it in `conversation.header.leading`. Added 2026-11-04. |
 | `agent-default-model` | `@deepseek-ai/dsh-agent-default-model` | `deepseek-account` / `deepseek-flash`. The profile's own patch layer sits above this row, so its `reasoningEffort` wins. |
-| `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` | `instructionFileCandidates: [AGENTS.md]`, so `CLAUDE.md` is not read. |
-| `preset-hax` | `@deepseek-ai/dsh-agent-preset` | The `Hax` preset (id `hax`, order 0): the Creator preset's tool set with the Hax persona and `AGENTS.md` as its only instruction file. It replaces the restated `standard` preset of slice 2, so it follows the mode the owner uses (reviews R1, R5, R6). It also mounts `tool-executor-ptc`, the one row Creator lacks: with it, `run_code` is the session's only direct tool and every other call happens inside the generated program (proven 6 Nov: 36 roles in two calls, 105 nested calls and no direct ones). Removing that row changes the whole tool surface, not one capability. |
+| `agent-instructions` | `@deepseek-ai/dsh-agent-instructions` | `instructionFileCandidates: [AGENTS.md, PERSON.md]`, so `CLAUDE.md` is not read. |
+| `preset-hax` | `@deepseek-ai/dsh-agent-preset` | The `Hax` preset (id `hax`, order 0): the Creator preset's tool set with the Hax persona and `AGENTS.md` and `PERSON.md` as its instruction files. It replaces the restated `standard` preset of slice 2. It also mounts `tool-executor-ptc`, the one row Creator lacks: with it, `run_code` is the session's only direct tool and every other call happens inside the generated program (proven 6 Nov: 36 roles in two calls, 105 nested calls and no direct ones). Removing that row changes the whole tool surface, not one capability. |
 
 The bundle's plugin rows are relative to its patch file, so the same bundle works from any
-checkout. The MCP server, skill folder and log folders are resolved from `HJ_CODE`/`HAXJOBS_ROOT`
-and the active workspace at runtime, because the desktop app's own working folder is not the
-campaign folder.
+checkout. The MCP server and log folders are resolved from `HJ_CODE`/`HAXJOBS_ROOT` and the active
+workspace at runtime, because the app's own working folder is not the person's folder. Hax's
+skills are installed in the app home at `<app home>/.agents/skills` (shipped skills plus created
+guides); the built-in preset root is the only other catalogue root.
 
 ## Install
 

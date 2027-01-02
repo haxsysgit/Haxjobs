@@ -67,9 +67,9 @@ const abortError = (message = 'the question was stopped before the person answer
 }
 
 /**
- * In-memory waits for open question records. One `ask` tool call registers a wait on its record; the route resolves
- * it when the last question in that record is answered, skipped or cancelled. There is no timeout and no
- * auto-continue. A server restart leaves the record open and the wait gone, which is why reads carry `waiting`.
+ * In-memory waits for open question records, used by the blocking `askTool` default and legacy callers. The route
+ * resolves a wait when the last question in that record is answered, skipped or cancelled. There is no timeout and no
+ * auto-continue. The `waiting` flag a read carries is separate: an open question is waiting for the person.
  */
 export function createQuestionWaiters() {
   const byRecord = new Map()
@@ -315,7 +315,7 @@ export function createLiveResolver({ ctx = null, root = null, workspace = root, 
 
 function askWords(args, value) {
   if (!value?.ok) return value?.message || `No question was shown: ${value?.reason ?? 'the request was refused'}`
-  if (value?.waiting) return value.message || 'The question is in this turn. End the turn and wait for the answer; it will arrive as the next message.'
+  if (value?.waiting) return value.message || 'The question is in this turn. The answer will arrive as the next message.'
   const asked = Array.isArray(args?.questions) ? args.questions : null
   const textFor = (answer, index) => {
     if (asked) {
@@ -347,15 +347,12 @@ export function askTool({ root, now = () => new Date(), waiters = questionWaiter
   return {
     name: 'ask',
     description: [
-      'Ask the person a real question in a HaxJobs question card in this turn. After calling it, make no more tool calls except `wrap_up`, write one short sentence and end your turn; the answer arrives as the next message.',
-      'Use it only when the answer is needed to proceed or will materially change the plan, record or next action, and real options exist.',
-      'Do not ask when the answer is known or not needed, when it was already asked, or when a card action already asks the same thing.',
-      'Pass `questions` with one to three questions, each with two to eight options (a short `label`, optional one-line `description`),',
-      'or a single `question` with `options`. Question ids are optional and unique; missing ones become q1, q2 and q3.',
-      'The person can pick an option, write their own words, skip or cancel in the card. Do not assume an answer and do not',
-      'continue work that depends on it in this turn; it will arrive as the next message. There is no timeout and no auto-continue.',
-      'A skipped or cancelled question has no answer: proceed with what you have, never invent an answer, and do not re-ask it.',
-      'The question stays in the turn as a persisted card after it is answered, skipped or cancelled. The composer stays free.',
+      'Ask the person a real question in a HaxJobs question card in this turn.',
+      'Pass `questions` with one to three questions, each with two to eight options: a short `label` and an optional one-line `description`.',
+      'A single `question` with `options` also works. Question ids are optional and unique; missing ones become q1, q2 and q3.',
+      'The card returns at once; there is no timeout and no auto-continue. The person can pick an option, write their own words, skip the question or cancel the ask,',
+      'and the answer arrives as the next message. The question stays in the turn as a persisted card after it is answered, skipped or cancelled.',
+      'A bad shape is refused with a short reason and shows no card.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -422,7 +419,7 @@ export function askTool({ root, now = () => new Date(), waiters = questionWaiter
           waiting: true,
           record_id: created.id,
           questions: checked.questions,
-          message: 'The question is in this turn. End the turn now and wait; the answer will arrive as the next message.',
+          message: 'The question is in this turn. The answer will arrive as the next message.',
         }
       }
       return waiters.wait(created.id, { signal: exec?.signal ?? null })
@@ -431,12 +428,12 @@ export function askTool({ root, now = () => new Date(), waiters = questionWaiter
   }
 }
 
-const withWaiting = (view, waiters) => {
+const withWaiting = (view) => {
   if (!view || view.ok === false || !Array.isArray(view.artifacts)) return view
   return {
     ...view,
     artifacts: view.artifacts.map((artifact) => artifact?.kind === 'question'
-      ? { ...artifact, waiting: artifact.state === 'open' && waiters.pending(artifact.id) > 0 }
+      ? { ...artifact, waiting: artifact.state === 'open' }
       : artifact),
   }
 }
@@ -446,43 +443,13 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
   return {
     name: 'artifact',
     description: [
-      'Show a real HaxJobs object as a clean card in the turn where you present it, or as a one-off card in this turn, or withdraw your own non-binding item.',
-      'Hax chooses what to show; HaxJobs checks the real state. Use only for a real reason:',
-      '"asked" when the person asked to see it or asked for the thing it controls;',
-      '"decision" when a real decision, review or approval is due from the person;',
-      '"result" when you just created or changed the thing this turn and the person now needs to act on or inspect it;',
-      '"offer" when you are proposing a real object for the person to decide, such as a draft plan.',
-      'Never use it for a routine status update, an ambient card, a duplicate, a double ask, a fake object or a card with no action, answer or Open link.',
-      'One object has one artifact: call again with the same kind and real id to update it in place and append a version;',
-      'an unchanged active artifact is refused. Never spawn a second card for an edit or a later state.',
-      'For a plan: kind "plan", id is the plan id. Use "offer" for a draft plan waiting for the person\'s yes,',
-      '"decision" when a look back or a waiting change is due, "result" when you saved or changed the plan,',
-      'and "asked" when the person asks to see it. Do not show an ended plan or a plan that cannot be decided.',
-      'The plan page opens from the card or with app_open; do not draw a plan card or review in your message.',
-      'For a draft email: compose it with mail_compose, which returns the draft id; the draft is already in the conversation.',
-      'Call this with kind "draft", the draft id and reason "offer", "result" or "asked" only to show or update that',
-      'draft\'s metadata; edit its wording, recipient or CC through mail_compose with the same draft_id. A missing or',
-      'ended draft is refused. Drafts are never sent from here: only the person\'s own press of Send sends one.',
-      'For a job or pack: use kind "job" with the real app_id from the timeline, or kind "pack" when the role\'s pack',
-      'folder exists under campaign/applications/<app_id>/. The card is shown in this turn as a one-off card, never in',
-      'shared artifact cards; several stack and fold. A missing role or pack, an object with nothing to act on, and an unchanged',
-      'repeat in the same turn within two minutes are refused.',
-      'For live work: use kind "live" with no id or id "current" for this run, or the id of another real root Hax run in',
-      'this workspace. Use "asked" when the person asks to see the run or presses View, and "decision" only when the run',
-      'has stopped or failed and needs a look. Never show a live card for every running agent or as a routine status;',
-      'a finished run is refused for "asked" and a run that needs no attention is refused for "decision". The widget gives',
-      'the person the real Stop, Retry and Open in Under the desk controls; it leaves the conversation when the run ends.',
-      'For the watch: use kind "watch" with id "active" (or no id) when the watch is paused or its last look failed,',
-      'with reason "asked" or "decision". The watch widget exists only while the watch has a real control: a paused',
-      'schedule or a failed last look. When the watch is on and its last look is fine this is refused; open the watch',
-      'instead. Never store or withdraw a watch card.',
-      'For start: the start card is the one start surface and appears by itself while the conversation is empty.',
-      'A "start" artifact is always refused: Start is the empty conversation card, not an artifact.',
-      'Approvals, sends and permissions are host-owned: never author, approve, decline or send one with this tool.',
-      'A real pending approval can only be presented from host state. Permissions, trusts and grants are never artifacts.',
-      'To withdraw your own non-binding item, call with action "withdraw", kind and id. A plan, approval, live run or watch is not yours to withdraw.',
+      'Show a real HaxJobs object as a clean card in the turn where you present it, or update the same artifact by id, or withdraw your own non-binding item.',
+      'HaxJobs checks the real state, duplicates and links; a refusal returns a short reason and shows no card.',
+      '`kind`: plan (plan id), draft (draft id from mail_compose), job or pack (real app_id), live (run id, or omit it or use "current" for this run),',
+      'watch (omit the id or use "active"), team, receipt or reference. `reason` is required: asked, decision, result or offer.',
+      'One object has one artifact: call again with the same kind and real id to update it in place and append a version; an unchanged active artifact is refused.',
+      'Approval and start requests are always refused. Withdraw only your own non-binding item; a plan, approval, live run or watch is not yours to withdraw.',
       'Unknown fields are refused; give only action, kind, id, reason and title.',
-      'A refusal returns a short reason and renders no card: answer in prose or open the real page when the person asked.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -521,8 +488,8 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
 
 /**
  * GET reads active artifacts, history and host approvals; POST answers, skips or cancels a question, or cancels or restores
- * a non-binding artifact. Same-origin only. A question record carries a transient `waiting` flag while its `ask`
- * tool call is still blocked in this server.
+ * a non-binding artifact. Same-origin only. An open question record reads as `waiting`: it awaits the person's answer,
+ * skip or cancel, whether or not an old blocking tool call is also held open in this server.
  */
 export function makeArtifactsRoute({ port, root, now = () => new Date(), state = artifactState, waiters = questionWaiters(root), liveResolver = null } = {}) {
   return async (req, res) => {
@@ -531,7 +498,7 @@ export function makeArtifactsRoute({ port, root, now = () => new Date(), state =
     const at = clockOf(now)
     if (req.method === 'GET') {
       let view
-      try { view = withWaiting(await state(root, { now: at, liveResolver }), waiters) } catch (error) {
+      try { view = withWaiting(await state(root, { now: at, liveResolver })) } catch (error) {
         console.error('hj-artifacts: read failed', error)
         return sendNode(res, 500, { ok: false, error: 'the artifacts could not be read' })
       }
@@ -562,7 +529,7 @@ export function makeArtifactsRoute({ port, root, now = () => new Date(), state =
       }
       const { record: changed, ...shown } = out
       if (changed?.kind === 'question' && changed.state !== 'open') waiters.notify(changed)
-      const view = withWaiting(await state(root, { now: at, liveResolver }), waiters)
+      const view = withWaiting(await state(root, { now: at, liveResolver }))
       return sendNode(res, 200, { ok: true, action: body.action, result: shown, ...(view?.ok ? view : {}), at: at.toISOString() })
     } catch (error) {
       console.error('hj-artifacts: action failed', error)

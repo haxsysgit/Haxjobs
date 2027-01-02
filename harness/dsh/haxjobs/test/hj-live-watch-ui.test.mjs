@@ -1,29 +1,29 @@
-// Plan 059 slice 3E: live work and the active watch on the artifact shelf and in the detail sheet. Pure shaping of the
-// host's real live and watch records, plus source guards that keep Stop, Retry, Open in Under the desk, Pause or
-// Resume schedule and Open watch wired to the existing real functions. No browser, no model and no fake state.
+// Plan 059 slice 3E: live work and the active watch as clean cards in the turn. Pure shaping of the host's real live
+// and watch records, plus source guards that keep Stop, Retry, Open in Under the desk, Pause or Resume schedule and
+// Open watch wired to the existing real functions. No browser, no model and no fake state.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { liveNeedsShelf, shelfArtifacts, watchNeedsShelf } from '../hj-shell/app/artifact-format.js'
+import { liveShowsInTurn, turnArtifacts, watchShowsInTurn } from '../hj-shell/app/artifact-format.js'
 import {
-  liveAttention, liveControls, liveCurrent, liveOnShelf, liveRawState, liveRunId, liveRunning, liveStateKey, liveSteps,
+  liveAttention, liveControls, liveCurrent, liveShows, liveRawState, liveRunId, liveRunning, liveStateKey, liveSteps,
   liveTrigger, liveView,
 } from '../hj-shell/app/v3/live-artifact.js'
 import {
-  watchControl, watchHours, watchOn, watchOnShelf, watchSnapshot, watchToggle, watchView, watchWhenWords,
+  watchControl, watchHours, watchOn, watchShows, watchSnapshot, watchToggle, watchView, watchWhenWords,
 } from '../hj-shell/app/v3/watch-artifact.js'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (name) => readFileSync(join(DIR, name), 'utf8')
 const emDash = /\u2014/
 const SESSION = 'sess-0001'
-const LIVE_RENDERERS = { live: { Card: () => null, Sheet: () => null } }
-const WATCH_RENDERERS = { watch: { Card: () => null, Sheet: () => null } }
+const LIVE_RENDERERS = { live: { TurnCard: () => null } }
+const WATCH_RENDERERS = { watch: { TurnCard: () => null } }
 const ALL_RENDERERS = {
-  plan: { Card: () => null, Sheet: () => null }, approval: { Card: () => null, Sheet: () => null },
-  draft: { Card: () => null, Sheet: () => null }, live: { Card: () => null, Sheet: () => null },
-  watch: { Card: () => null, Sheet: () => null },
+  plan: { TurnCard: () => null }, approval: { TurnCard: () => null },
+  draft: { TurnCard: () => null }, live: { TurnCard: () => null },
+  watch: { TurnCard: () => null },
 }
 
 /** A live record as the host returns it: one real run, with its live block attached on read. */
@@ -49,7 +49,7 @@ const stopped = (over = {}) => {
   return live({ trigger: 'decision', title: 'Fix the finished run', ...rest, live: { ...baseLive, ...(liveOver ?? {}) } })
 }
 
-/** An ended asked run: hidden from the shelf, so it leaves no ghost card. */
+/** An ended asked run: hidden from the turn, so it leaves no ghost card. */
 const ended = (over = {}) => {
   const { live: liveOver, ...rest } = over
   const baseLive = { sessionId: 'ended', title: 'Finished run', running: false, state: 'done', status: 'done', attention: false, ended: { reason: 'completed' }, current: null }
@@ -125,7 +125,7 @@ test('3E live view: real run state, title and words come from the host live bloc
   assert.equal(done.line, 'This run has ended.')
   assert.equal(done.canStop, false)
   assert.equal(done.canRetry, false)
-  assert.equal(liveOnShelf(ended()), false)
+  assert.equal(liveShows(ended()), false)
 
   // The real boolean wins over a stale state word, and a missing boolean falls back to the word.
   assert.equal(liveRunning(live({ live: { running: false, state: 'running' } })), false)
@@ -169,13 +169,13 @@ test('3E live view: real run state, title and words come from the host live bloc
   assert.equal(liveCurrent(ended()), '')
 })
 
-test('3E live shelf: only running or decision-attention records render; an ended asked run leaves no ghost', () => {
-  assert.equal(liveNeedsShelf(live()), true)
-  assert.equal(liveNeedsShelf(stopped()), true)
-  assert.equal(liveNeedsShelf(ended()), false)
-  assert.equal(liveNeedsShelf(ended({ active: true })), false, 'an ended asked run with a stale active flag still draws no card')
-  assert.equal(liveNeedsShelf(live({ trigger: 'decision', live: { running: false, state: 'stopped', attention: false } })), false, 'a decision record needs attention to render')
-  assert.equal(liveNeedsShelf(live({ active: false })), false, 'an inactive running record is not drawn')
+test('3E live turn card: only running or decision-attention records render; an ended asked run leaves no ghost', () => {
+  assert.equal(liveShowsInTurn(live()), true)
+  assert.equal(liveShowsInTurn(stopped()), true)
+  assert.equal(liveShowsInTurn(ended()), false)
+  assert.equal(liveShowsInTurn(ended({ active: true })), false, 'an ended asked run with a stale active flag still draws no card')
+  assert.equal(liveShowsInTurn(live({ trigger: 'decision', live: { running: false, state: 'stopped', attention: false } })), false, 'a decision record needs attention to render')
+  assert.equal(liveShowsInTurn(live({ active: false })), false, 'an inactive running record is not drawn')
 
   const records = [
     live(),
@@ -185,31 +185,28 @@ test('3E live shelf: only running or decision-attention records render; an ended
     live({ id: 'decision-not-due', trigger: 'decision', live: { running: false, state: 'stopped', attention: false } }),
     live({ id: 'ambient-track', trigger: 'asked', live: { running: false, state: 'done', attention: false } }),
   ]
-  assert.deepEqual(shelfArtifacts(records, LIVE_RENDERERS).map((a) => a.id), [`live:${SESSION}`, 'live:dep'])
-  assert.deepEqual(shelfArtifacts([ended()], LIVE_RENDERERS), [], 'a finished asked run leaves the shelf with no ghost')
+  assert.deepEqual(turnArtifacts(records, LIVE_RENDERERS).map((a) => a.id), [`live:${SESSION}`, 'live:dep'])
+  assert.deepEqual(turnArtifacts([ended()], LIVE_RENDERERS), [], 'a finished asked run leaves the turn with no ghost')
 
   const host = src('artifact-host.jsx')
-  assert.match(host, /import \{ LiveShelfCard, LiveArtifactSheet, liveArtifactTitle \} from '\.\/v3\/LiveArtifact\.jsx'/)
-  assert.match(host, /live: \{ Card: LiveShelfCard, Sheet: LiveArtifactSheet \}/)
-  assert.match(host, /record\.kind === 'live' \? liveArtifactTitle\(record\) \|\| baseTitle/)
-  assert.match(host, /const visible = shelfArtifacts\(state\.artifacts, ARTIFACT_RENDERERS\)/)
-  assert.match(host, /import \{ artifactLabelOf, liveNeedsShelf, recentTrace, shelfArtifacts, watchNeedsShelf \} from '\.\/artifact-format\.js'/)
-  assert.match(host, /const ghost = Boolean\(record\) && \(\(record\.kind === 'live' && !liveNeedsShelf\(record\)\) \|\| \(record\.kind === 'watch' && !watchNeedsShelf\(record\)\)\)/, 'an inactive live or watch record never draws a ghost sheet')
-  assert.match(host, /if \(ghost && state\.openId\) closeArtifact\(\)/)
-  assert.match(host, /if \(ghost\) return null/)
-  assert.ok(!host.includes('start: {'), 'Start stays the empty-conversation card, not a shelf card')
-  assert.ok(!host.includes('question: {'), 'questions own the composer, not the shelf')
-  assert.ok(!host.includes("job: { Card") && !host.includes("pack: { Card"), 'one-off job and pack cards never reach the shelf')
+  assert.match(host, /import \{ LiveTurnCard \} from '\.\/v3\/LiveArtifact\.jsx'/)
+  assert.match(host, /live: \{ TurnCard: LiveTurnCard \}/)
+  assert.match(host, /const persistent = turnArtifacts\(state\.artifacts, ARTIFACT_RENDERERS\)/)
+  assert.match(host, /import \{ artifactFocusId, turnArtifacts \} from '\.\/artifact-format\.js'/)
+  assert.ok(!host.includes('liveArtifactTitle') && !host.includes('LiveShelfCard') && !host.includes('LiveArtifactSheet'), 'no shelf card or sheet export')
+  assert.ok(!host.includes('start: {'), 'Start stays the empty-conversation card, not a turn card')
+  assert.ok(!host.includes('question: {'), 'questions use their own card, not the renderer map')
+  assert.ok(!host.includes('job: { TurnCard') && !host.includes('pack: { TurnCard'), 'one-off job and pack cards never reach the turn renderers')
 
   const card = src('v3/LiveArtifact.jsx')
-  assert.match(card, /if \(!artifact\?\.id \|\| !liveOnShelf\(artifact\)\) return null/, 'an ended asked run draws no ghost shelf card')
-  assert.match(card, /export function LiveShelfCard/)
-  assert.match(card, /export function LiveArtifactSheet/)
-  assert.match(card, /export function liveArtifactTitle/)
+  assert.match(card, /if \(!artifact\?\.id \|\| artifact\.kind !== 'live' \|\| !liveShows\(artifact\)\) return null/, 'an ended asked run draws no ghost card')
+  assert.match(card, /export function LiveTurnCard/)
   for (const needed of [
-    'data-hj-artifact-card={artifact.id}', 'aria-label={view.title}', 'CardHead', 'useFold',
-    '<span>Live work</span>', 'view.statusLabel', 'view.line', 'view.meta', 'titleHint="Open the live work"',
-  ]) assert.ok(card.includes(needed), `LiveShelfCard carries ${needed}`)
+    'data-hj-artifact={artifact.id}', 'data-hj-live-state={view.stateKey}', 'hja-live-card',
+    'view.statusLabel', 'view.line', 'aria-label={view.statusLabel}', 'role="status"',
+  ]) assert.ok(card.includes(needed), `LiveTurnCard carries ${needed}`)
+  assert.ok(!card.includes('CardHead') && !card.includes('useFold') && !card.includes('data-hj-artifact-card'), 'no shelf card chrome')
+  assert.ok(!card.includes('These controls act on the real run'), 'no mechanism foot note')
   assert.ok(!card.includes('useSessions') && !card.includes('sessionRows'), 'the window does not invent a live card from the session list')
   assert.ok(!card.includes('kind: \'live\''), 'the live component never creates a live record')
   assert.ok(!emDash.test(card), 'no em dash in LiveArtifact.jsx')
@@ -233,25 +230,26 @@ test('3E live controls: Stop and Retry are drawn only when the injected run func
 
   const sheet = src('v3/LiveArtifact.jsx')
   for (const needed of [
-    "import { liveControls, liveOnShelf, liveView } from './live-artifact.js'",
+    "import { liveControls, liveShows, liveView } from './live-artifact.js'",
     "import { markRunStopped, openDeskRun } from './store.js'",
     'const controls = liveControls(artifact, { runStop, runResume })',
     'await runStop(view.runId)', 'await runResume(view.runId)', 'openDeskRun(view.runId)',
     'controls.canStop', 'controls.canRetry', 'controls.canOpen',
     'markRunStopped(view.runId, true)', 'markRunStopped(view.runId, false)',
     'Stopping…', 'Retrying…', 'Open in Under the desk', 'role="alert"', 'refreshArtifacts()',
-    "if (!artifact?.id || artifact.kind !== 'live' || !liveOnShelf(artifact)) return null",
-    'data-hj-artifact-sheet={artifact.id}', 'data-hj-live-state={view.stateKey}',
-    'These controls act on the real run. Retry starts it again from where it stopped.',
+    "if (!artifact?.id || artifact.kind !== 'live' || !liveShows(artifact)) return null",
+    'data-hj-artifact={artifact.id}', 'data-hj-live-state={view.stateKey}',
+    'Stop is available in Under the desk.', 'Retry is available in Under the desk.',
   ]) assert.ok(sheet.includes(needed), `LiveArtifact.jsx carries ${needed}`)
   assert.match(sheet, /if \(busy \|\| !controls\.canStop\) return/)
   assert.match(sheet, /if \(busy \|\| !controls\.canRetry\) return/)
   assert.match(sheet, /undo: typeof runResume === 'function'[\s\S]*?await runResume\(view\.runId\)/, 'Undo resumes the real run')
   assert.match(sheet, /await refreshArtifacts\(\)/, 'Stop and Retry refresh the artifact read')
-  assert.ok(!sheet.includes('setInterval'), 'no polling timer in the live sheet')
+  assert.ok(!sheet.includes('setInterval'), 'no polling timer in the live card')
+  assert.ok(!sheet.includes('These controls act on the real run'), 'no mechanism foot note')
   assert.ok(!sheet.includes('owner_approved') && !sheet.includes('approval_token'), 'no approval flag is forged')
   assert.ok(!/running:\s*true/.test(sheet), 'no running state is invented in the window')
-  assert.ok(!sheet.includes('kind: \'live\''), 'the live sheet never creates a live record')
+  assert.ok(!sheet.includes('kind: \'live\''), 'the live card never creates a live record')
   assert.ok(!emDash.test(sheet), 'no em dash in LiveArtifact.jsx')
 
   const entry = src('entry.jsx')
@@ -262,15 +260,16 @@ test('3E live controls: Stop and Retry are drawn only when the injected run func
 
   const host = src('artifact-host.jsx')
   assert.match(host, /runStop = null, runResume = null/)
-  assert.match(host, /<Sheet artifact=\{artifact\} onClose=\{\(\) => \{\}\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
+  assert.match(host, /<TurnCard artifact=\{artifact\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
   assert.match(host, /export function TurnArtifacts\(\{ turn = null, sessionId: seat = null, runStop = null, runResume = null \} = \{\}\)/)
 
   const css = src('v3/live-artifact.css')
   for (const needed of [
-    '.hja-live-card-body', '.hja-live-sheet', '.hja-live-state', '.hja-live-steps', '.hja-live-current', '.hja-live-acts',
+    '.hja-live-card', '.hja-live-state', '.hja-live-steps', '.hja-live-current', '.hja-live-acts',
     '.hja-live-stop', '.hja-live-retry', '.hja-live-open', '.hja-live-error', '.hja-live-note',
-    'prefers-reduced-motion: reduce', 'var(--card)', 'var(--ink)', 'var(--action)',
+    '@media (pointer: coarse)', 'prefers-reduced-motion: reduce', 'var(--card)', 'var(--ink)', 'var(--action)',
   ]) assert.ok(css.includes(needed), `live-artifact.css carries ${needed}`)
+  assert.ok(!css.includes('.hja-live-card-body') && !css.includes('.hja-live-sheet') && !css.includes('.hja-live-foot-note'), 'no shelf card or sheet styles')
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'live-artifact.css uses tokens, not literal colours')
   assert.ok(!css.includes('!important'), 'no !important in live-artifact.css')
   assert.ok(!emDash.test(css), 'no em dash in live-artifact.css')
@@ -280,7 +279,7 @@ test('3E live controls: Stop and Retry are drawn only when the injected run func
   assert.ok(!emDash.test(pure), 'no em dash in live-artifact.js')
 })
 
-test('3E watch: the real schedule, next look, last look and failure state shape the card and the sheet', () => {
+test('3E watch: the real schedule, next look, last look and failure state shape the clean watch card', () => {
   const retry = watchView(watch())
   assert.equal(retry.title, 'Watch needs a look')
   assert.equal(retry.control, 'retry')
@@ -376,36 +375,35 @@ test('3E watch: the real schedule, next look, last look and failure state shape 
   assert.ok(!/\bfetch\s*\(|localStorage|setInterval|from ['"]react|jsx-runtime|#[0-9a-fA-F]{3,8}/.test(src('v3/watch-artifact.js')), 'watch-artifact.js is pure shaping with no fetch, timer or colour')
 })
 
-test('3E watch shelf: only an active watch with a real control renders; a fine watch leaves no ghost', () => {
-  assert.equal(watchNeedsShelf(watch()), true)
-  assert.equal(watchNeedsShelf(watch({ control: 'resume', title: 'Watch paused' })), true)
-  assert.equal(watchNeedsShelf(watch({ active: false })), false)
-  assert.equal(watchNeedsShelf(watch({ control: '' })), false, 'no real control means no shelf card')
-  assert.equal(watchNeedsShelf(watch({ control: 'pause' })), false)
-  assert.equal(watchOnShelf(watch()), true)
-  assert.equal(watchOnShelf(watch({ active: false })), false)
+test('3E watch turn card: only an active watch with a real control renders; a fine watch leaves no ghost', () => {
+  assert.equal(watchShowsInTurn(watch()), true)
+  assert.equal(watchShowsInTurn(watch({ control: 'resume', title: 'Watch paused' })), true)
+  assert.equal(watchShowsInTurn(watch({ active: false })), false)
+  assert.equal(watchShowsInTurn(watch({ control: '' })), false, 'no real control means no card')
+  assert.equal(watchShowsInTurn(watch({ control: 'pause' })), false)
+  assert.equal(watchShows(watch()), true)
+  assert.equal(watchShows(watch({ active: false })), false)
 
-  assert.deepEqual(shelfArtifacts([watch()], WATCH_RENDERERS).map((a) => a.id), ['watch:active'])
-  assert.deepEqual(shelfArtifacts([watch({ active: false })], WATCH_RENDERERS), [], 'an inactive watch is never a shelf ghost')
-  assert.deepEqual(shelfArtifacts([], WATCH_RENDERERS), [], 'when the host stops returning the watch the shelf is empty')
-  assert.deepEqual(shelfArtifacts([watch({ control: '' })], WATCH_RENDERERS), [])
+  assert.deepEqual(turnArtifacts([watch()], WATCH_RENDERERS).map((a) => a.id), ['watch:active'])
+  assert.deepEqual(turnArtifacts([watch({ active: false })], WATCH_RENDERERS), [], 'an inactive watch is never a ghost')
+  assert.deepEqual(turnArtifacts([], WATCH_RENDERERS), [], 'when the host stops returning the watch the turn is empty')
+  assert.deepEqual(turnArtifacts([watch({ control: '' })], WATCH_RENDERERS), [])
 
   const host = src('artifact-host.jsx')
-  assert.match(host, /import \{ WatchShelfCard, WatchArtifactSheet, watchArtifactTitle \} from '\.\/v3\/WatchArtifact\.jsx'/)
-  assert.match(host, /watch: \{ Card: WatchShelfCard, Sheet: WatchArtifactSheet \}/)
-  assert.match(host, /record\.kind === 'watch' \? watchArtifactTitle\(record\) \|\| baseTitle/)
-  assert.match(host, /const shown = Boolean\(record\) && \(record\.active === true \|\| record\.kind === 'draft'\)/, 'a gone or inactive watch closes its sheet')
-  assert.match(host, /if \(record && record\.active !== true\) \{ closeArtifact\(\); return \}/, 'an inactive record closes the sheet')
+  assert.match(host, /import \{ WatchTurnCard \} from '\.\/v3\/WatchArtifact\.jsx'/)
+  assert.match(host, /watch: \{ TurnCard: WatchTurnCard \}/)
+  assert.match(host, /const persistent = turnArtifacts\(state\.artifacts, ARTIFACT_RENDERERS\)/)
+  assert.ok(!host.includes('watchArtifactTitle') && !host.includes('WatchShelfCard') && !host.includes('WatchArtifactSheet'), 'no shelf card or sheet export')
 
   const card = src('v3/WatchArtifact.jsx')
-  assert.match(card, /if \(!artifact\?\.id \|\| !watchOnShelf\(artifact\)\) return null/, 'a watch that is no longer active draws no ghost shelf card')
-  assert.match(card, /export function WatchShelfCard/)
-  assert.match(card, /export function WatchArtifactSheet/)
-  assert.match(card, /export function watchArtifactTitle/)
+  assert.match(card, /if \(!artifact\?\.id \|\| artifact\.kind !== 'watch' \|\| !watchShows\(artifact\)\) return null/, 'a watch that is no longer active draws no ghost card')
+  assert.match(card, /export function WatchTurnCard/)
   for (const needed of [
-    'data-hj-artifact-card={artifact.id}', 'aria-label={view.title}', 'CardHead', 'useFold',
-    '<span>Watch</span>', 'view.statusLabel', 'view.line', 'view.meta', 'titleHint="Open the watch"',
-  ]) assert.ok(card.includes(needed), `WatchShelfCard carries ${needed}`)
+    'data-hj-artifact={artifact.id}', 'data-hj-watch-control={view.control}', 'hja-watch-card',
+    'aria-label={view.title}', 'view.title', 'view.say', 'view.facts', 'Open watch',
+  ]) assert.ok(card.includes(needed), `WatchTurnCard carries ${needed}`)
+  assert.ok(!card.includes('CardHead') && !card.includes('useFold') && !card.includes('data-hj-artifact-card'), 'no shelf card chrome')
+  assert.ok(!card.includes('hja-watch-note') && !card.includes('The schedule is the real watch setting'), 'no mechanism note')
   assert.ok(!card.includes("kind: 'watch'"), 'the watch component never creates a watch record')
   assert.ok(!emDash.test(card), 'no em dash in WatchArtifact.jsx')
 })
@@ -416,7 +414,7 @@ test('3E watch controls: Pause or Resume schedule uses the real Settings route; 
     "import { settingsOwner } from '../live.js'",
     "import { openWatch, reloadV3 } from './store.js'",
     "import { refreshArtifacts } from '../artifact-store.js'",
-    "import { watchOnShelf, watchView } from './watch-artifact.js'",
+    "import { watchShows, watchView } from './watch-artifact.js'",
     'const toggle = view.toggle',
     'await settingsOwner({ watch: { schedule: next } })',
     "reloadV3(['settings', 'watch'])",
@@ -428,19 +426,19 @@ test('3E watch controls: Pause or Resume schedule uses the real Settings route; 
     'disabled={busy !== null}',
     'busy === toggle.action ? toggle.busyLabel : toggle.label',
     'Open watch', 'role="alert"',
-    "if (!artifact?.id || artifact.kind !== 'watch' || !watchOnShelf(artifact)) return null",
-    'data-hj-artifact-sheet={artifact.id}', 'data-hj-watch-control={view.control}',
-    'The schedule is the real watch setting. Open watch opens the watch tower and its last look.',
+    "if (!artifact?.id || artifact.kind !== 'watch' || !watchShows(artifact)) return null",
+    'data-hj-artifact={artifact.id}', 'data-hj-watch-control={view.control}',
   ]) assert.ok(sheet.includes(needed), `WatchArtifact.jsx carries ${needed}`)
   assert.match(sheet, /if \(busy \|\| !toggle \|\| typeof next !== 'boolean'\) return/)
-  assert.match(sheet, /onClose\?\.\(\)[\s\S]*?reloadV3\(\['watch'\]\)\.catch\(\(\) => \{\}\)[\s\S]*?openWatch\(\)/, 'Open watch refreshes the real watch read and opens the tower')
+  assert.match(sheet, /reloadV3\(\['watch'\]\)\.catch\(\(\) => \{\}\)[\s\S]*?openWatch\(\)/, 'Open watch refreshes the real watch read and opens the tower')
   assert.match(sheet, /className=\{`hja-watch-schedule\$\{view\.control === 'resume' \? ' is-primary' : ''\}`\}/)
   assert.match(sheet, /className=\{`hja-watch-open\$\{view\.control === 'retry' \? ' is-primary' : ''\}`\}/)
   assert.ok(!sheet.includes('type="checkbox"') && !sheet.includes('role="switch"'), 'no fake switch: the schedule control is the real Settings action')
-  assert.ok(!sheet.includes('setInterval'), 'no polling timer in the watch sheet')
+  assert.ok(!sheet.includes('setInterval'), 'no polling timer in the watch card')
   assert.ok(!sheet.includes('iframe'), 'no iframe')
-  assert.ok(!/schedule:\s*(?:true|false)/.test(sheet), 'the sheet never invents the saved schedule value')
-  assert.ok(!sheet.includes("kind: 'watch'"), 'the watch sheet never creates a watch record')
+  assert.ok(!/schedule:\s*(?:true|false)/.test(sheet), 'the card never invents the saved schedule value')
+  assert.ok(!sheet.includes("kind: 'watch'"), 'the watch card never creates a watch record')
+  assert.ok(!sheet.includes('onClose'), 'no sheet close callback')
   assert.ok(!emDash.test(sheet), 'no em dash in WatchArtifact.jsx')
 
   // The store's real openWatch action needs a listener on the conversation as well as in a page frame.
@@ -455,10 +453,11 @@ test('3E watch controls: Pause or Resume schedule uses the real Settings route; 
 
   const css = src('v3/watch-artifact.css')
   for (const needed of [
-    '.hja-watch-card-body', '.hja-watch-sheet', '.hja-watch-state', '.hja-watch-facts', '.hja-watch-acts',
-    '.hja-watch-schedule', '.hja-watch-open', '.is-primary', '.hja-watch-error', '.hja-watch-note',
-    'prefers-reduced-motion: reduce', 'var(--card)', 'var(--ink)', 'var(--action)', 'var(--amber)',
+    '.hja-watch-card', '.hja-watch-state', '.hja-watch-facts', '.hja-watch-acts',
+    '.hja-watch-schedule', '.hja-watch-open', '.is-primary', '.hja-watch-error',
+    '@media (pointer: coarse)', 'prefers-reduced-motion: reduce', 'var(--card)', 'var(--ink)', 'var(--action)',
   ]) assert.ok(css.includes(needed), `watch-artifact.css carries ${needed}`)
+  assert.ok(!css.includes('.hja-watch-card-body') && !css.includes('.hja-watch-sheet') && !css.includes('.hja-watch-note'), 'no shelf card, sheet or note styles')
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'watch-artifact.css uses tokens, not literal colours')
   assert.ok(!css.includes('!important'), 'no !important in watch-artifact.css')
   assert.ok(!emDash.test(css), 'no em dash in watch-artifact.css')

@@ -1,13 +1,7 @@
-/* Plan 059 slice 3E: live work on the artifact shelf and in the detail sheet. Tokens only from the HaxJobs themes;
-   no literal colour and no green theme of its own. */
-.hja-live-card-body { margin-top: 2px; cursor: pointer; }
-.hja-live-card-say { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
-.hja-live-card-meta { margin: 8px 0 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }
-
-.hja-live-sheet { display: grid; gap: 12px; }
-.hja-live-state { padding: 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
-.hja-live-state.is-running { border-color: color-mix(in srgb, var(--green) 32%, var(--rule)); }
-.hja-live-state.is-waiting, .hja-live-state.is-stopped { border-color: color-mix(in srgb, var(--amber) 32%, var(--rule)); }
+/* Plan 059 slice 3E: live work as a clean card in the turn. Tokens only from the HaxJobs themes; no literal colour and
+   no green theme of its own. */
+.hja-live-card { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px var(--shadow); }
+.hja-live-state { display: grid; gap: 2px; }
 .hja-live-state-line { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink); font: 650 16px/1.3 var(--font-display); letter-spacing: -.015em; }
 .hja-live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
 .hja-live-state.is-running .hja-live-dot { background: var(--green); }
@@ -36,14 +30,18 @@
 .hja-live-stop:focus-visible, .hja-live-retry:focus-visible, .hja-live-open:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 .hja-live-open { margin-left: auto; }
 .hja-live-note { margin: 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }
-.hja-live-foot-note { margin: 0; color: var(--ink-3); font: 400 11.5px/1.5 var(--font-ui); }
+
+@media (pointer: coarse) {
+  .hja-live-stop, .hja-live-retry, .hja-live-open { min-height: 44px; }
+}
 
 @media (max-width: 600px) {
+  .hja-live-card { padding: 14px 14px; }
   .hja-live-acts { align-items: stretch; }
   .hja-live-stop, .hja-live-retry { flex: 1 1 auto; min-height: 44px; }
   .hja-live-open { flex: 1 1 100%; margin-left: 0; min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hja-live-sheet * { transition: none; }
+  .hja-live-card * { transition: none; }
 }

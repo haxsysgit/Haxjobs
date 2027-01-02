@@ -1,6 +1,6 @@
-// Plan 041 S4: owner approvals happen in the app, not in Settings. Plan 059: the approval card itself now lives on the
-// artifact shelf and sheet (ApprovalArtifact.jsx). This gate keeps only the read sheet for an application that was already sent: the
-// answers and the send state, never a second approval surface.
+// Plan 041 S4: owner approvals happen in the app, not in Settings. Plan 059: the approval card itself now lives in the
+// turn (ApprovalArtifact.jsx). This gate keeps only the read sheet for an application that was already sent: the answers
+// and the send state, never a second approval surface.
 import React, { useEffect, useState } from 'react'
 import CSS_SETTINGS from './settings.css'
 import { useV3, reloadV3 } from './store.js'

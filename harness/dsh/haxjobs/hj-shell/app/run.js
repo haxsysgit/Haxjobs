@@ -174,6 +174,27 @@ const ARTIFACT_NOUN = Object.freeze({
   live: 'live work', watch: 'watch', team: 'team', receipt: 'receipt', reference: 'reference', question: 'question',
 })
 
+/** DSH's own tools Hax calls at the top level, in plain present and past words a person reads. */
+const DSH_TOOL_WORDS = Object.freeze({
+  run_code: { present: 'Working on your search', past: 'Worked on your search', failed: "Couldn't finish that step" },
+  update_plan: { present: 'Updating the plan', past: 'Updated the plan', failed: "Couldn't update the plan" },
+  wrap_up: { present: 'Writing the summary', past: 'Wrote the summary', failed: "Couldn't write the summary" },
+  todo_write: { present: 'Updating the steps', past: 'Updated the steps', failed: "Couldn't update the steps" },
+  skill: { present: 'Reading a guide', past: 'Read a guide', failed: "Couldn't read the guide" },
+  haxjobs_parts: { present: 'Checking the app pieces', past: 'Checked the app pieces', failed: "Couldn't check the app pieces" },
+  haxjobs_part_restart: { present: 'Restarting part of the app', past: 'Restarted part of the app', failed: "Couldn't restart that part of the app" },
+  haxjobs_self: { present: 'Checking the app', past: 'Checked the app', failed: "Couldn't check the app" },
+})
+
+const DSH_TOOL_NAMES = Object.keys(DSH_TOOL_WORDS)
+
+function nativeToolSay(name, opts = {}) {
+  const entry = DSH_TOOL_WORDS[name]
+  if (!entry) return null
+  if (opts.failed) return { say: entry.failed, write: false, kind: null, present: true }
+  return { say: opts.active ? entry.present : entry.past, write: false, kind: null, present: true }
+}
+
 /** The line the `artifact` tool row shows, in the person's words. A job or pack call draws its card instead. */
 function artifactSay(args, roles) {
   const a = isObject(args) ? args : {}
@@ -606,13 +627,24 @@ export function browserSay(wireName, args) {
 /** The line a tool row shows for any wire name: an hj tool, a browser tool, or its own bare name. */
 export function toolSay(wireName, args, opts = {}) {
   const name = typeof wireName === 'string' ? wireName : ''
-  // Plan 059 slice 3C: Hax's own question tool. The card is the surface; the row stays one quiet line.
-  if (name === 'ask') return { say: 'Asked you a question', write: false, kind: null }
+  // Plan 059 slice 3C: Hax's own question tool. The card in the turn is the surface; a refused ask keeps a row.
+  if (name === 'ask') {
+    if (opts.failed) return { say: "Couldn't ask the question", write: false, kind: null, present: true }
+    return { say: 'Asked you a question', write: false, kind: null }
+  }
   // Plan 059 slice 3D: the artifact tool. A job or pack call draws its one-off card in the turn instead of a row.
   if (name === 'artifact') {
     const a = readArgsValue(args)
+    if (opts.failed) {
+      const kind = typeof a.kind === 'string' ? a.kind : ''
+      const noun = ARTIFACT_NOUN[kind] ?? 'artifact'
+      const label = kind === 'job' || kind === 'pack' ? roleLabel(a.id, opts.roles) : ''
+      return { say: joinBits(`Couldn't show the ${noun}`, label), write: false, kind: null, present: true }
+    }
     return { say: artifactSay(a, opts.roles), write: false, kind: null }
   }
+  const native = nativeToolSay(name, opts)
+  if (native) return native
   if (name.startsWith('mcp__hj__')) {
     const out = hjSay(name, args, opts)
     return { say: out.say, write: out.write, kind: 'hj' }
@@ -624,11 +656,12 @@ export function toolSay(wireName, args, opts = {}) {
   return { say: humaniseBare(bareName(name)), write: false, kind: null }
 }
 
-/** Every wire name for tool.call.toolview: all hj and browser tools, the HaxJobs ask and artifact tools, never DSH's own. */
+/** Every wire name for tool.call.toolview: all hj and browser tools, the HaxJobs ask and artifact tools, and the DSH tools Hax calls. */
 export function toolTools() {
   const names = new Set()
   for (const tool of hjTools()) names.add(`mcp__hj__${tool}`)
   for (const tool of browserTools()) names.add(`mcp__browser__${tool}`)
+  for (const tool of DSH_TOOL_NAMES) names.add(tool)
   names.add('ask')
   names.add('artifact')
   names.delete('ask_user_question')
@@ -647,6 +680,35 @@ export function artifactRefused(block, out = '') {
   } catch {
     return false
   }
+}
+
+/** Whether an `ask` call was refused or failed, so the ordinary row stays with its plain reason. */
+export function askRefused(block, out = '') {
+  try {
+    for (const value of [block?.result, block?.output, block?.value]) {
+      if (isObject(value) && (value.ok === false || value.refused === true)) return true
+    }
+    const text = typeof out === 'string' && out.trim() ? out : toolResultText(block)
+    return /^No (?:question|card) was shown/i.test(String(text ?? '').trim())
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Whether a tool row stays hidden because the card in the turn is the surface: an ask whose question card is shown,
+ * or an artifact call whose plan, draft, live or watch card is shown. Refused calls and one-off job/pack calls keep
+ * the row or card they had.
+ */
+export function hiddenToolRow(toolName, { failed = false, stopped = false, refused = false, args = null, block = null, out = null } = {}) {
+  if (failed || stopped || refused) return false
+  if (toolName === 'ask') return true
+  if (toolName !== 'artifact') return false
+  const a = readArgsValue(args)
+  if (a.action === 'withdraw') return false
+  if (a.kind === 'job' || a.kind === 'pack') return false
+  if (!['plan', 'draft', 'live', 'watch'].includes(a.kind)) return false
+  return !artifactRefused(block, out)
 }
 
 /** The turn-bound one-off job or pack card an `artifact` call draws, or null when the ordinary tool row stays. */

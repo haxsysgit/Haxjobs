@@ -30,10 +30,10 @@ export function heroGreeting(first) {
 }
 
 /**
- * What the conversation header says about Hax. A live HaxJobs question waiting on the person wins over the working
- * state: the turn is waiting, not working. An open question whose wait has ended does not claim the person is needed.
+ * What the conversation header says about Hax. An open HaxJobs question waiting on the person wins over the working
+ * state: the turn is waiting, not working.
  */
-export function headerWorkState({ running = false, liveQuestions = 0 } = {}) {
-  if (Number(liveQuestions) > 0) return 'waiting'
+export function headerWorkState({ running = false, openQuestions = 0 } = {}) {
+  if (Number(openQuestions) > 0) return 'waiting'
   return running === true ? 'working' : 'idle'
 }

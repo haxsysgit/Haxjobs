@@ -25,7 +25,7 @@ import { selectedCandidate } from './dsh-candidate.mjs'
 import { ownDshHome } from './dsh-home.mjs'
 import { linkProfile, linksNeeded, profileInUse } from './profile-links.mjs'
 import { linkWorkspacePackages } from './package-links.mjs'
-import { installShippedSkills } from '@haxsys/hj/lib/skill-install.mjs'
+import { installShippedSkills, migratePersonSkills } from '@haxsys/hj/lib/skill-install.mjs'
 import { MANIFEST as VERSION_FILE, useVersion, versionOf } from './release.mjs'
 
 export const DIR = join(homedir(), '.dsh', 'haxjobs-open')
@@ -159,17 +159,34 @@ export function resolveWorkspace(home, { mkdir = true } = {}) {
 }
 
 /**
- * Installs the shipped Hax skills into the app home, where Hax loads them. A failure is said, not fatal: the app still
- * opens, with the person's own skills and a clear line about what is missing.
+ * Installs the shipped Hax skills into the app home, where Hax loads them, then moves old person-folder skills there
+ * too (with a backup under the app home). A failure is said, not fatal: the app still opens, with the person's own
+ * skills and a clear line about what is missing.
  */
 export function prepareAppHome({ home, repo = REPO, now = new Date(), log = console.error } = {}) {
   try {
     const local = join(repo, 'skills')
-    const r = installShippedSkills({ home, ...(existsSync(local) ? { source: local } : {}), now })
+    const source = existsSync(local) ? local : null
+    const r = installShippedSkills({ home, ...(source ? { source } : {}), now })
     if (r.changed) log(`serve: shipped skills installed in ${r.dir} (${r.installed.length} new, ${r.updated.length} updated, ${r.removed.length} removed)`)
     if (r.kept.length) log(`serve: left ${r.kept.length} existing skill folder(s) alone: ${r.kept.join(', ')}`)
     if (r.manifest_error) log(`serve: ${r.manifest_error}; existing skill folders were left alone`)
-    return r
+    let migration = null
+    try {
+      migration = migratePersonSkills({ home, ...(source ? { source } : {}), now })
+      const saved = migration.backedUp.filter((x) => !x.reused).length
+      const commits = migration.git.filter((x) => x.committed).length
+      if (migration.changed) {
+        log(`serve: old person skills migrated (${saved} backed up, ${migration.copied.length} guide(s) copied, ${migration.removed.length} old copies removed${commits ? `, ${commits} commit(s)` : ''})`)
+      }
+      for (const g of migration.git.filter((x) => x.error)) log(`serve: old person skills in ${g.person} were not committed: ${g.error}`)
+      if (migration.conflicts.length || migration.left.length) {
+        log(`serve: old person skills need a look: ${migration.conflicts.length} conflict(s), ${migration.left.length} folder(s) left in place`)
+      }
+    } catch (error) {
+      log(`serve: old person skills were not migrated: ${error.message}`)
+    }
+    return { ...r, migration }
   } catch (error) {
     log(`serve: shipped skills not installed: ${error.message}`)
     return null

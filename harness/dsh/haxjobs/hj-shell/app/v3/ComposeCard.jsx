@@ -5,17 +5,21 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { approvalOwner, sendReply } from '../live.js'
 import { homeSession } from '../store.js'
-import { getV3, reloadV3 } from './store.js'
-import { artifactSnapshot, openArtifact, refreshArtifacts } from '../artifact-store.js'
+import { getV3, reloadV3, useV3, openConnector, openJob } from './store.js'
+import { artifactAction, artifactSnapshot, openArtifact, refreshArtifacts, useArtifacts } from '../artifact-store.js'
 import { showUndo } from './undo.js'
 import { composeView, editOf, elsewhere, forgotten, isAddress, isCompose, notReady, opensInTab, sizeWords, startOf, tellHax } from './compose.js'
+import { connectorStatus } from './connectors.js'
+import { canRestoreVersion, cancelDraftAction, draftDiff, draftJobLink, draftPayload, restoreDraftAction, restoreVersionAction, versionByWords } from './draft-artifact.js'
+import { versionsOf } from '../artifact-format.js'
+import { versionWords } from '../plan.js'
 import CSS from './compose.css'
 
 /** Changes not sent yet, kept while the person looks at something else or reloads. */
 const keyOf = (id) => `haxjobs.compose.${id}`
 const kept = (id) => { try { return JSON.parse(globalThis.sessionStorage?.getItem(keyOf(id))) } catch { return null } }
 const keep = (id, draft) => { try { draft ? globalThis.sessionStorage?.setItem(keyOf(id), JSON.stringify(draft)) : globalThis.sessionStorage?.removeItem(keyOf(id)) } catch { /* this window only */ } }
-/** Open the replacement approval card in the artifact sheet, the same place the one it replaces lives. */
+/** Open the replacement approval card in the turn where the one it replaces lives. */
 export const openCard = (id) => {
   if (id) { openArtifact(`approval:${String(id)}`); refreshArtifacts().catch(() => {}) }
 }
@@ -172,13 +176,57 @@ function CopyMark({ size = 15 } = {}) {
   )
 }
 
+/** The quiet history inside the draft menu: real versions, a short diff to the draft now, and restore for older ones. */
+function DraftHistoryPanel({ artifact, current, busy, onRestore }) {
+  const versions = versionsOf(artifact)
+  const byline = (version) => [versionByWords(version), versionWords(version?.at)].filter(Boolean).join(' · ')
+  return (
+    <section className="cmp-history" aria-label="Draft history">
+      <h4 className="cmp-history-title">History</h4>
+      {versions.length ? (
+        <ol className="cmp-versions">
+          {versions.map((version) => {
+            const diff = draftDiff(version.snapshot, current)
+            const restorable = canRestoreVersion(artifact, version.version)
+            return (
+              <li key={`${version.version}-${version.at}`}>
+                <p className="cmp-version-head"><b>Version {version.version}</b><span>{byline(version)}</span></p>
+                <p className="cmp-version-say">{version.summary || 'Draft written'}</p>
+                {diff.length ? (
+                  <ul className="cmp-diff">
+                    {diff.map((row) => (
+                      <li key={row.key}><b>{row.label}</b> {row.from ? <s>{row.from}</s> : <span className="cmp-none">Not set</span>} <ins>{row.to ?? 'Removed'}</ins></li>
+                    ))}
+                  </ul>
+                ) : <p className="cmp-same">Same as the draft now.</p>}
+                {restorable ? (
+                  <button type="button" className="cmp-restore-ver" disabled={busy !== null} onClick={() => onRestore(Number(version.version))}>
+                    {busy === `version-${version.version}` ? 'Restoring…' : 'Restore this version'}
+                  </button>
+                ) : null}
+              </li>
+            )
+          })}
+        </ol>
+      ) : <p className="cmp-same">No earlier versions yet.</p>}
+      {versions.length && !versions.some((version) => canRestoreVersion(artifact, version.version)) && artifact?.state === 'sent'
+        ? <p className="cmp-same">A sent draft keeps its versions for reading only.</p>
+        : null}
+    </section>
+  )
+}
+
 export function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true, clean = false, variants = null }) {
   const view = composeView(request)
+  const v3 = useV3()
+  const artifacts = useArtifacts()
   // A draft artifact keeps the person's unsent edits under its stable id, so they survive a later Hax version whose
   // send request has a new id. A plain approval card keeps them under the request id, as before.
   const storeKey = composeKey || request.id
   const [draft, setDraft] = useState(() => ({ ...startOf(request), ...(kept(storeKey) ?? {}) }))
   const [cc, setCc] = useState(() => Boolean(draft.cc?.length))
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [asking, setAsking] = useState(false)
   const [words, setWords] = useState('')
   const [busy, setBusy] = useState(null)
@@ -189,8 +237,36 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
   const [copied, setCopied] = useState(false)
   const card = useRef(null)
   useEffect(() => { if (!inline) card.current?.focus?.({ preventScroll: true }) }, [inline])
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const close = (event) => {
+      if (event.type === 'keydown' && event.key !== 'Escape') return
+      if (event.type === 'pointerdown' && card.current?.contains?.(event.target)) return
+      setMenuOpen(false)
+    }
+    globalThis.document?.addEventListener?.('keydown', close)
+    globalThis.document?.addEventListener?.('pointerdown', close)
+    return () => {
+      globalThis.document?.removeEventListener?.('keydown', close)
+      globalThis.document?.removeEventListener?.('pointerdown', close)
+    }
+  }, [menuOpen])
   const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere(request, draft), missing = view.email ? forgotten(draft) : null
   const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(storeKey, editOf(request, next)); return next })
+  const draftCard = (artifacts.artifacts ?? []).find((a) => a?.kind === 'draft' && (
+    (composeKey && a.id === composeKey) || a.request_id === request.id || a.approval?.id === request.id
+  )) ?? null
+  const mail = v3?.data?.mail ?? null
+  const gmail = mail ? connectorStatus(mail) : null
+  const connectGmail = view.email && gmail !== null && gmail.connected !== true
+  const jobLink = draftJobLink(draftCard)
+  const hasHistory = Boolean(draftCard && versionsOf(draftCard).length)
+  const canPutAside = Boolean(draftCard && draftCard.active === true && draftCard.state === 'open')
+  const canAskHax = Boolean(!draftCard && request.type === 'send')
+  const moreItems = [hasHistory, canPutAside, Boolean(jobLink), canAskHax].filter(Boolean).length
+  const labelProps = clean
+    ? { 'aria-label': view.title || (view.email ? 'Draft email' : 'Draft message') }
+    : { 'aria-labelledby': `cmp-${request.id}` }
   const tabs = clean && Array.isArray(variants) && variants.length > 1 ? variants : []
   const pickTab = (index) => {
     if (index === variantIndex) return
@@ -216,7 +292,7 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
       const pending = getV3().data.approvals?.pending ?? []
       const back = pending.find((r) => isCompose(r) && r.payload.problem && r.id !== request.id)
       if (back && !pending.some((r) => r.id === request.id)) {
-        // When the same draft now points at the failed card, the draft sheet shows the problem on it. A legacy request
+        // When the same draft now points at the failed card, the draft card shows the problem on it. A legacy request
         // with no draft record opens its own approval card, as before.
         const hosted = (artifactSnapshot().artifacts ?? []).some((a) => a?.kind === 'draft' && (a.request_id === back.id || a.approval?.id === back.id))
         if (!hosted) { keep(storeKey, null); openCard(back.id) }
@@ -247,9 +323,41 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
     showUndo({ text: 'Discarded. Nothing was sent.' })
     await refresh()
   })
+  const putAside = () => run('put-aside', async () => {
+    if (!draftCard) return
+    await artifactAction(cancelDraftAction(draftCard.id))
+    setMenuOpen(false); setHistoryOpen(false)
+    showUndo({
+      text: 'Draft put aside. Nothing was sent.',
+      undoLabel: 'Undo',
+      undo: async () => {
+        await artifactAction(restoreDraftAction(draftCard.id))
+        showUndo({ text: 'Draft restored. Read it and press Send.' })
+      },
+    })
+    await refresh()
+  })
+  const restoreVersion = (version) => run(`version-${version}`, async () => {
+    if (!draftCard) return
+    const out = await artifactAction(restoreVersionAction(draftCard.id, version))
+    setMenuOpen(false); setHistoryOpen(false)
+    const now = Number(out?.result?.version)
+    showUndo({ text: Number.isFinite(now) && now > 0 ? `Version ${version} restored as version ${now}. Read it and press Send.` : `Version ${version} is now the draft. Read it and press Send.` })
+    await refresh()
+  })
+  const askForm = asking ? (
+    <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); if (words.trim()) ask(words.trim()) }}>
+      <div className="cmp-quick">{QUICK.map((q) => <button key={q} type="button" disabled={Boolean(busy)} onClick={() => ask(q)}>{q}</button>)}</div>
+      <div className="cmp-ask-row">
+        <input type="text" autoFocus aria-label="What should Hax change?" placeholder="What should Hax change?" maxLength={400} value={words} disabled={Boolean(busy)} onChange={(e) => setWords(e.target.value)} />
+        <button type="button" className="hjs-btn" disabled={Boolean(busy)} onClick={() => setAsking(false)}>Back</button>
+        <button type="submit" className="hjs-btn pri" disabled={Boolean(busy) || !words.trim()}>{busy === 'ask' ? 'Asking…' : 'Ask Hax'}</button>
+      </div>
+    </form>
+  ) : null
 
   return (
-    <section className={`cmp${over ? ' over' : ''}${inline ? ' inline' : ''}${clean ? ' clean' : ''}`} ref={card} tabIndex={-1} role={inline ? 'region' : 'dialog'} aria-labelledby={`cmp-${request.id}`}
+    <section className={`cmp${over ? ' over' : ''}${inline ? ' inline' : ''}${clean ? ' clean' : ''}`} ref={card} tabIndex={-1} role={inline ? 'region' : 'dialog'} {...labelProps}
       onDragOver={(e) => { if (view.email && !busy && [...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); setOver(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
       onDrop={(e) => { if (!view.email || busy || !e.dataTransfer?.files?.length) return; e.preventDefault(); setOver(false); setDropped([...e.dataTransfer.files]) }}>
@@ -275,10 +383,10 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
       {view.problem && !error ? <p className="cmp-say bad" role="alert">{view.problem}</p> : null}
       {view.email ? (
         <div className="cmp-lines">
-          <div className="cmp-first"><Addresses label="To" value={draft.to} onChange={(to) => change({ to })} disabled={Boolean(busy)} />{clean || cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}</div>
-          {(clean ? Boolean(draft.cc?.length) : cc) ? <Addresses label="Cc" value={draft.cc} onChange={(v) => change({ cc: v })} disabled={Boolean(busy)} autoFocus={!clean && !draft.cc.length} /> : null}
+          <div className="cmp-first"><Addresses label="To" value={draft.to} onChange={(to) => change({ to })} disabled={Boolean(busy)} />{cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}</div>
+          {cc ? <Addresses label="Cc" value={draft.cc} onChange={(v) => change({ cc: v })} disabled={Boolean(busy)} autoFocus={!clean && !draft.cc.length} /> : null}
           <label className="cmp-line"><span className="cmp-label">Subject{clean ? ':' : ''}</span><input type="text" className="cmp-subject" value={draft.subject} maxLength={300} disabled={Boolean(busy)} onChange={(e) => change({ subject: e.target.value })} /></label>
-          {clean && !draft.files?.length ? null : <Files request={request} value={draft.files} onChange={(files) => change({ files })} disabled={Boolean(busy)} dropped={dropped} />}
+          <Files request={request} value={draft.files} onChange={(files) => change({ files })} disabled={Boolean(busy)} dropped={dropped} />
         </div>
       ) : (
         <div className="cmp-lines"><div className="cmp-line"><span className="cmp-label">To</span><b className="cmp-who">{view.who}</b>{view.page ? <a className="cmp-link" href={view.page} target="_blank" rel="noopener noreferrer">Open the conversation<Icon name="external" size={12} /></a> : null}</div></div>
@@ -290,28 +398,51 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
         {view.wrote ? <TheirEmail request={request} wrote={view.wrote} /> : null}
       </div>
       {error ? <p className="cmp-say bad" role="alert">{error}</p> : null}
-      {clean ? (
-        <footer className="cmp-foot cmp-foot-clean">
-          <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}><CopyMark />{copied ? 'Copied' : 'Copy'}</button>
-          <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{view.email ? <GmailMark /> : null}{busy === 'send' ? 'Sending…' : view.email ? 'Send via Gmail' : view.send}{view.email ? null : <Icon name="send" size={15} />}</button>
-        </footer>
-      ) : asking ? (
-        <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); if (words.trim()) ask(words.trim()) }}>
-          <div className="cmp-quick">{QUICK.map((q) => <button key={q} type="button" disabled={Boolean(busy)} onClick={() => ask(q)}>{q}</button>)}</div>
-          <div className="cmp-ask-row">
-            <input type="text" autoFocus aria-label="What should Hax change?" placeholder="What should Hax change?" maxLength={400} value={words} disabled={Boolean(busy)} onChange={(e) => setWords(e.target.value)} />
-            <button type="button" className="hjs-btn" disabled={Boolean(busy)} onClick={() => setAsking(false)}>Back</button>
-            <button type="submit" className="hjs-btn pri" disabled={Boolean(busy) || !words.trim()}>{busy === 'ask' ? 'Asking…' : 'Ask Hax'}</button>
-          </div>
-        </form>
-      ) : (
+      {clean && (aside || missing || stop) ? (
+        <div className="cmp-notes">
+          {aside ? <p className="cmp-say" role="status">{aside}</p> : null}
+          {missing ? <p className="cmp-say" role="status">{missing}</p> : null}
+          {stop ? <p className="cmp-say cmp-blocked" role="status">{stop}</p> : null}
+        </div>
+      ) : null}
+      {clean && historyOpen && draftCard ? (
+        <DraftHistoryPanel artifact={draftCard} current={draftPayload(draftCard)} busy={busy} onRestore={restoreVersion} />
+      ) : null}
+      {clean ? (askForm ?? (
+        <>
+          <footer className="cmp-foot cmp-foot-clean">
+            <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}><CopyMark />{copied ? 'Copied' : 'Copy'}</button>
+            {connectGmail ? (
+              <button type="button" className="cmp-send cmp-connect" disabled={Boolean(busy)} onClick={() => openConnector('gmail')}><GmailMark />Connect Gmail</button>
+            ) : (
+              <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{view.email ? <GmailMark /> : null}{busy === 'send' ? 'Sending…' : view.email ? 'Send via Gmail' : view.send}{view.email ? null : <Icon name="send" size={15} />}</button>
+            )}
+            {moreItems ? (
+              <div className="cmp-more">
+                <button type="button" className="cmp-more-btn" aria-label="More options" title="More options" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>
+                  <Icon name="more" size={16} />
+                </button>
+                {menuOpen ? (
+                  <div className="cmp-menu" role="menu" aria-label="Options">
+                    {canAskHax ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setAsking(true) }}>Ask Hax to change it</button> : null}
+                    {hasHistory ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); setHistoryOpen((open) => !open) }}>History</button> : null}
+                    {canPutAside ? <button type="button" role="menuitem" disabled={Boolean(busy)} onClick={putAside}>Put aside</button> : null}
+                    {jobLink ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); openJob(jobLink.id) }}>Open job</button> : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </footer>
+          {connectGmail ? <p className="cmp-note" role="status">Gmail is not connected yet. Connect it to send from your account.</p> : null}
+        </>
+      )) : (askForm ?? (
         <footer className="cmp-foot">
           <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Ask Hax to change it</button>
           {showDiscard ? <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={discard}>Discard</button> : null}
           <span className="cmp-state">{stop ?? (edit ? <>Changed by you. <button type="button" className="cmp-undo" disabled={Boolean(busy)} onClick={() => { keep(storeKey, null); setDraft(startOf(request)) }}>Put it back</button></> : view.from ? `From ${view.from}` : '')}</span>
           <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{busy === 'send' ? 'Sending…' : view.send}<Icon name="send" size={15} /></button>
         </footer>
-      )}
+      ))}
     </section>
   )
 }

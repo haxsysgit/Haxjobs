@@ -221,9 +221,12 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
     if (personId !== person) return neverResult('other-person', { zone, rel: r })
     for (const [id, patterns] of Object.entries(PERSON_NEVER)) if (patterns.some((re) => re.test(r))) return neverResult(id, { zone, rel: r })
     if (r === '.agents' || r.startsWith('.agents/')) {
-      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) return { kind: 'row', writable: true, row: 'hax', part: 'own-notes', zone, rel: r }
-      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'only the person\'s own .agents/skills notes are Hax-editable here' }
+      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) {
+        return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'old person-folder .agents/skills notes are not Hax-editable: created guides live in the app home .agents/skills' }
+      }
+      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'the person\'s .agents folder is not Hax-editable; created guides live in the app home .agents/skills' }
     }
+    if (r === '.claude/skills' || r.startsWith('.claude/skills/')) return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'old person-folder .claude/skills copies are not Hax-editable: created guides live in the app home .agents/skills' }
     const plugin = PERSON_PLUGINS.map((dir) => new RegExp(`^${dir.replace('.', '\\.')}(?:/|$)`)).find((re) => re.test(r))
     if (plugin) {
       const row = /^(?:plugins|\.haxjobs-plugins)\/(?:tool|tools)(?:\/|$)/.test(r) ? 'made-tool' : 'person-wording'
@@ -289,8 +292,8 @@ function assertInsideNoSymlinks(copy, target) {
 
 /**
  * The real write path for a creator copy. It refuses a never path, a path outside the copy (including the live app,
- * its versions, profiles and home), and any path reached through a symlink. Only a candidate code file, a Hax note, a
- * person plugin or copy data may be written, and only inside the copy.
+ * its versions, profiles and home), and any path reached through a symlink. Only a candidate code file, an app-home
+ * guide, a person plugin or copy data may be written, and only inside the copy.
  */
 export function writeInCopy(copyDir, target, content, opts = {}) {
   const copy = resolve(copyDir)
