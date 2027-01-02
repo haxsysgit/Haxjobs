@@ -199,13 +199,17 @@ test('3A route: cancel and restore work for a seeded non-binding draft and retur
   const r = root()
   mkdirSync(artifactDir(r), { recursive: true })
   const at = NOW.toISOString()
+  const payload = {
+    channel: 'email', account: 'apply', from: 'ada@example.test', to: ['dana@example.test'], cc: [], subject: 'Hello', body: 'Hi Dana',
+    reply_to_message_id: null, replying: null, why: null, app_id: null, files: [],
+  }
   const record = {
     schema: 'haxjobs.artifact/1', id: 'draft:reply-1', kind: 'draft', mode: 'persistent', owner: 'app',
-    ref: { type: 'draft', id: 'reply-1' }, state: 'active', version: 1, active: true, blocking: 'none',
-    cancellable: true, restorable: true, trigger: 'result', title: 'Draft email', links: [],
-    fingerprint: 'draft-fingerprint', snapshot: { subject: 'Hello' }, created_at: at, updated_at: at,
-    versions: [{ version: 1, at, by: 'hax', trigger: 'result', summary: 'Draft shown', snapshot: { subject: 'Hello' }, fingerprint: 'draft-fingerprint' }],
-    audit: [{ at, by: 'hax', action: 'created', summary: 'Draft shown', version: 1 }],
+    ref: { type: 'draft', id: 'reply-1' }, state: 'open', version: 1, active: true, blocking: 'none',
+    cancellable: true, restorable: true, trigger: 'offer', title: 'Email to dana@example.test: Hello', links: [],
+    fingerprint: null, request_id: null, snapshot: { payload }, created_at: at, updated_at: at,
+    versions: [{ version: 1, at, by: 'hax', summary: 'Draft email written', snapshot: { payload } }],
+    audit: [{ at, by: 'hax', action: 'created', summary: 'Draft email written', version: 1 }],
   }
   writeFileSync(artifactStorePath(r), JSON.stringify({ schema: 'haxjobs.artifacts/1', records: [record], traces: [] }, null, 2) + '\n')
   const route = makeArtifactsRoute({ port: 3199, root: r, now: () => NOW })

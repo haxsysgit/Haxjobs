@@ -171,6 +171,23 @@ export function roleTitleFrom(data, id) {
   return appId
 }
 
+/** The title the reads really know for a job, or '' when the reads do not hold that job. Used by the quiet fence line. */
+export function knownRoleTitleFrom(data, id) {
+  const appId = String(id ?? '').trim()
+  if (!appId) return ''
+  const consultations = Array.isArray(data?.today?.consultations) ? data.today.consultations : []
+  const talk = consultations.find((c) => c && c.app_id === appId && typeof c.title === 'string' && c.title.trim())
+  if (talk) return talk.title.trim()
+  const role = data?.roles?.roles?.[appId]
+  if (role && typeof role === 'object') {
+    const company = typeof role.company === 'string' ? role.company.trim() : ''
+    const title = typeof role.role === 'string' ? role.role.trim() : ''
+    if (company && title) return `${company}, ${title}`
+    if (company || title) return company || title
+  }
+  return ''
+}
+
 /** The small facts the reads hold for one role, for a roles row: the verdict word and score only when present. */
 export function roleChipsFrom(data, id) {
   const role = data?.roles?.roles?.[String(id ?? '').trim()]

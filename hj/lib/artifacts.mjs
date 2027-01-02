@@ -4,11 +4,14 @@
 // route and Hax's tools live in haxjobs/hj-artifacts. Pending host approvals are merged in on read from the approvals
 // ledger; they are never written to the artifact store.
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { readApprovals } from './approvals.mjs'
+import { decideApproval, payloadHash, readApprovals, revokeGrant } from './approvals.mjs'
 import { withLock } from './lock.mjs'
+import { cardFor, DRAFT_REASONS, twinOf } from './outbox.mjs'
 import { planView } from './planview.mjs'
+import { paths } from './root.mjs'
+import { JOB_EVENTS, readTimeline } from './timeline.mjs'
 
 export const SCHEMA = 'haxjobs.artifact/1'
 export const STORE_SCHEMA = 'haxjobs.artifacts/1'
@@ -42,6 +45,7 @@ export const KINDS = Object.freeze({
   approval: { mode: 'persistent', owner: 'host', blocking: 'action', cancellable: false, restorable: false, triggers: ['decision'], refType: 'approval', needsId: true, label: 'Approval' },
   draft: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: true, restorable: true, triggers: ['asked', 'result', 'offer'], refType: 'draft', needsId: true, label: 'Draft email' },
   job: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result', 'offer'], refType: 'job', needsId: true, label: 'Job' },
+  pack: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result', 'offer'], refType: 'pack', needsId: true, label: 'Pack' },
   live: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'run', needsId: true, label: 'Live work' },
   watch: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'watch', needsId: true, label: 'Watch' },
   team: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result'], refType: 'team', needsId: true, label: 'Team' },
@@ -147,6 +151,8 @@ export function parseArtifactRequest(input = {}) {
   if (input.send === true || input.approve === true || input.grant === true || input.approved === true || input.author === true) {
     return refusal('host-only', 'Approvals, sends and permissions are host-owned. Hax never authors, approves or sends one with an artifact.')
   }
+  const unknown = Object.keys(input).filter((key) => !['action', 'kind', 'id', 'artifact_id', 'ref', 'reason', 'trigger', 'title'].includes(key))
+  if (unknown.length) return refusal('shape', `Unknown field "${cleanText(unknown[0], 80)}". Use action, kind, id, reason or title.`)
   const kind = cleanText(input.kind, 40).toLowerCase()
   if (!kind) return refusal('shape', 'Say what kind of artifact this is.')
   if (!has(KINDS, kind)) {
@@ -507,6 +513,21 @@ export function resolveArtifact(root, kind, id, { now = new Date() } = {}) {
   if (kind === 'approval') return { ok: false, code: 'host-only', reason: 'Approvals are host-owned and appear only from a real pending host approval. Hax never authors, approves or fakes one.' }
   if (kind === 'send') return { ok: false, code: 'host-only', reason: 'Hax never sends with an artifact.' }
   if (kind === 'question') return { ok: false, code: 'use-ask', reason: 'Questions are asked with the ask tool and shown above the composer, not on the artifact shelf.' }
+  if (kind === 'draft') {
+    const draft = readDraft(root, id, { now })
+    if (!draft) return { ok: false, code: 'missing', reason: 'There is no draft with that id.' }
+    const payload = draft.payload
+    return {
+      ok: true, kind: 'draft', ref: draft.record.ref, id: draft.record.ref.id,
+      title: payload ? draftTitle(payload) : draft.record.title,
+      state: draft.state, live: draft.state === 'open', offer: draft.state === 'open', hasOutcome: true,
+      links: payload ? draftLinks(payload) : clone(draft.record.links ?? []),
+      snapshot: { payload: payload ? clone(payload) : null },
+      fingerprint: payload ? draftFingerprint(payload) : draft.record.fingerprint ?? null,
+      request_id: draft.record.request_id ?? null,
+    }
+  }
+  if (kind === 'job' || kind === 'pack') return resolveOneOff(root, kind, id)
   if (kind !== 'plan') return { ok: false, code: 'not-ready', reason: `The ${labelOf(kind).toLowerCase()} artifact is not ready in this app yet.` }
   return resolvePlan(root, id, { now })
 }
@@ -535,6 +556,342 @@ function resolvePlan(root, id, { now = new Date() } = {}) {
     fingerprint: planFingerprint(s),
     version: s.version,
   }
+}
+
+// ----- draft email records -----
+// A draft is an app-owned persistent artifact whose real send authority stays in the approvals ledger. The record
+// keeps a stable id, the append-only versions and the current request id; the visible state and active flag are
+// derived on every read from that real request, so a sent, declined or expired card can never leave a ghost on the
+// shelf. Approvals and send requests are never written to artifacts.json.
+
+const DRAFT_VERSION_SUMMARY = 'Draft email written'
+const cleanPayload = (payload) => {
+  if (!plain(payload)) return {}
+  const { problem: _problem, ...rest } = payload
+  return rest
+}
+const samePayload = (a, b) => payloadHash(cleanPayload(a)) === payloadHash(cleanPayload(b))
+export const sameDraftPayload = (a, b) => samePayload(a, b)
+
+/** The plain title a draft shows: who it is to, then the subject or the site. */
+export function draftTitle(payload) {
+  if (!plain(payload)) return 'Draft email'
+  if (payload.channel === 'message') {
+    const to = cleanText(payload.to, 120) || 'someone'
+    const site = cleanText(payload.site, 80)
+    return cleanText(`Message to ${to}${site ? ` on ${site}` : ''}`, 200) || 'Draft message'
+  }
+  const list = Array.isArray(payload.to) ? payload.to : [payload.to]
+  const to = list.map((a) => cleanText(a, 120)).filter(Boolean).join(', ')
+  const subject = cleanText(payload.subject, 120)
+  return cleanText(`Email to ${to || 'someone'}${subject ? `: ${subject}` : ''}`, 200) || 'Draft email'
+}
+
+/** The one real link a draft carries: the job it is about, when it is about one. */
+export function draftLinks(payload) {
+  const appId = plain(payload) && typeof payload.app_id === 'string' ? cleanId(payload.app_id) : ''
+  return appId ? [{ kind: 'job', id: appId }] : []
+}
+
+const draftFingerprint = (payload) => (plain(payload) ? payloadHash(cleanPayload(payload)) : null)
+const draftPayloadOf = (record) => {
+  const snap = record?.snapshot?.payload
+  if (plain(snap)) return snap
+  return plain(record?.payload) ? record.payload : null
+}
+
+/** What a later version changed, in a few plain words for History. */
+export function draftChangeSummary(prev, next) {
+  const a = cleanPayload(prev), b = cleanPayload(next)
+  const parts = []
+  const email = a.channel === 'email' || b.channel === 'email'
+  const same = (x, y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null)
+  if (email) {
+    if (!same(a.to, b.to)) parts.push('recipient')
+    if (!same(a.cc, b.cc)) parts.push('CC')
+    if (String(a.subject ?? '') !== String(b.subject ?? '')) parts.push('subject')
+    if (String(a.body ?? '') !== String(b.body ?? '')) parts.push('wording')
+    if (String(a.reply_to_message_id ?? '') !== String(b.reply_to_message_id ?? '')) parts.push('reply')
+  } else {
+    if (String(a.to ?? '') !== String(b.to ?? '')) parts.push('recipient')
+    if (String(a.site ?? '') !== String(b.site ?? '') || String(a.page ?? '') !== String(b.page ?? '')) parts.push('reply')
+    if (String(a.text ?? '') !== String(b.text ?? '')) parts.push('wording')
+  }
+  const files = (p) => JSON.stringify((Array.isArray(p.files) ? p.files : []).map((f) => ({ path: f?.path ?? null, sha256: f?.sha256 ?? null, name: f?.name ?? null })))
+  if (files(a) !== files(b)) parts.push('files')
+  if (!parts.length) return 'Changed'
+  if (parts.length === 1) return `Changed ${parts[0]}`
+  if (parts.length === 2) return `Changed ${parts[0]} and ${parts[1]}`
+  return `Changed ${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
+}
+
+/** The derived state of one draft from its stored record and its current real send request. */
+export function draftStateOf(record, request) {
+  if (record?.state === 'cancelled' || record?.state === 'withdrawn') return 'cancelled'
+  if (request?.state === 'spent') return 'sent'
+  // Sending a message channel leaves the request granted until Hax spends it; the draft is already done with.
+  if (record?.state === 'open' && record?.active === false) return 'sent'
+  if (request && (request.state === 'pending' || request.state === 'active')) return 'open'
+  return 'inactive'
+}
+
+function findDraftRecord(store, rawId) {
+  const id = cleanId(rawId)
+  if (!id) return null
+  const bare = resolveRealId('draft', id)
+  return store.records.find((r) => r.kind === 'draft' && r.id === id)
+    ?? store.records.find((r) => r.kind === 'draft' && (r.ref?.id === bare || r.id === `draft:${bare}`))
+    ?? null
+}
+
+function requestLookup(root, now) {
+  let view = null
+  try { view = readApprovals(root, { now }) } catch { view = null }
+  const valid = view?.valid === true
+  const requests = valid ? view.requests ?? [] : []
+  return { valid, requests, requestFor: (id) => (typeof id === 'string' && id ? requests.find((r) => r.id === id) ?? null : null) }
+}
+
+/** One draft record, its current payload and the real send request behind it. Read-only; null when missing. */
+export function readDraft(root, rawId, { now = new Date() } = {}) {
+  const store = readArtifactStore(root)
+  const record = findDraftRecord(store, rawId)
+  if (!record) return null
+  const looked = requestLookup(root, now)
+  const request = looked.requestFor(record.request_id)
+  return { record, payload: draftPayloadOf(record), request, state: draftStateOf(record, request) }
+}
+
+function draftVersionEntry(version, at, by, summary, payload, requestId) {
+  return {
+    version, at, by, summary,
+    snapshot: { payload: clone(payload) },
+    ...(requestId ? { request_id: requestId } : {}),
+  }
+}
+
+function newDraftRecord(id, payload, requestId, at, by) {
+  const version = 1
+  return {
+    schema: SCHEMA,
+    id,
+    kind: 'draft',
+    mode: KINDS.draft.mode,
+    owner: KINDS.draft.owner,
+    ref: { type: 'draft', id: id.slice('draft:'.length) },
+    state: 'open',
+    version,
+    active: true,
+    blocking: KINDS.draft.blocking,
+    cancellable: KINDS.draft.cancellable,
+    restorable: KINDS.draft.restorable,
+    trigger: 'offer',
+    title: draftTitle(payload),
+    links: draftLinks(payload),
+    fingerprint: draftFingerprint(payload),
+    request_id: requestId,
+    payload: clone(payload),
+    snapshot: { payload: clone(payload) },
+    versions: [draftVersionEntry(version, at, by, DRAFT_VERSION_SUMMARY, payload, requestId)],
+    audit: [auditEntry('created', by, at, DRAFT_VERSION_SUMMARY, version, { trigger: 'offer' })],
+    created_at: at,
+    updated_at: at,
+  }
+}
+
+function applyDraftPayload(record, payload, changed, summary, by, at, requestId, trigger) {
+  if (changed) {
+    record.version = (record.version ?? 0) + 1
+    record.versions = [...(record.versions ?? []), draftVersionEntry(record.version, at, by, summary, payload, requestId)]
+    record.payload = clone(payload)
+    record.snapshot = { payload: clone(payload) }
+    record.title = draftTitle(payload)
+    record.links = draftLinks(payload)
+    record.fingerprint = draftFingerprint(payload)
+    if (trigger) record.trigger = trigger
+    record.audit = [...(record.audit ?? []), auditEntry('updated', by, at, summary, record.version, trigger ? { trigger } : {})]
+  }
+  record.request_id = requestId
+  record.state = 'open'
+  record.active = true
+  record.updated_at = at
+  return record
+}
+
+/**
+ * Record a draft composed by mail_compose. A new compose reuses the draft already known for the same request or the
+ * same email twin, so a forgetful repeat still lands on one card and a put-aside draft is reopened rather than
+ * duplicated; otherwise it creates a new draft. Writes nothing when the payload and request are unchanged.
+ */
+export function saveNewComposeDraft(root, { requestId, payload, now = new Date(), by = 'hax' } = {}) {
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const looked = requestLookup(root, now)
+    const reusable = [...store.records].reverse().find((record) => {
+      if (record.kind !== 'draft') return false
+      const request = looked.requestFor(record.request_id)
+      if (draftStateOf(record, request) === 'sent') return false
+      if (record.request_id === requestId) return true
+      const prev = draftPayloadOf(record)
+      return prev ? twinOf(prev, payload) : false
+    })
+    if (reusable) {
+      const prev = draftPayloadOf(reusable)
+      const changed = !prev || !samePayload(prev, payload)
+      const sameRequest = reusable.request_id === requestId
+      const wasPutAside = reusable.state === 'cancelled' || reusable.state === 'withdrawn'
+      if (!changed && sameRequest && !wasPutAside) {
+        return { ok: true, id: reusable.id, version: reusable.version, changed: false, changedVersion: false, created: false, request_id: reusable.request_id, title: reusable.title, links: clone(reusable.links ?? []), unchanged: true }
+      }
+      if (!changed) {
+        reusable.request_id = requestId
+        reusable.state = 'open'
+        reusable.active = true
+        reusable.updated_at = at
+        reusable.audit = [...(reusable.audit ?? []), auditEntry('updated', by, at, wasPutAside ? 'Draft email shown again' : 'Draft email card refreshed', reusable.version)]
+        return { ok: true, id: reusable.id, version: reusable.version, changed: true, changedVersion: false, created: false, request_id: reusable.request_id, title: reusable.title, links: clone(reusable.links ?? []) }
+      }
+      const summary = draftChangeSummary(prev, payload)
+      applyDraftPayload(reusable, payload, true, summary, by, at, requestId, 'result')
+      return { ok: true, id: reusable.id, version: reusable.version, changed: true, changedVersion: true, created: false, request_id: reusable.request_id, title: reusable.title, links: clone(reusable.links ?? []), summary }
+    }
+    let hex = randomBytes(6).toString('hex')
+    while (store.records.some((r) => r.kind === 'draft' && (r.id === `draft:${hex}` || r.ref?.id === hex))) hex = randomBytes(6).toString('hex')
+    const id = `draft:${hex}`
+    const record = newDraftRecord(id, payload, requestId, at, by)
+    store.records = [...store.records, record]
+    return { ok: true, id: record.id, version: record.version, changed: true, changedVersion: true, created: true, request_id: record.request_id, title: record.title, links: clone(record.links), summary: DRAFT_VERSION_SUMMARY }
+  })
+}
+
+/** Append the next version to one existing draft, or point it at a refreshed request when nothing changed. */
+export function updateDraft(root, { id, requestId, payload, now = new Date(), by = 'hax' } = {}) {
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const record = findDraftRecord(store, id)
+    if (!record) return { ...refusal('missing', 'There is no draft with that id.'), changed: false }
+    const prev = draftPayloadOf(record)
+    const changed = !prev || !samePayload(prev, payload)
+    const sameRequest = record.request_id === requestId
+    if (!changed && sameRequest) {
+      return { ok: true, id: record.id, version: record.version, changed: false, changedVersion: false, request_id: record.request_id, title: record.title, links: clone(record.links ?? []), record: clone(record), unchanged: true }
+    }
+    if (!changed) {
+      record.request_id = requestId
+      record.updated_at = at
+      record.audit = [...(record.audit ?? []), auditEntry('updated', by, at, 'Draft email card refreshed', record.version)]
+      return { ok: true, id: record.id, version: record.version, changed: true, changedVersion: false, request_id: record.request_id, title: record.title, links: clone(record.links ?? []), record: clone(record) }
+    }
+    const summary = draftChangeSummary(prev, payload)
+    applyDraftPayload(record, payload, true, summary, by, at, requestId, 'result')
+    return { ok: true, id: record.id, version: record.version, changed: true, changedVersion: true, request_id: record.request_id, title: record.title, links: clone(record.links ?? []), summary, record: clone(record) }
+  })
+}
+
+function draftForRequest(store, requestId) {
+  if (typeof requestId !== 'string' || !requestId) return null
+  const drafts = store.records.filter((r) => r.kind === 'draft')
+  return drafts.findLast((r) => r.request_id === requestId)
+    ?? drafts.findLast((r) => (Array.isArray(r.versions) ? r.versions : []).some((v) => v?.request_id === requestId))
+    ?? null
+}
+
+/** True only when this person already has a draft record for that send request; a legacy card writes nothing. */
+function hasDraftForRequest(root, requestId) {
+  if (typeof requestId !== 'string' || !requestId || !existsSync(artifactStorePath(root))) return false
+  try { return Boolean(draftForRequest(readArtifactStore(root), requestId)) } catch { return false }
+}
+
+function draftPersonEdit(record, payload, { at, by, requestId, keepSent }) {
+  const content = cleanPayload(payload)
+  const prev = draftPayloadOf(record)
+  const changed = !prev || !samePayload(prev, content)
+  let summary = ''
+  if (changed) {
+    summary = draftChangeSummary(prev, content)
+    applyDraftPayload(record, content, true, summary, by, at, requestId, null)
+  } else {
+    record.request_id = requestId
+    record.state = 'open'
+    record.active = true
+    record.updated_at = at
+  }
+  if (keepSent) record.active = false
+  return { changed, summary }
+}
+
+/** The person pressed Send and the app sent it: end the draft as sent, pointing at the request actually spent. */
+export function markDraftSent(root, { requestId, spentRequestId, payload, now = new Date() } = {}) {
+  if (!hasDraftForRequest(root, requestId)) return { ok: true, updated: false, changed: false }
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const record = draftForRequest(store, requestId)
+    if (!record) return { ok: true, updated: false, changed: false }
+    const edit = draftPersonEdit(record, payload, { at, by: 'person', requestId: spentRequestId ?? requestId, keepSent: true })
+    record.audit = [...(record.audit ?? []), auditEntry('sent', 'person', at, 'Draft email sent', record.version)]
+    return { ok: true, updated: true, id: record.id, version: record.version, changed: true, edited: edit.changed, request_id: record.request_id }
+  })
+}
+
+/** A send that failed left the person's words on a new card: keep those words on the same draft and follow the card. */
+export function markDraftSendFailed(root, { requestId, nextRequestId, payload, now = new Date() } = {}) {
+  if (!hasDraftForRequest(root, requestId)) return { ok: true, updated: false, changed: false }
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const record = draftForRequest(store, requestId)
+    if (!record) return { ok: true, updated: false, changed: false }
+    const edit = draftPersonEdit(record, payload, { at, by: 'person', requestId: nextRequestId, keepSent: false })
+    record.audit = [...(record.audit ?? []), auditEntry('updated', 'person', at, 'Send did not go; the card is still here', record.version)]
+    return { ok: true, updated: true, id: record.id, version: record.version, changed: true, edited: edit.changed, request_id: record.request_id }
+  })
+}
+
+/** The person asked Hax to change the draft: keep their own edits and follow the request that holds the question. */
+export function markDraftAskedChange(root, { requestId, nextRequestId, payload, now = new Date() } = {}) {
+  if (!hasDraftForRequest(root, requestId)) return { ok: true, updated: false, changed: false }
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const record = draftForRequest(store, requestId)
+    if (!record) return { ok: true, updated: false, changed: false }
+    draftPersonEdit(record, payload, { at, by: 'person', requestId: nextRequestId ?? requestId, keepSent: false })
+    record.audit = [...(record.audit ?? []), auditEntry('updated', 'person', at, 'Asked Hax to change it', record.version)]
+    return { ok: true, updated: true, id: record.id, version: record.version, changed: true, request_id: record.request_id }
+  })
+}
+
+/** Files of a draft put aside that can still be restored: the copies stay for History until it is sent or dropped. */
+export function draftKeptFiles(root) {
+  const store = readArtifactStore(root)
+  const kept = []
+  for (const record of store.records) {
+    if (record.kind !== 'draft' || !['cancelled', 'withdrawn'].includes(record.state)) continue
+    const payload = draftPayloadOf(record)
+    for (const file of Array.isArray(payload?.files) ? payload.files : []) if (typeof file?.path === 'string' && file.path) kept.push(file.path)
+  }
+  return kept
+}
+
+function closeDraftRecord(store, root, record, { at, by, action }) {
+  const looked = requestLookup(root, at)
+  if (!looked.valid) return { ...refusal('ledger', 'The approval record cannot be trusted, so the draft was not put aside.'), changed: false }
+  const request = looked.requestFor(record.request_id)
+  if (draftStateOf(record, request) === 'sent') return { ...refusal('inactive', 'That draft has already been sent.'), changed: false }
+  if (record.state === 'cancelled' || record.state === 'withdrawn') return { ...refusal('inactive', 'That draft is already put aside.'), changed: false }
+  const reason = action === 'withdrawn' ? DRAFT_REASONS.withdraw : DRAFT_REASONS.cancel
+  if (request?.state === 'pending') {
+    const declined = decideApproval(root, { id: request.id, decision: 'decline', by, reason, now: at })
+    if (!declined.ok) return { ...refusal('ledger', `The send card could not be closed (${declined.reason}), so the draft was not put aside.`), changed: false }
+  } else if (request?.state === 'active' && request.grant_id) {
+    const revoked = revokeGrant(root, { grant_id: request.grant_id, by, reason, now: at })
+    if (!revoked.ok) return { ...refusal('ledger', `The send grant could not be closed (${revoked.reason}), so the draft was not put aside.`), changed: false }
+  }
+  record.state = action === 'withdrawn' ? 'withdrawn' : 'cancelled'
+  record.active = false
+  record.updated_at = at
+  const summary = action === 'withdrawn' ? 'Draft email withdrawn' : 'Draft email put aside'
+  record.audit = [...(record.audit ?? []), auditEntry(action, by, at, summary, record.version)]
+  const trace = addTrace(store, record, action, by, at)
+  return { ok: true, id: record.id, kind: 'draft', state: record.state, active: false, version: record.version, trace, title: record.title }
 }
 
 /** The objective checks HaxJobs can make. Returns the outcome or a short refusal. No card is rendered on a refusal. */
@@ -600,11 +957,155 @@ function findExisting(store, kind, ref) {
     ?? null
 }
 
+// ----- one-off job and pack cards -----
+// A job or pack card belongs to the turn that showed it: it is stored with the call and session that asked for it,
+// never becomes a shelf card, and refuses an unchanged repeat in the same session within two minutes.
+
+const ONE_OFF_DUPLICATE_MS = 2 * 60 * 1000
+const ROLE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/
+
+/** Resolve one real role, and for a pack its folder under campaign/applications/<app_id>/. */
+function resolveOneOff(root, kind, id) {
+  const appId = cleanId(id)
+  if (!appId || !ROLE_ID.test(appId) || appId.includes('..')) {
+    return { ok: false, code: 'missing', reason: kind === 'pack' ? 'Give the real role id for this pack.' : 'There is no role with that id in the timeline.' }
+  }
+  let timeline
+  try { timeline = readTimeline(paths(root).timeline) } catch { return { ok: false, code: 'unreadable', reason: 'The timeline could not be read just now.' } }
+  const mine = (timeline.events ?? []).filter((e) => e?.app_id === appId)
+  if (!mine.some((e) => JOB_EVENTS.has(e.event))) {
+    return { ok: false, code: 'missing', reason: kind === 'pack' ? 'There is no role with that id in the timeline, so no pack can be shown.' : 'There is no role with that id in the timeline.' }
+  }
+  const named = [...mine].reverse().find((e) => typeof e.company === 'string' || typeof e.role === 'string') ?? {}
+  const company = cleanText(named.company ?? '', 120), role = cleanText(named.role ?? '', 120)
+  if (kind === 'pack') {
+    const folder = join(paths(root).applications, appId)
+    let exists = false
+    try { exists = existsSync(folder) && statSync(folder).isDirectory() } catch { exists = false }
+    if (!exists) return { ok: false, code: 'missing', reason: 'There is no application pack for that role yet.' }
+  }
+  const who = role && company ? `${role} at ${company}` : role || company || appId
+  const title = cleanText(kind === 'pack' ? `Pack for ${who}` : who, 200) || KINDS[kind].label
+  return {
+    ok: true, kind, ref: artifactRef(kind, appId), id: appId, title, live: true, hasOutcome: true,
+    links: [{ kind: 'job', id: appId }],
+    snapshot: { app_id: appId },
+    fingerprint: `${kind}:${appId}`,
+  }
+}
+
+/** Show or update metadata for an existing real draft; mail_compose owns creating and changing its payload. */
+function presentDraft(root, parsed, { now, by }) {
+  const at = atIso(now)
+  const rawId = cleanId(parsed.id)
+  return updateStore(root, (store) => {
+    const record = findDraftRecord(store, rawId)
+    if (!record) return { ...refusal('missing', 'There is no draft with that id.'), changed: false }
+    const looked = requestLookup(root, now)
+    if (!looked.valid) return { ...refusal('ledger', 'The approval record cannot be trusted, so no card was shown.'), changed: false }
+    const request = looked.requestFor(record.request_id)
+    const state = draftStateOf(record, request)
+    if (state === 'cancelled') return { ...refusal('cancelled', 'That draft was put aside. Restore it from History first.'), changed: false }
+    if (state === 'sent') return { ...refusal('ended', 'That draft has already been sent.'), changed: false }
+    if (state === 'inactive') return { ...refusal('inactive', 'That draft has no send card waiting. Write it again with mail_compose or restore it from History.'), changed: false }
+    const payload = draftPayloadOf(record)
+    const title = payload ? draftTitle(payload) : record.title
+    const links = payload ? draftLinks(payload) : clone(record.links ?? [])
+    const fingerprint = payload ? draftFingerprint(payload) : record.fingerprint ?? null
+    if (existingDuplicate(record, parsed.reason, fingerprint)) {
+      return { ...refusal('duplicate', 'It is already on the shelf and has not changed. Point to it or open its job page instead.'), changed: false }
+    }
+    record.trigger = parsed.reason
+    record.title = title
+    record.links = links
+    if (fingerprint) record.fingerprint = fingerprint
+    record.updated_at = at
+    record.audit = [...(record.audit ?? []), auditEntry('updated', by, at, `${labelOf('draft')} updated`, record.version, { trigger: parsed.reason })]
+    return {
+      ok: true, outcome: 'update', updated: true, id: record.id, kind: 'draft', version: record.version,
+      active: true, state: 'open', title, links, request_id: record.request_id,
+      summary: `${labelOf('draft')} updated`,
+      message: `Updated the ${labelOf('draft').toLowerCase()} on the shelf (version ${record.version}).`,
+    }
+  })
+}
+
+const existingDuplicate = (record, reason, fingerprint) => Boolean(
+  record?.active && record.trigger === reason && record.fingerprint && fingerprint && record.fingerprint === fingerprint,
+)
+
+function presentOneOff(root, parsed, { now, by, sessionId, callId }) {
+  const at = atIso(now)
+  const realId = resolveRealId(parsed.kind, parsed.id)
+  return updateStore(root, (store) => {
+    const domain = resolveOneOff(root, parsed.kind, realId)
+    if (!domain.ok) return { ...refusal(domain.code, domain.reason), changed: false }
+    const existing = findExisting(store, parsed.kind, domain.ref)
+    const session = cleanId(sessionId) || null
+    const call = cleanId(callId) || null
+    if (existing && existing.active !== false) {
+      const sameSession = session && existing.session_id ? session === existing.session_id : true
+      const recentAt = Date.parse(existing.updated_at ?? existing.created_at ?? '')
+      if (sameSession && Number.isFinite(recentAt) && now.getTime() - recentAt < ONE_OFF_DUPLICATE_MS) {
+        return { ...refusal('duplicate', 'That job or pack card was already shown in this turn. Do not show the same one twice.'), changed: false }
+      }
+    }
+    const meta = KINDS[parsed.kind]
+    const id = existing?.id ?? artifactId(parsed.kind, domain.ref)
+    const version = (existing?.version ?? 0) + 1
+    const createdAt = existing?.created_at ?? at
+    const title = cleanText(domain.title ?? existing?.title ?? parsed.title ?? meta.label, 200) || meta.label
+    const summary = existing ? `${meta.label} card updated` : `${meta.label} card shown`
+    const snapshot = clone(domain.snapshot ?? {})
+    const versionEntry = { version, at, by, trigger: parsed.reason, summary, snapshot }
+    const record = {
+      schema: SCHEMA,
+      id,
+      kind: parsed.kind,
+      mode: meta.mode,
+      owner: meta.owner,
+      ref: domain.ref,
+      state: 'open',
+      version,
+      active: true,
+      blocking: meta.blocking,
+      cancellable: meta.cancellable,
+      restorable: meta.restorable,
+      trigger: parsed.reason,
+      title,
+      links: clone(domain.links ?? []),
+      fingerprint: domain.fingerprint ?? null,
+      snapshot,
+      session_id: session,
+      call_id: call,
+      created_at: createdAt,
+      updated_at: at,
+      versions: existing ? [...(existing.versions ?? []), versionEntry] : [versionEntry],
+      audit: existing
+        ? [...(existing.audit ?? []), auditEntry('updated', by, at, summary, version, { trigger: parsed.reason })]
+        : [auditEntry('created', by, at, summary, version, { trigger: parsed.reason })],
+    }
+    const atIndex = store.records.findIndex((r) => r.id === id)
+    if (atIndex >= 0) store.records[atIndex] = record
+    else store.records = [...store.records, record]
+    const label = meta.label.toLowerCase()
+    return {
+      ok: true, outcome: existing ? 'update' : 'create', updated: Boolean(existing), id, kind: parsed.kind, version,
+      active: true, title, links: record.links, session_id: record.session_id, call_id: record.call_id, summary,
+      message: existing
+        ? `Updated the ${label} card for this turn (version ${version}).`
+        : `The ${label} card is with this turn (version ${version}).`,
+    }
+  })
+}
+
 /** Present one real object on the shelf, or update the same artifact by id. */
-export function presentArtifact(root, input, { now = new Date(), by = 'hax', domain: givenDomain = null } = {}) {
+export function presentArtifact(root, input, { now = new Date(), by = 'hax', domain: givenDomain = null, sessionId = null, callId = null } = {}) {
   const parsed = parseArtifactRequest(input)
   if (!parsed.ok) return parsed
   if (parsed.action === 'withdraw') return withdrawArtifact(root, parsed, { now, by })
+  if (parsed.kind === 'draft' && givenDomain === null) return presentDraft(root, parsed, { now, by })
+  if ((parsed.kind === 'job' || parsed.kind === 'pack') && givenDomain === null) return presentOneOff(root, parsed, { now, by, sessionId, callId })
   const meta = KINDS[parsed.kind]
   const realId = resolveRealId(parsed.kind, parsed.id)
   const at = atIso(now)
@@ -688,6 +1189,7 @@ export function withdrawArtifact(root, input, { now = new Date(), by = 'hax' } =
     }
     if (kind && record.kind !== kind) return { ...refusal('shape', 'That id belongs to another kind of artifact.'), changed: false }
     if (record.kind === 'question') return { ...refusal('not-cancellable', 'A question is the person\'s to answer, skip or cancel; Hax cannot withdraw it.'), changed: false }
+    if (record.kind === 'draft') return closeDraftRecord(store, root, record, { at, by, action: 'withdrawn' })
     if (!record.active) return { ...refusal('inactive', 'That artifact is not on the shelf.'), changed: false }
     if (record.owner !== 'app' || !record.cancellable) {
       const why = record.kind === 'approval'
@@ -717,6 +1219,7 @@ export function cancelArtifact(root, id, { now = new Date(), by = 'person' } = {
       if (rawId.startsWith('approval:')) return { ...refusal('not-cancellable', 'Approvals are host-owned and cannot be cancelled. Only a real approval, decline or expiry resolves one.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
+    if (record.kind === 'draft') return closeDraftRecord(store, root, record, { at, by, action: 'cancelled' })
     if (!record.active) return { ...refusal('inactive', 'That artifact is not on the shelf.'), changed: false }
     if (!record.cancellable || record.owner !== 'app') {
       const why = record.kind === 'approval'
@@ -753,6 +1256,7 @@ export function restoreArtifact(root, id, { now = new Date(), by = 'person', dom
       if (rawId.startsWith('approval:')) return { ...refusal('not-restorable', 'Approvals are host-owned decisions and cannot be restored from history.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
+    if (record.kind === 'draft') return restoreDraftRecord(store, root, record, { at, by })
     if (record.active) return { ...refusal('active', 'That artifact is already on the shelf.'), changed: false }
     if (!record.cancellable || !record.restorable) return { ...refusal('not-restorable', `The ${labelOf(record.kind).toLowerCase()} cannot be restored from history.`), changed: false }
     const version = record.version + 1
@@ -772,6 +1276,113 @@ export function restoreArtifact(root, id, { now = new Date(), by = 'person', dom
     record.audit = [...(record.audit ?? []), auditEntry('restored', by, at, summary, version)]
     const trace = addTrace(store, record, 'restored', by, at)
     return { ok: true, id: record.id, kind: record.kind, state: 'active', active: true, version, trace, title }
+  })
+}
+
+function restoreDraftRecord(store, root, record, { at, by }) {
+  const looked = requestLookup(root, at)
+  if (!looked.valid) return { ...refusal('ledger', 'The approval record cannot be trusted, so the draft was not restored.'), changed: false }
+  const request = looked.requestFor(record.request_id)
+  const state = draftStateOf(record, request)
+  if (state === 'sent') return { ...refusal('not-restorable', 'That draft has already been sent and cannot be restored.'), changed: false }
+  if (state === 'open') return { ...refusal('active', 'That draft is already on the shelf.'), changed: false }
+  if (!record.cancellable || !record.restorable) return { ...refusal('not-restorable', `The ${labelOf(record.kind).toLowerCase()} cannot be restored from history.`), changed: false }
+  const payload = draftPayloadOf(record)
+  if (!payload) return { ...refusal('missing', 'That draft has no email on it to restore.'), changed: false }
+  if (request?.state === 'pending') {
+    const declined = decideApproval(root, { id: request.id, decision: 'decline', by, reason: DRAFT_REASONS.cancel, now: at })
+    if (!declined.ok) return { ...refusal('ledger', `The old send card could not be closed (${declined.reason}), so the draft was not restored.`), changed: false }
+  } else if (request?.state === 'active' && request.grant_id) {
+    const revoked = revokeGrant(root, { grant_id: request.grant_id, by, reason: DRAFT_REASONS.cancel, now: at })
+    if (!revoked.ok) return { ...refusal('ledger', `The old send grant could not be closed (${revoked.reason}), so the draft was not restored.`), changed: false }
+  }
+  let card
+  try { card = cardFor(root, payload, { now: at }) } catch (error) {
+    return { ...refusal('ledger', `A new send card could not be made (${String(error?.message ?? error)}), so the draft was not restored.`), changed: false }
+  }
+  if (card?.state === 'declined') return { ...refusal('declined', 'The person declined this email, so it cannot be restored until they ask for it again.'), changed: false }
+  if (!(card?.state === 'pending' && card.request?.id)) {
+    return { ...refusal('not-restorable', 'A new send card for that draft could not be made just now.'), changed: false }
+  }
+  const version = (record.version ?? 0) + 1
+  const summary = 'Draft email restored'
+  record.state = 'open'
+  record.active = true
+  record.version = version
+  record.request_id = card.request.id
+  record.title = draftTitle(payload)
+  record.links = draftLinks(payload)
+  record.fingerprint = draftFingerprint(payload)
+  record.payload = clone(payload)
+  record.snapshot = { payload: clone(payload) }
+  record.updated_at = at
+  record.versions = [...(record.versions ?? []), draftVersionEntry(version, at, by, summary, payload, card.request.id)]
+  record.audit = [...(record.audit ?? []), auditEntry('restored', by, at, summary, version)]
+  const trace = addTrace(store, record, 'restored', by, at)
+  return {
+    ok: true, id: record.id, kind: 'draft', state: 'open', active: true, version,
+    request_id: card.request.id, card: card.request.id, trace, title: record.title, links: clone(record.links),
+  }
+}
+
+/**
+ * Restore one older version of a draft from its History. It copies that older snapshot into a new version and makes
+ * a fresh pending send request; a spent or declined grant is never reused.
+ */
+export function restoreArtifactVersion(root, id, version, { now = new Date(), by = 'person' } = {}) {
+  const rawId = cleanId(id)
+  if (!rawId) return refusal('shape', 'Say which artifact to restore.')
+  const wanted = typeof version === 'string' && version.trim() ? Number(version) : version
+  if (!Number.isInteger(wanted) || wanted < 1) return refusal('shape', 'Give the version number to restore.')
+  const at = atIso(now)
+  return updateStore(root, (store) => {
+    const record = store.records.find((r) => r.id === rawId)
+      ?? store.records.find((r) => r.kind === 'draft' && (r.ref?.id === resolveRealId('draft', rawId) || r.id === `draft:${resolveRealId('draft', rawId)}`))
+      ?? null
+    if (!record) return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
+    if (record.kind !== 'draft') return { ...refusal('not-draft', 'Only a draft email keeps versions that can be restored.'), changed: false }
+    const looked = requestLookup(root, at)
+    if (!looked.valid) return { ...refusal('ledger', 'The approval record cannot be trusted, so that version was not restored.'), changed: false }
+    const request = looked.requestFor(record.request_id)
+    if (draftStateOf(record, request) === 'sent') return { ...refusal('not-restorable', 'That draft has already been sent and cannot be restored.'), changed: false }
+    const entry = (Array.isArray(record.versions) ? record.versions : []).find((v) => Number(v?.version) === wanted)
+    if (!entry) return { ...refusal('missing-version', `There is no version ${wanted} of that draft.`), changed: false }
+    const payload = plain(entry?.snapshot?.payload) ? entry.snapshot.payload : null
+    if (!payload) return { ...refusal('missing-version', `Version ${wanted} of that draft has no email on it to restore.`), changed: false }
+    if (request?.state === 'pending') {
+      const declined = decideApproval(root, { id: request.id, decision: 'decline', by, reason: DRAFT_REASONS.restoreVersion, now: at })
+      if (!declined.ok) return { ...refusal('ledger', `The current send card could not be closed (${declined.reason}), so that version was not restored.`), changed: false }
+    } else if (request?.state === 'active' && request.grant_id) {
+      const revoked = revokeGrant(root, { grant_id: request.grant_id, by, reason: DRAFT_REASONS.restoreVersion, now: at })
+      if (!revoked.ok) return { ...refusal('ledger', `The current send grant could not be closed (${revoked.reason}), so that version was not restored.`), changed: false }
+    }
+    let card
+    try { card = cardFor(root, payload, { now: at }) } catch (error) {
+      return { ...refusal('ledger', `A new send card could not be made (${String(error?.message ?? error)}), so that version was not restored.`), changed: false }
+    }
+    if (card?.state === 'declined') return { ...refusal('declined', 'The person declined that email, so that version cannot be restored until they ask for it again.'), changed: false }
+    if (!(card?.state === 'pending' && card.request?.id)) {
+      return { ...refusal('not-restorable', 'A new send card for that version could not be made just now.'), changed: false }
+    }
+    const next = (record.version ?? 0) + 1
+    const summary = `Draft email restored to version ${wanted}`
+    record.state = 'open'
+    record.active = true
+    record.version = next
+    record.request_id = card.request.id
+    record.title = draftTitle(payload)
+    record.links = draftLinks(payload)
+    record.fingerprint = draftFingerprint(payload)
+    record.payload = clone(payload)
+    record.snapshot = { payload: clone(payload) }
+    record.updated_at = at
+    record.versions = [...(record.versions ?? []), draftVersionEntry(next, at, by, summary, payload, card.request.id)]
+    record.audit = [...(record.audit ?? []), auditEntry('restored', by, at, summary, next, { restored_from: wanted })]
+    const trace = addTrace(store, record, 'restored', by, at)
+    return {
+      ok: true, id: record.id, kind: 'draft', state: 'open', active: true, version: next, restored_from: wanted,
+      request_id: card.request.id, card: card.request.id, trace, title: record.title, links: clone(record.links),
+    }
   })
 }
 
@@ -816,8 +1427,20 @@ function approvalArtifactOf(request) {
 export function artifactState(root, { now = new Date() } = {}) {
   let store
   try { store = readArtifactStore(root) } catch (error) { return { ok: false, error: String(error?.message ?? error) } }
-  let pending = []
-  try { pending = readApprovals(root, { now })?.pending ?? [] } catch { pending = [] }
+  let approvalView = null
+  try { approvalView = readApprovals(root, { now }) } catch { approvalView = null }
+  const validLedger = approvalView?.valid === true
+  const pending = validLedger ? approvalView.pending ?? [] : []
+  const requests = validLedger ? approvalView.requests ?? [] : []
+  const requestById = new Map(requests.map((r) => [r.id, r]))
+  const draftRequestIds = new Set()
+  for (const record of store.records) {
+    if (record.kind !== 'draft') continue
+    if (typeof record.request_id === 'string' && record.request_id) draftRequestIds.add(record.request_id)
+    for (const entry of Array.isArray(record.versions) ? record.versions : []) {
+      if (typeof entry?.request_id === 'string' && entry.request_id) draftRequestIds.add(entry.request_id)
+    }
+  }
   const stored = store.records
     .filter((record) => record.kind !== 'approval')
     .map((record) => {
@@ -825,6 +1448,24 @@ export function artifactState(root, { now = new Date() } = {}) {
       if (record.kind === 'plan') {
         const state = resolvePlan(root, record.ref?.id, { now })
         if (!state.ok || state.live === false) active = false
+      } else if (record.kind === 'draft') {
+        const request = typeof record.request_id === 'string' ? requestById.get(record.request_id) ?? null : null
+        const state = draftStateOf(record, request)
+        const payload = draftPayloadOf(record)
+        const title = payload ? draftTitle(payload) : record.title
+        const links = payload ? draftLinks(payload) : clone(record.links ?? [])
+        return {
+          ...record,
+          state,
+          active: state === 'open',
+          title,
+          links,
+          payload: payload ? clone(payload) : null,
+          approval: request ? clone(request) : null,
+          compose: true,
+          versions: Array.isArray(record.versions) ? record.versions : [],
+          audit: Array.isArray(record.audit) ? record.audit : [],
+        }
       } else if (record.kind === 'question') {
         const state = questionRecordState(record)
         return {
@@ -840,7 +1481,9 @@ export function artifactState(root, { now = new Date() } = {}) {
       }
       return { ...record, active, versions: Array.isArray(record.versions) ? record.versions : [], audit: Array.isArray(record.audit) ? record.audit : [] }
     })
-  const approvals = pending.filter(plain).map(approvalArtifactOf)
+  // A pending send request a draft already owns stays on that draft; only legacy send requests with no draft record
+  // remain as host approval artifacts.
+  const approvals = pending.filter(plain).filter((request) => !(request.type === 'send' && draftRequestIds.has(request.id))).map(approvalArtifactOf)
   const artifacts = [...stored, ...approvals].sort((a, b) => Number(b.active) - Number(a.active) || String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
   return { ok: true, artifacts, traces: store.traces }
 }
@@ -849,6 +1492,8 @@ export default {
   SCHEMA, STORE_SCHEMA, TRIGGERS, ACTIONS, KINDS, QUESTION_STATES, ASK_LIMITS, APPROVAL_TYPE_LABELS,
   artifactId, artifactRef, artifactDir, artifactStorePath, emptyArtifactStore, readArtifactStore,
   parseArtifactRequest, parseAskRequest, resolveArtifact, gateArtifact, presentArtifact, withdrawArtifact,
-  cancelArtifact, restoreArtifact, artifactState, planSnapshot,
+  cancelArtifact, restoreArtifact, restoreArtifactVersion, artifactState, planSnapshot,
+  draftTitle, draftLinks, draftChangeSummary, draftStateOf, readDraft, sameDraftPayload,
+  saveNewComposeDraft, updateDraft, markDraftSent, markDraftSendFailed, markDraftAskedChange, draftKeptFiles,
   createQuestionRecord, answerQuestion, skipQuestion, cancelQuestion, questionRecordState, questionResult,
 }

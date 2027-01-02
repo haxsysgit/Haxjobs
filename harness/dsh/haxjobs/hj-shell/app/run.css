@@ -86,6 +86,15 @@
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: calc(24px + var(--dsh-content-font-delta, 0px));
 }
+/* Plan 059 slice 3D: a one-off job or pack card sits where Hax's artifact call sits in the turn. The ChatJob card
+   carries its own HaxJobs styles; this wrapper only makes room so several stack and fold in place. */
+.hx-tool.hx-tool-card {
+  display: block;
+  margin: 6px 0 2px;
+  color: var(--dsw-alias-label-primary);
+  line-height: normal;
+}
+.hx-tool.hx-tool-card > .hjf { margin: 0; max-width: 700px; }
 .hx-tool-row {
   display: flex;
   align-items: center;

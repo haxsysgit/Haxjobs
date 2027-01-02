@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import {
-  artifactKindLabel, recentTrace, shelfArtifacts, snapshotOfPlan, versionDiff, versionsOf,
+  artifactKindLabel, artifactLabelOf, recentTrace, shelfArtifacts, snapshotOfPlan, versionDiff, versionsOf,
 } from '../hj-shell/app/artifact-format.js'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
@@ -20,7 +20,8 @@ test('artifact host: one shelf entry and one detail sheet registered in the exis
   assert.equal((entry.match(/ArtifactSheet/g) ?? []).length, 2, 'one import and one sheet registration')
   const host = src('artifact-host.jsx')
   assert.match(host, /import \{ ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle \} from '\.\/v3\/ApprovalArtifact\.jsx'/)
-  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*approval: \{ Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet \},\s*\}\)/)
+  assert.match(host, /import \{ DraftShelfCard, DraftArtifactSheet, draftArtifactTitle \} from '\.\/v3\/DraftArtifact\.jsx'/)
+  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*approval: \{ Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet \},\s*draft: \{ Card: DraftShelfCard, Sheet: DraftArtifactSheet \},\s*\}\)/)
   assert.ok(!host.includes('question: {'), 'questions own the composer, not the shelf')
   assert.match(host, /export function ArtifactShelf/)
   assert.match(host, /export function ArtifactSheet/)
@@ -60,20 +61,34 @@ test('artifact host CSS: tokens only, 430px sheet on the right and a bottom shee
 })
 
 test('artifact format: only active artifacts with a renderer reach the shelf', () => {
-  const renderers = { plan: { Card: () => null, Sheet: () => null }, approval: { Card: () => null, Sheet: () => null } }
+  const renderers = {
+    plan: { Card: () => null, Sheet: () => null },
+    approval: { Card: () => null, Sheet: () => null },
+    draft: { Card: () => null, Sheet: () => null },
+  }
   const artifacts = [
     { id: 'plan:a', kind: 'plan', active: true },
     { id: 'plan:b', kind: 'plan', active: false },
     { id: 'draft:c', kind: 'draft', active: true },
+    { id: 'draft:old', kind: 'draft', active: false, state: 'sent' },
     { id: 'approval:apr-1', kind: 'approval', active: true },
+    // A draft already owns this send request, so its legacy approval card never doubles the draft card.
+    { id: 'approval:apr-draft', kind: 'approval', active: true, compose: true, approval: { id: 'apr-draft' } },
+    { id: 'draft:owned', kind: 'draft', active: true, request_id: 'apr-draft' },
+    // One-off job and pack records are turn-bound and never shelf artifacts.
+    { id: 'job:role-a', kind: 'job', active: true, mode: 'turn' },
+    { id: 'pack:role-b', kind: 'pack', active: true, mode: 'turn' },
     { id: 'question:q-1', kind: 'question', active: true },
     { id: 'approval:apr-2', kind: 'approval', active: false },
     null,
   ]
-  assert.deepEqual(shelfArtifacts(artifacts, renderers).map((a) => a.id), ['plan:a', 'approval:apr-1'])
+  assert.deepEqual(shelfArtifacts(artifacts, renderers).map((a) => a.id), ['plan:a', 'draft:c', 'approval:apr-1', 'draft:owned'])
   assert.equal(artifactKindLabel('plan'), 'Plan')
   assert.equal(artifactKindLabel('draft'), 'Draft email')
   assert.equal(artifactKindLabel('mystery'), 'mystery')
+  assert.equal(artifactLabelOf({ kind: 'draft', payload: { channel: 'email' } }), 'Draft email')
+  assert.equal(artifactLabelOf({ kind: 'draft', payload: { channel: 'message' } }), 'Draft message')
+  assert.equal(artifactLabelOf({ kind: 'draft', approval: { payload: { channel: 'message' } }, payload: { channel: 'email' } }), 'Draft message')
 })
 
 test('artifact versions: newest first and a short real diff, never a fake history', () => {
