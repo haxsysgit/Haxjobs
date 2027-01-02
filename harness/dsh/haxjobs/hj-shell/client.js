@@ -169,15 +169,15 @@ __export(hax_motion_exports, {
 });
 module.exports = __toCommonJS(hax_motion_exports);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
 var import_jsx_runtime3 = require("react/jsx-runtime");
 var import_react10 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/LayoutGroupContext.mjs
+// node_modules/framer-motion/dist/es/context/LayoutGroupContext.mjs
 var import_react = require("react");
 var LayoutGroupContext = (0, import_react.createContext)({});
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-constant.mjs
+// node_modules/framer-motion/dist/es/utils/use-constant.mjs
 var import_react2 = require("react");
 function useConstant(init) {
   const ref = (0, import_react2.useRef)(null);
@@ -187,21 +187,21 @@ function useConstant(init) {
   return ref.current;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
 var import_jsx_runtime2 = require("react/jsx-runtime");
 var React2 = __toESM(require("react"), 1);
 var import_react6 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/PresenceContext.mjs
+// node_modules/framer-motion/dist/es/context/PresenceContext.mjs
 var import_react3 = require("react");
 var PresenceContext = (0, import_react3.createContext)(null);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
 var import_jsx_runtime = require("react/jsx-runtime");
 var React = __toESM(require("react"), 1);
 var import_react5 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionConfigContext.mjs
+// node_modules/framer-motion/dist/es/context/MotionConfigContext.mjs
 var import_react4 = require("react");
 var MotionConfigContext = (0, import_react4.createContext)({
   transformPagePoint: (p) => p,
@@ -209,7 +209,7 @@ var MotionConfigContext = (0, import_react4.createContext)({
   reducedMotion: "never"
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/PopChild.mjs
 var PopChildMeasure = class extends React.Component {
   getSnapshotBeforeUpdate(prevProps) {
     const element = this.props.childRef.current;
@@ -268,7 +268,7 @@ function PopChild({ children, isPresent: isPresent2 }) {
   return (0, import_jsx_runtime.jsx)(PopChildMeasure, { isPresent: isPresent2, childRef: ref, sizeRef: size, children: React.cloneElement(children, { ref }) });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/PresenceChild.mjs
 var PresenceChild = ({ children, initial, isPresent: isPresent2, onExitComplete, custom, presenceAffectsLayout, mode }) => {
   const presenceChildren = useConstant(newChildrenMap);
   const id4 = (0, import_react6.useId)();
@@ -314,7 +314,7 @@ function newChildrenMap() {
   return /* @__PURE__ */ new Map();
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/use-presence.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/use-presence.mjs
 var import_react7 = require("react");
 function usePresence(subscribe = true) {
   const context = (0, import_react7.useContext)(PresenceContext);
@@ -336,7 +336,7 @@ function isPresent(context) {
   return context === null ? true : context.isPresent;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/utils.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/utils.mjs
 var import_react8 = require("react");
 var getChildKey = (child) => child.key || "";
 function onlyElements(children) {
@@ -348,16 +348,16 @@ function onlyElements(children) {
   return filtered;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
+// node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
 var import_react9 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-browser.mjs
+// node_modules/framer-motion/dist/es/utils/is-browser.mjs
 var isBrowser = typeof window !== "undefined";
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
+// node_modules/framer-motion/dist/es/utils/use-isomorphic-effect.mjs
 var useIsomorphicLayoutEffect = isBrowser ? import_react9.useLayoutEffect : import_react9.useEffect;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
+// node_modules/framer-motion/dist/es/components/AnimatePresence/index.mjs
 var AnimatePresence = ({ children, custom, initial = true, onExitComplete, presenceAffectsLayout = true, mode = "sync", propagate = false }) => {
   const [isParentPresent, safeToRemove] = usePresence(propagate);
   const presentChildren = (0, import_react10.useMemo)(() => onlyElements(children), [children]);
@@ -428,18 +428,18 @@ var AnimatePresence = ({ children, custom, initial = true, onExitComplete, prese
   }) });
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
+// node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var import_react14 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/DeprecatedLayoutGroupContext.mjs
+// node_modules/framer-motion/dist/es/context/DeprecatedLayoutGroupContext.mjs
 var import_react11 = require("react");
 var DeprecatedLayoutGroupContext = (0, import_react11.createContext)(null);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-force-update.mjs
+// node_modules/framer-motion/dist/es/utils/use-force-update.mjs
 var import_react13 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-is-mounted.mjs
+// node_modules/framer-motion/dist/es/utils/use-is-mounted.mjs
 var import_react12 = require("react");
 function useIsMounted() {
   const isMounted = (0, import_react12.useRef)(false);
@@ -452,10 +452,10 @@ function useIsMounted() {
   return isMounted;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/noop.mjs
+// node_modules/motion-utils/dist/es/noop.mjs
 var noop = /* @__NO_SIDE_EFFECTS__ */ (any) => any;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/errors.mjs
+// node_modules/motion-utils/dist/es/errors.mjs
 var warning = noop;
 var invariant = noop;
 if (false) {
@@ -471,7 +471,7 @@ if (false) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/memo.mjs
+// node_modules/motion-utils/dist/es/memo.mjs
 // @__NO_SIDE_EFFECTS__
 function memo(callback) {
   let result;
@@ -482,23 +482,23 @@ function memo(callback) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/progress.mjs
+// node_modules/motion-utils/dist/es/progress.mjs
 var progress = /* @__NO_SIDE_EFFECTS__ */ (from, to, value) => {
   const toFromDifference = to - from;
   return toFromDifference === 0 ? 1 : (value - from) / toFromDifference;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-utils/dist/es/time-conversion.mjs
+// node_modules/motion-utils/dist/es/time-conversion.mjs
 var secondsToMilliseconds = /* @__NO_SIDE_EFFECTS__ */ (seconds) => seconds * 1e3;
 var millisecondsToSeconds = /* @__NO_SIDE_EFFECTS__ */ (milliseconds) => milliseconds / 1e3;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/GlobalConfig.mjs
+// node_modules/framer-motion/dist/es/utils/GlobalConfig.mjs
 var MotionGlobalConfig = {
   skipAnimations: false,
   useManualTiming: false
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/render-step.mjs
+// node_modules/framer-motion/dist/es/frameloop/render-step.mjs
 function createRenderStep(runNextFrame) {
   let thisFrame = /* @__PURE__ */ new Set();
   let nextFrame = /* @__PURE__ */ new Set();
@@ -560,7 +560,7 @@ function createRenderStep(runNextFrame) {
   return step;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/batcher.mjs
+// node_modules/framer-motion/dist/es/frameloop/batcher.mjs
 var stepsOrder = [
   "read",
   // Read
@@ -632,10 +632,10 @@ function createRenderBatcher(scheduleNextBatch, allowKeepAlive) {
   return { schedule, cancel, state: state2, steps: steps2 };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/frame.mjs
+// node_modules/framer-motion/dist/es/frameloop/frame.mjs
 var { schedule: frame, cancel: cancelFrame, state: frameData, steps: frameSteps } = createRenderBatcher(typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : noop, true);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-force-update.mjs
+// node_modules/framer-motion/dist/es/utils/use-force-update.mjs
 function useForceUpdate() {
   const isMounted = useIsMounted();
   const [forcedRenderCount, setForcedRenderCount] = (0, import_react13.useState)(0);
@@ -646,7 +646,7 @@ function useForceUpdate() {
   return [deferredForceRender, forcedRenderCount];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/group.mjs
+// node_modules/framer-motion/dist/es/projection/node/group.mjs
 var notify = (node) => !node.isLayoutDirty && node.willUpdate(false);
 function nodeGroup() {
   const nodes = /* @__PURE__ */ new Set();
@@ -670,7 +670,7 @@ function nodeGroup() {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
+// node_modules/framer-motion/dist/es/components/LayoutGroup/index.mjs
 var shouldInheritGroup = (inherit) => inherit === true;
 var shouldInheritId = (inherit) => shouldInheritGroup(inherit === true) || inherit === "id";
 var LayoutGroup = ({ children, id: id4, inherit = true }) => {
@@ -692,15 +692,15 @@ var LayoutGroup = ({ children, id: id4, inherit = true }) => {
   return (0, import_jsx_runtime4.jsx)(LayoutGroupContext.Provider, { value: memoizedContext, children });
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
+// node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
 var import_jsx_runtime5 = require("react/jsx-runtime");
 var import_react16 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/LazyContext.mjs
+// node_modules/framer-motion/dist/es/context/LazyContext.mjs
 var import_react15 = require("react");
 var LazyContext = (0, import_react15.createContext)({ strict: false });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/definitions.mjs
+// node_modules/framer-motion/dist/es/motion/features/definitions.mjs
 var featureProps = {
   animation: [
     "animate",
@@ -728,7 +728,7 @@ for (const key in featureProps) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/load-features.mjs
+// node_modules/framer-motion/dist/es/motion/features/load-features.mjs
 function loadFeatures(features) {
   for (const key in features) {
     featureDefinitions[key] = {
@@ -738,7 +738,7 @@ function loadFeatures(features) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
+// node_modules/framer-motion/dist/es/components/LazyMotion/index.mjs
 function LazyMotion({ children, features, strict = false }) {
   const [, setIsLoaded] = (0, import_react16.useState)(!isLazyBundle(features));
   const loadedRenderer = (0, import_react16.useRef)(void 0);
@@ -762,11 +762,11 @@ function isLazyBundle(features) {
   return typeof features === "function";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
+// node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
 var import_jsx_runtime6 = require("react/jsx-runtime");
 var import_react17 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/valid-prop.mjs
+// node_modules/framer-motion/dist/es/motion/utils/valid-prop.mjs
 var validMotionProps = /* @__PURE__ */ new Set([
   "animate",
   "exit",
@@ -803,7 +803,7 @@ function isValidMotionProp(key) {
   return key.startsWith("while") || key.startsWith("drag") && key !== "draggable" || key.startsWith("layout") || key.startsWith("onTap") || key.startsWith("onPan") || key.startsWith("onLayout") || validMotionProps.has(key);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/filter-props.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/filter-props.mjs
 var shouldForward = (key) => !isValidMotionProp(key);
 function loadExternalIsValidProp(isValidProp) {
   if (!isValidProp)
@@ -827,7 +827,7 @@ function filterProps(props, isDom, forwardMotionProps) {
   return filteredProps;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
+// node_modules/framer-motion/dist/es/components/MotionConfig/index.mjs
 function MotionConfig({ children, isValidProp, ...config }) {
   isValidProp && loadExternalIsValidProp(isValidProp);
   config = { ...(0, import_react17.useContext)(MotionConfigContext), ...config };
@@ -840,7 +840,7 @@ function MotionConfig({ children, isValidProp, ...config }) {
   return (0, import_jsx_runtime6.jsx)(MotionConfigContext.Provider, { value: context, children });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/create-proxy.mjs
+// node_modules/framer-motion/dist/es/render/components/create-proxy.mjs
 function createDOMMotionComponentProxy(componentFactory) {
   if (typeof Proxy === "undefined") {
     return componentFactory;
@@ -869,28 +869,28 @@ function createDOMMotionComponentProxy(componentFactory) {
   });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/index.mjs
+// node_modules/framer-motion/dist/es/motion/index.mjs
 var import_jsx_runtime7 = require("react/jsx-runtime");
 var import_react23 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/index.mjs
+// node_modules/framer-motion/dist/es/context/MotionContext/index.mjs
 var import_react18 = require("react");
 var MotionContext = (0, import_react18.createContext)({});
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
+// node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
 var import_react19 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/is-variant-label.mjs
+// node_modules/framer-motion/dist/es/render/utils/is-variant-label.mjs
 function isVariantLabel(v) {
   return typeof v === "string" || Array.isArray(v);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-animation-controls.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-animation-controls.mjs
 function isAnimationControls(v) {
   return v !== null && typeof v === "object" && typeof v.start === "function";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/variant-props.mjs
+// node_modules/framer-motion/dist/es/render/utils/variant-props.mjs
 var variantPriorityOrder = [
   "animate",
   "whileInView",
@@ -902,7 +902,7 @@ var variantPriorityOrder = [
 ];
 var variantProps = ["initial", ...variantPriorityOrder];
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/is-controlling-variants.mjs
+// node_modules/framer-motion/dist/es/render/utils/is-controlling-variants.mjs
 function isControllingVariants(props) {
   return isAnimationControls(props.animate) || variantProps.some((name) => isVariantLabel(props[name]));
 }
@@ -910,7 +910,7 @@ function isVariantNode(props) {
   return Boolean(isControllingVariants(props) || props.variants);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/utils.mjs
+// node_modules/framer-motion/dist/es/context/MotionContext/utils.mjs
 function getCurrentTreeVariants(props, context) {
   if (isControllingVariants(props)) {
     const { initial, animate: animate2 } = props;
@@ -922,7 +922,7 @@ function getCurrentTreeVariants(props, context) {
   return props.inherit !== false ? context : {};
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
+// node_modules/framer-motion/dist/es/context/MotionContext/create.mjs
 function useCreateMotionContext(props) {
   const { initial, animate: animate2 } = getCurrentTreeVariants(props, (0, import_react19.useContext)(MotionContext));
   return (0, import_react19.useMemo)(() => ({ initial, animate: animate2 }), [variantLabelsAsDependency(initial), variantLabelsAsDependency(animate2)]);
@@ -931,18 +931,18 @@ function variantLabelsAsDependency(prop) {
   return Array.isArray(prop) ? prop.join(" ") : prop;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/symbol.mjs
+// node_modules/framer-motion/dist/es/motion/utils/symbol.mjs
 var motionComponentSymbol = /* @__PURE__ */ Symbol.for("motionComponentSymbol");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
 var import_react20 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-ref-object.mjs
+// node_modules/framer-motion/dist/es/utils/is-ref-object.mjs
 function isRefObject(ref) {
   return ref && typeof ref === "object" && Object.prototype.hasOwnProperty.call(ref, "current");
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-motion-ref.mjs
 function useMotionRef(visualState, visualElement, externalRef) {
   return (0, import_react20.useCallback)(
     (instance) => {
@@ -973,24 +973,24 @@ function useMotionRef(visualState, visualElement, externalRef) {
   );
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
 var import_react22 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/camel-to-dash.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/camel-to-dash.mjs
 var camelToDash = (str) => str.replace(/([a-z])([A-Z])/gu, "$1-$2").toLowerCase();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/data-id.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/data-id.mjs
 var optimizedAppearDataId = "framerAppearId";
 var optimizedAppearDataAttribute = "data-" + camelToDash(optimizedAppearDataId);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/microtask.mjs
+// node_modules/framer-motion/dist/es/frameloop/microtask.mjs
 var { schedule: microtask, cancel: cancelMicrotask } = createRenderBatcher(queueMicrotask, false);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/SwitchLayoutGroupContext.mjs
+// node_modules/framer-motion/dist/es/context/SwitchLayoutGroupContext.mjs
 var import_react21 = require("react");
 var SwitchLayoutGroupContext = (0, import_react21.createContext)({});
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-visual-element.mjs
 function useVisualElement(Component3, visualState, props, createVisualElement, ProjectionNodeConstructor) {
   var _a, _b;
   const { visualElement: parent } = (0, import_react22.useContext)(MotionContext);
@@ -1076,7 +1076,7 @@ function getClosestProjectingNode(visualElement) {
   return visualElement.options.allowProjection !== false ? visualElement.projection : getClosestProjectingNode(visualElement.parent);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/index.mjs
+// node_modules/framer-motion/dist/es/motion/index.mjs
 function createRendererMotionComponent({ preloadedFeatures, createVisualElement, useRender, useVisualState: useVisualState2, Component: Component3 }) {
   var _a, _b;
   preloadedFeatures && loadFeatures(preloadedFeatures);
@@ -1125,7 +1125,7 @@ function getProjectionFunctionality(props) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/lowercase-elements.mjs
+// node_modules/framer-motion/dist/es/render/svg/lowercase-elements.mjs
 var lowercaseSVGElements = [
   "animate",
   "circle",
@@ -1154,7 +1154,7 @@ var lowercaseSVGElements = [
   "view"
 ];
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-svg-component.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/is-svg-component.mjs
 function isSVGComponent(Component3) {
   if (
     /**
@@ -1181,10 +1181,10 @@ function isSVGComponent(Component3) {
   return false;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
 var import_react24 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/resolve-variants.mjs
+// node_modules/framer-motion/dist/es/render/utils/resolve-variants.mjs
 function getValueState(visualElement) {
   const state2 = [{}, {}];
   visualElement === null || visualElement === void 0 ? void 0 : visualElement.values.forEach((value, key) => {
@@ -1208,12 +1208,12 @@ function resolveVariantFromProps(props, definition, custom, visualElement) {
   return definition;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-keyframes-target.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-keyframes-target.mjs
 var isKeyframesTarget = (v) => {
   return Array.isArray(v);
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/resolve-value.mjs
+// node_modules/framer-motion/dist/es/utils/resolve-value.mjs
 var isCustomValue = (v) => {
   return Boolean(v && typeof v === "object" && v.mix && v.toValue);
 };
@@ -1221,16 +1221,16 @@ var resolveFinalValueInKeyframes = (v) => {
   return isKeyframesTarget(v) ? v[v.length - 1] || 0 : v;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/utils/is-motion-value.mjs
+// node_modules/framer-motion/dist/es/value/utils/is-motion-value.mjs
 var isMotionValue = (value) => Boolean(value && value.getVelocity);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/utils/resolve-motion-value.mjs
+// node_modules/framer-motion/dist/es/value/utils/resolve-motion-value.mjs
 function resolveMotionValue(value) {
   const unwrappedValue = isMotionValue(value) ? value.get() : value;
   return isCustomValue(unwrappedValue) ? unwrappedValue.toValue() : unwrappedValue;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
+// node_modules/framer-motion/dist/es/motion/utils/use-visual-state.mjs
 function makeState({ scrapeMotionValuesFromProps: scrapeMotionValuesFromProps3, createRenderState, onUpdate }, props, context, presenceContext) {
   const state2 = {
     latestValues: makeLatestValues(props, context, presenceContext, scrapeMotionValuesFromProps3),
@@ -1291,7 +1291,7 @@ function makeLatestValues(props, context, presenceContext, scrapeMotionValues) {
   return values;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/keys-transform.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/keys-transform.mjs
 var transformPropOrder = [
   "transformPerspective",
   "x",
@@ -1313,7 +1313,7 @@ var transformPropOrder = [
 ];
 var transformProps = new Set(transformPropOrder);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-css-variable.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/is-css-variable.mjs
 var checkStringStartsWith = (token) => (key) => typeof key === "string" && key.startsWith(token);
 var isCSSVariableName = /* @__PURE__ */ checkStringStartsWith("--");
 var startsAsVariableToken = /* @__PURE__ */ checkStringStartsWith("var(--");
@@ -1325,12 +1325,12 @@ var isCSSVariableToken = (value) => {
 };
 var singleCssVariableRegex = /var\(--(?:[\w-]+\s*|[\w-]+\s*,(?:\s*[^)(\s]|\s*\((?:[^)(]|\([^)(]*\))*\))+\s*)\)$/iu;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/get-as-type.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/get-as-type.mjs
 var getValueAsType = (value, type) => {
   return type && typeof value === "number" ? type.transform(value) : value;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/clamp.mjs
+// node_modules/framer-motion/dist/es/utils/clamp.mjs
 var clamp = (min, max, v) => {
   if (v > max)
     return max;
@@ -1339,7 +1339,7 @@ var clamp = (min, max, v) => {
   return v;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/numbers/index.mjs
+// node_modules/framer-motion/dist/es/value/types/numbers/index.mjs
 var number = {
   test: (v) => typeof v === "number",
   parse: parseFloat,
@@ -1354,7 +1354,7 @@ var scale = {
   default: 1
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/numbers/units.mjs
+// node_modules/framer-motion/dist/es/value/types/numbers/units.mjs
 var createUnitType = (unit) => ({
   test: (v) => typeof v === "string" && v.endsWith(unit) && v.split(" ").length === 1,
   parse: parseFloat,
@@ -1371,7 +1371,7 @@ var progressPercentage = {
   transform: (v) => percent.transform(v * 100)
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/number-browser.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/number-browser.mjs
 var browserNumberValueTypes = {
   // Border props
   borderWidth: px,
@@ -1410,7 +1410,7 @@ var browserNumberValueTypes = {
   backgroundPositionY: px
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/transform.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/transform.mjs
 var transformValueTypes = {
   rotate: degrees,
   rotateX: degrees,
@@ -1438,13 +1438,13 @@ var transformValueTypes = {
   originZ: px
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/type-int.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/type-int.mjs
 var int = {
   ...number,
   transform: Math.round
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/number.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/number.mjs
 var numberValueTypes = {
   ...browserNumberValueTypes,
   ...transformValueTypes,
@@ -1456,7 +1456,7 @@ var numberValueTypes = {
   numOctaves: int
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/build-transform.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/build-transform.mjs
 var translateAlias = {
   x: "translateX",
   y: "translateY",
@@ -1499,7 +1499,7 @@ function buildTransform(latestValues, transform2, transformTemplate) {
   return transformString;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/build-styles.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/build-styles.mjs
 function buildHTMLStyles(state2, latestValues, transformTemplate) {
   const { style, vars, transformOrigin } = state2;
   let hasTransform2 = false;
@@ -1535,7 +1535,7 @@ function buildHTMLStyles(state2, latestValues, transformTemplate) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/path.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/path.mjs
 var dashKeys = {
   offset: "stroke-dashoffset",
   array: "stroke-dasharray"
@@ -1553,7 +1553,7 @@ function buildSVGPath(attrs, length, spacing = 1, offset = 0, useDashCase = true
   attrs[keys2.array] = `${pathLength} ${pathSpacing}`;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/transform-origin.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/transform-origin.mjs
 function calcOrigin(origin, offset, size) {
   return typeof origin === "string" ? origin : px.transform(offset + size * origin);
 }
@@ -1563,7 +1563,7 @@ function calcSVGTransformOrigin(dimensions, originX, originY) {
   return `${pxOriginX} ${pxOriginY}`;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/build-attrs.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/build-attrs.mjs
 function buildSVGAttrs(state2, {
   attrX,
   attrY,
@@ -1605,7 +1605,7 @@ function buildSVGAttrs(state2, {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/create-render-state.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/create-render-state.mjs
 var createHtmlRenderState = () => ({
   style: {},
   transform: {},
@@ -1613,16 +1613,16 @@ var createHtmlRenderState = () => ({
   vars: {}
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/create-render-state.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/create-render-state.mjs
 var createSvgRenderState = () => ({
   ...createHtmlRenderState(),
   attrs: {}
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/is-svg-tag.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/is-svg-tag.mjs
 var isSVGTag = (tag) => typeof tag === "string" && tag.toLowerCase() === "svg";
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/render.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/render.mjs
 function renderHTML(element, { style, vars }, styleProp, projection) {
   Object.assign(element.style, style, projection && projection.getProjectionStyles(styleProp));
   for (const key in vars) {
@@ -1630,7 +1630,7 @@ function renderHTML(element, { style, vars }, styleProp, projection) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/camel-case-attrs.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/camel-case-attrs.mjs
 var camelCaseAttributes = /* @__PURE__ */ new Set([
   "baseFrequency",
   "diffuseConstant",
@@ -1657,7 +1657,7 @@ var camelCaseAttributes = /* @__PURE__ */ new Set([
   "lengthAdjust"
 ]);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/render.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/render.mjs
 function renderSVG(element, renderState, _styleProp, projection) {
   renderHTML(element, renderState, void 0, projection);
   for (const key in renderState.attrs) {
@@ -1665,18 +1665,18 @@ function renderSVG(element, renderState, _styleProp, projection) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-correction.mjs
+// node_modules/framer-motion/dist/es/projection/styles/scale-correction.mjs
 var scaleCorrectors = {};
 function addScaleCorrector(correctors) {
   Object.assign(scaleCorrectors, correctors);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/is-forced-motion-value.mjs
+// node_modules/framer-motion/dist/es/motion/utils/is-forced-motion-value.mjs
 function isForcedMotionValue(key, { layout: layout2, layoutId }) {
   return transformProps.has(key) || key.startsWith("origin") || (layout2 || layoutId !== void 0) && (!!scaleCorrectors[key] || key === "opacity");
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/scrape-motion-values.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/scrape-motion-values.mjs
 function scrapeMotionValuesFromProps(props, prevProps, visualElement) {
   var _a;
   const { style } = props;
@@ -1689,7 +1689,7 @@ function scrapeMotionValuesFromProps(props, prevProps, visualElement) {
   return newValues;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/utils/scrape-motion-values.mjs
+// node_modules/framer-motion/dist/es/render/svg/utils/scrape-motion-values.mjs
 function scrapeMotionValuesFromProps2(props, prevProps, visualElement) {
   const newValues = scrapeMotionValuesFromProps(props, prevProps, visualElement);
   for (const key in props) {
@@ -1701,7 +1701,7 @@ function scrapeMotionValuesFromProps2(props, prevProps, visualElement) {
   return newValues;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/config-motion.mjs
+// node_modules/framer-motion/dist/es/render/svg/config-motion.mjs
 function updateSVGDimensions(instance, renderState) {
   try {
     renderState.dimensions = typeof instance.getBBox === "function" ? instance.getBBox() : instance.getBoundingClientRect();
@@ -1755,7 +1755,7 @@ var svgMotionConfig = {
   })
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/config-motion.mjs
+// node_modules/framer-motion/dist/es/render/html/config-motion.mjs
 var htmlMotionConfig = {
   useVisualState: makeUseVisualState({
     scrapeMotionValuesFromProps,
@@ -1763,10 +1763,10 @@ var htmlMotionConfig = {
   })
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/use-render.mjs
+// node_modules/framer-motion/dist/es/render/dom/use-render.mjs
 var import_react27 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/use-props.mjs
+// node_modules/framer-motion/dist/es/render/html/use-props.mjs
 var import_react25 = require("react");
 function copyRawValuesOnly(target, source, props) {
   for (const key in source) {
@@ -1804,7 +1804,7 @@ function useHTMLProps(props, visualState) {
   return htmlProps;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/use-props.mjs
+// node_modules/framer-motion/dist/es/render/svg/use-props.mjs
 var import_react26 = require("react");
 function useSVGProps(props, visualState, _isStatic, Component3) {
   const visualProps = (0, import_react26.useMemo)(() => {
@@ -1823,7 +1823,7 @@ function useSVGProps(props, visualState, _isStatic, Component3) {
   return visualProps;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/use-render.mjs
+// node_modules/framer-motion/dist/es/render/dom/use-render.mjs
 function createUseRender(forwardMotionProps = false) {
   const useRender = (Component3, props, ref, { latestValues }, isStatic) => {
     const useVisualProps = isSVGComponent(Component3) ? useSVGProps : useHTMLProps;
@@ -1840,7 +1840,7 @@ function createUseRender(forwardMotionProps = false) {
   return useRender;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/create-factory.mjs
+// node_modules/framer-motion/dist/es/render/components/create-factory.mjs
 function createMotionComponentFactory(preloadedFeatures, createVisualElement) {
   return function createMotionComponent2(Component3, { forwardMotionProps } = { forwardMotionProps: false }) {
     const baseConfig = isSVGComponent(Component3) ? svgMotionConfig : htmlMotionConfig;
@@ -1855,13 +1855,13 @@ function createMotionComponentFactory(preloadedFeatures, createVisualElement) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/m/create.mjs
+// node_modules/framer-motion/dist/es/render/components/m/create.mjs
 var createMinimalMotionComponent = /* @__PURE__ */ createMotionComponentFactory();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/m/proxy.mjs
+// node_modules/framer-motion/dist/es/render/components/m/proxy.mjs
 var m = /* @__PURE__ */ createDOMMotionComponentProxy(createMinimalMotionComponent);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/shallow-compare.mjs
+// node_modules/framer-motion/dist/es/utils/shallow-compare.mjs
 function shallowCompare(next, prev) {
   if (!Array.isArray(prev))
     return false;
@@ -1875,16 +1875,16 @@ function shallowCompare(next, prev) {
   return true;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/resolve-dynamic-variants.mjs
+// node_modules/framer-motion/dist/es/render/utils/resolve-dynamic-variants.mjs
 function resolveVariant(visualElement, definition, custom) {
   const props = visualElement.getProps();
   return resolveVariantFromProps(props, definition, custom !== void 0 ? custom : props.custom, visualElement);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
+// node_modules/motion-dom/dist/es/utils/supports/scroll-timeline.mjs
 var supportsScrollTimeline = memo(() => window.ScrollTimeline !== void 0);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/controls/BaseGroup.mjs
+// node_modules/motion-dom/dist/es/animation/controls/BaseGroup.mjs
 var BaseGroupPlaybackControls = class {
   constructor(animations2) {
     this.stop = () => this.runAll("stop");
@@ -1961,19 +1961,19 @@ var BaseGroupPlaybackControls = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/controls/Group.mjs
+// node_modules/motion-dom/dist/es/animation/controls/Group.mjs
 var GroupPlaybackControls = class extends BaseGroupPlaybackControls {
   then(onResolve, onReject) {
     return Promise.all(this.animations).then(onResolve).catch(onReject);
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
+// node_modules/motion-dom/dist/es/animation/utils/get-value-transition.mjs
 function getValueTransition(transition, key) {
   return transition ? transition[key] || transition["default"] || transition : void 0;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/calc-duration.mjs
+// node_modules/motion-dom/dist/es/animation/generators/utils/calc-duration.mjs
 var maxGeneratorDuration = 2e4;
 function calcGeneratorDuration(generator) {
   let duration = 0;
@@ -1986,7 +1986,7 @@ function calcGeneratorDuration(generator) {
   return duration >= maxGeneratorDuration ? Infinity : duration;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
+// node_modules/motion-dom/dist/es/animation/generators/utils/create-generator-easing.mjs
 function createGeneratorEasing(options, scale2 = 100, createGenerator) {
   const generator = createGenerator({ ...options, keyframes: [0, scale2] });
   const duration = Math.min(calcGeneratorDuration(generator), maxGeneratorDuration);
@@ -1999,18 +1999,18 @@ function createGeneratorEasing(options, scale2 = 100, createGenerator) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
+// node_modules/motion-dom/dist/es/animation/generators/utils/is-generator.mjs
 function isGenerator(type) {
   return typeof type === "function";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/attach-timeline.mjs
+// node_modules/motion-dom/dist/es/animation/waapi/utils/attach-timeline.mjs
 function attachTimeline(animation, timeline) {
   animation.timeline = timeline;
   animation.onfinish = null;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/NativeAnimationControls.mjs
+// node_modules/motion-dom/dist/es/animation/waapi/NativeAnimationControls.mjs
 var NativeAnimationControls = class {
   constructor(animation) {
     this.animation = animation;
@@ -2086,15 +2086,15 @@ var NativeAnimationControls = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/is-bezier-definition.mjs
+// node_modules/motion-dom/dist/es/utils/is-bezier-definition.mjs
 var isBezierDefinition = (easing) => Array.isArray(easing) && typeof easing[0] === "number";
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/flags.mjs
+// node_modules/motion-dom/dist/es/utils/supports/flags.mjs
 var supportsFlags = {
   linearEasing: void 0
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/memo.mjs
+// node_modules/motion-dom/dist/es/utils/supports/memo.mjs
 function memoSupports(callback, supportsFlag) {
   const memoized = memo(callback);
   return () => {
@@ -2103,7 +2103,7 @@ function memoSupports(callback, supportsFlag) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
+// node_modules/motion-dom/dist/es/utils/supports/linear-easing.mjs
 var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
   try {
     document.createElement("div").animate({ opacity: 0 }, { easing: "linear(0, 1)" });
@@ -2113,7 +2113,7 @@ var supportsLinearEasing = /* @__PURE__ */ memoSupports(() => {
   return true;
 }, "linearEasing");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
+// node_modules/motion-dom/dist/es/animation/waapi/utils/linear.mjs
 var generateLinearEasing = (easing, duration, resolution = 10) => {
   let points = "";
   const numPoints = Math.max(Math.round(duration / resolution), 2);
@@ -2123,7 +2123,7 @@ var generateLinearEasing = (easing, duration, resolution = 10) => {
   return `linear(${points.substring(0, points.length - 2)})`;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/animation/waapi/utils/easing.mjs
+// node_modules/motion-dom/dist/es/animation/waapi/utils/easing.mjs
 function isWaapiSupportedEasing(easing) {
   return Boolean(typeof easing === "function" && supportsLinearEasing() || !easing || typeof easing === "string" && (easing in supportedWaapiEasing || supportsLinearEasing()) || isBezierDefinition(easing) || Array.isArray(easing) && easing.every(isWaapiSupportedEasing));
 }
@@ -2153,7 +2153,7 @@ function mapEasingToNativeEasing(easing, duration) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/drag/state/is-active.mjs
+// node_modules/motion-dom/dist/es/gestures/drag/state/is-active.mjs
 var isDragging = {
   x: false,
   y: false
@@ -2162,7 +2162,7 @@ function isDragActive() {
   return isDragging.x || isDragging.y;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
+// node_modules/motion-dom/dist/es/utils/resolve-elements.mjs
 function resolveElements(elementOrSelector, scope, selectorCache) {
   var _a;
   if (elementOrSelector instanceof Element) {
@@ -2178,7 +2178,7 @@ function resolveElements(elementOrSelector, scope, selectorCache) {
   return Array.from(elementOrSelector);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/setup.mjs
+// node_modules/motion-dom/dist/es/gestures/utils/setup.mjs
 function setupGesture(elementOrSelector, options) {
   const elements = resolveElements(elementOrSelector);
   const gestureAbortController = new AbortController();
@@ -2191,7 +2191,7 @@ function setupGesture(elementOrSelector, options) {
   return [elements, eventOptions, cancel];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/hover.mjs
+// node_modules/motion-dom/dist/es/gestures/hover.mjs
 function filterEvents(callback) {
   return (event) => {
     if (event.pointerType === "touch" || isDragActive())
@@ -2218,7 +2218,7 @@ function hover(elementOrSelector, onHoverStart, options = {}) {
   return cancel;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/is-node-or-child.mjs
+// node_modules/motion-dom/dist/es/gestures/utils/is-node-or-child.mjs
 var isNodeOrChild = (parent, child) => {
   if (!child) {
     return false;
@@ -2229,7 +2229,7 @@ var isNodeOrChild = (parent, child) => {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/utils/is-primary-pointer.mjs
+// node_modules/motion-dom/dist/es/gestures/utils/is-primary-pointer.mjs
 var isPrimaryPointer = (event) => {
   if (event.pointerType === "mouse") {
     return typeof event.button !== "number" || event.button <= 0;
@@ -2238,7 +2238,7 @@ var isPrimaryPointer = (event) => {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/is-keyboard-accessible.mjs
+// node_modules/motion-dom/dist/es/gestures/press/utils/is-keyboard-accessible.mjs
 var focusableElements = /* @__PURE__ */ new Set([
   "BUTTON",
   "INPUT",
@@ -2250,10 +2250,10 @@ function isElementKeyboardAccessible(element) {
   return focusableElements.has(element.tagName) || element.tabIndex !== -1;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/state.mjs
+// node_modules/motion-dom/dist/es/gestures/press/utils/state.mjs
 var isPressing = /* @__PURE__ */ new WeakSet();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/utils/keyboard.mjs
+// node_modules/motion-dom/dist/es/gestures/press/utils/keyboard.mjs
 function filterEvents2(callback) {
   return (event) => {
     if (event.key !== "Enter")
@@ -2283,7 +2283,7 @@ var enableKeyboardPress = (focusEvent, eventOptions) => {
   element.addEventListener("blur", () => element.removeEventListener("keydown", handleKeydown), eventOptions);
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/press/index.mjs
+// node_modules/motion-dom/dist/es/gestures/press/index.mjs
 function isValidPressEvent(event) {
   return isPrimaryPointer(event) && !isDragActive();
 }
@@ -2326,7 +2326,7 @@ function press(elementOrSelector, onPressStart, options = {}) {
   return cancelEvents;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/motion-dom/dist/es/gestures/drag/state/set-active.mjs
+// node_modules/motion-dom/dist/es/gestures/drag/state/set-active.mjs
 function setDragLock(axis) {
   if (axis === "x" || axis === "y") {
     if (isDragging[axis]) {
@@ -2349,7 +2349,7 @@ function setDragLock(axis) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/keys-position.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/keys-position.mjs
 var positionalKeys = /* @__PURE__ */ new Set([
   "width",
   "height",
@@ -2360,7 +2360,7 @@ var positionalKeys = /* @__PURE__ */ new Set([
   ...transformPropOrder
 ]);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/sync-time.mjs
+// node_modules/framer-motion/dist/es/frameloop/sync-time.mjs
 var now;
 function clearTime() {
   now = void 0;
@@ -2378,7 +2378,7 @@ var time = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/array.mjs
+// node_modules/framer-motion/dist/es/utils/array.mjs
 function addUniqueItem(arr, item) {
   if (arr.indexOf(item) === -1)
     arr.push(item);
@@ -2398,7 +2398,7 @@ function moveItem([...arr], fromIndex, toIndex) {
   return arr;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/subscription-manager.mjs
+// node_modules/framer-motion/dist/es/utils/subscription-manager.mjs
 var SubscriptionManager = class {
   constructor() {
     this.subscriptions = [];
@@ -2428,12 +2428,12 @@ var SubscriptionManager = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/velocity-per-second.mjs
+// node_modules/framer-motion/dist/es/utils/velocity-per-second.mjs
 function velocityPerSecond(velocity, frameDuration) {
   return frameDuration ? velocity * (1e3 / frameDuration) : 0;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/index.mjs
+// node_modules/framer-motion/dist/es/value/index.mjs
 var MAX_VELOCITY_DELTA = 30;
 var isFloat = (value) => {
   return !isNaN(parseFloat(value));
@@ -2707,7 +2707,7 @@ function motionValue(init, options) {
   return new MotionValue(init, options);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/setters.mjs
+// node_modules/framer-motion/dist/es/render/utils/setters.mjs
 function setMotionValue(visualElement, key, value) {
   if (visualElement.hasValue(key)) {
     visualElement.getValue(key).set(value);
@@ -2725,12 +2725,12 @@ function setTarget(visualElement, definition) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/is.mjs
+// node_modules/framer-motion/dist/es/value/use-will-change/is.mjs
 function isWillChangeMotionValue(value) {
   return Boolean(isMotionValue(value) && value.add);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/add-will-change.mjs
+// node_modules/framer-motion/dist/es/value/use-will-change/add-will-change.mjs
 function addValueToWillChange(visualElement, key) {
   const willChange = visualElement.getValue("willChange");
   if (isWillChangeMotionValue(willChange)) {
@@ -2738,17 +2738,17 @@ function addValueToWillChange(visualElement, key) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/get-appear-id.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/get-appear-id.mjs
 function getOptimisedAppearId(visualElement) {
   return visualElement.props[optimizedAppearDataAttribute];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-instant-transition-state.mjs
+// node_modules/framer-motion/dist/es/utils/use-instant-transition-state.mjs
 var instantAnimationState = {
   current: false
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/cubic-bezier.mjs
+// node_modules/framer-motion/dist/es/easing/cubic-bezier.mjs
 var calcBezier = (t, a1, a2) => (((1 - 3 * a2 + 3 * a1) * t + (3 * a2 - 6 * a1)) * t + 3 * a1) * t;
 var subdivisionPrecision = 1e-7;
 var subdivisionMaxIterations = 12;
@@ -2774,29 +2774,29 @@ function cubicBezier(mX1, mY1, mX2, mY2) {
   return (t) => t === 0 || t === 1 ? t : calcBezier(getTForX(t), mY1, mY2);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/modifiers/mirror.mjs
+// node_modules/framer-motion/dist/es/easing/modifiers/mirror.mjs
 var mirrorEasing = (easing) => (p) => p <= 0.5 ? easing(2 * p) / 2 : (2 - easing(2 * (1 - p))) / 2;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/modifiers/reverse.mjs
+// node_modules/framer-motion/dist/es/easing/modifiers/reverse.mjs
 var reverseEasing = (easing) => (p) => 1 - easing(1 - p);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/back.mjs
+// node_modules/framer-motion/dist/es/easing/back.mjs
 var backOut = /* @__PURE__ */ cubicBezier(0.33, 1.53, 0.69, 0.99);
 var backIn = /* @__PURE__ */ reverseEasing(backOut);
 var backInOut = /* @__PURE__ */ mirrorEasing(backIn);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/anticipate.mjs
+// node_modules/framer-motion/dist/es/easing/anticipate.mjs
 var anticipate = (p) => (p *= 2) < 1 ? 0.5 * backIn(p) : 0.5 * (2 - Math.pow(2, -10 * (p - 1)));
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/circ.mjs
+// node_modules/framer-motion/dist/es/easing/circ.mjs
 var circIn = (p) => 1 - Math.sin(Math.acos(p));
 var circOut = reverseEasing(circIn);
 var circInOut = mirrorEasing(circIn);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-zero-value-string.mjs
+// node_modules/framer-motion/dist/es/utils/is-zero-value-string.mjs
 var isZeroValueString = (v) => /^0[^.\s]+$/u.test(v);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-none.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-none.mjs
 function isNone(value) {
   if (typeof value === "number") {
     return value === 0;
@@ -2807,21 +2807,21 @@ function isNone(value) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/sanitize.mjs
+// node_modules/framer-motion/dist/es/value/types/utils/sanitize.mjs
 var sanitize = (v) => Math.round(v * 1e5) / 1e5;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/float-regex.mjs
+// node_modules/framer-motion/dist/es/value/types/utils/float-regex.mjs
 var floatRegex = /-?(?:\d+(?:\.\d+)?|\.\d+)/gu;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/is-nullish.mjs
+// node_modules/framer-motion/dist/es/value/types/utils/is-nullish.mjs
 function isNullish(v) {
   return v == null;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/single-color-regex.mjs
+// node_modules/framer-motion/dist/es/value/types/utils/single-color-regex.mjs
 var singleColorRegex = /^(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))$/iu;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/utils.mjs
+// node_modules/framer-motion/dist/es/value/types/color/utils.mjs
 var isColorString = (type, testProp) => (v) => {
   return Boolean(typeof v === "string" && singleColorRegex.test(v) && v.startsWith(type) || testProp && !isNullish(v) && Object.prototype.hasOwnProperty.call(v, testProp));
 };
@@ -2837,7 +2837,7 @@ var splitColor = (aName, bName, cName) => (v) => {
   };
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/rgba.mjs
+// node_modules/framer-motion/dist/es/value/types/color/rgba.mjs
 var clampRgbUnit = (v) => clamp(0, 255, v);
 var rgbUnit = {
   ...number,
@@ -2849,7 +2849,7 @@ var rgba = {
   transform: ({ red, green, blue, alpha: alpha$1 = 1 }) => "rgba(" + rgbUnit.transform(red) + ", " + rgbUnit.transform(green) + ", " + rgbUnit.transform(blue) + ", " + sanitize(alpha.transform(alpha$1)) + ")"
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/hex.mjs
+// node_modules/framer-motion/dist/es/value/types/color/hex.mjs
 function parseHex(v) {
   let r = "";
   let g = "";
@@ -2883,7 +2883,7 @@ var hex = {
   transform: rgba.transform
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/hsla.mjs
+// node_modules/framer-motion/dist/es/value/types/color/hsla.mjs
 var hsla = {
   test: /* @__PURE__ */ isColorString("hsl", "hue"),
   parse: /* @__PURE__ */ splitColor("hue", "saturation", "lightness"),
@@ -2892,7 +2892,7 @@ var hsla = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/color/index.mjs
+// node_modules/framer-motion/dist/es/value/types/color/index.mjs
 var color = {
   test: (v) => rgba.test(v) || hex.test(v) || hsla.test(v),
   parse: (v) => {
@@ -2909,10 +2909,10 @@ var color = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/utils/color-regex.mjs
+// node_modules/framer-motion/dist/es/value/types/utils/color-regex.mjs
 var colorRegex = /(?:#[\da-f]{3,8}|(?:rgb|hsl)a?\((?:-?[\d.]+%?[,\s]+){2}-?[\d.]+%?\s*(?:[,/]\s*)?(?:\b\d+(?:\.\d+)?|\.\d+)?%?\))/giu;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/complex/index.mjs
+// node_modules/framer-motion/dist/es/value/types/complex/index.mjs
 function test(v) {
   var _a, _b;
   return isNaN(v) && typeof v === "string" && (((_a = v.match(floatRegex)) === null || _a === void 0 ? void 0 : _a.length) || 0) + (((_b = v.match(colorRegex)) === null || _b === void 0 ? void 0 : _b.length) || 0) > 0;
@@ -2990,7 +2990,7 @@ var complex = {
   getAnimatableNone
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/types/complex/filter.mjs
+// node_modules/framer-motion/dist/es/value/types/complex/filter.mjs
 var maxDefaults = /* @__PURE__ */ new Set(["brightness", "contrast", "saturate", "opacity"]);
 function applyDefaultFilter(v) {
   const [name, value] = v.slice(0, -1).split("(");
@@ -3014,7 +3014,7 @@ var filter = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/defaults.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/defaults.mjs
 var defaultValueTypes = {
   ...numberValueTypes,
   // Color props
@@ -3034,7 +3034,7 @@ var defaultValueTypes = {
 };
 var getDefaultValueType = (key) => defaultValueTypes[key];
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/animatable-none.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/animatable-none.mjs
 function getAnimatableNone2(key, value) {
   let defaultValueType = getDefaultValueType(key);
   if (defaultValueType !== filter)
@@ -3042,7 +3042,7 @@ function getAnimatableNone2(key, value) {
   return defaultValueType.getAnimatableNone ? defaultValueType.getAnimatableNone(value) : void 0;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/utils/make-none-animatable.mjs
+// node_modules/framer-motion/dist/es/render/html/utils/make-none-animatable.mjs
 var invalidTemplates = /* @__PURE__ */ new Set(["auto", "none", "0"]);
 function makeNoneKeyframesAnimatable(unresolvedKeyframes, noneKeyframeIndexes, name) {
   let i = 0;
@@ -3061,7 +3061,7 @@ function makeNoneKeyframesAnimatable(unresolvedKeyframes, noneKeyframeIndexes, n
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/unit-conversion.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/unit-conversion.mjs
 var isNumOrPxType = (v) => v === number || v === px;
 var getPosFromMatrix = (matrix, pos) => parseFloat(matrix.split(", ")[pos]);
 var getTranslateFromMatrix = (pos2, pos3) => (_bbox, { transform: transform2 }) => {
@@ -3107,7 +3107,7 @@ var positionalValues = {
 positionalValues.translateX = positionalValues.x;
 positionalValues.translateY = positionalValues.y;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/KeyframesResolver.mjs
+// node_modules/framer-motion/dist/es/render/utils/KeyframesResolver.mjs
 var toResolve = /* @__PURE__ */ new Set();
 var isScheduled = false;
 var anyNeedsMeasurement = false;
@@ -3237,10 +3237,10 @@ var KeyframeResolver = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/is-numerical-string.mjs
+// node_modules/framer-motion/dist/es/utils/is-numerical-string.mjs
 var isNumericalString = (v) => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/u.test(v);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/css-variables-conversion.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/css-variables-conversion.mjs
 var splitCSSVariableRegex = (
   // eslint-disable-next-line redos-detector/no-unsafe-regex -- false positive, as it can match a lot of words
   /^var\(--(?:([\w-]+)|([\w-]+), ?([a-zA-Z\d ()%#.,-]+))\)/u
@@ -3266,20 +3266,20 @@ function getVariableValue(current, element, depth = 1) {
   return isCSSVariableToken(fallback) ? getVariableValue(fallback, element, depth + 1) : fallback;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/test.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/test.mjs
 var testValueType = (v) => (type) => type.test(v);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/type-auto.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/type-auto.mjs
 var auto = {
   test: (v) => v === "auto",
   parse: (v) => v
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/dimensions.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/dimensions.mjs
 var dimensionValueTypes = [number, px, percent, degrees, vw, vh, auto];
 var findDimensionValueType = (v) => dimensionValueTypes.find(testValueType(v));
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/DOMKeyframesResolver.mjs
+// node_modules/framer-motion/dist/es/render/dom/DOMKeyframesResolver.mjs
 var DOMKeyframesResolver = class extends KeyframeResolver {
   constructor(unresolvedKeyframes, onComplete, name, motionValue2, element) {
     super(unresolvedKeyframes, onComplete, name, motionValue2, element, true);
@@ -3372,7 +3372,7 @@ var DOMKeyframesResolver = class extends KeyframeResolver {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-animatable.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-animatable.mjs
 var isAnimatable = (value, name) => {
   if (name === "zIndex")
     return false;
@@ -3386,7 +3386,7 @@ var isAnimatable = (value, name) => {
   return false;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/utils/can-animate.mjs
+// node_modules/framer-motion/dist/es/animation/animators/utils/can-animate.mjs
 function hasKeyframesChanged(keyframes2) {
   const current = keyframes2[0];
   if (keyframes2.length === 1)
@@ -3412,7 +3412,7 @@ function canAnimate(keyframes2, name, type, velocity) {
   return hasKeyframesChanged(keyframes2) || (type === "spring" || isGenerator(type)) && velocity;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/get-final-keyframe.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/get-final-keyframe.mjs
 var isNotNull = (value) => value !== null;
 function getFinalKeyframe(keyframes2, { repeat, repeatType = "loop" }, finalKeyframe) {
   const resolvedKeyframes = keyframes2.filter(isNotNull);
@@ -3420,7 +3420,7 @@ function getFinalKeyframe(keyframes2, { repeat, repeatType = "loop" }, finalKeyf
   return !index || finalKeyframe === void 0 ? resolvedKeyframes[index] : finalKeyframe;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/BaseAnimation.mjs
+// node_modules/framer-motion/dist/es/animation/animators/BaseAnimation.mjs
 var MAX_RESOLVE_DELAY = 40;
 var BaseAnimation = class {
   constructor({ autoplay = true, delay: delay2 = 0, type = "keyframes", repeat = 0, repeatDelay = 0, repeatType = "loop", ...options }) {
@@ -3514,12 +3514,12 @@ var BaseAnimation = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/number.mjs
+// node_modules/framer-motion/dist/es/utils/mix/number.mjs
 var mixNumber = (from, to, progress2) => {
   return from + (to - from) * progress2;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/hsla-to-rgba.mjs
+// node_modules/framer-motion/dist/es/utils/hsla-to-rgba.mjs
 function hueToRgb(p, q, t) {
   if (t < 0)
     t += 1;
@@ -3557,12 +3557,12 @@ function hslaToRgba({ hue, saturation, lightness, alpha: alpha2 }) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/immediate.mjs
+// node_modules/framer-motion/dist/es/utils/mix/immediate.mjs
 function mixImmediate(a, b) {
   return (p) => p > 0 ? b : a;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/color.mjs
+// node_modules/framer-motion/dist/es/utils/mix/color.mjs
 var mixLinearColor = (from, to, v) => {
   const fromExpo = from * from;
   const expo = v * (to * to - fromExpo) + fromExpo;
@@ -3597,11 +3597,11 @@ var mixColor = (from, to) => {
   };
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/pipe.mjs
+// node_modules/framer-motion/dist/es/utils/pipe.mjs
 var combineFunctions = (a, b) => (v) => b(a(v));
 var pipe = (...transformers) => transformers.reduce(combineFunctions);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/visibility.mjs
+// node_modules/framer-motion/dist/es/utils/mix/visibility.mjs
 var invisibleValues = /* @__PURE__ */ new Set(["none", "hidden"]);
 function mixVisibility(origin, target) {
   if (invisibleValues.has(origin)) {
@@ -3611,7 +3611,7 @@ function mixVisibility(origin, target) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/complex.mjs
+// node_modules/framer-motion/dist/es/utils/mix/complex.mjs
 function mixNumber2(a, b) {
   return (p) => mixNumber(a, b, p);
 }
@@ -3682,7 +3682,7 @@ var mixComplex = (origin, target) => {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/mix/index.mjs
+// node_modules/framer-motion/dist/es/utils/mix/index.mjs
 function mix(from, to, p) {
   if (typeof from === "number" && typeof to === "number" && typeof p === "number") {
     return mixNumber(from, to, p);
@@ -3691,14 +3691,14 @@ function mix(from, to, p) {
   return mixer(from, to);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/utils/velocity.mjs
+// node_modules/framer-motion/dist/es/animation/generators/utils/velocity.mjs
 var velocitySampleDuration = 5;
 function calcGeneratorVelocity(resolveValue, t, current) {
   const prevT = Math.max(t - velocitySampleDuration, 0);
   return velocityPerSecond(current - resolveValue(prevT), t - prevT);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/defaults.mjs
+// node_modules/framer-motion/dist/es/animation/generators/spring/defaults.mjs
 var springDefaults = {
   // Default spring physics
   stiffness: 100,
@@ -3729,7 +3729,7 @@ var springDefaults = {
   maxDamping: 1
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/find.mjs
+// node_modules/framer-motion/dist/es/animation/generators/spring/find.mjs
 var safeMin = 1e-3;
 function findSpring({ duration = springDefaults.duration, bounce = springDefaults.bounce, velocity = springDefaults.velocity, mass = springDefaults.mass }) {
   let envelope;
@@ -3799,7 +3799,7 @@ function calcAngularFreq(undampedFreq, dampingRatio) {
   return undampedFreq * Math.sqrt(1 - dampingRatio * dampingRatio);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/spring/index.mjs
+// node_modules/framer-motion/dist/es/animation/generators/spring/index.mjs
 var durationKeys = ["duration", "bounce"];
 var physicsKeys = ["stiffness", "damping", "mass"];
 function isSpringType(options, keys2) {
@@ -3903,7 +3903,7 @@ function spring(optionsOrVisualDuration = springDefaults.visualDuration, bounce 
   return generator;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/inertia.mjs
+// node_modules/framer-motion/dist/es/animation/generators/inertia.mjs
 function inertia({ keyframes: keyframes2, velocity = 0, power = 0.8, timeConstant = 325, bounceDamping = 10, bounceStiffness = 500, modifyTarget, min, max, restDelta = 0.5, restSpeed }) {
   const origin = keyframes2[0];
   const state2 = {
@@ -3967,17 +3967,17 @@ function inertia({ keyframes: keyframes2, velocity = 0, power = 0.8, timeConstan
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/ease.mjs
+// node_modules/framer-motion/dist/es/easing/ease.mjs
 var easeIn = /* @__PURE__ */ cubicBezier(0.42, 0, 1, 1);
 var easeOut = /* @__PURE__ */ cubicBezier(0, 0, 0.58, 1);
 var easeInOut = /* @__PURE__ */ cubicBezier(0.42, 0, 0.58, 1);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/is-easing-array.mjs
+// node_modules/framer-motion/dist/es/easing/utils/is-easing-array.mjs
 var isEasingArray = (ease2) => {
   return Array.isArray(ease2) && typeof ease2[0] !== "number";
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/map.mjs
+// node_modules/framer-motion/dist/es/easing/utils/map.mjs
 var easingLookup = {
   linear: noop,
   easeIn,
@@ -4003,7 +4003,7 @@ var easingDefinitionToFunction = (definition) => {
   return definition;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/interpolate.mjs
+// node_modules/framer-motion/dist/es/utils/interpolate.mjs
 function createMixers(output, ease2, customMixer) {
   const mixers = [];
   const mixerFactory = customMixer || mix;
@@ -4048,7 +4048,7 @@ function interpolate(input, output, { clamp: isClamp = true, ease: ease2, mixer 
   return isClamp ? (v) => interpolator(clamp(input[0], input[inputLength - 1], v)) : interpolator;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/fill.mjs
+// node_modules/framer-motion/dist/es/utils/offsets/fill.mjs
 function fillOffset(offset, remaining) {
   const min = offset[offset.length - 1];
   for (let i = 1; i <= remaining; i++) {
@@ -4057,19 +4057,19 @@ function fillOffset(offset, remaining) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/default.mjs
+// node_modules/framer-motion/dist/es/utils/offsets/default.mjs
 function defaultOffset(arr) {
   const offset = [0];
   fillOffset(offset, arr.length - 1);
   return offset;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/offsets/time.mjs
+// node_modules/framer-motion/dist/es/utils/offsets/time.mjs
 function convertOffsetToTimes(offset, duration) {
   return offset.map((o) => o * duration);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/generators/keyframes.mjs
+// node_modules/framer-motion/dist/es/animation/generators/keyframes.mjs
 function defaultEasing(values, easing) {
   return values.map(() => easing || easeInOut).splice(0, values.length - 1);
 }
@@ -4098,7 +4098,7 @@ function keyframes({ duration = 300, keyframes: keyframeValues, times, ease: eas
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/drivers/driver-frameloop.mjs
+// node_modules/framer-motion/dist/es/animation/animators/drivers/driver-frameloop.mjs
 var frameloopDriver = (update) => {
   const passTimestamp = ({ timestamp }) => update(timestamp);
   return {
@@ -4112,7 +4112,7 @@ var frameloopDriver = (update) => {
   };
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/MainThreadAnimation.mjs
+// node_modules/framer-motion/dist/es/animation/animators/MainThreadAnimation.mjs
 var generators = {
   decay: inertia,
   inertia,
@@ -4377,7 +4377,7 @@ function animateValue(options) {
   return new MainThreadAnimation(options);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/utils/accelerated-values.mjs
+// node_modules/framer-motion/dist/es/animation/animators/utils/accelerated-values.mjs
 var acceleratedValues = /* @__PURE__ */ new Set([
   "opacity",
   "clipPath",
@@ -4388,7 +4388,7 @@ var acceleratedValues = /* @__PURE__ */ new Set([
   // "background-color"
 ]);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/index.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/index.mjs
 function startWaapiAnimation(element, valueName, keyframes2, { delay: delay2 = 0, duration = 300, repeat = 0, repeatType = "loop", ease: ease2 = "easeInOut", times } = {}) {
   const keyframeOptions = { [valueName]: keyframes2 };
   if (times)
@@ -4406,10 +4406,10 @@ function startWaapiAnimation(element, valueName, keyframes2, { delay: delay2 = 0
   });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-waapi.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-waapi.mjs
 var supportsWaapi = /* @__PURE__ */ memo(() => Object.hasOwnProperty.call(Element.prototype, "animate"));
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/AcceleratedAnimation.mjs
+// node_modules/framer-motion/dist/es/animation/animators/AcceleratedAnimation.mjs
 var sampleDelta = 10;
 var maxDuration = 2e4;
 function requiresPregeneratedKeyframes(options) {
@@ -4638,7 +4638,7 @@ var AcceleratedAnimation = class extends BaseAnimation {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/default-transitions.mjs
+// node_modules/framer-motion/dist/es/animation/utils/default-transitions.mjs
 var underDampedSpring = {
   type: "spring",
   stiffness: 500,
@@ -4669,12 +4669,12 @@ var getDefaultTransition = (valueKey, { keyframes: keyframes2 }) => {
   return ease;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-transition-defined.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-transition-defined.mjs
 function isTransitionDefined({ when, delay: _delay, delayChildren, staggerChildren, staggerDirection, repeat, repeatType, repeatDelay, from, elapsed, ...transition }) {
   return !!Object.keys(transition).length;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/motion-value.mjs
+// node_modules/framer-motion/dist/es/animation/interfaces/motion-value.mjs
 var animateMotionValue = (name, value, target, transition = {}, element, isHandoff) => (onComplete) => {
   const valueTransition = getValueTransition(transition, name) || {};
   const delay2 = valueTransition.delay || transition.delay || 0;
@@ -4742,7 +4742,7 @@ var animateMotionValue = (name, value, target, transition = {}, element, isHando
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element-target.mjs
+// node_modules/framer-motion/dist/es/animation/interfaces/visual-element-target.mjs
 function shouldBlockAnimation({ protectedKeys, needsAnimating }, key) {
   const shouldBlock = protectedKeys.hasOwnProperty(key) && needsAnimating[key] !== true;
   needsAnimating[key] = false;
@@ -4793,7 +4793,7 @@ function animateTarget(visualElement, targetAndTransition, { delay: delay2 = 0, 
   return animations2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element-variant.mjs
+// node_modules/framer-motion/dist/es/animation/interfaces/visual-element-variant.mjs
 function animateVariant(visualElement, variant, options = {}) {
   var _a;
   const resolved = resolveVariant(visualElement, variant, options.type === "exit" ? (_a = visualElement.presenceContext) === null || _a === void 0 ? void 0 : _a.custom : void 0);
@@ -4831,7 +4831,7 @@ function sortByTreeOrder(a, b) {
   return a.sortNodePosition(b);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/interfaces/visual-element.mjs
+// node_modules/framer-motion/dist/es/animation/interfaces/visual-element.mjs
 function animateVisualElement(visualElement, definition, options = {}) {
   visualElement.notify("AnimationStart", definition);
   let animation;
@@ -4849,7 +4849,7 @@ function animateVisualElement(visualElement, definition, options = {}) {
   });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/get-variant-context.mjs
+// node_modules/framer-motion/dist/es/render/utils/get-variant-context.mjs
 var numVariantProps = variantProps.length;
 function getVariantContext(visualElement) {
   if (!visualElement)
@@ -4872,7 +4872,7 @@ function getVariantContext(visualElement) {
   return context;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/animation-state.mjs
+// node_modules/framer-motion/dist/es/render/utils/animation-state.mjs
 var reversePriorityOrder = [...variantPriorityOrder].reverse();
 var numAnimationTypes = variantPriorityOrder.length;
 function animateList(visualElement) {
@@ -5059,7 +5059,7 @@ function createState() {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/Feature.mjs
+// node_modules/framer-motion/dist/es/motion/features/Feature.mjs
 var Feature = class {
   constructor(node) {
     this.isMounted = false;
@@ -5069,7 +5069,7 @@ var Feature = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animation/index.mjs
+// node_modules/framer-motion/dist/es/motion/features/animation/index.mjs
 var AnimationFeature = class extends Feature {
   /**
    * We dynamically generate the AnimationState manager as it contains a reference
@@ -5106,7 +5106,7 @@ var AnimationFeature = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animation/exit.mjs
+// node_modules/framer-motion/dist/es/motion/features/animation/exit.mjs
 var id = 0;
 var ExitAnimationFeature = class extends Feature {
   constructor() {
@@ -5136,7 +5136,7 @@ var ExitAnimationFeature = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/animations.mjs
+// node_modules/framer-motion/dist/es/motion/features/animations.mjs
 var animations = {
   animation: {
     Feature: AnimationFeature
@@ -5146,13 +5146,13 @@ var animations = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/add-dom-event.mjs
+// node_modules/framer-motion/dist/es/events/add-dom-event.mjs
 function addDomEvent(target, eventName, handler, options = { passive: true }) {
   target.addEventListener(eventName, handler, options);
   return () => target.removeEventListener(eventName, handler);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/event-info.mjs
+// node_modules/framer-motion/dist/es/events/event-info.mjs
 function extractEventInfo(event) {
   return {
     point: {
@@ -5165,12 +5165,12 @@ var addPointerInfo = (handler) => {
   return (event) => isPrimaryPointer(event) && handler(event, extractEventInfo(event));
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/add-pointer-event.mjs
+// node_modules/framer-motion/dist/es/events/add-pointer-event.mjs
 function addPointerEvent(target, eventName, handler, options) {
   return addDomEvent(target, eventName, addPointerInfo(handler), options);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/distance.mjs
+// node_modules/framer-motion/dist/es/utils/distance.mjs
 var distance = (a, b) => Math.abs(a - b);
 function distance2D(a, b) {
   const xDelta = distance(a.x, b.x);
@@ -5178,7 +5178,7 @@ function distance2D(a, b) {
   return Math.sqrt(xDelta ** 2 + yDelta ** 2);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/pan/PanSession.mjs
+// node_modules/framer-motion/dist/es/gestures/pan/PanSession.mjs
 var PanSession = class {
   constructor(event, handlers, { transformPagePoint, contextWindow, dragSnapToOrigin = false } = {}) {
     this.startEvent = null;
@@ -5299,7 +5299,7 @@ function getVelocity(history, timeDelta) {
   return currentVelocity;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-calc.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/delta-calc.mjs
 var SCALE_PRECISION = 1e-4;
 var SCALE_MIN = 1 - SCALE_PRECISION;
 var SCALE_MAX = 1 + SCALE_PRECISION;
@@ -5345,7 +5345,7 @@ function calcRelativePosition(target, layout2, parent) {
   calcRelativeAxisPosition(target.y, layout2.y, parent.y);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/utils/constraints.mjs
+// node_modules/framer-motion/dist/es/gestures/drag/utils/constraints.mjs
 function applyConstraints(point2, { min, max }, elastic) {
   if (min !== void 0 && point2 < min) {
     point2 = elastic ? mixNumber(min, point2, elastic.min) : Math.max(point2, min);
@@ -5423,7 +5423,7 @@ function resolvePointElastic(dragElastic, label) {
   return typeof dragElastic === "number" ? dragElastic : dragElastic[label] || 0;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/models.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/models.mjs
 var createAxisDelta = () => ({
   translate: 0,
   scale: 1,
@@ -5440,12 +5440,12 @@ var createBox = () => ({
   y: createAxis()
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/each-axis.mjs
+// node_modules/framer-motion/dist/es/projection/utils/each-axis.mjs
 function eachAxis(callback) {
   return [callback("x"), callback("y")];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/conversion.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/conversion.mjs
 function convertBoundingBoxToBox({ top, left, right, bottom }) {
   return {
     x: { min: left, max: right },
@@ -5468,7 +5468,7 @@ function transformBoxPoints(point2, transformPoint2) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/has-transform.mjs
+// node_modules/framer-motion/dist/es/projection/utils/has-transform.mjs
 function isIdentityScale(scale2) {
   return scale2 === void 0 || scale2 === 1;
 }
@@ -5485,7 +5485,7 @@ function is2DTranslate(value) {
   return value && value !== "0%";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-apply.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/delta-apply.mjs
 function scalePoint(point2, scale2, originPoint) {
   const distanceFromOrigin = point2 - originPoint;
   const scaled = scale2 * distanceFromOrigin;
@@ -5556,7 +5556,7 @@ function transformBox(box, transform2) {
   transformAxis(box.y, transform2.y, transform2.scaleY, transform2.scale, transform2.originY);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/utils/measure.mjs
+// node_modules/framer-motion/dist/es/projection/utils/measure.mjs
 function measureViewportBox(instance, transformPoint2) {
   return convertBoundingBoxToBox(transformBoxPoints(instance.getBoundingClientRect(), transformPoint2));
 }
@@ -5570,12 +5570,12 @@ function measurePageBox(element, rootProjectionNode2, transformPagePoint) {
   return viewportBox;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/get-context-window.mjs
+// node_modules/framer-motion/dist/es/utils/get-context-window.mjs
 var getContextWindow = ({ current }) => {
   return current ? current.ownerDocument.defaultView : null;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/VisualElementDragControls.mjs
+// node_modules/framer-motion/dist/es/gestures/drag/VisualElementDragControls.mjs
 var elementDragControls = /* @__PURE__ */ new WeakMap();
 var VisualElementDragControls = class {
   constructor(visualElement) {
@@ -5927,7 +5927,7 @@ function getCurrentDirection(offset, lockThreshold = 10) {
   return direction;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/index.mjs
+// node_modules/framer-motion/dist/es/gestures/drag/index.mjs
 var DragGesture = class extends Feature {
   constructor(node) {
     super(node);
@@ -5948,7 +5948,7 @@ var DragGesture = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/pan/index.mjs
+// node_modules/framer-motion/dist/es/gestures/pan/index.mjs
 var asyncHandler = (handler) => (event, info) => {
   if (handler) {
     frame.postRender(() => handler(event, info));
@@ -5991,11 +5991,11 @@ var PanGesture = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
+// node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
 var import_jsx_runtime8 = require("react/jsx-runtime");
 var import_react28 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/state.mjs
+// node_modules/framer-motion/dist/es/projection/node/state.mjs
 var globalProjectionState = {
   /**
    * Global flag as to whether the tree has animated since the last time
@@ -6009,7 +6009,7 @@ var globalProjectionState = {
   hasEverUpdated: false
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-border-radius.mjs
+// node_modules/framer-motion/dist/es/projection/styles/scale-border-radius.mjs
 function pixelsToPercent(pixels, axis) {
   if (axis.max === axis.min)
     return 0;
@@ -6032,7 +6032,7 @@ var correctBorderRadius = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/scale-box-shadow.mjs
+// node_modules/framer-motion/dist/es/projection/styles/scale-box-shadow.mjs
 var correctBoxShadow = {
   correct: (latest, { treeScale, projectionDelta }) => {
     const original = latest;
@@ -6054,7 +6054,7 @@ var correctBoxShadow = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
+// node_modules/framer-motion/dist/es/motion/features/layout/MeasureLayout.mjs
 var MeasureLayoutWithContext = class extends import_react28.Component {
   /**
    * This only mounts projection nodes for components that
@@ -6159,22 +6159,22 @@ var defaultScaleCorrectors = {
   boxShadow: correctBoxShadow
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/single-value.mjs
+// node_modules/framer-motion/dist/es/animation/animate/single-value.mjs
 function animateSingleValue(value, keyframes2, options) {
   const motionValue$1 = isMotionValue(value) ? value : motionValue(value);
   motionValue$1.start(animateMotionValue("", motionValue$1, keyframes2, options));
   return motionValue$1.animation;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/utils/is-svg-element.mjs
+// node_modules/framer-motion/dist/es/render/dom/utils/is-svg-element.mjs
 function isSVGElement(element) {
   return element instanceof SVGElement && element.tagName !== "svg";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/compare-by-depth.mjs
+// node_modules/framer-motion/dist/es/render/utils/compare-by-depth.mjs
 var compareByDepth = (a, b) => a.depth - b.depth;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/flat-tree.mjs
+// node_modules/framer-motion/dist/es/render/utils/flat-tree.mjs
 var FlatTree = class {
   constructor() {
     this.children = [];
@@ -6195,7 +6195,7 @@ var FlatTree = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/delay.mjs
+// node_modules/framer-motion/dist/es/utils/delay.mjs
 function delay(callback, timeout) {
   const start = time.now();
   const checkElapsed = ({ timestamp }) => {
@@ -6209,7 +6209,7 @@ function delay(callback, timeout) {
   return () => cancelFrame(checkElapsed);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/animation/mix-values.mjs
+// node_modules/framer-motion/dist/es/projection/animation/mix-values.mjs
 var borders = ["TopLeft", "TopRight", "BottomLeft", "BottomRight"];
 var numBorders = borders.length;
 var asNumber = (value) => typeof value === "string" ? parseFloat(value) : value;
@@ -6263,7 +6263,7 @@ function compress(min, max, easing) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/copy.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/copy.mjs
 function copyAxisInto(axis, originAxis) {
   axis.min = originAxis.min;
   axis.max = originAxis.max;
@@ -6279,7 +6279,7 @@ function copyAxisDeltaInto(delta, originDelta) {
   delta.origin = originDelta.origin;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/delta-remove.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/delta-remove.mjs
 function removePointDelta(point2, translate, scale2, originPoint, boxScale) {
   point2 -= translate;
   point2 = scalePoint(point2, 1 / scale2, originPoint);
@@ -6312,7 +6312,7 @@ function removeBoxTransforms(box, transforms, originBox, sourceBox) {
   removeAxisTransforms(box.y, transforms, yKeys, originBox ? originBox.y : void 0, sourceBox ? sourceBox.y : void 0);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/geometry/utils.mjs
+// node_modules/framer-motion/dist/es/projection/geometry/utils.mjs
 function isAxisDeltaZero(delta) {
   return delta.translate === 0 && delta.scale === 1;
 }
@@ -6338,7 +6338,7 @@ function axisDeltaEquals(a, b) {
   return a.translate === b.translate && a.scale === b.scale && a.originPoint === b.originPoint;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/shared/stack.mjs
+// node_modules/framer-motion/dist/es/projection/shared/stack.mjs
 var NodeStack = class {
   constructor() {
     this.members = [];
@@ -6430,7 +6430,7 @@ var NodeStack = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/styles/transform.mjs
+// node_modules/framer-motion/dist/es/projection/styles/transform.mjs
 function buildProjectionTransform(delta, treeScale, latestTransform) {
   let transform2 = "";
   const xTranslate = delta.x.translate / treeScale.x;
@@ -6465,7 +6465,7 @@ function buildProjectionTransform(delta, treeScale, latestTransform) {
   return transform2 || "none";
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/create-projection-node.mjs
+// node_modules/framer-motion/dist/es/projection/node/create-projection-node.mjs
 var metrics = {
   type: "projectionFrame",
   totalNodes: 0,
@@ -7518,7 +7518,7 @@ function checkNodeWasScrollRoot(node) {
   return node !== node.root && ((_a = node.scroll) === null || _a === void 0 ? void 0 : _a.wasRoot);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/DocumentProjectionNode.mjs
+// node_modules/framer-motion/dist/es/projection/node/DocumentProjectionNode.mjs
 var DocumentProjectionNode = createProjectionNode2({
   attachResizeListener: (ref, notify2) => addDomEvent(ref, "resize", notify2),
   measureScroll: () => ({
@@ -7528,7 +7528,7 @@ var DocumentProjectionNode = createProjectionNode2({
   checkIsScrollRoot: () => true
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/node/HTMLProjectionNode.mjs
+// node_modules/framer-motion/dist/es/projection/node/HTMLProjectionNode.mjs
 var rootProjectionNode = {
   current: void 0
 };
@@ -7552,7 +7552,7 @@ var HTMLProjectionNode = createProjectionNode2({
   checkIsScrollRoot: (instance) => Boolean(window.getComputedStyle(instance).position === "fixed")
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/drag.mjs
+// node_modules/framer-motion/dist/es/motion/features/drag.mjs
 var drag = {
   pan: {
     Feature: PanGesture
@@ -7564,7 +7564,7 @@ var drag = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/hover.mjs
+// node_modules/framer-motion/dist/es/gestures/hover.mjs
 function handleHoverEvent(node, event, lifecycle) {
   const { props } = node;
   if (node.animationState && props.whileHover) {
@@ -7590,7 +7590,7 @@ var HoverGesture = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/focus.mjs
+// node_modules/framer-motion/dist/es/gestures/focus.mjs
 var FocusGesture = class extends Feature {
   constructor() {
     super(...arguments);
@@ -7621,7 +7621,7 @@ var FocusGesture = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/press.mjs
+// node_modules/framer-motion/dist/es/gestures/press.mjs
 function handlePressEvent(node, event, lifecycle) {
   const { props } = node;
   if (node.animationState && props.whileTap) {
@@ -7647,7 +7647,7 @@ var PressGesture = class extends Feature {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/viewport/observers.mjs
+// node_modules/framer-motion/dist/es/motion/features/viewport/observers.mjs
 var observerCallbacks = /* @__PURE__ */ new WeakMap();
 var observers = /* @__PURE__ */ new WeakMap();
 var fireObserverCallback = (entry) => {
@@ -7679,7 +7679,7 @@ function observeIntersection(element, options, callback) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/viewport/index.mjs
+// node_modules/framer-motion/dist/es/motion/features/viewport/index.mjs
 var thresholdNames = {
   some: 0,
   all: 1
@@ -7737,7 +7737,7 @@ function hasViewportOptionChanged({ viewport = {} }, { viewport: prevViewport = 
   return (name) => viewport[name] !== prevViewport[name];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/gestures.mjs
+// node_modules/framer-motion/dist/es/motion/features/gestures.mjs
 var gestureAnimations = {
   inView: {
     Feature: InViewFeature
@@ -7753,7 +7753,7 @@ var gestureAnimations = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/features/layout.mjs
+// node_modules/framer-motion/dist/es/motion/features/layout.mjs
 var layout = {
   layout: {
     ProjectionNode: HTMLProjectionNode,
@@ -7761,14 +7761,14 @@ var layout = {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
+// node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
 var import_react29 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/state.mjs
+// node_modules/framer-motion/dist/es/utils/reduced-motion/state.mjs
 var prefersReducedMotion = { current: null };
 var hasReducedMotionListener = { current: false };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/index.mjs
+// node_modules/framer-motion/dist/es/utils/reduced-motion/index.mjs
 function initPrefersReducedMotion() {
   hasReducedMotionListener.current = true;
   if (!isBrowser)
@@ -7783,14 +7783,14 @@ function initPrefersReducedMotion() {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/value-types/find.mjs
+// node_modules/framer-motion/dist/es/render/dom/value-types/find.mjs
 var valueTypes = [...dimensionValueTypes, color, complex];
 var findValueType = (v) => valueTypes.find(testValueType(v));
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/store.mjs
+// node_modules/framer-motion/dist/es/render/store.mjs
 var visualElementStore = /* @__PURE__ */ new WeakMap();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/utils/motion-values.mjs
+// node_modules/framer-motion/dist/es/render/utils/motion-values.mjs
 function updateMotionValuesFromProps(element, next, prev) {
   for (const key in next) {
     const nextValue = next[key];
@@ -7823,7 +7823,7 @@ function updateMotionValuesFromProps(element, next, prev) {
   return next;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/VisualElement.mjs
+// node_modules/framer-motion/dist/es/render/VisualElement.mjs
 var propEventHandlers = [
   "AnimationStart",
   "AnimationComplete",
@@ -8175,7 +8175,7 @@ var VisualElement = class {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/DOMVisualElement.mjs
+// node_modules/framer-motion/dist/es/render/dom/DOMVisualElement.mjs
 var DOMVisualElement = class extends VisualElement {
   constructor() {
     super(...arguments);
@@ -8207,7 +8207,7 @@ var DOMVisualElement = class extends VisualElement {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/html/HTMLVisualElement.mjs
+// node_modules/framer-motion/dist/es/render/html/HTMLVisualElement.mjs
 function getComputedStyle2(element) {
   return window.getComputedStyle(element);
 }
@@ -8238,7 +8238,7 @@ var HTMLVisualElement = class extends DOMVisualElement {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/svg/SVGVisualElement.mjs
+// node_modules/framer-motion/dist/es/render/svg/SVGVisualElement.mjs
 var SVGVisualElement = class extends DOMVisualElement {
   constructor() {
     super(...arguments);
@@ -8272,14 +8272,14 @@ var SVGVisualElement = class extends DOMVisualElement {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
+// node_modules/framer-motion/dist/es/render/dom/create-visual-element.mjs
 var createDomVisualElement = (Component3, options) => {
   return isSVGComponent(Component3) ? new SVGVisualElement(options) : new HTMLVisualElement(options, {
     allowProjection: Component3 !== import_react29.Fragment
   });
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/motion/create.mjs
+// node_modules/framer-motion/dist/es/render/components/motion/create.mjs
 var createMotionComponent = /* @__PURE__ */ createMotionComponentFactory({
   ...animations,
   ...gestureAnimations,
@@ -8287,39 +8287,39 @@ var createMotionComponent = /* @__PURE__ */ createMotionComponentFactory({
   ...layout
 }, createDomVisualElement);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/components/motion/proxy.mjs
+// node_modules/framer-motion/dist/es/render/components/motion/proxy.mjs
 var motion = /* @__PURE__ */ createDOMMotionComponentProxy(createMotionComponent);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-animation.mjs
+// node_modules/framer-motion/dist/es/render/dom/features-animation.mjs
 var domAnimation = {
   renderer: createDomVisualElement,
   ...animations,
   ...gestureAnimations
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-max.mjs
+// node_modules/framer-motion/dist/es/render/dom/features-max.mjs
 var domMax = {
   ...domAnimation,
   ...drag,
   ...layout
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/features-min.mjs
+// node_modules/framer-motion/dist/es/render/dom/features-min.mjs
 var domMin = {
   renderer: createDomVisualElement,
   ...animations
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-motion-value-event.mjs
+// node_modules/framer-motion/dist/es/utils/use-motion-value-event.mjs
 var import_react30 = require("react");
 function useMotionValueEvent(value, event, callback) {
   (0, import_react30.useInsertionEffect)(() => value.on(event, callback), [value, event, callback]);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-scroll.mjs
+// node_modules/framer-motion/dist/es/value/use-scroll.mjs
 var import_react31 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/observe.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/observe.mjs
 function observeTimeline(update, timeline) {
   let prevProgress;
   const onFrame = () => {
@@ -8335,7 +8335,7 @@ function observeTimeline(update, timeline) {
   return () => cancelFrame(onFrame);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/handle-element.mjs
+// node_modules/framer-motion/dist/es/render/dom/resize/handle-element.mjs
 var resizeHandlers = /* @__PURE__ */ new WeakMap();
 var observer;
 function getElementSize(target, borderBoxSize) {
@@ -8395,7 +8395,7 @@ function resizeElement(target, handler) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/handle-window.mjs
+// node_modules/framer-motion/dist/es/render/dom/resize/handle-window.mjs
 var windowCallbacks = /* @__PURE__ */ new Set();
 var windowResizeHandler;
 function createWindowResizeHandler() {
@@ -8425,12 +8425,12 @@ function resizeWindow(callback) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/resize/index.mjs
+// node_modules/framer-motion/dist/es/render/dom/resize/index.mjs
 function resize(a, b) {
   return typeof a === "function" ? resizeWindow(a) : resizeElement(a, b);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/info.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/info.mjs
 var maxElapsed2 = 50;
 var createAxisInfo = () => ({
   current: 0,
@@ -8477,7 +8477,7 @@ function updateScrollInfo(element, info, time2) {
   info.time = time2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/inset.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/inset.mjs
 function calcInset(element, container) {
   const inset = { x: 0, y: 0 };
   let current = element;
@@ -8512,7 +8512,7 @@ function calcInset(element, container) {
   return inset;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/edge.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/edge.mjs
 var namedEdges = {
   start: 0,
   center: 0.5,
@@ -8543,7 +8543,7 @@ function resolveEdge(edge, length, inset = 0) {
   return inset + delta;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/offset.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/offset.mjs
 var defaultOffset2 = [0, 0];
 function resolveOffset(offset, containerLength, targetLength, targetInset) {
   let offsetDefinition = Array.isArray(offset) ? offset : defaultOffset2;
@@ -8564,7 +8564,7 @@ function resolveOffset(offset, containerLength, targetLength, targetInset) {
   return targetPoint - containerPoint;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/presets.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/presets.mjs
 var ScrollOffset = {
   Enter: [
     [0, 1],
@@ -8584,7 +8584,7 @@ var ScrollOffset = {
   ]
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/offsets/index.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/offsets/index.mjs
 var point = { x: 0, y: 0 };
 function getTargetSize(target) {
   return "getBBox" in target && target.tagName !== "svg" ? target.getBBox() : { width: target.clientWidth, height: target.clientHeight };
@@ -8616,7 +8616,7 @@ function resolveOffsets(container, info, options) {
   info[axis].progress = clamp(0, 1, info[axis].interpolate(info[axis].current));
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/on-scroll-handler.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/on-scroll-handler.mjs
 function measure(container, target = container, info) {
   info.x.targetOffset = 0;
   info.y.targetOffset = 0;
@@ -8651,7 +8651,7 @@ function createOnScrollHandler(element, onScroll, info, options = {}) {
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/track.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/track.mjs
 var scrollListeners = /* @__PURE__ */ new WeakMap();
 var resizeListeners = /* @__PURE__ */ new WeakMap();
 var onScrollHandlers = /* @__PURE__ */ new WeakMap();
@@ -8713,7 +8713,7 @@ function scrollInfo(onScroll, { container = document.documentElement, ...options
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/scroll/index.mjs
+// node_modules/framer-motion/dist/es/render/dom/scroll/index.mjs
 function scrollTimelineFallback({ source, container, axis = "y" }) {
   if (source)
     container = source;
@@ -8777,7 +8777,7 @@ function scroll(onScroll, { axis = "y", ...options } = {}) {
   return typeof onScroll === "function" ? scrollFunction(onScroll, optionsWithDefaults) : scrollAnimation(onScroll, optionsWithDefaults);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-scroll.mjs
+// node_modules/framer-motion/dist/es/value/use-scroll.mjs
 function refWarning(name, ref) {
   warning(Boolean(!ref || ref.current), `You have defined a ${name} options but the provided ref is not yet hydrated, probably because it's defined higher up the tree. Try calling useScroll() in the same component as the ref, or setting its \`layoutEffect: false\` option.`);
 }
@@ -8807,7 +8807,7 @@ function useScroll({ container, target, layoutEffect = true, ...options } = {}) 
   return values;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/scroll/use-element-scroll.mjs
+// node_modules/framer-motion/dist/es/value/scroll/use-element-scroll.mjs
 function useElementScroll(ref) {
   if (false) {
     warnOnce(false, "useElementScroll is deprecated. Convert to useScroll({ container: ref }).");
@@ -8815,7 +8815,7 @@ function useElementScroll(ref) {
   return useScroll({ container: ref });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/scroll/use-viewport-scroll.mjs
+// node_modules/framer-motion/dist/es/value/scroll/use-viewport-scroll.mjs
 function useViewportScroll() {
   if (false) {
     warnOnce(false, "useViewportScroll is deprecated. Convert to useScroll().");
@@ -8823,7 +8823,7 @@ function useViewportScroll() {
   return useScroll();
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-motion-value.mjs
+// node_modules/framer-motion/dist/es/value/use-motion-value.mjs
 var import_react32 = require("react");
 function useMotionValue(initial) {
   const value = useConstant(() => motionValue(initial));
@@ -8835,7 +8835,7 @@ function useMotionValue(initial) {
   return value;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-combine-values.mjs
+// node_modules/framer-motion/dist/es/value/use-combine-values.mjs
 function useCombineMotionValues(values, combineValues) {
   const value = useMotionValue(combineValues());
   const updateValue = () => value.set(combineValues());
@@ -8851,7 +8851,7 @@ function useCombineMotionValues(values, combineValues) {
   return value;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-motion-template.mjs
+// node_modules/framer-motion/dist/es/value/use-motion-template.mjs
 function useMotionTemplate(fragments, ...values) {
   const numFragments = fragments.length;
   function buildValue() {
@@ -8868,7 +8868,7 @@ function useMotionTemplate(fragments, ...values) {
   return useCombineMotionValues(values.filter(isMotionValue), buildValue);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-spring.mjs
+// node_modules/framer-motion/dist/es/value/use-spring.mjs
 var import_react33 = require("react");
 function toNumber(v) {
   if (typeof v === "number")
@@ -8921,7 +8921,7 @@ function useSpring(source, config = {}) {
   return value;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-animation-frame.mjs
+// node_modules/framer-motion/dist/es/utils/use-animation-frame.mjs
 var import_react34 = require("react");
 function useAnimationFrame(callback) {
   const initialTimestamp = (0, import_react34.useRef)(0);
@@ -8939,14 +8939,14 @@ function useAnimationFrame(callback) {
   }, [callback]);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-time.mjs
+// node_modules/framer-motion/dist/es/value/use-time.mjs
 function useTime() {
   const time2 = useMotionValue(0);
   useAnimationFrame((t) => time2.set(t));
   return time2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/transform.mjs
+// node_modules/framer-motion/dist/es/utils/transform.mjs
 var isCustomValueType = (v) => {
   return v && typeof v === "object" && v.mix;
 };
@@ -8965,7 +8965,7 @@ function transform(...args) {
   return useImmediate ? interpolator(inputValue) : interpolator;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-computed.mjs
+// node_modules/framer-motion/dist/es/value/use-computed.mjs
 function useComputed(compute) {
   collectMotionValues.current = [];
   compute();
@@ -8974,7 +8974,7 @@ function useComputed(compute) {
   return value;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-transform.mjs
+// node_modules/framer-motion/dist/es/value/use-transform.mjs
 function useTransform(input, inputRangeOrTransformer, outputRange, options) {
   if (typeof input === "function") {
     return useComputed(input);
@@ -8994,7 +8994,7 @@ function useListTransform(values, transformer) {
   });
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-velocity.mjs
+// node_modules/framer-motion/dist/es/value/use-velocity.mjs
 function useVelocity(value) {
   const velocity = useMotionValue(value.getVelocity());
   const updateVelocity = () => {
@@ -9009,7 +9009,7 @@ function useVelocity(value) {
   return velocity;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/get-will-change-name.mjs
+// node_modules/framer-motion/dist/es/value/use-will-change/get-will-change-name.mjs
 function getWillChangeName(name) {
   if (transformProps.has(name)) {
     return "transform";
@@ -9018,7 +9018,7 @@ function getWillChangeName(name) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/WillChangeMotionValue.mjs
+// node_modules/framer-motion/dist/es/value/use-will-change/WillChangeMotionValue.mjs
 var WillChangeMotionValue = class extends MotionValue {
   constructor() {
     super(...arguments);
@@ -9036,12 +9036,12 @@ var WillChangeMotionValue = class extends MotionValue {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-will-change/index.mjs
+// node_modules/framer-motion/dist/es/value/use-will-change/index.mjs
 function useWillChange() {
   return useConstant(() => new WillChangeMotionValue("auto"));
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion.mjs
+// node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion.mjs
 var import_react35 = require("react");
 function useReducedMotion() {
   !hasReducedMotionListener.current && initPrefersReducedMotion();
@@ -9052,7 +9052,7 @@ function useReducedMotion() {
   return shouldReduceMotion;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion-config.mjs
+// node_modules/framer-motion/dist/es/utils/reduced-motion/use-reduced-motion-config.mjs
 var import_react36 = require("react");
 function useReducedMotionConfig() {
   const reducedMotionPreference = useReducedMotion();
@@ -9066,7 +9066,7 @@ function useReducedMotionConfig() {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/animation-controls.mjs
+// node_modules/framer-motion/dist/es/animation/hooks/animation-controls.mjs
 function stopAnimation(visualElement) {
   visualElement.values.forEach((value) => value.stop());
 }
@@ -9131,29 +9131,29 @@ function animationControls() {
   return controls;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-unmount-effect.mjs
+// node_modules/framer-motion/dist/es/utils/use-unmount-effect.mjs
 var import_react37 = require("react");
 function useUnmountEffect(callback) {
   return (0, import_react37.useEffect)(() => () => callback(), []);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/wrap.mjs
+// node_modules/framer-motion/dist/es/utils/wrap.mjs
 var wrap = (min, max, v) => {
   const rangeSize = max - min;
   return ((v - min) % rangeSize + rangeSize) % rangeSize + min;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/utils/get-easing-for-segment.mjs
+// node_modules/framer-motion/dist/es/easing/utils/get-easing-for-segment.mjs
 function getEasingForSegment(easing, i) {
   return isEasingArray(easing) ? easing[wrap(0, easing.length, i)] : easing;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
+// node_modules/framer-motion/dist/es/animation/utils/is-dom-keyframes.mjs
 function isDOMKeyframes(keyframes2) {
   return typeof keyframes2 === "object" && !Array.isArray(keyframes2);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
+// node_modules/framer-motion/dist/es/animation/animate/resolve-subjects.mjs
 function resolveSubjects(subject, keyframes2, scope, selectorCache) {
   if (typeof subject === "string" && isDOMKeyframes(keyframes2)) {
     return resolveElements(subject, scope, selectorCache);
@@ -9166,12 +9166,12 @@ function resolveSubjects(subject, keyframes2, scope, selectorCache) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-repeat-duration.mjs
 function calculateRepeatDuration(duration, repeat, _repeatDelay) {
   return duration * (repeat + 1);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/utils/calc-time.mjs
 function calcNextTime(current, next, prev, labels) {
   var _a;
   if (typeof next === "number") {
@@ -9185,7 +9185,7 @@ function calcNextTime(current, next, prev, labels) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/utils/edit.mjs
 function eraseKeyframes(sequence, startTime, endTime) {
   for (let i = 0; i < sequence.length; i++) {
     const keyframe = sequence[i];
@@ -9206,14 +9206,14 @@ function addKeyframes(sequence, keyframes2, easing, offset, startTime, endTime) 
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/utils/normalize-times.mjs
 function normalizeTimes(times, repeat) {
   for (let i = 0; i < times.length; i++) {
     times[i] = times[i] / (repeat + 1);
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/utils/sort.mjs
 function compareByTime(a, b) {
   if (a.at === b.at) {
     if (a.value === null)
@@ -9226,7 +9226,7 @@ function compareByTime(a, b) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/sequence/create.mjs
+// node_modules/framer-motion/dist/es/animation/sequence/create.mjs
 var defaultSegmentEasing = "easeInOut";
 var MAX_REPEAT = 20;
 function createAnimationsFromSequence(sequence, { defaultTransition = {}, ...sequenceTransition } = {}, scope, generators2) {
@@ -9383,7 +9383,7 @@ function getValueTransition2(transition, key) {
 var isNumber = (keyframe) => typeof keyframe === "number";
 var isNumberKeyframesArray = (keyframes2) => keyframes2.every(isNumber);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/object/ObjectVisualElement.mjs
+// node_modules/framer-motion/dist/es/render/object/ObjectVisualElement.mjs
 function isObjectKey(key, object) {
   return key in object;
 }
@@ -9421,7 +9421,7 @@ var ObjectVisualElement = class extends VisualElement {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/create-visual-element.mjs
+// node_modules/framer-motion/dist/es/animation/utils/create-visual-element.mjs
 function createDOMVisualElement(element) {
   const options = {
     presenceContext: null,
@@ -9457,7 +9457,7 @@ function createObjectVisualElement(subject) {
   visualElementStore.set(subject, node);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/subject.mjs
+// node_modules/framer-motion/dist/es/animation/animate/subject.mjs
 function isSingleValue(subject, keyframes2) {
   return isMotionValue(subject) || typeof subject === "number" || typeof subject === "string" && !isDOMKeyframes(keyframes2);
 }
@@ -9486,7 +9486,7 @@ function animateSubject(subject, keyframes2, options, scope) {
   return animations2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
+// node_modules/framer-motion/dist/es/animation/animate/sequence.mjs
 function animateSequence(sequence, options, scope) {
   const animations2 = [];
   const animationDefinitions = createAnimationsFromSequence(sequence, options, scope, { spring });
@@ -9496,7 +9496,7 @@ function animateSequence(sequence, options, scope) {
   return animations2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animate/index.mjs
+// node_modules/framer-motion/dist/es/animation/animate/index.mjs
 function isSequence(value) {
   return Array.isArray(value) && value.some(Array.isArray);
 }
@@ -9518,7 +9518,7 @@ function createScopedAnimate(scope) {
 }
 var animate = createScopedAnimate();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animate.mjs
+// node_modules/framer-motion/dist/es/animation/hooks/use-animate.mjs
 function useAnimate() {
   const scope = useConstant(() => ({
     current: null,
@@ -9532,7 +9532,7 @@ function useAnimate() {
   return [scope, animate2];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/style.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/style.mjs
 function setCSSVar(element, name, value) {
   element.style.setProperty(`--${name}`, value);
 }
@@ -9540,7 +9540,7 @@ function setStyle(element, name, value) {
   element.style[name] = value;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-partial-keyframes.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/utils/supports-partial-keyframes.mjs
 var supportsPartialKeyframes = /* @__PURE__ */ memo(() => {
   try {
     document.createElement("div").animate({ opacity: [1] });
@@ -9550,7 +9550,7 @@ var supportsPartialKeyframes = /* @__PURE__ */ memo(() => {
   return true;
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/NativeAnimation.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/NativeAnimation.mjs
 var state = /* @__PURE__ */ new WeakMap();
 function hydrateKeyframes(valueName, keyframes2, read) {
   for (let i = 0; i < keyframes2.length; i++) {
@@ -9645,7 +9645,7 @@ var NativeAnimation = class extends NativeAnimationControls {
   }
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/animate-elements.mjs
 function animateElements(elementOrSelector, keyframes2, options, scope) {
   const elements = resolveElements(elementOrSelector, scope);
   const numElements = elements.length;
@@ -9670,7 +9670,7 @@ function animateElements(elementOrSelector, keyframes2, options, scope) {
   return animations2;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
+// node_modules/framer-motion/dist/es/animation/animators/waapi/animate-style.mjs
 var createScopedWaapiAnimate = (scope) => {
   function scopedAnimate(elementOrSelector, keyframes2, options) {
     return new GroupPlaybackControls(animateElements(elementOrSelector, keyframes2, options, scope));
@@ -9679,7 +9679,7 @@ var createScopedWaapiAnimate = (scope) => {
 };
 var animateMini = /* @__PURE__ */ createScopedWaapiAnimate();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animate-style.mjs
+// node_modules/framer-motion/dist/es/animation/hooks/use-animate-style.mjs
 function useAnimateMini() {
   const scope = useConstant(() => ({
     current: null,
@@ -9693,7 +9693,7 @@ function useAnimateMini() {
   return [scope, animate2];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animation.mjs
+// node_modules/framer-motion/dist/es/animation/hooks/use-animation.mjs
 function useAnimationControls() {
   const controls = useConstant(animationControls);
   useIsomorphicLayoutEffect(controls.mount, []);
@@ -9701,7 +9701,7 @@ function useAnimationControls() {
 }
 var useAnimation = useAnimationControls;
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/events/use-dom-event.mjs
+// node_modules/framer-motion/dist/es/events/use-dom-event.mjs
 var import_react38 = require("react");
 function useDomEvent(ref, eventName, handler, options) {
   (0, import_react38.useEffect)(() => {
@@ -9712,7 +9712,7 @@ function useDomEvent(ref, eventName, handler, options) {
   }, [ref, eventName, handler, options]);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/gestures/drag/use-drag-controls.mjs
+// node_modules/framer-motion/dist/es/gestures/drag/use-drag-controls.mjs
 var DragControls = class {
   constructor() {
     this.componentControls = /* @__PURE__ */ new Set();
@@ -9752,12 +9752,12 @@ function useDragControls() {
   return useConstant(createDragControls);
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/is-motion-component.mjs
+// node_modules/framer-motion/dist/es/motion/utils/is-motion-component.mjs
 function isMotionComponent(component) {
   return component !== null && typeof component === "object" && motionComponentSymbol in component;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/motion/utils/unwrap-motion-component.mjs
+// node_modules/framer-motion/dist/es/motion/utils/unwrap-motion-component.mjs
 function unwrapMotionComponent(component) {
   if (isMotionComponent(component)) {
     return component[motionComponentSymbol];
@@ -9765,7 +9765,7 @@ function unwrapMotionComponent(component) {
   return void 0;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/use-instant-layout-transition.mjs
+// node_modules/framer-motion/dist/es/projection/use-instant-layout-transition.mjs
 function useInstantLayoutTransition() {
   return startTransition;
 }
@@ -9777,7 +9777,7 @@ function startTransition(callback) {
   callback && callback();
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/projection/use-reset-projection.mjs
+// node_modules/framer-motion/dist/es/projection/use-reset-projection.mjs
 var import_react39 = require("react");
 function useResetProjection() {
   const reset = (0, import_react39.useCallback)(() => {
@@ -9789,7 +9789,7 @@ function useResetProjection() {
   return reset;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-cycle.mjs
+// node_modules/framer-motion/dist/es/utils/use-cycle.mjs
 var import_react40 = require("react");
 function useCycle(...items) {
   const index = (0, import_react40.useRef)(0);
@@ -9807,10 +9807,10 @@ function useCycle(...items) {
   return [item, runCycle];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-in-view.mjs
+// node_modules/framer-motion/dist/es/utils/use-in-view.mjs
 var import_react41 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/render/dom/viewport/index.mjs
+// node_modules/framer-motion/dist/es/render/dom/viewport/index.mjs
 var thresholds = {
   some: 0,
   all: 1
@@ -9845,7 +9845,7 @@ function inView(elementOrSelector, onStart, { root, margin: rootMargin, amount =
   return () => observer2.disconnect();
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-in-view.mjs
+// node_modules/framer-motion/dist/es/utils/use-in-view.mjs
 function useInView(ref, { root, margin, amount, once = false } = {}) {
   const [isInView, setInView] = (0, import_react41.useState)(false);
   (0, import_react41.useEffect)(() => {
@@ -9865,7 +9865,7 @@ function useInView(ref, { root, margin, amount, once = false } = {}) {
   return isInView;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/utils/use-instant-transition.mjs
+// node_modules/framer-motion/dist/es/utils/use-instant-transition.mjs
 var import_react42 = require("react");
 function useInstantTransition() {
   const [forceUpdate, forcedRenderCount] = useForceUpdate();
@@ -9891,17 +9891,17 @@ function disableInstantTransitions() {
   instantAnimationState.current = false;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/store-id.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/store-id.mjs
 var appearStoreId = (elementId, valueName) => {
   const key = transformProps.has(valueName) ? "transform" : valueName;
   return `${elementId}: ${key}`;
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/store.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/store.mjs
 var appearAnimationStore = /* @__PURE__ */ new Map();
 var appearComplete = /* @__PURE__ */ new Map();
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/handoff.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/handoff.mjs
 function handoffOptimizedAppearAnimation(elementId, valueName, frame2) {
   var _a;
   const storeId = appearStoreId(elementId, valueName);
@@ -9923,7 +9923,7 @@ function handoffOptimizedAppearAnimation(elementId, valueName, frame2) {
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/optimized-appear/start.mjs
+// node_modules/framer-motion/dist/es/animation/optimized-appear/start.mjs
 var startFrameTime;
 var readyAnimation;
 var suspendedAnimations = /* @__PURE__ */ new Set();
@@ -10041,7 +10041,7 @@ function startOptimizedAppearAnimation(element, name, keyframes2, options, onRea
   }
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/hooks/use-animated-state.mjs
+// node_modules/framer-motion/dist/es/animation/hooks/use-animated-state.mjs
 var import_react43 = require("react");
 var createObject = () => ({});
 var StateVisualElement = class extends VisualElement {
@@ -10100,7 +10100,7 @@ function useAnimatedState(initialState) {
   return [animationState, startAnimation];
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/AnimateSharedLayout.mjs
+// node_modules/framer-motion/dist/es/components/AnimateSharedLayout.mjs
 var import_jsx_runtime9 = require("react/jsx-runtime");
 var React3 = __toESM(require("react"), 1);
 var id3 = 0;
@@ -10111,7 +10111,7 @@ var AnimateSharedLayout = ({ children }) => {
   return (0, import_jsx_runtime9.jsx)(LayoutGroup, { id: useConstant(() => `asl-${id3++}`), children });
 };
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/value/use-inverted-scale.mjs
+// node_modules/framer-motion/dist/es/value/use-inverted-scale.mjs
 var import_react44 = require("react");
 var maxScale = 1e5;
 var invertScale = (scale2) => scale2 > 1e-3 ? 1 / scale2 : maxScale;
@@ -10135,22 +10135,22 @@ function useInvertedScale(scale2) {
   return { scaleX, scaleY };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/namespace.mjs
+// node_modules/framer-motion/dist/es/components/Reorder/namespace.mjs
 var namespace_exports = {};
 __export(namespace_exports, {
   Group: () => ReorderGroup,
   Item: () => ReorderItem
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
+// node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
 var import_jsx_runtime10 = require("react/jsx-runtime");
 var import_react46 = require("react");
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/context/ReorderContext.mjs
+// node_modules/framer-motion/dist/es/context/ReorderContext.mjs
 var import_react45 = require("react");
 var ReorderContext = (0, import_react45.createContext)(null);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/utils/check-reorder.mjs
+// node_modules/framer-motion/dist/es/components/Reorder/utils/check-reorder.mjs
 function checkReorder(order, value, offset, velocity) {
   if (!velocity)
     return order;
@@ -10170,7 +10170,7 @@ function checkReorder(order, value, offset, velocity) {
   return order;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
+// node_modules/framer-motion/dist/es/components/Reorder/Group.mjs
 function ReorderGroupComponent({ children, as = "ul", axis = "y", onReorder, values, ...props }, externalRef) {
   const Component3 = useConstant(() => motion[as]);
   const order = [];
@@ -10210,7 +10210,7 @@ function compareMin(a, b) {
   return a.layout.min - b.layout.min;
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/components/Reorder/Item.mjs
+// node_modules/framer-motion/dist/es/components/Reorder/Item.mjs
 var import_jsx_runtime11 = require("react/jsx-runtime");
 var import_react47 = require("react");
 function useDefaultMotionValue(value, defaultValue = 0) {
@@ -10234,7 +10234,7 @@ function ReorderItemComponent({ children, style = {}, value, as = "li", onDrag, 
 }
 var ReorderItem = /* @__PURE__ */ (0, import_react47.forwardRef)(ReorderItemComponent);
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/animation/utils/stagger.mjs
+// node_modules/framer-motion/dist/es/animation/utils/stagger.mjs
 function getOriginIndex(from, total) {
   if (from === "first") {
     return 0;
@@ -10257,14 +10257,14 @@ function stagger(duration = 0.1, { startDelay = 0, from = 0, ease: ease2 } = {})
   };
 }
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/frameloop/index-legacy.mjs
+// node_modules/framer-motion/dist/es/frameloop/index-legacy.mjs
 var sync = frame;
 var cancelSync = stepsOrder.reduce((acc, key) => {
   acc[key] = (process2) => cancelFrame(process2);
   return acc;
 }, {});
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/framer-motion/dist/es/easing/steps.mjs
+// node_modules/framer-motion/dist/es/easing/steps.mjs
 function steps(numSteps, direction = "end") {
   return (progress2) => {
     progress2 = direction === "end" ? Math.min(progress2, 0.999) : Math.max(progress2, 1e-3);
@@ -14653,7 +14653,7 @@ var require_HaxMascot3D = __commonJS({
   }
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.core.js
+// node_modules/three/build/three.core.js
 function arrayNeedsUint32(array) {
   for (let i = array.length - 1; i >= 0; --i) {
     if (array[i] >= 65535) return true;
@@ -16309,7 +16309,7 @@ function getTextureTypeByteLength(type) {
 }
 var REVISION, MOUSE, TOUCH, CullFaceNone, CullFaceBack, CullFaceFront, CullFaceFrontBack, BasicShadowMap, PCFShadowMap, PCFSoftShadowMap, VSMShadowMap, FrontSide, BackSide, DoubleSide, NoBlending, NormalBlending, AdditiveBlending, SubtractiveBlending, MultiplyBlending, CustomBlending, MaterialBlending, AddEquation, SubtractEquation, ReverseSubtractEquation, MinEquation, MaxEquation, ZeroFactor, OneFactor, SrcColorFactor, OneMinusSrcColorFactor, SrcAlphaFactor, OneMinusSrcAlphaFactor, DstAlphaFactor, OneMinusDstAlphaFactor, DstColorFactor, OneMinusDstColorFactor, SrcAlphaSaturateFactor, ConstantColorFactor, OneMinusConstantColorFactor, ConstantAlphaFactor, OneMinusConstantAlphaFactor, NeverDepth, AlwaysDepth, LessDepth, LessEqualDepth, EqualDepth, GreaterEqualDepth, GreaterDepth, NotEqualDepth, MultiplyOperation, MixOperation, AddOperation, NoToneMapping, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping, CustomToneMapping, AgXToneMapping, NeutralToneMapping, AttachedBindMode, DetachedBindMode, UVMapping, CubeReflectionMapping, CubeRefractionMapping, EquirectangularReflectionMapping, EquirectangularRefractionMapping, RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping, NearestFilter, NearestMipmapNearestFilter, NearestMipMapNearestFilter, NearestMipmapLinearFilter, NearestMipMapLinearFilter, LinearFilter, LinearMipmapNearestFilter, LinearMipMapNearestFilter, LinearMipmapLinearFilter, LinearMipMapLinearFilter, UnsignedByteType, ByteType, ShortType, UnsignedShortType, IntType, UnsignedIntType, FloatType, HalfFloatType, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedInt101111Type, AlphaFormat, RGBFormat, RGBAFormat, DepthFormat, DepthStencilFormat, RedFormat, RedIntegerFormat, RGFormat, RGIntegerFormat, RGBIntegerFormat, RGBAIntegerFormat, RGB_S3TC_DXT1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGB_PVRTC_4BPPV1_Format, RGB_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_PVRTC_2BPPV1_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGBA_ETC2_EAC_Format, R11_EAC_Format, SIGNED_R11_EAC_Format, RG11_EAC_Format, SIGNED_RG11_EAC_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_10x10_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_BPTC_Format, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RED_RGTC1_Format, SIGNED_RED_RGTC1_Format, RED_GREEN_RGTC2_Format, SIGNED_RED_GREEN_RGTC2_Format, LoopOnce, LoopRepeat, LoopPingPong, InterpolateDiscrete, InterpolateLinear, InterpolateSmooth, InterpolateBezier, ZeroCurvatureEnding, ZeroSlopeEnding, WrapAroundEnding, NormalAnimationBlendMode, AdditiveAnimationBlendMode, TrianglesDrawMode, TriangleStripDrawMode, TriangleFanDrawMode, BasicDepthPacking, RGBADepthPacking, RGBDepthPacking, RGDepthPacking, TangentSpaceNormalMap, ObjectSpaceNormalMap, NoColorSpace, SRGBColorSpace, LinearSRGBColorSpace, LinearTransfer, SRGBTransfer, NoNormalPacking, NormalRGPacking, NormalGAPacking, ZeroStencilOp, KeepStencilOp, ReplaceStencilOp, IncrementStencilOp, DecrementStencilOp, IncrementWrapStencilOp, DecrementWrapStencilOp, InvertStencilOp, NeverStencilFunc, LessStencilFunc, EqualStencilFunc, LessEqualStencilFunc, GreaterStencilFunc, NotEqualStencilFunc, GreaterEqualStencilFunc, AlwaysStencilFunc, NeverCompare, LessCompare, EqualCompare, LessEqualCompare, GreaterCompare, NotEqualCompare, GreaterEqualCompare, AlwaysCompare, StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, StaticReadUsage, DynamicReadUsage, StreamReadUsage, StaticCopyUsage, DynamicCopyUsage, StreamCopyUsage, GLSL1, GLSL3, WebGLCoordinateSystem, WebGPUCoordinateSystem, TimestampQuery, InterpolationSamplingType, InterpolationSamplingMode, Compatibility, RenderObjectRefreshType, TYPED_ARRAYS, _cache, _setConsoleFunction, ReversedDepthFuncs, EventDispatcher, _lut, _seed, DEG2RAD, RAD2DEG, MathUtils, Vector2, Quaternion, Vector3, _vector$c, _quaternion$5, Matrix3, _m3, LINEAR_REC709_TO_XYZ, XYZ_TO_LINEAR_REC709, ColorManagement, _canvas, ImageUtils, _sourceId, TextureSource, Source, _textureId, _tempVec3, Texture, Vector4, RenderTarget, WebGLRenderTarget, DataArrayTexture, WebGLArrayRenderTarget, Data3DTexture, WebGL3DRenderTarget, Matrix4, _v1$7, _m1$2, _zero, _one, _x, _y, _z, _matrix$2, _quaternion$4, Euler, Layers, _object3DId, _v1$6, _q1, _m1$1, _target, _position$4, _scale$3, _quaternion$3, _xAxis, _yAxis, _zAxis, _addedEvent, _removedEvent, _childaddedEvent, _childremovedEvent, Object3D, Group, _moveEvent, WebXRController, _colorKeywords, _hslA, _hslB, Color, _color, FogExp2, Fog, Scene, _v0$2, _v1$5, _v2$4, _v3$2, _vab, _vac, _vbc, _vap, _vbp, _vcp, _v40, _v41, _v42, Triangle, Box3, _points, _vector$b, _box$4, _v0$1, _v1$4, _v2$3, _f0, _f1, _f2, _center, _extents, _triangleNormal, _testAxis, _tables, DataUtils, _vector$a, _vector2$1, _id$2, BufferAttribute, Int8BufferAttribute, Uint8BufferAttribute, Uint8ClampedBufferAttribute, Int16BufferAttribute, Uint16BufferAttribute, Int32BufferAttribute, Uint32BufferAttribute, Float16BufferAttribute, Float32BufferAttribute, _box$3, _v1$3, _v2$2, Sphere, _id$1, _m1, _obj, _offset, _box$2, _boxMorphTargets, _vector$9, BufferGeometry, InterleavedBuffer, _vector$8, InterleavedBufferAttribute, _vector1, _vector2, _normalMatrix, Plane, _materialId, Material, SpriteMaterial, _geometry, _intersectPoint, _worldScale, _mvPosition, _alignedPosition, _rotatedPosition, _viewWorldMatrix, _vA$1, _vB$1, _vC$1, _uvA, _uvB, _uvC, Sprite, _v1$2, _v2$1, LOD, _vector$7, _segCenter, _segDir, _diff, Ray, MeshBasicMaterial, _inverseMatrix$3, _ray$3, _sphere$6, _sphereHitAt, _vA, _vB, _vC, _tempA, _morphA, _intersectionPoint, _intersectionPointWorld, Mesh, _baseVector, _skinIndex, _skinWeight, _vector4, _matrix4, _vertex, _sphere$5, _inverseMatrix$2, _ray$2, SkinnedMesh, Bone, DataTexture, _offsetMatrix, _identityMatrix, Skeleton2, InstancedBufferAttribute, _instanceLocalMatrix, _instanceWorldMatrix, _instanceIntersects, _box3, _identity, _mesh$1, _sphere$4, InstancedMesh, _sphere$3, _defaultSpriteCenter, _vector$6, Frustum, _projScreenMatrix$1, FrustumArray, MultiDrawRenderList, _matrix$1, _whiteColor, _frustum, _frustumArray, _box$1, _sphere$2, _vector$5, _cameraPosition, _forward$1, _temp, _renderList, _mesh, _batchIntersects, BatchedMesh, LineBasicMaterial, _vStart, _vEnd, _inverseMatrix$1, _ray$1, _sphere$1, _intersectPointOnRay, _intersectPointOnSegment, Line2, _start, _end, LineSegments, LineLoop, PointsMaterial, _inverseMatrix, _ray, _sphere, _position$3, Points, VideoTexture, VideoFrameTexture, FramebufferTexture, CompressedTexture, CompressedArrayTexture, CompressedCubeTexture, CubeTexture, CanvasTexture, HTMLTexture, DepthTexture, CubeDepthTexture, ExternalTexture, BoxGeometry, CapsuleGeometry, CircleGeometry, CylinderGeometry, ConeGeometry, PolyhedronGeometry, DodecahedronGeometry, _v0, _v1$1, _normal, _triangle, EdgesGeometry, Curve, EllipseCurve, ArcCurve, tmp, tmp2, px, py, pz, CatmullRomCurve3, CubicBezierCurve, CubicBezierCurve3, LineCurve, LineCurve3, QuadraticBezierCurve, QuadraticBezierCurve3, SplineCurve, Curves, CurvePath, Path, Shape, Earcut, ShapeUtils, ExtrudeGeometry, WorldUVGenerator, IcosahedronGeometry, LatheGeometry, OctahedronGeometry, PlaneGeometry, RingGeometry, ShapeGeometry, SphereGeometry, TetrahedronGeometry, TorusGeometry, TorusKnotGeometry, TubeGeometry, WireframeGeometry, Geometries, ShadowMaterial, UniformsUtils, default_vertex, default_fragment, ShaderMaterial, RawShaderMaterial, MeshStandardMaterial, MeshPhysicalMaterial, MeshPhongMaterial, MeshToonMaterial, MeshNormalMaterial, MeshLambertMaterial, MeshDepthMaterial, MeshDistanceMaterial, MeshMatcapMaterial, LineDashedMaterial, AnimationUtils, Interpolant, CubicInterpolant, LinearInterpolant, DiscreteInterpolant, BezierInterpolant, KeyframeTrack, BooleanKeyframeTrack, ColorKeyframeTrack, NumberKeyframeTrack, QuaternionLinearInterpolant, QuaternionKeyframeTrack, StringKeyframeTrack, VectorKeyframeTrack, AnimationClip, Cache, LoadingManager, DefaultLoadingManager, Loader, loading, HttpError, FileLoader, AnimationLoader, CompressedTextureLoader, _loading, ImageLoader, CubeTextureLoader, DataTextureLoader, TextureLoader, Light, HemisphereLight, _projScreenMatrix, _lightPositionWorld, _lookTarget, LightShadow, _position$2, _quaternion$2, _scale$2, Camera, _v3$1, _minTarget, _maxTarget, PerspectiveCamera, SpotLightShadow, SpotLight, PointLightShadow, PointLight, OrthographicCamera, DirectionalLightShadow, DirectionalLight, AmbientLight, RectAreaLight, SphericalHarmonics3, LightProbe, _customMaterials, MaterialLoader, LoaderUtils, InstancedBufferGeometry, BufferGeometryLoader, _customGeometries, ObjectLoader, TEXTURE_MAPPING, TEXTURE_WRAPPING, TEXTURE_FILTER, _errorMap, ImageBitmapLoader, _context, AudioContext, AudioLoader, _eyeRight, _eyeLeft, _projectionMatrix, StereoCamera, fov, aspect, CubeCamera, ArrayCamera, Timer, _position$1, _quaternion$1, _scale$1, _forward, _up, AudioListener, Audio, _position, _quaternion, _scale, _orientation, PositionalAudio, AudioAnalyser, PropertyMixer, _RESERVED_CHARS_RE, _reservedRe, _wordChar, _wordCharOrDot, _directoryRe, _nodeRe, _objectRe, _propertyRe, _trackRe, _supportedObjectNames, Composite, PropertyBinding, AnimationObjectGroup, AnimationAction, _controlInterpolantsResultBuffer, AnimationMixer, RenderTarget3D, Uniform, _id, UniformsGroup, InstancedInterleavedBuffer, GLBufferAttribute, _matrix, Raycaster, Clock, Spherical, Cylindrical, Matrix2, _vector$4, Box2, _startP, _startEnd, _d1, _d2, _r, _c1, _c2, Line3, _vector$3, SpotLightHelper, _vector$2, _boneMatrix, _matrixWorldInv, SkeletonHelper, PointLightHelper, _vector$1, _color1, _color2, HemisphereLightHelper, GridHelper, PolarGridHelper, _v1, _v2, _v3, DirectionalLightHelper, _vector, _camera, CameraHelper, _box, BoxHelper, Box3Helper, PlaneHelper, _axis, _lineGeometry, _coneGeometry, ArrowHelper, AxesHelper, ShapePath, Controls, TextureUtils;
 var init_three_core = __esm({
-  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.core.js"() {
+  "node_modules/three/build/three.core.js"() {
     REVISION = "187";
     MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
     TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -46942,7 +46942,7 @@ var init_three_core = __esm({
   }
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.module.js
+// node_modules/three/build/three.module.js
 var three_module_exports = {};
 __export(three_module_exports, {
   ACESFilmicToneMapping: () => ACESFilmicToneMapping,
@@ -54663,7 +54663,7 @@ function getDFGLUT() {
 }
 var alphahash_fragment, alphahash_pars_fragment, alphamap_fragment, alphamap_pars_fragment, alphatest_fragment, alphatest_pars_fragment, aomap_fragment, aomap_pars_fragment, batching_pars_vertex, batching_vertex, begin_vertex, beginnormal_vertex, bsdfs, iridescence_fragment, bumpmap_pars_fragment, clipping_planes_fragment, clipping_planes_pars_fragment, clipping_planes_pars_vertex, clipping_planes_vertex, color_fragment, color_pars_fragment, color_pars_vertex, color_vertex, common, defaultnormal_vertex, displacementmap_pars_vertex, displacementmap_vertex, emissivemap_fragment, emissivemap_pars_fragment, colorspace_fragment, colorspace_pars_fragment, envmap_fragment, envmap_common_pars_fragment, envmap_pars_fragment, envmap_pars_vertex, envmap_vertex, fog_vertex, fog_pars_vertex, fog_fragment, fog_pars_fragment, gradientmap_pars_fragment, lightmap_pars_fragment, lights_lambert_fragment, lights_lambert_pars_fragment, lights_pars_begin, envmap_physical_pars_fragment, lights_toon_fragment, lights_toon_pars_fragment, lights_phong_fragment, lights_phong_pars_fragment, lights_physical_fragment, lights_physical_pars_fragment, lights_fragment_begin, lights_fragment_maps, lights_fragment_end, lightprobes_pars_fragment, logdepthbuf_fragment, logdepthbuf_pars_fragment, logdepthbuf_pars_vertex, logdepthbuf_vertex, map_fragment, map_pars_fragment, map_particle_fragment, map_particle_pars_fragment, metalnessmap_fragment, metalnessmap_pars_fragment, morphinstance_vertex, morphcolor_vertex, morphnormal_vertex, morphtarget_pars_vertex, morphtarget_vertex, normal_fragment_begin, normal_fragment_maps, normal_pars_fragment, normal_pars_vertex, normal_vertex, normalmap_pars_fragment, clearcoat_normal_fragment_begin, clearcoat_normal_fragment_maps, clearcoat_pars_fragment, iridescence_pars_fragment, opaque_fragment, packing, premultiplied_alpha_fragment, project_vertex, dithering_fragment, dithering_pars_fragment, roughnessmap_fragment, roughnessmap_pars_fragment, shadowmap_pars_fragment, shadowmap_pars_vertex, shadowmap_vertex, shadowmask_pars_fragment, skinbase_vertex, skinning_pars_vertex, skinning_vertex, skinnormal_vertex, specularmap_fragment, specularmap_pars_fragment, tonemapping_fragment, tonemapping_pars_fragment, transmission_fragment, transmission_pars_fragment, uv_pars_fragment, uv_pars_vertex, uv_vertex, worldpos_vertex, vertex$h, fragment$h, vertex$g, fragment$g, vertex$f, fragment$f, vertex$e, fragment$e, vertex$d, fragment$d, vertex$c, fragment$c, vertex$b, fragment$b, vertex$a, fragment$a, vertex$9, fragment$9, vertex$8, fragment$8, vertex$7, fragment$7, vertex$6, fragment$6, vertex$5, fragment$5, vertex$4, fragment$4, vertex$3, fragment$3, vertex$2, fragment$2, vertex$1, fragment$1, ShaderChunk, UniformsLib, ShaderLib, _rgb, _m1$12, _m$1, WebGLCubeRenderTarget, MIN_SIZE, LOD_MIN, BLUR_SAMPLES, GGX_SAMPLES, INTEGRATION_SIZE, INTEGRATION_LEVELS, _origin, _clearColor, PMREMGenerator, toneMappingMap, emptyTexture, emptyShadowTexture, emptyCubeShadowTexture, emptyArrayTexture, empty3dTexture, emptyCubeTexture, arrayCacheF32, arrayCacheI32, mat4array, mat3array, mat2array, SingleUniform, PureArrayUniform, StructuredUniform, RePathPart, WebGLUniforms, COMPLETION_STATUS_KHR, programIdCount, _m0, toneMappingFunctions, _v02, includePattern, unrollLoopPattern, shadowMapTypeDefines, envMapModeDefines, envMapBlendingDefines, _id2, WebGLShaderCache, WebGLShaderStage, nextVersion, vertex, fragment, _cubeDirections, _cubeUps, _projScreenMatrix2, _lightPositionWorld2, _lookTarget2, _occlusion_vertex, _occlusion_fragment, WebXRDepthSensing, WebXRManager, _m12, _m, DATA, lut, WebGLRenderer;
 var init_three_module = __esm({
-  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/build/three.module.js"() {
+  "node_modules/three/build/three.module.js"() {
     init_three_core();
     init_three_core();
     alphahash_fragment = "#ifdef USE_ALPHAHASH\n	if ( diffuseColor.a < getAlphaHashThreshold( vPosition ) ) discard;\n#endif";
@@ -58781,7 +58781,7 @@ void main() {
   }
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
+// node_modules/three/examples/jsm/utils/BufferGeometryUtils.js
 function toTrianglesDrawMode(geometry, drawMode) {
   if (drawMode === TrianglesDrawMode) {
     console.warn("THREE.BufferGeometryUtils.toTrianglesDrawMode(): Geometry already defined as triangles.");
@@ -58836,12 +58836,12 @@ function toTrianglesDrawMode(geometry, drawMode) {
   }
 }
 var init_BufferGeometryUtils = __esm({
-  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"() {
+  "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js"() {
     init_three_module();
   }
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/SkeletonUtils.js
+// node_modules/three/examples/jsm/utils/SkeletonUtils.js
 function clone(source) {
   const sourceLookup = /* @__PURE__ */ new Map();
   const cloneLookup = /* @__PURE__ */ new Map();
@@ -58871,11 +58871,11 @@ function parallelTraverse(a, b, callback) {
   }
 }
 var init_SkeletonUtils = __esm({
-  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/utils/SkeletonUtils.js"() {
+  "node_modules/three/examples/jsm/utils/SkeletonUtils.js"() {
   }
 });
 
-// ../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/loaders/GLTFLoader.js
+// node_modules/three/examples/jsm/loaders/GLTFLoader.js
 var GLTFLoader_exports = {};
 __export(GLTFLoader_exports, {
   GLTFLoader: () => GLTFLoader
@@ -59128,7 +59128,7 @@ function addPrimitiveAttributes(geometry, primitiveDef, parser) {
 }
 var GLTFLoader, EXTENSIONS, GLTFLightsExtension, GLTFMaterialsUnlitExtension, GLTFMaterialsEmissiveStrengthExtension, GLTFMaterialsClearcoatExtension, GLTFMaterialsDiffuseRoughnessExtension, GLTFMaterialsDispersionExtension, GLTFMaterialsIridescenceExtension, GLTFMaterialsSheenExtension, GLTFMaterialsTransmissionExtension, GLTFMaterialsVolumeExtension, GLTFMaterialsIorExtension, GLTFMaterialsSpecularExtension, GLTFMaterialsBumpExtension, GLTFMaterialsAnisotropyExtension, GLTFTextureBasisUExtension, GLTFTextureWebPExtension, GLTFTextureAVIFExtension, GLTFMeshoptCompression, GLTFMeshGpuInstancing, BINARY_EXTENSION_HEADER_MAGIC, BINARY_EXTENSION_HEADER_LENGTH, BINARY_EXTENSION_CHUNK_TYPES, GLTFBinaryExtension, GLTFDracoMeshCompressionExtension, GLTFTextureTransformExtension, GLTFMeshQuantizationExtension, GLTFCubicSplineInterpolant, _quaternion2, GLTFCubicSplineQuaternionInterpolant, WEBGL_CONSTANTS, WEBGL_COMPONENT_TYPES, WEBGL_FILTERS, WEBGL_WRAPPINGS, WEBGL_TYPE_SIZES, ATTRIBUTES, PATH_PROPERTIES, INTERPOLATION, ALPHA_MODES, _identityMatrix2, GLTFParser;
 var init_GLTFLoader = __esm({
-  "../../../../../Haxjobs/harness/dsh/haxjobs/hj-shell/node_modules/three/examples/jsm/loaders/GLTFLoader.js"() {
+  "node_modules/three/examples/jsm/loaders/GLTFLoader.js"() {
     init_three_module();
     init_BufferGeometryUtils();
     init_SkeletonUtils();

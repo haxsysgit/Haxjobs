@@ -48,7 +48,6 @@
     "hax-label": "candidate",
     "preset-hax": "candidate",
     "mcp-hj": "candidate",
-    "tool-ask-user": "candidate",
     "agent-team": "candidate",
     "session": "never",
     "session-data-persisted": "never",
