@@ -6,6 +6,7 @@ import { Icon } from './icons.jsx'
 import { approvalOwner, sendReply } from '../live.js'
 import { homeSession } from '../store.js'
 import { getV3, reloadV3 } from './store.js'
+import { openArtifact, refreshArtifacts } from '../artifact-store.js'
 import { showUndo } from './undo.js'
 import { composeView, editOf, elsewhere, forgotten, isAddress, isCompose, notReady, opensInTab, sizeWords, startOf, tellHax } from './compose.js'
 import CSS from './compose.css'
@@ -14,8 +15,14 @@ import CSS from './compose.css'
 const keyOf = (id) => `haxjobs.compose.${id}`
 const kept = (id) => { try { return JSON.parse(globalThis.sessionStorage?.getItem(keyOf(id))) } catch { return null } }
 const keep = (id, draft) => { try { draft ? globalThis.sessionStorage?.setItem(keyOf(id), JSON.stringify(draft)) : globalThis.sessionStorage?.removeItem(keyOf(id)) } catch { /* this window only */ } }
-export const openCard = (id) => { try { globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-card', { detail: { id } })) } catch { /* no window */ } }
-const refresh = () => reloadV3(['approvals', 'foryou', 'today', 'hub'])
+/** Open the replacement approval card in the artifact sheet, the same place the one it replaces lives. */
+export const openCard = (id) => {
+  if (id) { openArtifact(`approval:${String(id)}`); refreshArtifacts().catch(() => {}) }
+}
+const refresh = () => Promise.allSettled([
+  Promise.resolve().then(() => reloadV3(['approvals', 'foryou', 'today', 'hub'])),
+  refreshArtifacts(),
+])
 
 function Addresses({ label, value, onChange, disabled, autoFocus = false }) {
   const [typed, setTyped] = useState('')

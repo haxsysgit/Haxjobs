@@ -3,19 +3,22 @@
 // working row names the current plan step above the composer.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { planSteps, currentPlanStep, planDone, planTurnOf, planForTurn, closeKeyOf } from '../hj-shell/app/turn-plan.js'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
 const src = (p) => readFileSync(join(DIR, p), 'utf8')
 
-test('033 turn plan: the plan is a DSH conversation seat, and the question sits on the message box', () => {
+test('033 turn plan: the plan is a DSH conversation seat, and the question now owns the composer through the artifact question card', () => {
   const entry = src('entry.jsx')
   const plan = src('TurnPlan.jsx')
   assert.match(entry, /import \{ WorkingStep \} from '\.\/TurnPlan\.jsx'/)
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-working', order: 20, locale: NS,\s*\}, WorkingStep\)/)
-  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-ask', order: 30, locale: NS,\s*\}, AskBox\)/)
+  assert.ok(!entry.includes("id: 'hj-ask'"), 'the old message-box question dock is gone')
+  assert.match(entry, /import \{ HaxQuestionComposer, HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
+  assert.match(entry, /select: \(\{ pendingInteraction \}\) => selectQuestionInteraction\(pendingInteraction\)[\s\S]*\}, HaxQuestionComposer\)/)
+  assert.ok(!entry.includes('AskBox'))
   assert.match(plan, /export function WorkingStep\(\{ useProjection \}\)/, 'Plan 047: the dock seat only passes the plan on')
   assert.match(plan, /publishPlan\(plan\)/)
   for (const old of ['function PlanList', 'function CloseBox', 'function WorkingRow', 'v3-plan', 'v3-close', 'v3-turn-tail']) {
@@ -77,33 +80,35 @@ test('047 working area: the plan steps show in one area per turn, in order, fold
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css), 'no literal colours in work-area.css')
 })
 
-test('047: a question is asked on the message box, answered by a button, and gone once the person speaks', async () => {
-  const { nextAsk, askOf } = await import('../hj-shell/app/ask-store.js')
-  const close = { turn: 1, at: 5, recap: 'r', question: ' Send the reply? ', options: [{ label: 'Show me', reply: 'Show me the reply.' }, { label: 'Not this one', reply: 'Not this one.' }, { label: 'third', reply: 'x' }] }
-  const ask = askOf(close, 100)
-  assert.equal(ask.question, 'Send the reply?')
-  assert.deepEqual(ask.options.map((o) => o.label), ['Show me', 'Not this one'])
-  assert.equal(askOf({ recap: 'done' }), null)
-  const plan = { turn: 1, running: false, close }
-  const first = nextAsk(plan, null, 1000)
-  assert.equal(first.show.question, 'Send the reply?')
-  assert.equal(nextAsk(plan, first.keep, 2000).show.at, 1000, 'the same question keeps its first time')
-  assert.deepEqual(nextAsk({ ...plan, running: true }, first.keep, 2000), { show: null, keep: null }, 'gone once a turn starts')
-  assert.equal(nextAsk({ turn: 2, running: false, close: null }, first.keep, 2000).show, null, 'and after a turn that asks nothing')
-  assert.equal(nextAsk({ turn: 0, running: false, close: null }, first.keep, 2000).show.question, 'Send the reply?', 'a fresh session still shows it')
-  assert.equal(nextAsk({ turn: 0 }, first.keep, 1000 + 49 * 3600 * 1000).show, null, 'but not after two days')
-  assert.equal(nextAsk(undefined, first.keep, 2000).keep, first.keep, 'a plan still loading changes nothing')
-  const box = src('AskBox.jsx')
-  assert.match(box, /inputActions\.setDraft\(option\.reply\)/)
-  assert.match(box, /inputActions\.submit\(\)/)
-  assert.match(box, /hasSessionDraft/, 'a button never throws away what is typed')
-  assert.ok(!box.includes('recap'), 'it never repeats what Hax said')
+test('059 3C: the old AskBox question path is gone and the HaxJobs question card owns the answer surface', async () => {
+  for (const old of ['AskBox.jsx', 'ask-store.js', 'ask-box.css']) assert.equal(existsSync(join(DIR, old)), false, `${old} is gone`)
+  const entry = src('entry.jsx')
+  assert.ok(!entry.includes('AskBox') && !entry.includes("id: 'hj-ask'"))
+  const run = src('Run.jsx')
+  assert.ok(!run.includes("useProjection('userQuestions')"), 'the old DSH waiting-questions receipt is gone')
+  assert.ok(!run.includes('hx-receipt-wait') && !run.includes('<section className="hx-receipt"'), 'no second question line is drawn in the thread')
+  const { liveQuestionPages, staleQuestionPages, questionHistory, answerQuestionAction, skipQuestionAction, cancelQuestionAction } = await import('../hj-shell/app/v3/question-card.js')
+  const artifacts = [
+    { id: 'question:q1', kind: 'question', session_id: 's1', state: 'open', active: true, waiting: true, created_at: '2027-01-02T01:00:00.000Z', questions: [
+      { id: 'q1', question: 'When can you start?', options: [{ label: 'Next week', description: 'Within seven days' }, { label: 'Next month' }] },
+      { id: 'q2', question: 'Which days suit you?', options: [{ label: 'Weekdays' }, { label: 'Evenings' }] },
+    ], answers: { q1: { state: 'answered', selected: ['Next week'], words: '', at: '2027-01-02T01:01:00.000Z' } } },
+    { id: 'question:q2', kind: 'question', session_id: 's1', state: 'skipped', active: false, waiting: false, created_at: '2027-01-02T00:00:00.000Z', questions: [{ id: 'q1', question: 'Old question?', options: [{ label: 'Yes' }, { label: 'No' }] }], answers: { q1: { state: 'skipped', selected: [], words: '' } } },
+    { id: 'question:q3', kind: 'question', session_id: 's1', state: 'open', active: true, waiting: false, created_at: '2027-01-02T01:02:00.000Z', questions: [{ id: 'q1', question: 'Stopped question?', options: [{ label: 'One' }, { label: 'Two' }] }], answers: {} },
+  ]
+  assert.deepEqual(liveQuestionPages(artifacts, 's1').map((p) => [p.question, p.options.length, p.waiting]), [['Which days suit you?', 2, true]])
+  assert.deepEqual(staleQuestionPages(artifacts, 's1').map((p) => p.question), ['Stopped question?'])
+  assert.deepEqual(questionHistory(artifacts, 's1').map((r) => [r.question, r.state]), [['Old question?', 'skipped']])
+  assert.deepEqual(answerQuestionAction({ recordId: 'question:q1', questionId: 'q2', selected: ['Weekdays'], words: ' and evenings ' }), { action: 'answer_question', id: 'question:q1', question_id: 'q2', selected: ['Weekdays'], words: 'and evenings' })
+  assert.equal(answerQuestionAction({ recordId: 'question:q1', selected: [], words: '' }), null, 'an empty answer is never sent')
+  assert.deepEqual(skipQuestionAction('question:q1', 'q2'), { action: 'skip_question', id: 'question:q1', question_id: 'q2' })
+  assert.deepEqual(cancelQuestionAction('question:q1'), { action: 'cancel_question', id: 'question:q1' })
   assert.match(src('WorkArea.jsx'), /`Hax is working on \$\{current \|\| view\.title\}`/)
 })
 
 test('033 turn plan: the built bundle carries the DSH-seat plan and working UI', () => {
   const bundle = readFileSync(new URL('../hj-shell/client.js', import.meta.url), 'utf8')
-  for (const needle of ['hj-ask-q', 'hj-work-steps', 'hj-changes', 'haxjobs.plan']) {
+  for (const needle of ['hjq-q', 'hjq-option', 'hjq-stale-host', 'hj-work-steps', 'hj-changes', 'haxjobs.plan']) {
     assert.ok(bundle.includes(needle), needle)
   }
   assert.ok(!bundle.includes('Did ${tools.length} things') && !bundle.includes('Hax is working…${it.steps'), 'the old tool-group and live-row copy is gone')

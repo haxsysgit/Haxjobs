@@ -28,7 +28,7 @@ const STATES = ['waiting', 'starting', 'working', 'failed', 'stopped', 'stopping
 /** What Hax may still use. The hj tools here read the person's own record, and none of them brings in words from outside, such as mail or a web page. */
 export const STILL_ALLOWED = new Set([
   // Every tool Hax calls is called from a program in run_code; each call inside it is judged here on its own.
-  'run_code', 'update_plan', 'wrap_up', 'todo_write', 'ask_user_question', 'skill', 'haxjobs_parts', 'haxjobs_part_restart', 'haxjobs_self',
+  'run_code', 'update_plan', 'wrap_up', 'todo_write', 'ask', 'skill', 'haxjobs_parts', 'haxjobs_part_restart', 'haxjobs_self',
   ...['brief', 'next', 'timeline_status', 'model_get', 'model_find', 'model_status', 'document_list', 'document_text', 'contact_show', 'contact_due',
     'rules_list', 'saved_list', 'hold_list', 'strategy_list', 'strategy_show', 'case_show', 'profile_list', 'site_find', 'app_settings', 'team_review',
     // The one write: a line in the work log, so what Hax finds out about the fault is kept.

@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { approvalOwner } from '../live.js'
-import { openJob, reloadV3 } from './store.js'
+import { openJob, reloadV3, goPlace } from './store.js'
+import { openArtifact, refreshArtifacts } from '../artifact-store.js'
 import { sendCardWords, waitingRow, webAddress } from './needs-cards.js'
 
 /** Sent cards that have been on screen long enough to read. Kept here so another page does not show them again. */
@@ -12,7 +13,13 @@ const folded = new Set()
 const asking = new Set()
 const FOLD_AFTER = 6000
 
-export const openCardById = (id) => globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-card', { detail: { id } }))
+/** Open a host approval in its artifact sheet in Hax. */
+export const openCardById = (id) => {
+  if (!id) return
+  openArtifact(`approval:${String(id)}`)
+  refreshArtifacts().catch(() => {})
+  try { goPlace('hj-hax') } catch { /* navigation not ready */ }
+}
 export const openSheetById = (id) => globalThis.dispatchEvent?.(new CustomEvent('haxjobs:open-sheet', { detail: { id } }))
 export const openAddress = (url) => { if (webAddress(url)) globalThis.open?.(url, '_blank', 'noopener,noreferrer') }
 

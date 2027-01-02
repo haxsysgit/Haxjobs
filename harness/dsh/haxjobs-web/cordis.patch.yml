@@ -503,8 +503,7 @@
     - id: ui-plan
       name: '@deepseek-ai/dsh-client-ui-plan'
 
-    - id: ui-user-questions
-      name: '@deepseek-ai/dsh-client-ui-user-questions'
+    # Cut by HaxJobs (Plan 059 slice 3C): DSH's question card. HaxJobs owns its question tool, card, wait and history.
 
     - id: ui-trajectory
       name: '@deepseek-ai/dsh-client-ui-trajectory'

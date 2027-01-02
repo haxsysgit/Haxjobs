@@ -10,6 +10,40 @@
 .hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
 
+/* Plan 059 slice 3C: a host approval on the shelf and in the detail sheet. Real pending approvals only. */
+.hja-approval-card-body { margin-top: 2px; cursor: pointer; }
+.hja-approval-card-say { margin: 6px 0 0; color: var(--ink-2); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.hja-approval-card-meta { margin: 8px 0 0; color: var(--ink-3); font: 400 12px/1.45 var(--font-ui); }
+.hja-approval-sheet { display: grid; gap: 12px; }
+.hja-approval-sheet .hjs-approval { border-color: var(--rule); border-radius: 14px; box-shadow: none; }
+.hja-approval-sheet .hjs-approval .hjs-approval-foot { flex-wrap: wrap; }
+.hja-approval-sheet .hjs-approval .hjs-btn { min-height: 40px; }
+.hja-approval-sheet .cmp { border-color: var(--rule); border-radius: 14px; box-shadow: none; max-height: none; animation: none; }
+.hja-approval-sheet .cmp .cmp-head { padding: 14px 14px 10px; }
+.hja-approval-sheet .cmp .cmp-lines { margin: 0 14px; }
+.hja-approval-sheet .cmp .cmp-sheet { padding: 4px 14px 12px; }
+.hja-approval-sheet .cmp .cmp-foot { flex-wrap: wrap; }
+.hja-approval-sheet .ny-sheet { border-color: var(--rule); border-radius: 14px; box-shadow: none; }
+.hja-approval-sheet .ny-sheet-head,
+.hja-approval-sheet .ny-sheet-foot { padding-left: 14px; padding-right: 14px; }
+.hja-approval-sheet .ny-sheet-body { padding-left: 14px; padding-right: 14px; }
+.hja-approval-sheet .ny-sheet-note { padding-left: 14px; padding-right: 14px; }
+.hja-approval-sheet .ny-sheet-foot { flex-wrap: wrap; }
+.hja-approval-sheet .ny-sheet-foot p { flex: 1 1 100%; max-width: none; margin: 0 0 4px; }
+.hja-approval-sheet .ny-sheet-foot .hjs-btn { min-height: 42px; }
+.hja-approval-sheet .ny-qa { grid-template-columns: minmax(0, 1fr) 56px; }
+.hja-approval-sheet .ny-qa-q { grid-column: 1; grid-row: 1; }
+.hja-approval-sheet .ny-qa > .link { grid-column: 2; grid-row: 1; justify-self: end; }
+.hja-approval-sheet .ny-qa-a { grid-column: 1 / -1; grid-row: 2; }
+.hja-approval-lapsed { padding: 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }
+.hja-approval-lapsed h3 { margin: 0 0 4px; color: var(--ink); font: 650 17px/1.25 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; }
+.hja-approval-lapsed p { margin: 0 0 10px; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.hja-approval-lapsed button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--rule-2); border-radius: 9px; background: var(--card); color: var(--ink); font: 600 12.5px/1.4 var(--font-ui); cursor: pointer; }
+.hja-approval-lapsed button:hover:not(:disabled) { background: var(--wash); }
+.hja-approval-lapsed button:disabled { opacity: .55; cursor: default; }
+.hja-approval-lapsed button:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hja-approval-note { margin: 0; color: var(--ink-3); font: 400 11.5px/1.5 var(--font-ui); }
+
 .hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }
 .hja-scrim { position: absolute; inset: 0; background: var(--scrim); }
 .hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }

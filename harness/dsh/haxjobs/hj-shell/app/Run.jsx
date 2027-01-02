@@ -9,7 +9,6 @@ import {
   toolResultText,
   toolState,
   receiptTurnWrites,
-  waitingQuestions,
   runHeaderModel,
   roleTitle,
 } from './run.js'
@@ -227,53 +226,22 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
 }
 
 /**
- * The turn receipt (`conversation.chat.turnTail`, list, id 'hj-receipt', order 50): what changed in this turn, and
- * what is waiting at the end of the conversation. Each turn's writes stay under that turn; they are never replayed
- * under a later reply. Waiting questions come from DSH's own `userQuestions` projection and belong to the latest turn
- * only, so an old question never appears under an earlier or later reply.
+ * The turn receipt (`conversation.chat.turnTail`, list, id 'hj-receipt', order 50): what changed in this turn. Each
+ * turn's writes stay under that turn; they are never replayed under a later reply. Questions have one surface now,
+ * the HaxJobs question card in the composer and its quiet history; this receipt no longer reads DSH's old
+ * `userQuestions` projection or draws a second waiting line in the thread.
  */
 export function Receipt({ turn, useProjection, useTheme }) {
-  const theme = schemeOf(useTheme)
   const appRoles = useRoles()
   const receipt = typeof useProjection === 'function' ? useProjection('haxjobs.receipt') : undefined
-  const task = typeof useProjection === 'function' ? useProjection('haxjobs.task') : undefined
-  const questions = typeof useProjection === 'function' ? useProjection('userQuestions') : undefined
 
-  const last = Number(task?.turn ?? 0)
   const n = Number(turn?.turn ?? turn ?? 0)
-  const latest = !last || n === last
   const turns = receipt?.turns && typeof receipt.turns === 'object' && !Array.isArray(receipt.turns) ? receipt.turns : {}
   const writes = receiptTurnWrites(turns, { turn: n })
   const rows = changeRows(writes, { roles: appRoles })
-  const waiting = latest ? waitingQuestions(questions) : []
-  if (rows.length === 0 && waiting.length === 0) return null
-
-  const openForYou = () => {
-    try { globalThis.dispatchEvent?.(new Event('haxjobs:open-foryou')) } catch {}
-  }
+  if (rows.length === 0) return null
 
   return (
-    <>
     <ChangeList rows={rows} />
-    {waiting.length ? (
-    <section className="hx-receipt" data-theme={theme} role="note" aria-label="Waiting on you">
-        <div className="hx-receipt-sec">
-          <h4 className="hx-receipt-title">Waiting on you</h4>
-          <ul className="hx-receipt-list">
-            {waiting.map((item, i) => (
-              <li key={item.callId ?? `wait-${i}`} className="hx-receipt-wait">
-                <span className="hx-receipt-say">{item.text}</span>
-                {item.forYou ? (
-                  <button type="button" className="hx-receipt-btn" onClick={openForYou}>Needs you</button>
-                ) : (
-                  <span className="hx-receipt-hint">Answer in the run</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-    </section>
-    ) : null}
-    </>
   )
 }

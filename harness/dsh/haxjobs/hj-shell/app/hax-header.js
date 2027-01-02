@@ -29,3 +29,11 @@ export function heroGreeting(first) {
   return name && name !== 'You' ? `What's up next, ${name}?` : ''
 }
 
+/**
+ * What the conversation header says about Hax. A live HaxJobs question waiting on the person wins over the working
+ * state: the turn is waiting, not working. An open question whose wait has ended does not claim the person is needed.
+ */
+export function headerWorkState({ running = false, liveQuestions = 0 } = {}) {
+  if (Number(liveQuestions) > 0) return 'waiting'
+  return running === true ? 'working' : 'idle'
+}

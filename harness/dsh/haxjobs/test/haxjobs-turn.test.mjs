@@ -214,11 +214,9 @@ test('the plan advances from the session log and wrap_up ticks the list off and 
   await plan.execute({ advance: true }, execOf(session))
   const wrapped = await close.execute({
     recap: 'I checked the role and drafted the note. The pack waits for your yes.',
-    question: 'Send this pack?',
-    options: [{ label: 'Yes, send it', reply: 'Yes, send it.' }, { label: 'Not this one', reply: 'Not this one.' }],
   }, execOf(session))
   assert.equal(wrapped.ok, true)
-  assert.equal(wrapped.question, 'Send this pack?')
+  assert.equal(wrapped.question, undefined, 'wrap_up never asks the person a question')
   assert.deepEqual(wrapped.steps.map((s) => s.status), ['completed', 'completed', 'pending'])
   assert.deepEqual(wrapped.open, [PLAN[2].content], 'Hax is told what the person will see as not done')
   assert.deepEqual(session.appends.map((a) => a.type), ['todo/write', 'todo/write', 'todo/write'])
@@ -361,7 +359,7 @@ test('Plan 039: the Hax persona opens with the get-hired objective, hierarchy an
     'Read the applicant model and proof bank for the evidence that answers the employer\'s need; do not reach for a fixed top-ten list of achievements.',
     'Build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions), draft the reply or outreach, and run the fresh evidence auditor and blind recruiter critic before you call it ready; both are fresh-context on `deepseek-flash`.',
     'Ask the owner only what only they own',
-    'one round of at most two questions through `ask_user_question` in its timed mode',
+    'one round of at most two questions through `ask`',
     'Draft freely; nothing is sent. Sending is the owner\'s to name, and applications are always owner-named.',
     'Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned.',
     'Case before bin: an agent-initiated aside (`job_aside` or `not_for_me`) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may still be a fast, named skip, and the owner can override.',
@@ -408,7 +406,7 @@ test('Plan 039: the lead skill carries the default workflow, case chain, two rev
     '`job_aside` / `not_for_me` guard',
     '`lead_ready` task operation',
     // Owner-owned questions and the two fresh reviews.
-    '`ask_user_question` in its timed mode',
+    'The card sits above the message box and the turn waits for their answer.',
     'harness/dsh/haxjobs/review/auditor.md',
     'harness/dsh/haxjobs/review/critic.md',
     'fresh `subagent`, never `subagent_fork`',

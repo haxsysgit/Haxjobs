@@ -38,6 +38,8 @@
 .hax-head-working:hover, .hax-head-working:focus-visible { background: var(--wash); color: var(--ink); outline: none; }
 .hax-head-working > span:last-child { margin-left: 4px; color: var(--blue-ink); font-weight: 500; }
 .hax-head-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: currentColor; animation: hax-head-breathe 1.8s ease-in-out infinite; }
+.hax-head-waiting { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto; min-height: 40px; padding: 0 12px; color: var(--ink-2); font-family: var(--font-ui); font-size: 12px; line-height: 1.4; }
+.hax-head-waiting .hax-head-dot { background: var(--amber); animation: none; }
 @keyframes hax-head-breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 .hax-head .foryou { min-height: 42px; height: auto; padding: 0 11px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--ink-2); font-size: 13px; font-weight: 560; gap: 8px; }
 .hax-head .foryou:hover { background: var(--paper-2, var(--wash)); border-color: var(--rule); color: var(--ink); }
@@ -58,6 +60,7 @@
   .hax-head .ny-button { min-height: 38px; }
   .hj3 .hax-refresh { min-height: 38px; }
   .hax-head-working { display: none; }
+  .hax-head-waiting { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hax-head-dot { animation: none; }

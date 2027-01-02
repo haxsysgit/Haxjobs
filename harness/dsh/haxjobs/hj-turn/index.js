@@ -156,16 +156,15 @@ export function wrapUpTool() {
     name: 'wrap_up',
     description: [
       'Close a work turn. Call it BEFORE your final message on any turn that did real work (more than one tool call, edits,',
-      'a form, a sweep, a check, an application step). It ticks the step in progress and, when something waits on the person, puts your question on their message box.',
+      'a form, a sweep, a check, an application step). It ticks the step in progress and records the recap for your next',
+      'session. It never asks the person anything: when something waits on them, use the `ask` tool, wait for their',
+      'answer, skip or cancel, then close with `wrap_up`.',
       'Any other step you finished but have not ticked goes in `done` by number; a step left unticked is shown to the person',
       'as not done, so never tick what you did not do.',
       '`recap` in two or three sentences (about forty words) saying what is now true and what is not done or not checked;',
-      'when something waits on the person, one short `question` and one or two `options` (`label` for the button and',
-      '`reply`, the message the button sends; the FIRST option is your recommendation).',
-      'When a card in your message asks it (a strategy, improve or choice block), the card has the buttons: send no question here.',
-      'If nothing waits on the person, send the recap only: no question and no options. The person never sees the recap (the app',
-      'lists what changed from the records itself), so anything they need goes in your message. The question stands alone on',
-      'their message box, so it must make sense without your reply above it. After wrap_up, do not call more tools:',
+      'the person never sees the recap (the app lists what changed from the records itself), so anything they need goes in',
+      'your message. When a card in your message asks the question (an improve or choice block, a plan or approval',
+      'artifact), the card has the controls; do not ask it again with `ask`. After wrap_up, do not call more tools:',
       'write your final message and stop. On a middle turn, or when there is nothing to close, do not call it; never put',
       'a plan or a recap in prose instead of the tools, and never claim a change you did not make.',
     ].join(' '),
@@ -174,20 +173,6 @@ export function wrapUpTool() {
       properties: {
         done: { type: 'array', items: { type: 'integer' }, description: '1-based numbers of finished steps not ticked yet; the step in progress is ticked for you.' },
         recap: { type: 'string', description: 'Two or three sentences on what is now true and what is not done or not checked.' },
-        question: { type: 'string', description: 'One short question when something waits on the person and no card in your message asks it.' },
-        options: {
-          type: 'array',
-          description: 'One or two buttons answering the question; the first is the recommendation.',
-          items: {
-            type: 'object',
-            properties: {
-              label: { type: 'string', description: 'Button text, short and in the person\'s words.' },
-              reply: { type: 'string', description: 'The message sent back to Hax when the button is pressed.' },
-            },
-            required: ['label', 'reply'],
-            additionalProperties: false,
-          },
-        },
       },
       required: ['recap'],
       additionalProperties: false,
@@ -196,21 +181,20 @@ export function wrapUpTool() {
       schema: { type: 'object', additionalProperties: true },
       render: (_args, value) => [{
         type: 'text',
-        text: `Turn closed${value.question ? `, waiting on the person: ${value.question}` : ''}. Recap: ${value.recap}${value.open?.length ? ` Shown as not done: ${value.open.join('; ')}. If you did finish one, tick it now with update_plan { done: [number] }, then write your message.` : ''}`,
+        text: `Turn closed. Recap: ${value.recap}${value.open?.length ? ` Shown as not done: ${value.open.join('; ')}. If you did finish one, tick it now with update_plan { done: [number] }, then write your message.` : ''}`,
       }],
     },
     async execute(rawArgs, exec) {
       if (!rawArgs || typeof rawArgs !== 'object') throw new Error('wrap_up needs an object argument')
       const before = await planOf(exec)
-      const next = applyWrapCall(before, rawArgs)
+      const { question: _question, options: _options, ...closeArgs } = rawArgs
+      const next = applyWrapCall(before, closeArgs)
       const session = exec?.agent?.session
       if (!session || typeof session.append !== 'function') throw new Error('wrap_up requires an owning agent session')
       if (next.steps.length) await session.append('todo/write', { todos: next.steps })
       return {
         ok: true,
         recap: next.close?.recap,
-        question: next.close?.question ?? null,
-        options: next.close?.options ?? [],
         steps: next.steps,
         open: openSteps(next.steps).map((s) => s.content),
       }

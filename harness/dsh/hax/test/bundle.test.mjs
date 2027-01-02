@@ -87,15 +87,14 @@ test('the persona in the patch is exactly the persona sample file', () => {
   assert.equal(prose(text), prose(PERSONA))
 })
 
-test('Plan 032 S2: ask_user_question is timed so Hax asks, says what it does meanwhile, and carries on', () => {
-  const row = PATCH.slice(PATCH.indexOf("- id: tool-ask-user\n"), PATCH.indexOf("- id: tool-todo\n"))
-  assert.match(row, /- id: tool-ask-user\n\s+name: '@deepseek-ai\/dsh-tool-ask-user'\n\s+config:\n\s+mode: timed\n\s+timeout: 120\n/)
-  assert.match(PERSONA, /ask_user_question/)
-  assert.match(PERSONA, /timed mode/)
-  assert.match(PERSONA, /meanwhile/)
-  assert.match(PERSONA, /carry on/i)
-  assert.match(PERSONA.replace(/\s+/g, ' '), /one brief self-contained question at a time/i)
-  assert.match(PERSONA, /header` with `Urgent`/)
+test('Plan 059 3C: Hax asks through the HaxJobs ask tool, and DSH ask_user_question is gone', () => {
+  assert.doesNotMatch(PATCH, /- id: tool-ask-user\n/)
+  assert.doesNotMatch(PATCH, /dsh-tool-ask-user/)
+  assert.match(PERSONA, /`ask` tool/)
+  assert.match(PERSONA, /card appears above the message box, the turn waits/)
+  assert.match(PERSONA, /never use `ask_user_question`/i)
+  assert.match(PERSONA.replace(/\s+/g, ' '), /One clear self-contained question at a time/)
+  assert.doesNotMatch(PERSONA, /timed mode/)
   assert.equal(PERSONA.includes('\u2014'), false, 'no em dashes in the persona')
 })
 

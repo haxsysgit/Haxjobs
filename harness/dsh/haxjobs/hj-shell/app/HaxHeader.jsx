@@ -22,7 +22,9 @@ import { UndoHost } from './v3/undo.js'
 import { PlanButton, PlanPage, usePlanOpen } from './plan.jsx'
 import { closePlan } from './plan.js'
 import { holdTalkLook } from './talk-look.js'
-import { isHaxConversation, heroFirstName, heroGreeting } from './hax-header.js'
+import { isHaxConversation, heroFirstName, heroGreeting, headerWorkState } from './hax-header.js'
+import { useArtifacts } from './artifact-store.js'
+import { liveQuestionPages } from './v3/question-card.js'
 import CSS_V3 from './v3/v3.css'
 import CSS_INBOX from './v3/inbox.css'
 import CSS_HEADER from './hax-header.css'
@@ -74,6 +76,7 @@ function RefreshButton({ agentId = null, name = 'Hax' }) {
 
 export function HaxHeader({ theme, select = null, agentId = null, list = null, statuses = null, sessionId = null }) {
   const state = useV3()
+  const artifacts = useArtifacts()
   // Plan 047: an agent's chat is this same view with the agent's name on it.
   const saved = agentId ? (state.data.team?.roster?.agents ?? []).find((a) => a.id === agentId) : null
   const name = agentId ? saved?.team_name ?? 'Agent' : 'Hax'
@@ -90,6 +93,9 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   const current = sessionId ? list?.byId?.[sessionId] : null
   const currentStatus = sessionId ? (typeof statuses?.get === 'function' ? statuses.get(sessionId) : statuses?.[sessionId]) : null
   const working = Boolean((currentStatus?.running ?? current?.running) === true)
+  // Plan 059 slice 3C: a live HaxJobs question means the turn is waiting for the person, not working.
+  const liveQuestions = sessionId ? liveQuestionPages(artifacts.artifacts, sessionId).length : 0
+  const headWork = headerWorkState({ running: working, liveQuestions })
 
   useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
   useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])
@@ -168,7 +174,11 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
           <TalkPicker name={name} current={agentId} team={state.data.team} list={list} statuses={statuses} select={select} />
           {agentId && saved ? <span className="hax-head-role">{saved.name}</span> : null}
         </div>
-        {working ? (
+        {headWork === 'waiting' ? (
+          <span className="hax-head-waiting" role="status" aria-label={`${name} is waiting for your answer.`}>
+            <span className="hax-head-dot" aria-hidden="true" />Waiting for you
+          </span>
+        ) : working ? (
           <button type="button" className="hax-head-working" onClick={() => openDeskRun(sessionId || null)} aria-label={`${name} is working. Open the run.`}>
             <span className="hax-head-dot" aria-hidden="true" />{name} is working<span>View</span>
           </button>

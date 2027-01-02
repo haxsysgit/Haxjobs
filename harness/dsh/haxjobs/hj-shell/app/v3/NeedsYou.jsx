@@ -161,7 +161,7 @@ function useQueueOpen() {
   return open
 }
 
-/** Plan 059: a pending approval is a link to the one inline card in the conversation, never a second decision surface. */
+/** Plan 059: a pending approval is a link to its artifact sheet in Hax, never a second decision surface. */
 function ReviewApproval({ request, onOpen }) {
   const compose = isCompose(request)
   const view = compose ? composeView(request) : approvalView(request)

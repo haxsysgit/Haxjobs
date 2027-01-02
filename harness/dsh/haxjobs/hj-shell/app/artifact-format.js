@@ -8,6 +8,29 @@ export const KIND_WORD = Object.freeze({
 
 export const artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? 'Artifact')
 
+/** The label a record shows: a host send approval stays a real draft email or message on the shelf. */
+export function artifactLabelOf(record = {}) {
+  if (record?.kind === 'approval' && record.compose === true) {
+    return record.approval?.payload?.channel === 'email' ? 'Draft email' : 'Draft message'
+  }
+  return artifactKindLabel(record?.kind)
+}
+
+/** When a real approval runs out, in words a person reads at a glance. Empty when it carries no expiry. */
+export function approvalExpiryWords(expiresAt, { now = Date.now() } = {}) {
+  const at = Date.parse(expiresAt ?? '')
+  if (!Number.isFinite(at)) return ''
+  const mins = Math.max(0, Math.round((at - Number(now)) / 60000))
+  if (mins <= 0) return 'Expires now'
+  if (mins < 720) {
+    const d = new Date(at)
+    const clock = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+    return `Expires at ${clock}`
+  }
+  const hours = Math.round(mins / 60)
+  return `Expires in ${hours} hour${hours === 1 ? '' : 's'}`
+}
+
 /** The active artifacts that have a renderer. History stays in the app and never shows on the shelf. */
 export function shelfArtifacts(artifacts = [], renderers = {}) {
   return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
