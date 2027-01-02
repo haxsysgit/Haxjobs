@@ -14,12 +14,11 @@ import { homeSession } from './store.js'
 import { sendReply } from './live.js'
 import {
   FENCE_REGISTER_KEYS, FENCE_LABELS, canonicalFence, parseFence,
-  scheduleItems, isPlainCodeLabel, fallbackExcerpt,
+  scheduleItems, isPlainCodeLabel, fallbackExcerpt, knownRoleTitleFrom,
 } from './fences.js'
 import { shapeForyou } from './foryou.js'
 import { needWhy } from './v3/NeedsYou.jsx'
 import { plainWords } from './v3/plain.js'
-import { ChatJob, ChatJobs } from './v3/ChatJob.jsx'
 import { LegacyPlanLine, QuestionsCard } from './plan.jsx'
 import CSS_CHAT from './v3/chat.css'
 import CSS_FENCES from './v3/fences.css'
@@ -51,6 +50,32 @@ function FallbackCard({ lang, code }) {
       </div>
       {excerpt ? <p className="hjf-note">{excerpt}</p> : null}
     </div>
+  )
+}
+
+const QuietLine = ({ action = null, children }) => <div className="hjp-fold" data-hj-live=""><span className="hjp-said">{children}</span>{action}</div>
+const QuietLink = ({ children, ...props }) => <button type="button" className="hjp-link" {...props}>{children}</button>
+
+/**
+ * Plan 059 slice 3D: an earlier job or pack block in the transcript. Jobs now live in the turn as one-off artifact cards;
+ * old messages keep one quiet line naming the real job when the reads know it, with a real Open job link, never the old
+ * card. It matches the quiet LegacyPlanLine shape.
+ */
+export function LegacyJobLine({ ids = [], title = '' }) {
+  const { data, errors } = useV3()
+  const list = [...new Set((Array.isArray(ids) ? ids : [ids]).map((id) => String(id ?? '').trim()).filter(Boolean))]
+  if (!data.roles && !data.today && !errors.roles && !errors.today) return <QuietLine>Opening the job…</QuietLine>
+  const known = list.map((id) => ({ id, label: knownRoleTitleFrom(data, id) })).filter((row) => row.label)
+  const first = known[0] ?? null
+  const named = first?.label || String(title ?? '').trim()
+  const target = first?.id || list[0] || ''
+  const more = list.length > 1 ? list.length - 1 : 0
+  const open = target ? <QuietLink onClick={() => openJobId(target)}>Open job</QuietLink> : null
+  if (!named) return <QuietLine action={open}>A job from earlier in our talk</QuietLine>
+  return (
+    <QuietLine action={open}>
+      {more ? 'Jobs' : 'Job'}: <b>{named}</b>{more ? ` and ${more} more` : ''}
+    </QuietLine>
   )
 }
 
@@ -177,13 +202,11 @@ function FenceView({ lang, code, meta, sessionId }) {
     )
   }
 
-  // A job in the chat is the job itself: its facts, what decides it, its papers and its buttons (v3/ChatJob.jsx).
-  if (kind === 'roles' || kind === 'role') {
-    const ids = [...new Set(parsed.ids ?? [])]
-    return ids.length === 1 ? <ChatJob id={ids[0]} kind={kind} /> : <ChatJobs ids={ids} kind={kind} title={parsed.title || (kind === 'role' ? 'Where these stand' : 'Roles worth a look')} />
-  }
-  if (kind === 'preview') return <ChatJob id={parsed.id} kind="preview" group={parsed.group || 'any'} />
-  if (kind === 'pack') return <ChatJob id={parsed.id} kind="pack" />
+  // Jobs and packs now draw as one-off artifact cards in the turn. Old fences keep one quiet line with a real Open job
+  // link and never draw the old card.
+  if (kind === 'roles' || kind === 'role') return <LegacyJobLine ids={parsed.ids ?? []} />
+  if (kind === 'preview') return <LegacyJobLine ids={[parsed.id]} />
+  if (kind === 'pack') return <LegacyJobLine ids={[parsed.id]} title={parsed.title} />
 
   return <FallbackCard lang={lang} code={code} />
 }

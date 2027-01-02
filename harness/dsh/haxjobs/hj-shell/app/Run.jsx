@@ -11,9 +11,11 @@ import {
   receiptTurnWrites,
   runHeaderModel,
   roleTitle,
+  oneOffArtifactCard,
 } from './run.js'
 import { changeRows } from './changes.js'
 import { ChangeList } from './Changes.jsx'
+import { ChatJob } from './v3/ChatJob.jsx'
 
 // Plan 032 H2: a run you can read, in three layers over DSH's own conversation view: the run header in the session
 // header, tool rows in the person's words with the raw call one fold below, and the run receipt under the run's last
@@ -181,6 +183,17 @@ export function ToolRowView({ phase, block, toolName, callId, inspect, useDisclo
   const rowState = working
     ? ((phase === 'preparing' || stateKey === 'preparing') ? 'preparing' : 'running')
     : failed ? 'error' : stopped ? 'stopped' : 'ok'
+
+  // Plan 059 slice 3D: a shown one-off job or pack sits where Hax's artifact call sits in the turn, stacks and folds
+  // there, and never touches the shelf. A failed or refused call keeps the ordinary tool row.
+  const oneOff = oneOffArtifactCard(toolName, args, { failed, stopped, block, out })
+  if (oneOff) {
+    return (
+      <div className="hx-tool hx-tool-card" data-theme={theme} data-state={rowState} data-tool={toolName || undefined} data-hj-oneoff={oneOff.kind}>
+        <ChatJob id={args.id} kind={args.kind === 'pack' ? 'pack' : 'role'} />
+      </div>
+    )
+  }
 
   const say = clean(words?.say)
     || clean(args?.app_id ? roleTitle(args.app_id) : '')

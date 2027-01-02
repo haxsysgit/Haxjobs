@@ -16,6 +16,7 @@ import { consumeGrant, decideApproval, readApprovals, requestApproval } from './
 import { ensureActionApproval } from './approval-actions.mjs'
 import { ownerSays } from './owner-register.mjs'
 import { attachable, fileRef, filesFor, isCopy, keepPicked, noteCopy, sweepCopies, typeOf } from './mail/files.mjs'
+import { draftKeptFiles, markDraftAskedChange, markDraftSent, markDraftSendFailed } from './artifacts.mjs'
 
 export const SENT_FILE = 'sent.jsonl'
 export const TEXT_MAX = 12000
@@ -59,20 +60,43 @@ export function pageKey(url) {
 const nameOf = (p) => (p.channel === 'email' ? `Email to ${p.to.join(', ')}${p.subject ? `: ${p.subject}` : ''}` : `Message to ${p.to} on ${p.site}`).slice(0, 200)
 
 /** Two versions of the same email or message. */
-const twinOf = (a, b) => b?.channel === a.channel && (a.channel === 'email'
+export const twinOf = (a, b) => b?.channel === a.channel && (a.channel === 'email'
   ? (a.reply_to_message_id ? b.reply_to_message_id === a.reply_to_message_id : same(b.to, a.to) && b.subject === a.subject && !b.reply_to_message_id)
   : b.page === a.page && b.to === a.to)
 const CHANGE = 'Asked for a change: '
+
+/**
+ * Declines HaxJobs itself records when a draft is put aside, replaced or withdrawn. They are not the person's no, so
+ * a restored draft or a new version asks again with a fresh request and never reuses a declined one.
+ */
+export const DRAFT_REASONS = Object.freeze({
+  cancel: 'Draft put aside',
+  withdraw: 'Hax withdrew the draft',
+  update: 'Hax updated the draft',
+  restoreVersion: 'Restored an older version',
+})
+const REASK_DECLINES = new Set(Object.values(DRAFT_REASONS))
 
 /** Puts one email or message in front of the person, or finds the card that already does. Sends nothing. */
 export function cardFor(root, payload, { now = new Date() } = {}) {
   const view = readApprovals(root, { now })
   if (!view.valid) throw problem(`the approval record cannot be trusted (${view.error}); nothing was written`, 409)
   const spec = { type: 'send', summary: nameOf(payload), payload }
-  const found = ensureActionApproval(root, { ...spec, ttl_ms: WAITS[payload.channel], now })
+  let found = ensureActionApproval(root, { ...spec, ttl_ms: WAITS[payload.channel], now })
   if (!found.ok) throw problem(`the approval record cannot be used (${found.error}); nothing was written`, 409)
+  let created = Boolean(found.created)
+  // A draft we put aside or replaced ourselves is not a refusal: make a fresh pending request for it.
+  if (found.state === 'declined' && REASK_DECLINES.has(found.request?.declined_reason ?? '')) {
+    try {
+      const fresh = requestApproval(root, { type: 'send', summary: nameOf(payload), payload, ttl_ms: WAITS[payload.channel], now })
+      found = { ok: true, state: 'pending', request: fresh.request, created: true }
+      created = true
+    } catch (error) {
+      throw problem(`the approval record cannot be used (${error?.message ?? error}); nothing was written`, 409)
+    }
+  }
   // A newer version takes the older one's place, so the person never has two of the same to choose between.
-  if (found.created) for (const r of view.pending) if (r.type === 'send' && twinOf(payload, r.payload)) decideApproval(root, { id: r.id, decision: 'decline', by: 'hax', reason: 'Hax wrote a newer version', now })
+  if (created) for (const r of view.pending) if (r.type === 'send' && twinOf(payload, r.payload)) decideApproval(root, { id: r.id, decision: 'decline', by: 'hax', reason: 'Hax wrote a newer version', now })
   return found
 }
 
@@ -165,13 +189,14 @@ export async function sendCard(root, { id, edit = null, mailbox, now = new Date(
   const { problem: _, ...kept } = request.payload
   const payload = edited(root, kept, edit)
   if (payload.channel === 'message') {
-    allow(root, request, payload, { now, ttl_ms: MESSAGE_GRANT_MS })
+    const allowed = allow(root, request, payload, { now, ttl_ms: MESSAGE_GRANT_MS })
+    try { markDraftSent(root, { requestId: request.id, spentRequestId: allowed?.request?.id ?? request.id, payload, now }) } catch { /* the message is allowed; the draft link is best effort */ }
     return { channel: 'message', to: payload.to, site: payload.site, edited: payload.text !== kept.text }
   }
   const mail = await mailbox(payload.account)
   // Read before the yes is recorded: a file that changed or went leaves the card waiting, with its words.
   const attachments = filesFor(root, payload.files, { content: true })
-  const { grant } = allow(root, request, payload, { now })
+  const { grant, request: allowed } = allow(root, request, payload, { now })
   const used = consumeGrant(root, { grant_id: grant.grant_id, type: 'send', payload, now })
   if (!used.ok) throw problem(used.reason, 409)
   let sent
@@ -183,6 +208,8 @@ export async function sendCard(root, { id, edit = null, mailbox, now = new Date(
       : 'Gmail did not answer, so it may or may not have gone. Look in your Sent mail before you press Send again.'
     // Their words come straight back on a new card, never lost with the failed press.
     const again = requestApproval(root, { type: 'send', summary: nameOf(payload), payload: { ...payload, problem: why }, ttl_ms: WAITS.email, now })
+    // The draft follows the new card, so the words and the problem stay on the same draft.
+    try { markDraftSendFailed(root, { requestId: request.id, nextRequestId: again.request.id, payload, now }) } catch { /* the new card still holds the words */ }
     throw Object.assign(problem(why, 502), { request: again.request })
   }
   const record = {
@@ -192,6 +219,8 @@ export async function sendCard(root, { id, edit = null, mailbox, now = new Date(
   // It has gone: a record that cannot be written must not read as a failed send.
   try { noteOnJob(root, record) } catch { record.unrecorded = true }
   try { const file = join(paths(root).mail, SENT_FILE); mkdirSync(dirname(file), { recursive: true }); appendFileSync(file, `${JSON.stringify(record)}\n`) } catch { record.unrecorded = true }
+  // The draft ends as sent: point it at the request that was actually spent, so it leaves the shelf honestly.
+  try { markDraftSent(root, { requestId: request.id, spentRequestId: allowed?.id ?? request.id, payload, now }) } catch { /* the email has gone; the draft link is best effort */ }
   clearCopies(root, { now })
   return { channel: 'email', to: payload.to, subject: payload.subject, view_url: sent?.view_url ?? null, ...(record.unrecorded ? { unrecorded: true } : {}) }
 }
@@ -213,6 +242,8 @@ export function askChange(root, { id, words: said, edit = null, now = new Date()
   }
   const out = decideApproval(root, { id: last, decision: 'decline', by: 'owner', reason: `${CHANGE}${text}`.slice(0, 480), now })
   if (!out.ok) throw problem(out.reason, 409)
+  // The person's own changes and the request that now holds the question stay with the draft until Hax writes next.
+  try { markDraftAskedChange(root, { requestId: request.id, nextRequestId: last, payload: mine, now }) } catch { /* the card still closes */ }
   return { channel: request.payload.channel, to: request.payload.to, subject: request.payload.subject ?? null, words: text }
 }
 
@@ -241,7 +272,9 @@ export function clearCopies(root, { now = new Date() } = {}) {
     if (!view.valid) return []
     const cards = view.requests.filter((r) => r.type === 'send' && r.payload.channel === 'email')
     const needed = cards.filter((r, i) => r.state === 'pending' || r.state === 'active' || (askedToChange(r, now) && !cards.slice(i + 1).some((later) => twinOf(r.payload, later.payload))))
-    const paths = new Set(needed.flatMap((r) => (r.payload.files ?? []).map((f) => f.path)))
+    let keptForDrafts = []
+    try { keptForDrafts = draftKeptFiles(root) } catch { keptForDrafts = [] }
+    const paths = new Set([...needed.flatMap((r) => (r.payload.files ?? []).map((f) => f.path)), ...keptForDrafts])
     const waitingFor = new Set(cards.filter((r) => r.state === 'pending').map((r) => r.id))
     return sweepCopies(root, (path, ids) => paths.has(path) || ids.some((id) => waitingFor.has(id)))
   } catch { return [] }

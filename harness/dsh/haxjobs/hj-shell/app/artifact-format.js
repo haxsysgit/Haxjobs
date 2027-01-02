@@ -8,8 +8,12 @@ export const KIND_WORD = Object.freeze({
 
 export const artifactKindLabel = (kind) => KIND_WORD[kind] ?? String(kind ?? 'Artifact')
 
-/** The label a record shows: a host send approval stays a real draft email or message on the shelf. */
+/** The label a record shows: a draft or a host send approval is a real draft email or message, never "approval". */
 export function artifactLabelOf(record = {}) {
+  if (record?.kind === 'draft') {
+    const channel = record.approval?.payload?.channel ?? record.payload?.channel
+    return channel && channel !== 'email' ? 'Draft message' : 'Draft email'
+  }
   if (record?.kind === 'approval' && record.compose === true) {
     return record.approval?.payload?.channel === 'email' ? 'Draft email' : 'Draft message'
   }
@@ -31,11 +35,39 @@ export function approvalExpiryWords(expiresAt, { now = Date.now() } = {}) {
   return `Expires in ${hours} hour${hours === 1 ? '' : 's'}`
 }
 
-/** The active artifacts that have a renderer. History stays in the app and never shows on the shelf. */
+/** The send request ids a draft record already owns, so the shelf never shows two cards for one draft. */
+function draftOwnedRequests(artifacts) {
+  const owned = new Set()
+  for (const a of Array.isArray(artifacts) ? artifacts : []) {
+    if (a?.kind !== 'draft') continue
+    const id = typeof a.request_id === 'string' && a.request_id ? a.request_id : (typeof a.approval?.id === 'string' ? a.approval.id : '')
+    if (id) owned.add(id)
+  }
+  return owned
+}
+
+function approvalRequestId(artifact) {
+  const id = typeof artifact?.approval?.id === 'string' && artifact.approval.id ? artifact.approval.id : ''
+  if (id) return id
+  const own = String(artifact?.id ?? '')
+  return own.startsWith('approval:') ? own.slice('approval:'.length) : ''
+}
+
+/**
+ * The active artifacts that have a renderer. History stays in the app and never shows on the shelf, a draft that was
+ * sent or put aside leaves it, and a legacy send approval never doubles a draft card for the same send request.
+ */
 export function shelfArtifacts(artifacts = [], renderers = {}) {
-  return (Array.isArray(artifacts) ? artifacts : []).filter((a) => {
+  const list = Array.isArray(artifacts) ? artifacts : []
+  const owned = draftOwnedRequests(list)
+  return list.filter((a) => {
     const entry = renderers?.[a?.kind]
-    return a?.active === true && (typeof entry === 'function' || typeof entry?.Card === 'function')
+    if (a?.active !== true || !(typeof entry === 'function' || typeof entry?.Card === 'function')) return false
+    if (a?.kind === 'approval' && a.compose === true) {
+      const requestId = approvalRequestId(a)
+      if (requestId && owned.has(requestId)) return false
+    }
+    return true
   })
 }
 

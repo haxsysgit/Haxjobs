@@ -6,7 +6,7 @@
 // plan actions go through /haxjobs/plan, approvals through /haxjobs/approval.
 import {
   answerQuestion, artifactState, cancelArtifact, cancelQuestion, createQuestionRecord, parseAskRequest,
-  presentArtifact, questionResult, restoreArtifact, skipQuestion,
+  presentArtifact, questionResult, restoreArtifact, restoreArtifactVersion, skipQuestion,
 } from '@haxsys/hj/lib/artifacts.mjs'
 
 export const name = 'hj-artifacts'
@@ -122,6 +122,13 @@ function sessionIdOf(exec) {
   const session = exec?.agent?.session
   const raw = session?.header?.id ?? session?.id ?? exec?.session?.id ?? exec?.agent?.id ?? ''
   const id = typeof raw === 'string' ? raw.trim() : ''
+  if (!id || id.length > 200 || /[\u0000-\u001f\u007f]/.test(id)) return ''
+  return id
+}
+
+function callIdOf(exec) {
+  const raw = exec?.callId ?? exec?.call_id ?? ''
+  const id = typeof raw === 'string' ? raw.trim() : String(raw)
   if (!id || id.length > 200 || /[\u0000-\u001f\u007f]/.test(id)) return ''
   return id
 }
@@ -249,7 +256,7 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
   return {
     name: 'artifact',
     description: [
-      'Show a real HaxJobs object on the conversation artifact shelf, or withdraw your own non-binding item.',
+      'Show a real HaxJobs object on the conversation artifact shelf or in this turn, or withdraw your own non-binding item.',
       'Hax chooses what to show; HaxJobs checks the real state. Use only for a real reason:',
       '"asked" when the person asked to see it or asked for the thing it controls;',
       '"decision" when a real decision, review or approval is due from the person;',
@@ -262,17 +269,26 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
       '"decision" when a look back or a waiting change is due, "result" when you saved or changed the plan,',
       'and "asked" when the person asks to see it. Do not show an ended plan or a plan that cannot be decided.',
       'The plan page opens from the artifact sheet; do not draw a plan card or review in your message.',
+      'For a draft email: compose it with mail_compose, which returns the draft id; the draft is already on the shelf.',
+      'Call this with kind "draft", the draft id and reason "offer", "result" or "asked" only to show or update that',
+      'draft\'s metadata; edit its wording, recipient or CC through mail_compose with the same draft_id. A missing or',
+      'ended draft is refused. Drafts are never sent from here: only the person\'s own press of Send sends one.',
+      'For a job or pack: use kind "job" with the real app_id from the timeline, or kind "pack" when the role\'s pack',
+      'folder exists under campaign/applications/<app_id>/. The card is shown in this turn as a one-off card, never on',
+      'the shelf; several stack and fold. A missing role or pack, an object with nothing to act on, and an unchanged',
+      'repeat in the same turn within two minutes are refused.',
       'Approvals, sends and permissions are host-owned: never author, approve, decline or send one with this tool.',
       'A real pending approval can only be presented from host state. Permissions, trusts and grants are never artifacts.',
       'To withdraw your own non-binding item, call with action "withdraw", kind and id. A plan or approval is not yours to withdraw.',
+      'Unknown fields are refused; give only action, kind, id, reason and title.',
       'A refusal returns a short reason and renders no card: answer in prose or open the real page when the person asked.',
     ].join(' '),
     parameters: {
       type: 'object',
       properties: {
         action: { type: 'string', enum: ['present', 'withdraw'], description: 'Default present. Use withdraw only for your own non-binding item.' },
-        kind: { type: 'string', enum: ['plan', 'approval', 'draft', 'job', 'live', 'watch', 'team', 'receipt', 'reference'], description: 'The kind of real object. Plan is the current kind.' },
-        id: { type: 'string', description: 'The real object id: the plan id for a plan.' },
+        kind: { type: 'string', enum: ['plan', 'approval', 'draft', 'job', 'pack', 'live', 'watch', 'team', 'receipt', 'reference'], description: 'The kind of real object: plan, draft, job, pack and so on.' },
+        id: { type: 'string', description: 'The real object id: the plan id for a plan, the draft id for a draft, the real app_id for a job or pack.' },
         reason: { type: 'string', enum: ['asked', 'decision', 'result', 'offer'], description: 'Why the person needs it now: asked, decision, result or offer.' },
         title: { type: 'string', description: 'Optional title only where the real object has none; a real plan title is always used.' },
       },
@@ -288,11 +304,11 @@ export function artifactTool({ root, now = () => new Date(), present = presentAr
           : value?.message || `No card was shown: ${value?.reason ?? 'the request was refused'}`,
       }],
     },
-    async execute(rawArgs) {
+    async execute(rawArgs, exec) {
       if (!rawArgs || typeof rawArgs !== 'object' || Array.isArray(rawArgs)) {
         return { ok: false, refused: true, code: 'shape', reason: 'Give the artifact request as an object.', message: 'No card was shown: give the artifact request as an object.' }
       }
-      return present(root, rawArgs, { now: clockOf(now), by: 'hax' })
+      return present(root, rawArgs, { now: clockOf(now), by: 'hax', sessionId: sessionIdOf(exec), callId: callIdOf(exec) })
     },
     presentCall: (args) => ({ card: 'generic', title: args?.action === 'withdraw' ? 'Withdraw an artifact' : 'Show an artifact', kind: 'other', rawInput: args }),
   }
@@ -328,10 +344,11 @@ export function makeArtifactsRoute({ port, root, now = () => new Date(), state =
       else if (body.action === 'cancel_question') out = cancelQuestion(root, id, { now: at, by: 'person' })
       else if (body.action === 'cancel') out = cancelArtifact(root, id, { now: at, by: 'person' })
       else if (body.action === 'restore') out = restoreArtifact(root, id, { now: at, by: 'person' })
-      else return sendNode(res, 400, { ok: false, error: 'action must be answer_question, skip_question, cancel_question, cancel or restore' })
+      else if (body.action === 'restore_version') out = restoreArtifactVersion(root, id, body.version, { now: at, by: 'person' })
+      else return sendNode(res, 400, { ok: false, error: 'action must be answer_question, skip_question, cancel_question, cancel, restore or restore_version' })
       if (!out?.ok) {
-        const status = ['missing', 'missing-question'].includes(out?.code) ? 404
-          : ['not-cancellable', 'active', 'not-restorable', 'inactive', 'resolved', 'closed'].includes(out?.code) ? 409 : 400
+        const status = ['missing', 'missing-question', 'missing-version'].includes(out?.code) ? 404
+          : ['not-cancellable', 'active', 'not-restorable', 'inactive', 'resolved', 'closed', 'declined', 'sent', 'cancelled', 'ledger'].includes(out?.code) ? 409 : 400
         return sendNode(res, status, { ok: false, code: out?.code ?? 'refused', error: out?.reason ?? 'that did not go through' })
       }
       const { record: changed, ...shown } = out

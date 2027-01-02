@@ -6,7 +6,7 @@ import { Icon } from './icons.jsx'
 import { approvalOwner, sendReply } from '../live.js'
 import { homeSession } from '../store.js'
 import { getV3, reloadV3 } from './store.js'
-import { openArtifact, refreshArtifacts } from '../artifact-store.js'
+import { artifactSnapshot, openArtifact, refreshArtifacts } from '../artifact-store.js'
 import { showUndo } from './undo.js'
 import { composeView, editOf, elsewhere, forgotten, isAddress, isCompose, notReady, opensInTab, sizeWords, startOf, tellHax } from './compose.js'
 import CSS from './compose.css'
@@ -149,9 +149,12 @@ function TheirEmail({ request, wrote }) {
 
 const QUICK = ['Shorter', 'Warmer', 'More formal', 'More direct']
 
-export function ComposeCard({ request, onLeave, inline = false }) {
+export function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true }) {
   const view = composeView(request)
-  const [draft, setDraft] = useState(() => ({ ...startOf(request), ...(kept(request.id) ?? {}) }))
+  // A draft artifact keeps the person's unsent edits under its stable id, so they survive a later Hax version whose
+  // send request has a new id. A plain approval card keeps them under the request id, as before.
+  const storeKey = composeKey || request.id
+  const [draft, setDraft] = useState(() => ({ ...startOf(request), ...(kept(storeKey) ?? {}) }))
   const [cc, setCc] = useState(() => Boolean(draft.cc?.length))
   const [asking, setAsking] = useState(false)
   const [words, setWords] = useState('')
@@ -162,17 +165,23 @@ export function ComposeCard({ request, onLeave, inline = false }) {
   const card = useRef(null)
   useEffect(() => { if (!inline) card.current?.focus?.({ preventScroll: true }) }, [inline])
   const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere(request, draft), missing = view.email ? forgotten(draft) : null
-  const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(request.id, editOf(request, next)); return next })
+  const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(storeKey, editOf(request, next)); return next })
 
   const run = async (kind, act) => {
     if (busy) return
     setBusy(kind); setError(null)
-    try { await act(); keep(request.id, null) } catch (e) {
+    try { await act(); keep(storeKey, null) } catch (e) {
       setError(String(e?.message ?? e)); setBusy(null)
       // A send Gmail turned down comes back as a new card with the same words: show that one.
       await refresh().catch(() => {})
-      const back = (getV3().data.approvals?.pending ?? []).find((r) => isCompose(r) && r.payload.problem && r.id !== request.id)
-      if (back && !(getV3().data.approvals?.pending ?? []).some((r) => r.id === request.id)) { keep(request.id, null); openCard(back.id) }
+      const pending = getV3().data.approvals?.pending ?? []
+      const back = pending.find((r) => isCompose(r) && r.payload.problem && r.id !== request.id)
+      if (back && !pending.some((r) => r.id === request.id)) {
+        // When the same draft now points at the failed card, the draft sheet shows the problem on it. A legacy request
+        // with no draft record opens its own approval card, as before.
+        const hosted = (artifactSnapshot().artifacts ?? []).some((a) => a?.kind === 'draft' && (a.request_id === back.id || a.approval?.id === back.id))
+        if (!hosted) { keep(storeKey, null); openCard(back.id) }
+      }
     }
   }
   const tell = (text) => sendReply(text, homeSession.chosen())
@@ -244,8 +253,8 @@ export function ComposeCard({ request, onLeave, inline = false }) {
       ) : (
         <footer className="cmp-foot">
           <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={() => setAsking(true)}>Ask Hax to change it</button>
-          <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={discard}>Discard</button>
-          <span className="cmp-state">{stop ?? (edit ? <>Changed by you. <button type="button" className="cmp-undo" disabled={Boolean(busy)} onClick={() => { keep(request.id, null); setDraft(startOf(request)) }}>Put it back</button></> : view.from ? `From ${view.from}` : '')}</span>
+          {showDiscard ? <button type="button" className="cmp-quiet" disabled={Boolean(busy)} onClick={discard}>Discard</button> : null}
+          <span className="cmp-state">{stop ?? (edit ? <>Changed by you. <button type="button" className="cmp-undo" disabled={Boolean(busy)} onClick={() => { keep(storeKey, null); setDraft(startOf(request)) }}>Put it back</button></> : view.from ? `From ${view.from}` : '')}</span>
           <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{busy === 'send' ? 'Sending…' : view.send}<Icon name="send" size={15} /></button>
         </footer>
       )}

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { writePerson } from './helpers.mjs'
 import { addStrategy, agreeStrategy, endStrategy, updateStrategy } from '../lib/strategy.mjs'
-import { decideApproval, readApprovals, requestApproval } from '../lib/approvals.mjs'
+import { decideApproval, payloadHash, readApprovals, requestApproval } from '../lib/approvals.mjs'
 import {
   ACTIONS, APPROVAL_TYPE_LABELS, ASK_LIMITS, KINDS, QUESTION_STATES, STORE_SCHEMA, TRIGGERS, answerQuestion,
   artifactDir, artifactId, artifactState, artifactStorePath, cancelArtifact, cancelQuestion, createQuestionRecord,
@@ -42,15 +42,21 @@ function seedRecords(r, ...records) {
 
 function draftRecord(over = {}) {
   const at = NOW.toISOString()
+  const payload = {
+    channel: 'email', account: 'apply', from: 'ada@example.test', to: ['dana@example.test'], cc: [], subject: 'Hello', body: 'Hi Dana',
+    reply_to_message_id: null, replying: null, why: null, app_id: null, files: [],
+  }
+  const older = { ...payload, subject: 'Hi', body: 'Hi.' }
   return {
     schema: 'haxjobs.artifact/1', id: 'draft:reply-1', kind: 'draft', mode: 'persistent', owner: 'app',
-    ref: { type: 'draft', id: 'reply-1' }, state: 'active', version: 2, active: true, blocking: 'none',
-    cancellable: true, restorable: true, trigger: 'result', title: 'Draft email', links: [],
-    fingerprint: 'draft-fingerprint', snapshot: { subject: 'Hello' },
+    ref: { type: 'draft', id: 'reply-1' }, state: 'open', version: 2, active: true, blocking: 'none',
+    cancellable: true, restorable: true, trigger: 'offer', title: 'Email to dana@example.test: Hello', links: [],
+    fingerprint: payloadHash(payload), request_id: null, snapshot: { payload },
     created_at: at, updated_at: at,
-    versions: [{ version: 1, at, by: 'hax', trigger: 'offer', summary: 'Draft shown', snapshot: { subject: 'Hi' }, fingerprint: 'old' },
-      { version: 2, at, by: 'hax', trigger: 'result', summary: 'Draft updated', snapshot: { subject: 'Hello' }, fingerprint: 'draft-fingerprint' }],
-    audit: [{ at, by: 'hax', action: 'updated', summary: 'Draft updated', version: 2, trigger: 'result' }],
+    versions: [{ version: 1, at, by: 'hax', summary: 'Draft email written', snapshot: { payload: older } },
+      { version: 2, at, by: 'hax', summary: 'Changed subject and wording', snapshot: { payload } }],
+    audit: [{ at, by: 'hax', action: 'created', summary: 'Draft email written', version: 1 },
+      { at, by: 'hax', action: 'updated', summary: 'Changed subject and wording', version: 2 }],
     ...over,
   }
 }
@@ -234,11 +240,11 @@ test('cancel and restore work only for non-binding items; restoring makes a new 
   assert.equal(restored.version, 3)
   store = readArtifactStore(r)
   const draftAfterRestore = store.records.find((x) => x.id === 'draft:reply-1')
-  assert.equal(draftAfterRestore.state, 'active')
+  assert.equal(draftAfterRestore.state, 'open')
   assert.equal(draftAfterRestore.versions.length, 3)
   assert.equal(draftAfterRestore.versions.at(-1).version, 3)
   assert.equal(draftAfterRestore.versions.at(-1).summary, 'Draft email restored')
-  assert.equal(draftAfterRestore.versions[0].snapshot.subject, 'Hi', 'the past version is unchanged')
+  assert.equal(draftAfterRestore.versions[0].snapshot.payload.subject, 'Hi', 'the past version is unchanged')
   assert.equal(store.traces.at(-1).text, 'The draft email is back on the shelf.')
 
   const again = restoreArtifact(r, 'draft:reply-1', { now: NOW, by: 'person' })

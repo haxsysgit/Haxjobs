@@ -169,6 +169,24 @@ function mailFileSay(args) {
   return 'Filed the mail'
 }
 
+const ARTIFACT_NOUN = Object.freeze({
+  plan: 'plan', approval: 'approval', draft: 'draft', job: 'job', pack: 'pack',
+  live: 'live work', watch: 'watch', team: 'team', receipt: 'receipt', reference: 'reference', question: 'question',
+})
+
+/** The line the `artifact` tool row shows, in the person's words. A job or pack call draws its card instead. */
+function artifactSay(args, roles) {
+  const a = isObject(args) ? args : {}
+  const kind = typeof a.kind === 'string' ? a.kind : ''
+  const noun = ARTIFACT_NOUN[kind] ?? 'artifact'
+  if (a.action === 'withdraw') return `Took the ${noun} back`
+  if (kind === 'job' || kind === 'pack') return joinBits(kind === 'pack' ? 'Showed the pack' : 'Showed the job', roleLabel(a.id, roles))
+  if (kind === 'draft') return 'Showed the draft'
+  if (kind === 'plan') return 'Showed the plan'
+  if (kind === 'approval') return 'Showed the approval'
+  return 'Showed an artifact'
+}
+
 /**
  * The hj tools in the person's words. read: true when the call changes nothing in the search; say(args, roles)
  * returns the line. Every tool hj/bin/hj-mcp.mjs offers has a row here.
@@ -588,6 +606,11 @@ export function toolSay(wireName, args, opts = {}) {
   const name = typeof wireName === 'string' ? wireName : ''
   // Plan 059 slice 3C: Hax's own question tool. The card is the surface; the row stays one quiet line.
   if (name === 'ask') return { say: 'Asked you a question', write: false, kind: null }
+  // Plan 059 slice 3D: the artifact tool. A job or pack call draws its one-off card in the turn instead of a row.
+  if (name === 'artifact') {
+    const a = readArgsValue(args)
+    return { say: artifactSay(a, opts.roles), write: false, kind: null }
+  }
   if (name.startsWith('mcp__hj__')) {
     const out = hjSay(name, args, opts)
     return { say: out.say, write: out.write, kind: 'hj' }
@@ -599,15 +622,41 @@ export function toolSay(wireName, args, opts = {}) {
   return { say: humaniseBare(bareName(name)), write: false, kind: null }
 }
 
-/** Every wire name for tool.call.toolview: all hj and browser tools and the HaxJobs ask tool, never DSH's ask_user_question. */
+/** Every wire name for tool.call.toolview: all hj and browser tools, the HaxJobs ask and artifact tools, never DSH's own. */
 export function toolTools() {
   const names = new Set()
   for (const tool of hjTools()) names.add(`mcp__hj__${tool}`)
   for (const tool of browserTools()) names.add(`mcp__browser__${tool}`)
   names.add('ask')
+  names.add('artifact')
   names.delete('ask_user_question')
   names.delete('mcp__ask_user_question')
   return [...names]
+}
+
+/** Whether an `artifact` call's result says HaxJobs refused it and showed no card, so the ordinary tool row stays. */
+export function artifactRefused(block, out = '') {
+  try {
+    for (const value of [block?.result, block?.output, block?.value]) {
+      if (isObject(value) && value.ok === false && value.refused === true) return true
+    }
+    const text = typeof out === 'string' && out.trim() ? out : toolResultText(block)
+    return /^No card was shown/i.test(String(text ?? '').trim())
+  } catch {
+    return false
+  }
+}
+
+/** The turn-bound one-off job or pack card an `artifact` call draws, or null when the ordinary tool row stays. */
+export function oneOffArtifactCard(toolName, args, { failed = false, stopped = false, block = null, out = null } = {}) {
+  if (toolName !== 'artifact' || failed || stopped) return null
+  const a = readArgsValue(args)
+  if (a?.kind !== 'job' && a?.kind !== 'pack') return null
+  const id = typeof a.id === 'string' ? a.id.trim() : ''
+  if (!id) return null
+  const text = typeof out === 'string' ? out : toolResultText(block)
+  if (artifactRefused(block, text)) return null
+  return { id, kind: a.kind === 'pack' ? 'pack' : 'role' }
 }
 
 /** Read the arguments of a DSH tool block (preparing, start or result), robust to partial or legacy shapes. */
