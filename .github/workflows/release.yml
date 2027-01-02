@@ -21,13 +21,16 @@ jobs:
   release:
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 35
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Check the release tag
         shell: bash
         run: |
@@ -48,21 +51,57 @@ jobs:
             echo "Release $tag already exists; nothing to do."
             exit 0
           fi
-          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "HaxJobs $tag source snapshot and the direct browser extension zip. HaxJobs runs on the DSH Next desktop app through the developer install in docs/INSTALL.md; a standalone desktop app and installer are not shipped yet.")
+          args=(--verify-tag --generate-notes --title "HaxJobs $tag" --notes "HaxJobs $tag source snapshot, the direct browser extension zip, the Linux standalone AppImage and update archive, and the signed update feed (haxjobs-update-feed.json with its .sig signature). Existing standalone installs update from the feed; the live app is updated separately.")
           if [[ "$tag" == *-* ]]; then
             args+=(--prerelease)
           fi
           gh release create "$tag" "${args[@]}"
-      - name: Build and attach the browser extension zip
+      - name: Build the browser extension zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./harness/browser/extension/manifest.json').version")
+          name="haxjobs-extension-${version}.zip"
+          mkdir -p dist
+          (cd harness/browser/extension && zip -q -r "../../../dist/${name}" .)
+      - name: Build the standalone app and update archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          node scripts/build-standalone.mjs --version "$version" --out dist/standalone
+      - name: Sign the update feed
+        shell: bash
+        env:
+          HAXJOBS_UPDATE_SIGNING_KEY: ${{ secrets.HAXJOBS_UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          node scripts/update-feed.mjs sign --version "$version" \
+            --archive "dist/standalone/haxjobs-linux-x64-${version}.tar.gz" \
+            --says "HaxJobs ${version}: Linux standalone app and signed update." \
+            --released "$(date -u +%F)" \
+            --url "https://github.com/haxsysgit/Haxjobs/releases/download/${tag}/haxjobs-linux-x64-${version}.tar.gz" \
+            --public-key harness/dsh/update-public.pub \
+            --out-dir dist/standalone
+          node scripts/update-feed.mjs verify --feed dist/standalone/haxjobs-update-feed.json --public-key harness/dsh/update-public.pub
+      - name: Attach the release assets
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
-          version=$(node -p "require('./harness/browser/extension/manifest.json').version")
-          name="haxjobs-extension-${version}.zip"
-          mkdir -p dist
-          (cd harness/browser/extension && zip -q -r "../../../dist/${name}" .)
-          sha256sum "dist/${name}" > dist/SHA256SUMS
-          gh release upload "$tag" "dist/${name}" dist/SHA256SUMS --clobber
+          version="${tag#v}"
+          ext=$(node -p "require('./harness/browser/extension/manifest.json').version")
+          app="dist/standalone/HaxJobs-${version}-x86_64.AppImage"
+          archive="dist/standalone/haxjobs-linux-x64-${version}.tar.gz"
+          feed="dist/standalone/haxjobs-update-feed.json"
+          sig="${feed}.sig"
+          for f in "$app" "$archive" "$feed" "$sig"; do
+            if [[ ! -s "$f" ]]; then echo "::error::missing release asset $f"; exit 1; fi
+          done
+          sha256sum "dist/haxjobs-extension-${ext}.zip" "$app" "$archive" "$feed" "$sig" > dist/SHA256SUMS
+          gh release upload "$tag" "dist/haxjobs-extension-${ext}.zip" "$app" "$archive" "$feed" "$sig" dist/SHA256SUMS --clobber

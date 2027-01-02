@@ -1,8 +1,9 @@
 # Developer install (source checkout)
 
-HaxJobs is not yet shipped as a signed desktop app or one-click installer. This page covers the current source-linked
-developer install: a DSH profile that links the bundles in this checkout. It is for trying the product and working on
-it, not for a non-technical user's first run yet.
+For Linux, release tags now carry a self-installing AppImage, an update archive and a signed update feed; see
+[STANDALONE.md](STANDALONE.md). Clean-slate first-run setup inside the standalone window is still being built, so a
+person folder under `~/.haxjobs` is needed first. This page covers the source-linked developer install: a DSH profile
+that links the bundles in this checkout. It is for trying the product and working on it.
 
 ## Prerequisites
 

@@ -16,8 +16,9 @@ The person using HaxJobs is called the owner in the code, data and docs. They de
 
 ## Try it
 
-HaxJobs is in active development. It runs today as a source-linked DSH profile, not as a signed desktop app or
-one-click installer. The public repository holds the working product code and its public tests.
+HaxJobs is in active development. Release tags now carry a self-installing Linux AppImage and a signed update feed;
+see [docs/STANDALONE.md](docs/STANDALONE.md). The source-linked developer install below still works, and the public
+repository holds the working product code and its public tests.
 
 You need:
 
@@ -142,7 +143,7 @@ and routing for Hax and the track agents, clean-slate onboarding, and packaging 
 
 Not yet built:
 
-- A signed desktop app, a one-click installer and automatic updates.
+- macOS and Windows installers, `.deb`, and in-window update and first-run onboarding; the Linux AppImage and signed update feed are built on release.
 - The clean-slate onboarding flow in the current app.
 - A browser extension published in a store.
 - A supported DSH version matrix.

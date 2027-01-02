@@ -1,0 +1,34 @@
+#!/bin/sh
+# Self-installing HaxJobs AppImage (Plan 044): copies the bundle to a stable version folder on first run, registers the
+# browser helper and desktop entry, then starts the current installed version. Later runs start the installed version.
+set -eu
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BUNDLE="$HERE/usr/lib/haxjobs"
+VERSION=$(cat "$BUNDLE/VERSION")
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/haxjobs/standalone"
+TARGET="$DATA/versions/$VERSION"
+if [ ! -x "$TARGET/haxjobs" ]; then
+  echo "Installing HaxJobs $VERSION into $TARGET ..."
+  mkdir -p "$DATA/versions"
+  rm -rf "$TARGET.tmp"
+  cp -a "$BUNDLE" "$TARGET.tmp"
+  rm -rf "$TARGET"
+  mv "$TARGET.tmp" "$TARGET"
+  rm -f "$DATA/current"
+  ln -s "versions/$VERSION" "$DATA/current"
+  "$TARGET/install.sh"
+  XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
+  mkdir -p "$XDG_DATA/applications" "$XDG_DATA/icons/hicolor/512x512/apps"
+  cp "$HERE/haxjobs.png" "$XDG_DATA/icons/hicolor/512x512/apps/haxjobs.png"
+  cat > "$XDG_DATA/applications/haxjobs.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=HaxJobs
+Comment=Your job search, with Hax
+Exec="$DATA/current/haxjobs" %U
+Icon=haxjobs
+Categories=Utility;
+Terminal=false
+DESKTOP
+fi
+exec "$DATA/current/haxjobs" "$@"
