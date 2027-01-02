@@ -237,7 +237,6 @@ export function ApprovalCard({ request, onAllow, onDecline, onAsked = null, busy
   }
   return (
     <section className={`hjs-approval${view.compact ? ' compact' : ''}`} role={inline ? 'region' : 'alertdialog'} aria-labelledby={`apr-title-${request?.id || 'x'}`}>
-      <div className="hjs-approval-top"><span className="hjs-approval-lead">Your approval<i aria-hidden="true">·</i>{approvalKind(request)}<i aria-hidden="true">·</i>Hax</span><span className="hjs-approval-status is-pending"><Icon name="wait" size={12} />Waiting for you</span></div>
       <div className="hjs-approval-body">
         <div className="hjs-approval-heading"><h3 id={`apr-title-${request?.id || 'x'}`}>{view.title}</h3>{expiryLine ? <span className="hjs-approval-expiry"><Icon name="clock" size={13} />{expiryLine}</span> : null}</div>
         <p className="hjs-approval-sub">{view.sub}</p>

@@ -1,5 +1,5 @@
 // Plan 059 slice 3: HaxJobs' own artifact records, versions and trigger gate. A persistent artifact is one real
-// HaxJobs object shown on the conversation shelf; its domain store stays the truth for actions and data. This module
+// HaxJobs object shown in the conversation; its domain store stays the truth for actions and data. This module
 // keeps the record, the append-only versions, the gate rules, the question records and the per-person store. The
 // route and Hax's tools live in haxjobs/hj-artifacts. Pending host approvals are merged in on read from the approvals
 // ledger; they are never written to the artifact store.
@@ -516,7 +516,7 @@ export function resolveArtifact(root, kind, id, { now = new Date(), liveResolver
   if (!has(KINDS, kind)) return { ok: false, code: 'kind', reason: `There is no artifact kind "${kind}".` }
   if (kind === 'approval') return { ok: false, code: 'host-only', reason: 'Approvals are host-owned and appear only from a real pending host approval. Hax never authors, approves or fakes one.' }
   if (kind === 'send') return { ok: false, code: 'host-only', reason: 'Hax never sends with an artifact.' }
-  if (kind === 'question') return { ok: false, code: 'use-ask', reason: 'Questions are asked with the ask tool and shown above the composer, not on the artifact shelf.' }
+  if (kind === 'question') return { ok: false, code: 'use-ask', reason: 'Questions are asked with the ask tool and shown as a card in the turn where they are asked, not as an artifact.' }
   if (kind === 'start') return { ok: false, code: 'not-artifact', reason: 'Start is the empty conversation card, not an artifact. The start card shows by itself when the conversation is empty.' }
   if (kind === 'live') return resolveLive(root, id, { now, liveResolver })
   if (kind === 'watch') return resolveWatch(root, id, { now })
@@ -545,7 +545,7 @@ function resolvePlan(root, id, { now = new Date() } = {}) {
   try { view = planView(root, { now }) } catch { return { ok: false, code: 'unreadable', reason: 'The plan could not be read just now.' } }
   const s = (view.strategies ?? []).find((x) => x.id === id)
   if (!s) return { ok: false, code: 'missing', reason: 'There is no plan with that id.' }
-  if (!['agreed', 'draft', 'paused'].includes(s.status)) return { ok: false, code: 'ended', reason: 'That plan has ended, so it is not shown on the shelf. The plan page still has it.' }
+  if (!['agreed', 'draft', 'paused'].includes(s.status)) return { ok: false, code: 'ended', reason: 'That plan has ended, so it is not shown in the conversation. The plan page still has it.' }
   const decisionDue = Boolean(s.look?.open || s.proposed?.ready)
   return {
     ok: true,
@@ -568,8 +568,8 @@ function resolvePlan(root, id, { now = new Date() } = {}) {
 // ----- draft email records -----
 // A draft is an app-owned persistent artifact whose real send authority stays in the approvals ledger. The record
 // keeps a stable id, the append-only versions and the current request id; the visible state and active flag are
-// derived on every read from that real request, so a sent, declined or expired card can never leave a ghost on the
-// shelf. Approvals and send requests are never written to artifacts.json.
+// derived on every read from that real request, so a sent, declined or expired card can never leave a ghost in the
+// conversation. Approvals and send requests are never written to artifacts.json.
 
 const DRAFT_VERSION_SUMMARY = 'Draft email written'
 const cleanPayload = (payload) => {
@@ -907,7 +907,7 @@ export function gateArtifact({ request, existing = null, domain = null, now = ne
     return refusal('not-artifact', 'Start is the empty conversation card, not an artifact. The start card shows by itself when the conversation is empty.')
   }
   if (!domain || domain.ok !== true) return refusal(domain?.code ?? 'missing', domain?.reason ?? 'There is no real object to show.')
-  if (domain.live === false) return refusal('ended', domain.reason ?? 'That object is no longer live, so it cannot be shown on the shelf.')
+  if (domain.live === false) return refusal('ended', domain.reason ?? 'That object is no longer live, so it cannot be shown.')
   if (domain.hasOutcome === false) return refusal('no-outcome', 'That artifact would give the person nothing to act on, answer or open.')
   if (request.kind === 'approval') {
     if (domain.hostApproval !== true || domain.state !== 'pending') return refusal('host-only', 'Approvals are host-owned and appear only from a real pending host approval. Hax never authors, approves or fakes one.')
@@ -920,12 +920,12 @@ export function gateArtifact({ request, existing = null, domain = null, now = ne
     return refusal('not-offer', 'Only a draft plan waiting for the person\'s yes is shown as an offer.')
   }
   if (request.kind === 'live' && request.reason === 'asked' && domain.running !== true) {
-    return refusal('ended', 'That run has finished, so it is not shown on the shelf. Open Under the desk to read it.')
+    return refusal('ended', 'That run has finished, so it is not shown in the conversation. Open Under the desk to read it.')
   }
   if (existing) {
     if (existing.active) {
       if (existing.fingerprint && domain.fingerprint && existing.fingerprint === domain.fingerprint) {
-        return refusal('duplicate', 'It is already on the shelf and has not changed. Point to it or open its page instead.')
+        return refusal('duplicate', 'It is already shown in the conversation and has not changed. Point to it or open its page instead.')
       }
       return { ok: true, outcome: 'update' }
     }
@@ -944,7 +944,7 @@ const traceLine = (record, action, by) => {
   const label = labelOf(record.kind).toLowerCase()
   if (action === 'cancelled') return by === 'person' ? `You put aside the ${label}.` : `The ${label} was put aside.`
   if (action === 'withdrawn') return by === 'hax' ? `Hax withdrew the ${label}.` : `The ${label} was withdrawn.`
-  if (action === 'restored') return `The ${label} is back on the shelf.`
+  if (action === 'restored') return `The ${label} is back in the conversation.`
   return `${label[0].toUpperCase()}${label.slice(1)} changed.`
 }
 const addTrace = (store, record, action, by, at) => {
@@ -972,7 +972,7 @@ function findExisting(store, kind, ref) {
 // ----- live work records -----
 // A live record is an app-owned persistent card for one real root Hax run in this workspace. The record stores when
 // and why Hax showed it; the running state is always read fresh from the live resolver on every read, so a finished
-// asked run leaves the shelf without a ghost. One run has one record. A live run is never ambient: only an explicit
+// asked run leaves the conversation without a ghost. One run has one record. A live run is never ambient: only an explicit
 // artifact call for a real run creates one, and Stop, Retry and Open stay the existing client run controls.
 
 export const LIVE_STATES = Object.freeze(['running', 'waiting', 'stopped', 'done', 'unknown'])
@@ -1076,7 +1076,7 @@ function liveDomain(live) {
       ended: clone(live.ended),
     },
     fingerprint: liveFingerprint(live),
-    ...(showable ? {} : { reason: 'That run has finished, so it is not shown on the shelf. Open Under the desk to read it.' }),
+    ...(showable ? {} : { reason: 'That run has finished, so it is not shown in the conversation. Open Under the desk to read it.' }),
   }
 }
 
@@ -1207,8 +1207,8 @@ function presentLive(root, parsed, { now = new Date(), by = 'hax', sessionId = n
         snapshot: clone(snapshot),
         summary,
         message: existing
-          ? `Updated the live work on the shelf (version ${version}); "${title}" is ${stateWord}.`
-          : `The live work is now on the shelf (version ${version}); "${title}" is ${stateWord}.`,
+          ? `Updated the live work in the conversation (version ${version}); "${title}" is ${stateWord}.`
+          : `The live work is now shown in the conversation (version ${version}); "${title}" is ${stateWord}.`,
       }
     })
   }
@@ -1261,7 +1261,7 @@ function liveRecordArtifact(root, record, { now, liveResolver, openQuestionSessi
 }
 
 // ----- active watch control -----
-// The watch is real host state, not a stored artifact. An active watch record appears on the shelf only while the
+// The watch is real host state, not a stored artifact. An active watch record appears in the conversation only while the
 // schedule is off or the last scheduled look failed; when the schedule is on and the last look is fine it is absent,
 // never a ghost. Pause and resume go through the real Settings owner route, and the watch page opens the details.
 
@@ -1383,14 +1383,14 @@ function presentWatch(root, parsed, { now = new Date() } = {}) {
     control: watch.control,
     links: clone(watch.links),
     snapshot: clone(watch.snapshot),
-    summary: `${watch.title} is on the shelf`,
-    message: `${watch.title} is on the shelf. Use the card to ${watch.control === 'resume' ? 'resume the schedule' : 'open the watch and retry'}.`,
+    summary: `${watch.title} is shown in the conversation`,
+    message: `${watch.title} is shown in the conversation. Use the card to ${watch.control === 'resume' ? 'resume the schedule' : 'open the watch and retry'}.`,
   }
 }
 
 // ----- one-off job and pack cards -----
 // A job or pack card belongs to the turn that showed it: it is stored with the call and session that asked for it,
-// never becomes a shelf card, and refuses an unchanged repeat in the same session within two minutes.
+// never becomes a card in the conversation, and refuses an unchanged repeat in the same session within two minutes.
 
 const ONE_OFF_DUPLICATE_MS = 2 * 60 * 1000
 const ROLE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/
@@ -1444,7 +1444,7 @@ function presentDraft(root, parsed, { now, by }) {
     const links = payload ? draftLinks(payload) : clone(record.links ?? [])
     const fingerprint = payload ? draftFingerprint(payload) : record.fingerprint ?? null
     if (existingDuplicate(record, parsed.reason, fingerprint)) {
-      return { ...refusal('duplicate', 'It is already on the shelf and has not changed. Point to it or open its job page instead.'), changed: false }
+      return { ...refusal('duplicate', 'It is already shown in the conversation and has not changed. Point to it or open its job page instead.'), changed: false }
     }
     record.trigger = parsed.reason
     record.title = title
@@ -1456,7 +1456,7 @@ function presentDraft(root, parsed, { now, by }) {
       ok: true, outcome: 'update', updated: true, id: record.id, kind: 'draft', version: record.version,
       active: true, state: 'open', title, links, request_id: record.request_id,
       summary: `${labelOf('draft')} updated`,
-      message: `Updated the ${labelOf('draft').toLowerCase()} on the shelf (version ${record.version}).`,
+      message: `Updated the draft card in the conversation (version ${record.version}).`,
     }
   })
 }
@@ -1530,7 +1530,7 @@ function presentOneOff(root, parsed, { now, by, sessionId, callId }) {
   })
 }
 
-/** Present one real object on the shelf, or update the same artifact by id. */
+/** Present one real object in the conversation, or update the same artifact by id. */
 export function presentArtifact(root, input, { now = new Date(), by = 'hax', domain: givenDomain = null, sessionId = null, callId = null, liveResolver = null } = {}) {
   const parsed = parseArtifactRequest(input)
   if (!parsed.ok) return parsed
@@ -1599,8 +1599,8 @@ export function presentArtifact(root, input, { now = new Date(), by = 'hax', dom
       links: record.links,
       summary,
       message: gate.outcome === 'update'
-        ? `Updated the ${labelOf(parsed.kind).toLowerCase()} on the shelf (version ${version}).`
-        : `The ${labelOf(parsed.kind).toLowerCase()} is now on the shelf (version ${version}).`,
+        ? `Updated the ${labelOf(parsed.kind).toLowerCase()} in the conversation (version ${version}).`
+        : `The ${labelOf(parsed.kind).toLowerCase()} is now shown in the conversation (version ${version}).`,
     }
   })
 }
@@ -1619,14 +1619,14 @@ export function withdrawArtifact(root, input, { now = new Date(), by = 'hax' } =
       ?? null
     if (!record) {
       if (kind === 'approval') return { ...refusal('not-cancellable', 'Approvals are host-owned and cannot be withdrawn by Hax. Only the person\'s real decision or expiry resolves one.'), changed: false }
-      if (kind === 'watch' || rawId.startsWith('watch:')) return { ...refusal('not-cancellable', 'The watch is not Hax\'s to withdraw. It leaves the shelf when the schedule is on and the last look is fine.'), changed: false }
+      if (kind === 'watch' || rawId.startsWith('watch:')) return { ...refusal('not-cancellable', 'The watch is not Hax\'s to withdraw. It leaves the conversation when the schedule is on and the last look is fine.'), changed: false }
       if (kind === 'live' || rawId.startsWith('live:')) return { ...refusal('not-cancellable', 'Live work is not Hax\'s to withdraw. The person stops or retries the run with its real controls.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
     if (kind && record.kind !== kind) return { ...refusal('shape', 'That id belongs to another kind of artifact.'), changed: false }
     if (record.kind === 'question') return { ...refusal('not-cancellable', 'A question is the person\'s to answer, skip or cancel; Hax cannot withdraw it.'), changed: false }
     if (record.kind === 'draft') return closeDraftRecord(store, root, record, { at, by, action: 'withdrawn' })
-    if (!record.active) return { ...refusal('inactive', 'That artifact is not on the shelf.'), changed: false }
+    if (!record.active) return { ...refusal('inactive', 'That artifact is not shown.'), changed: false }
     if (record.owner !== 'app' || !record.cancellable) {
       const why = record.kind === 'approval'
         ? 'Approvals are host-owned and cannot be withdrawn. Only the person\'s real decision or expiry resolves one.'
@@ -1635,7 +1635,7 @@ export function withdrawArtifact(root, input, { now = new Date(), by = 'hax' } =
           : record.kind === 'live'
             ? 'Live work is not Hax\'s to withdraw. The person stops or retries the run with its real controls.'
             : record.kind === 'watch'
-              ? 'The watch is not Hax\'s to withdraw. It leaves the shelf when the schedule is on and the last look is fine.'
+              ? 'The watch is not Hax\'s to withdraw. It leaves the conversation when the schedule is on and the last look is fine.'
               : `The ${labelOf(record.kind).toLowerCase()} cannot be withdrawn. Use its own controls.`
       return { ...refusal('not-cancellable', why), changed: false }
     }
@@ -1668,7 +1668,7 @@ export function cancelArtifact(root, id, { now = new Date(), by = 'person' } = {
         : 'The watch is controlled by its schedule in Settings, not cancelled. Change the schedule or open the watch.'
       return { ...refusal('not-cancellable', why), changed: false }
     }
-    if (!record.active) return { ...refusal('inactive', 'That artifact is not on the shelf.'), changed: false }
+    if (!record.active) return { ...refusal('inactive', 'That artifact is not shown.'), changed: false }
     if (!record.cancellable || record.owner !== 'app') {
       const why = record.kind === 'approval'
         ? 'Approvals are host-owned and cannot be cancelled. Only a real approval, decline or expiry resolves one.'
@@ -1713,7 +1713,7 @@ export function restoreArtifact(root, id, { now = new Date(), by = 'person', dom
         : 'A watch control is not restored from history; it appears whenever the watch is paused or a look needs attention.'
       return { ...refusal('not-restorable', why), changed: false }
     }
-    if (record.active) return { ...refusal('active', 'That artifact is already on the shelf.'), changed: false }
+    if (record.active) return { ...refusal('active', 'That artifact is already shown.'), changed: false }
     if (!record.cancellable || !record.restorable) return { ...refusal('not-restorable', `The ${labelOf(record.kind).toLowerCase()} cannot be restored from history.`), changed: false }
     const version = record.version + 1
     const source = fresh?.ok ? fresh : null
@@ -1741,7 +1741,7 @@ function restoreDraftRecord(store, root, record, { at, by }) {
   const request = looked.requestFor(record.request_id)
   const state = draftStateOf(record, request)
   if (state === 'sent') return { ...refusal('not-restorable', 'That draft has already been sent and cannot be restored.'), changed: false }
-  if (state === 'open') return { ...refusal('active', 'That draft is already on the shelf.'), changed: false }
+  if (state === 'open') return { ...refusal('active', 'That draft is already shown.'), changed: false }
   if (!record.cancellable || !record.restorable) return { ...refusal('not-restorable', `The ${labelOf(record.kind).toLowerCase()} cannot be restored from history.`), changed: false }
   const payload = draftPayloadOf(record)
   if (!payload) return { ...refusal('missing', 'That draft has no email on it to restore.'), changed: false }
@@ -1883,11 +1883,11 @@ function approvalArtifactOf(request) {
 }
 
 /**
- * What the window reads: records with the effective shelf state, the recent cancellation traces, the live state read
+ * What the window reads: records with their current state, the recent cancellation traces, the live state read
  * fresh for each live record, the active watch control when one exists, and the real pending host approvals merged in
  * as ephemeral host-owned records. Never writes. A decided or expired approval leaves on the next read, a finished
- * asked run leaves the shelf, the watch leaves when it needs no control, and a stored approval or watch record is
- * ignored because the real host state is authoritative. When the live resolver is asynchronous this returns a
+ * asked run leaves the conversation, the watch leaves when it needs no control, and a stored approval or watch record
+ * is ignored because the real host state is authoritative. When the live resolver is asynchronous this returns a
  * Promise of the same view; a synchronous or missing resolver keeps it synchronous.
  */
 export function artifactState(root, { now = new Date(), liveResolver = null } = {}) {

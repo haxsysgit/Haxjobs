@@ -10,7 +10,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = p => JSON.parse(readFileSync(join(ROOT, p), 'utf8'))
 const registry = read('hj/data/sites/registry.json')
 const employers = read('campaign/sites/employers.json')
-const skills = readdirSync(join(ROOT, '.agents', 'skills'))
+const skills = readdirSync(join(ROOT, 'skills'))
 
 const count = (items, key) => items.reduce((m, x) => (m[key(x)] = (m[key(x)] ?? 0) + 1, m), {})
 const line = m => Object.entries(m).map(([k, n]) => `${k} ${n}`).join(', ')

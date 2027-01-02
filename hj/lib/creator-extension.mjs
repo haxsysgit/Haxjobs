@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path'
 import { addRecipe, proposeRecipe, readRecipe, removeRecipe, updateRecipe } from './watchrecipes.mjs'
 import { siteSet } from './write.mjs'
 import { addAgent, readRoster, setAgentState } from './agents.mjs'
-import { paths } from './root.mjs'
+import { homeFor, paths } from './root.mjs'
+import { isShippedSkillName } from './skill-install.mjs'
 import { withLock } from './lock.mjs'
 import { rulesList, retireRule } from './person-rules.mjs'
 import { checkEmployers } from './campaign-sources.mjs'
@@ -112,19 +113,20 @@ function skillOf(payload) {
 }
 
 /** Check a person's guide as the existing SKILL.md form, without writing it. */
-export function checkGuide(root, payload) {
+export function checkGuide(root, payload, { home = homeFor(root) } = {}) {
   const skill = skillOf(payload)
+  if (isShippedSkillName(skill.id, { home })) throw new Error(`the guide id "${skill.id}" is a shipped skill name; choose another id`)
   return { ok: true, skill: { id: skill.id, name: clean(skill.name), description: clean(skill.description) } }
 }
 
-function skillFile(root, id) {
-  return join(paths(root).root, '.agents', 'skills', id, 'SKILL.md')
+function skillFile(home, id) {
+  return join(home, '.agents', 'skills', id, 'SKILL.md')
 }
 
-function applyGuide(root, payload, { now = new Date() } = {}) {
-  checkGuide(root, payload)
+function applyGuide(root, payload, { now = new Date(), home = homeFor(root) } = {}) {
+  checkGuide(root, payload, { home })
   const skill = skillOf(payload)
-  const file = skillFile(root, skill.id)
+  const file = skillFile(home, skill.id)
   mkdirSync(dirname(file), { recursive: true })
   const textOut = `---\nname: ${clean(skill.name)}\ndescription: ${clean(skill.description)}\n---\n\n${String(skill.guide).trim()}\n`
   withLock(file, () => {
@@ -137,28 +139,28 @@ function applyGuide(root, payload, { now = new Date() } = {}) {
 }
 
 /** Run the existing check for one open extension shape; no writes. */
-export function checkExtension(root, shape, payload, { now = new Date() } = {}) {
+export function checkExtension(root, shape, payload, { now = new Date(), home = homeFor(root) } = {}) {
   if (shape === 'source') return checkSource(root, payload, { now })
   if (shape === 'site') return checkSite(root, payload)
   if (shape === 'role') return checkRole(root, payload)
-  if (shape === 'skill') return checkGuide(root, payload)
+  if (shape === 'skill') return checkGuide(root, payload, { home })
   if (shape === 'tool') return checkTool(root, payload, { now })
   throw new Error(`no existing extension check for shape "${shape}"`)
 }
 
 /** Apply one checked extension through its existing mechanism. The host calls this only after the person's yes. */
-export function applyExtension(root, shape, payload, { now = new Date() } = {}) {
+export function applyExtension(root, shape, payload, { now = new Date(), home = homeFor(root) } = {}) {
   if (shape === 'source') return applySource(root, payload, { now })
   if (shape === 'site') return applySite(root, payload, { now })
   if (shape === 'role') return applyRole(root, payload, { now })
-  if (shape === 'skill') return applyGuide(root, payload, { now })
+  if (shape === 'skill') return applyGuide(root, payload, { now, home })
   if (shape === 'tool') return applyTool(root, payload, { now })
   throw new Error(`no existing extension mechanism for shape "${shape}"`)
 }
 
 
 /** Turn one active extension off through its existing store, keeping a way back where that store already does. */
-export function turnOffExtension(root, shape, payload, { now = new Date() } = {}) {
+export function turnOffExtension(root, shape, payload, { now = new Date(), home = homeFor(root) } = {}) {
   if (shape === 'rule') {
     const spec = payload?.rule
     if (!plain(spec) || !text(spec.says)) throw new Error('the rule result has no rule words to turn off')
@@ -197,9 +199,10 @@ export function turnOffExtension(root, shape, payload, { now = new Date() } = {}
   }
   if (shape === 'skill') {
     const skill = skillOf(payload)
-    const from = dirname(skillFile(root, skill.id))
+    if (isShippedSkillName(skill.id, { home })) throw new Error('a shipped skill cannot be turned off here')
+    const from = dirname(skillFile(home, skill.id))
     if (!existsSync(from)) throw new Error('that guide is not saved for this person')
-    const off = join(paths(root).root, '.agents', 'creator-off', 'skills')
+    const off = join(home, '.agents', 'creator-off', 'skills')
     mkdirSync(off, { recursive: true })
     let to = join(off, skill.id)
     if (existsSync(to)) to = `${to}-${Date.now()}`

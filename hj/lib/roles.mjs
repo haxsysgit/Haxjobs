@@ -10,7 +10,7 @@
 // hax (Hax only), person (only the person, in the app).
 import { existsSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
-import { paths } from './root.mjs'
+import { homeFor, paths } from './root.mjs'
 import { COLOUR_NAMES, withLooks } from './agent-looks.mjs'
 import { assignJob, notesNow, readProposals, readRoster, releaseJob } from './agents.mjs'
 import { readJob, updateJob } from './jobteam.mjs'
@@ -254,7 +254,12 @@ export function fileRefusal(root, { agent = 'hax', file, cwd = null } = {}) {
   if (agent === CREATOR_PRESET) return refuse('role-creator', 'Creator Hax may not change files directly. It builds through its own tools and returns a job result. Nothing was changed.')
   if (typeof file !== 'string' || !file) return null
   const base = realOf(paths(root).root)
-  const rel = relative(base, realOf(isAbsolute(file) ? file : join(cwd ?? base, file)))
+  const abs = realOf(isAbsolute(file) ? file : join(cwd ?? base, file))
+  // The app home's skills belong to the app and the person: a guide goes through Creator Hax and their yes.
+  const appSkills = realOf(join(homeFor(root), '.agents', 'skills'))
+  const appRel = relative(appSkills, abs)
+  if (appRel === '' || (!appRel.startsWith('..') && !isAbsolute(appRel))) return refuse('role-creator', 'Changing a skill in the app home directly would bypass Creator Hax. Nothing was changed. Route the guide with creator_route; Creator Hax builds and tests it and the person says yes on the card.')
+  const rel = relative(base, abs)
   if (rel.startsWith('..') || isAbsolute(rel)) return null
   if (TEAM_FILES.test(rel)) return judge(root, { agent, kind: 'person', what: `Changing ${rel}` })
   if (EXTENSION_FILES.test(rel)) return refuse('role-creator', `Changing ${rel} directly would bypass Creator Hax. Nothing was changed. Route the extension with creator_route; Creator Hax builds and tests it and the person says yes on the card.`)

@@ -25,7 +25,7 @@ import { linkWorkspacePackages } from './package-links.mjs'
 export const REPO = resolve(import.meta.dirname, '..', '..', '..')
 export const MANIFEST = 'haxjobs-version.json'
 /** What a version is made of. The rest of the repository is plans, records of work and the archived search. */
-export const PARTS = ['harness', 'hj', 'campaign/bin', '.agents']
+export const PARTS = ['harness', 'hj', 'campaign/bin', 'skills']
 /** Installed packages the app needs when it runs. They are not in git, so they come from the working folder. */
 const PACKAGES = ['hj/node_modules']
 /** Installed packages the tests need as well. */

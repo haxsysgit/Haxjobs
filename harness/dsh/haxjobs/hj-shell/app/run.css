@@ -197,6 +197,13 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+.hx-tool-step {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
 .hx-tool-pre {
   margin: 0;
   max-height: 220px;

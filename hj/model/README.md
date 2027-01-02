@@ -151,7 +151,7 @@ entry only when the current value matches; the value stays as it is.
 | Employment profiles (`campaign/profiles.json`, Plan 013.5) | the kinds of work the person goes for, the titles each covers, the evidence and CV it leads with, the hands-on gates | Is it a way of grouping jobs, or a gate the person set? |
 | A role's folder | a choice made for one application (the salary figure picked for one form) | Does it apply to one role only? |
 
-A bank answer never holds a value: `build.mjs` refuses a bank, or a skill in `.agents/skills/`, that holds one of
+A bank answer never holds a value: `build.mjs` refuses a bank, or a skill in `skills/`, that holds one of
 the person's private values (phone, address, legal name, nationality, ethnic origin, residence).
 
 ## The owner said ... : where it goes

@@ -3,8 +3,8 @@
 #   bash lab/dsh-test/make-workspace.sh <workspace dir> <app_id to hide>
 # The hidden role's folder and timeline lines are left out, so the model cannot copy
 # Claude's answers, and its app_id is removed from the answer bank's seen_in and change_log
-# (Plan 004 review R5). Skills go to .agents/skills (where DSH looks); the hj tools are
-# copied so the command form works too. hax.person.json comes along: the hj tools read the
+# (Plan 004 review R5). Shipped skills go to the workspace's .agents/skills (the open person's notes folder the lab Hax
+# run loads); the hj tools are copied so the command form works too. hax.person.json comes along: the hj tools read the
 # person and every path from it, so a copy without it cannot run (Plan 007 slice 3).
 # The eval (lab/evals) also needs the files its tasks name: the timeline, profiles, the
 # network's agencies, the site records and the applications folders, plus the answer bank,
@@ -34,5 +34,5 @@ for d in campaign/applications/*/; do
   case "$d" in *"$HIDE"*) continue ;; esac
   cp -r "$d" "$WS"/campaign/applications/
 done
-cp -r .agents/skills "$WS"/.agents/skills
+cp -r skills "$WS"/.agents/skills
 cd "$WS" && git init -q && git add -A && git -c user.name=test -c user.email=test@invalid commit -qm "workspace baseline" && echo "workspace ready: $WS (hidden: $HIDE)"

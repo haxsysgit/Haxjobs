@@ -37,7 +37,7 @@ export { NEVER_NAMED, neverNamed, NEVER_AT } from '../../../hj/lib/snapshot-rule
 import { NEVER_AT, neverNamed } from '../../../hj/lib/snapshot-rules.mjs'
 
 /** The code laid over the data copy, from the code checkout (Plan 020). Everything else is the live campaign. */
-export const CODE = ['hj', 'harness', 'campaign/bin', '.agents', 'AGENTS.md']
+export const CODE = ['hj', 'harness', 'campaign/bin', 'skills', 'AGENTS.md']
 
 /** The repo's main worktree (the live checkout), or root itself when it is not a worktree. */
 export function liveRoot(root = REPO) {

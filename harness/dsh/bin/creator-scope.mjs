@@ -213,7 +213,7 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
       return { kind: 'row', writable: true, row, part: part.id, zone, rel: r }
     }
     if (/(?:^|\/)node_modules\//.test(r)) return neverResult('dependencies', { zone, rel: r })
-    if (/^(?:harness|hj|campaign\/bin|\.agents)(?:\/|$)/.test(r)) return { kind: 'row', writable: true, row: 'candidate', part: null, zone, rel: r }
+    if (/^(?:harness|hj|campaign\/bin|skills)(?:\/|$)/.test(r)) return { kind: 'row', writable: true, row: 'candidate', part: null, zone, rel: r }
     return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: `the code path ${r} is not under a part or a known code folder` }
   }
 
@@ -221,9 +221,12 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
     if (personId !== person) return neverResult('other-person', { zone, rel: r })
     for (const [id, patterns] of Object.entries(PERSON_NEVER)) if (patterns.some((re) => re.test(r))) return neverResult(id, { zone, rel: r })
     if (r === '.agents' || r.startsWith('.agents/')) {
-      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) return { kind: 'row', writable: true, row: 'hax', part: 'own-notes', zone, rel: r }
-      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'only the person\'s own .agents/skills notes are Hax-editable here' }
+      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) {
+        return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'old person-folder .agents/skills notes are not Hax-editable: created guides live in the app home .agents/skills' }
+      }
+      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'the person\'s .agents folder is not Hax-editable; created guides live in the app home .agents/skills' }
     }
+    if (r === '.claude/skills' || r.startsWith('.claude/skills/')) return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'old person-folder .claude/skills copies are not Hax-editable: created guides live in the app home .agents/skills' }
     const plugin = PERSON_PLUGINS.map((dir) => new RegExp(`^${dir.replace('.', '\\.')}(?:/|$)`)).find((re) => re.test(r))
     if (plugin) {
       const row = /^(?:plugins|\.haxjobs-plugins)\/(?:tool|tools)(?:\/|$)/.test(r) ? 'made-tool' : 'person-wording'
@@ -239,6 +242,10 @@ export function classifyCopyRelative(rel, { copyDir, marker = null, rules = rule
 
   if (zone === 'home') {
     if (r === 'haxjobs.json') return neverResult('copy-control', { zone, rel: r })
+    if (r === '.agents' || r.startsWith('.agents/')) {
+      if (r === '.agents/skills' || r.startsWith('.agents/skills/')) return { kind: 'row', writable: true, row: 'hax', part: 'own-notes', zone, rel: r }
+      return { kind: 'unknown', writable: false, row: null, zone, rel: r, reason: 'only the app home .agents/skills folder (shipped and created skills) is Hax-editable here' }
+    }
     if (HOME_OTHER.some((re) => re.test(r.replaceAll('OPEN', person)))) return neverResult('other-person', { zone, rel: r })
     if (r.startsWith('authority/')) return neverResult('approvals', { zone, rel: r })
     return { kind: 'copy-data', writable: true, row: null, zone, rel: r }
@@ -285,8 +292,8 @@ function assertInsideNoSymlinks(copy, target) {
 
 /**
  * The real write path for a creator copy. It refuses a never path, a path outside the copy (including the live app,
- * its versions, profiles and home), and any path reached through a symlink. Only a candidate code file, a Hax note, a
- * person plugin or copy data may be written, and only inside the copy.
+ * its versions, profiles and home), and any path reached through a symlink. Only a candidate code file, an app-home
+ * guide, a person plugin or copy data may be written, and only inside the copy.
  */
 export function writeInCopy(copyDir, target, content, opts = {}) {
   const copy = resolve(copyDir)

@@ -5,7 +5,7 @@
     {
       "id": "own-notes",
       "title": "Its own notes and site guides",
-      "who": "Hax, once proven, in the person's .agents/skills folder or a person HaxJobs plugin; the person is told and can undo it. No app update writes them.",
+      "who": "Hax, once proven, in the app home's .agents/skills folder (a guide of their own) or a person HaxJobs plugin; the person is told and can undo it. No app update writes them.",
       "authority": "hax"
     },
     {

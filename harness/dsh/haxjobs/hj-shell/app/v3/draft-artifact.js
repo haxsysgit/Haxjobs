@@ -50,7 +50,7 @@ export function draftIsOpen(artifact) {
   return isCompose(draftRequest(artifact))
 }
 
-/** The state the sheet shows: an open draft without a live send request is no longer waiting. */
+/** The state a draft card shows: an open draft without a live send request is no longer waiting. */
 export function draftDisplayState(artifact) {
   const state = draftState(artifact)
   if (state !== 'open') return state
@@ -80,7 +80,7 @@ export function draftChanging(artifact) {
   return request?.state === 'declined' && String(request?.declined_reason ?? '').startsWith('Asked for a change:')
 }
 
-/** The honest ended words for a draft that left the shelf. No send control belongs beside them. */
+/** The honest ended words for a draft that left the turn. No send control belongs beside them. */
 export function endedDraftWords(artifact) {
   if (draftChanging(artifact)) return { title: 'Hax is changing it', say: 'Hax is changing the wording. The new version will open here.' }
   return ENDED[draftDisplayState(artifact)] ?? ENDED.inactive
@@ -88,7 +88,7 @@ export function endedDraftWords(artifact) {
 
 const STATUS_WORD = Object.freeze({ open: 'Waiting for you', sent: 'Sent', cancelled: 'Put aside', inactive: 'Not waiting' })
 
-/** The real kind, title and words the shelf card and the sheet header show for a draft. */
+/** The real kind, title and words a draft card shows for a draft. */
 export function draftView(artifact, { now = Date.now() } = {}) {
   const request = draftRequest(artifact)
   const payload = draftPayload(artifact)

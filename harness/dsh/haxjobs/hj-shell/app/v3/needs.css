@@ -38,6 +38,8 @@
 /* The send card */
 .hj3 .hjs-gate-box.sheet-wide, .hjs-scrim.hj3 .hjs-gate-box.sheet-wide { width: min(800px, 100%); }
 .hj3 .ny-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 110px); border: 1px solid var(--rule-2); border-radius: 14px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); overflow: hidden; text-align: left; }
+.hj3 .ny-sheet.is-inline { max-height: none; border-color: var(--rule); border-radius: 16px; box-shadow: 0 1px 2px var(--shadow); }
+.hj3 .ny-sheet.is-inline .ny-sheet-body { overflow-y: visible; }
 .hj3 .ny-sheet-head { flex: none; padding: 14px 22px 12px; border-bottom: 1px solid var(--rule); }
 .hj3 .ny-sheet-kind { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
 .hj3 .ny-sheet-kind i { width: 6px; height: 6px; border-radius: 50%; background: var(--red); }

@@ -2,12 +2,13 @@
 // reads the page's URL from a browser result, maps it through the shared registry (Plan 023), and injects the action's
 // guidance once per agent. The same guidance is registered as an embedded skill, so the catalogue and the injection
 // cannot disagree. Unknown hosts are named once, with site-classify. The pure half is lib.mjs.
-import { appendFileSync, existsSync, readFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { loadRegistry, matchUrl } from '@haxsys/hj/lib/sites.mjs'
+import { shippedSkillFile } from '@haxsys/hj/lib/skill-install.mjs'
 import { strategySummary } from '@haxsys/hj/lib/strategyhax.mjs'
 import { improvementSummary } from '@haxsys/hj/lib/modelimprove.mjs'
 import { recordSummary } from '@haxsys/hj/lib/freshness.mjs'
@@ -26,6 +27,7 @@ export function apply(ctx, config = {}) {
   const registryPath = config.registry ?? REGISTRY_PATH
   const code = config.code ?? process.env.HJ_CODE ?? REPO
   const workspace = config.workspace ?? process.env.HAXJOBS_WORKSPACE ?? null
+  const home = config.home ?? process.env.HAXJOBS_HOME ?? null
   const trace = (row) => { if (config.trace) appendFileSync(config.trace, JSON.stringify({ at: new Date().toISOString(), ...row }) + '\n') }
 
   // Every guidance skill the registry names, registered so the skill catalogue Hax sees and the injection agree.
@@ -33,12 +35,9 @@ export function apply(ctx, config = {}) {
   for (const site of loadRegistry().sites ?? []) {
     for (const skill of [...(site.skills ?? []), ...Object.values(site.actions ?? {}).flatMap((a) => a.skills ?? [])]) {
       if (guidance.has(skill)) continue
-      const localFile = join(code, '.agents', 'skills', skill, 'SKILL.md')
-      let file = localFile
-      if (!existsSync(file)) {
-        try { file = require.resolve(`@haxsys/skills/skills/${skill}/SKILL.md`) } catch { file = localFile }
-      }
-      if (!existsSync(file)) { trace({ missingSkill: skill }); continue }
+      // The app home's installed copy first, then the shipped source the running code carries.
+      const file = shippedSkillFile(skill, { home, code })
+      if (!file) { trace({ missingSkill: skill }); continue }
       const text = readFileSync(file, 'utf8')
       guidance.set(skill, text)
       const skills = ctx.get('skills')

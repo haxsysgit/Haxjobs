@@ -1,7 +1,8 @@
 # Site skills: formal structure, modes and sign-in metadata (Plan 038)
 
 Every site a HaxJobs agent works on has one shared registry record (`hj/data/sites/registry.json`) and one or more
-`site-*` skills in `.agents/skills/`. The registry is the machine source; the skill is the judgement around it. They
+`site-*` skills in `skills/` (shipped for Hax; the app installs them into the app home). The registry is the machine
+source; the skill is the judgement around it. They
 must agree. `hj/sites/test/guidance.test.mjs` enforces the fields and contradictions below.
 
 ## 1. Frontmatter metadata (required on every platform-specific skill)

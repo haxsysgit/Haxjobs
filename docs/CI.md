@@ -17,7 +17,8 @@ The job runs on an Ubuntu runner with Node 24:
    paths, real campaign material, secrets, machine paths and AI attribution.
 4. It runs `node harness/dsh/haxjobs/hj-shell/build.mjs --check`. This confirms the generated UI file `client.js`
    matches its source.
-5. It runs `node campaign/bin/sync-skills.mjs --check`. This confirms the two skill folders are in sync.
+5. It runs `node campaign/bin/sync-skills.mjs --check`. This confirms Hax skills live only in `skills/`, developer skills
+   only in `.agents/skills/`, `.claude/skills/` mirrors them, and every site skill is shipped.
 6. It installs `poppler-utils`, which the public tests use to read PDF text.
 7. It runs `node scripts/run-public-tests.mjs`, the public test suite.
 

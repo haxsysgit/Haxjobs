@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Install a source-linked HaxJobs DSH profile into a DSH home.
 //
-//   node scripts/install-profile.mjs [--profile Haxjobs] [--home ~/.local/share/haxjobs/dsh-home] [--dry-run] [--no-install]
+//   node scripts/install-profile.mjs [--profile Haxjobs] [--home ~/.local/share/haxjobs/dsh-home] [--app-home ~/.haxjobs] [--dry-run] [--no-install]
 //
 // It writes <home>/profiles/<profile>/package.json linking the local bundles from this checkout, copies the profile's
 // own patch layer, and (unless --no-install) runs pnpm install in the profile folder. It never overwrites an existing
@@ -12,12 +12,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ownDshHome } from '../harness/dsh/bin/dsh-home.mjs'
 import { linkPackages } from './link-workspace-packages.mjs'
+import { installShippedSkills, migratePersonSkills } from '../hj/lib/skill-install.mjs'
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const flag = (name, fallback = null) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] ?? fallback : fallback }
 const has = (name) => args.includes(name)
 const profile = flag('--profile', 'Haxjobs')
+const appHome = flag('--app-home', null)
 const home = resolve(flag('--home', ownDshHome()))
 const dryRun = has('--dry-run')
 const force = has('--force')
@@ -29,7 +31,7 @@ if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(profile)) {
 }
 const dir = join(home, 'profiles', profile)
 const local = {
-  '@haxsys/skills': join(REPO, '.agents'),
+  '@haxsys/skills': join(REPO, 'skills'),
   '@haxsys/hj': join(REPO, 'hj'),
   '@haxsys/hax-browser': join(REPO, 'harness', 'browser'),
   '@haxsys/dsh-runtime': join(REPO, 'harness', 'dsh'),
@@ -79,7 +81,7 @@ console.log(`  home: ${home}`)
 console.log(`  dir:  ${dir}`)
 console.log(`  repo: ${REPO}`)
 if (dryRun) {
-  console.log('  dry run: would write package.json, copy profile/cordis.patch.yml and run pnpm install')
+  console.log('  dry run: would write package.json, copy profile/cordis.patch.yml' + (appHome ? `, install shipped skills and migrate old person skills into ${resolve(appHome)}` : '') + ' and run pnpm install')
   process.exit(0)
 }
 
@@ -88,6 +90,23 @@ writeFileSync(join(dir, 'package.json'), manifestText)
 const patch = join(REPO, 'harness', 'dsh', 'haxjobs', 'profile', 'cordis.patch.yml')
 if (existsSync(patch) && !existsSync(join(dir, 'cordis.patch.yml'))) copyFileSync(patch, join(dir, 'cordis.patch.yml'))
 console.log('  wrote package.json and profile patch')
+if (appHome) {
+  const target = resolve(appHome)
+  const source = join(REPO, 'skills')
+  const done = installShippedSkills({ home: target, source })
+  console.log(`  shipped skills installed in ${done.dir} (${done.installed.length} new, ${done.updated.length} updated, ${done.removed.length} removed)`)
+  try {
+    const migrated = migratePersonSkills({ home: target, source })
+    const commits = migrated.git.filter((x) => x.committed).length
+    if (migrated.changed || migrated.conflicts.length || migrated.left.length) {
+      const saved = migrated.backedUp.filter((x) => !x.reused).length
+      console.log(`  old person skills: ${saved} backed up, ${migrated.copied.length} guide(s) copied, ${migrated.removed.length} old copies removed, ${migrated.conflicts.length} conflict(s), ${migrated.left.length} left${commits ? `, ${commits} commit(s)` : ''}`)
+    }
+    for (const g of migrated.git.filter((x) => x.error)) console.error(`  old person skills in ${g.person} were not committed: ${g.error}`)
+  } catch (error) {
+    console.error(`  old person skills were not migrated: ${error.message}`)
+  }
+}
 
 if (install) {
   const pnpm = process.env.PNPM || 'pnpm'

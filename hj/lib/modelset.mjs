@@ -10,7 +10,8 @@ import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync, readdirSync
 import { join, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
 import { CODE_ROOT } from './code.mjs'
-import { display, paths } from './root.mjs'
+import { display, homeFor, paths } from './root.mjs'
+import { createdSkillDirs } from './skill-install.mjs'
 import { withLock } from './lock.mjs'
 import { leaseRefusal } from './modellease.mjs'
 import { commitAll } from './git.mjs'
@@ -43,11 +44,12 @@ function buildHere(root) {
   if (problems.length) return { problems }
   const model = buildModel({ header, list, changes, themes })
   if (existsSync(p.bank)) for (const x of checkBank(readJson(p.bank), model)) problems.push(`answer bank: ${x}`)
-  const skills = join(p.root, '.agents', 'skills')
-  if (existsSync(skills)) {
-    const values = formOnlyValues(model)
-    for (const f of readdir(skills)) for (const path of scanForValues(readFileSync(f, 'utf8'), values)) problems.push(`${f} holds the value of ${path}: a skill names the path, never the person's value`)
-  }
+  const values = formOnlyValues(model)
+  const skillRoots = []
+  const notes = join(p.root, '.agents', 'skills')
+  if (existsSync(notes)) skillRoots.push(notes)
+  try { for (const s of createdSkillDirs(homeFor(p.root))) skillRoots.push(s.dir) } catch { /* no app-home guides to scan */ }
+  for (const rootDir of skillRoots) for (const f of readdir(rootDir)) for (const path of scanForValues(readFileSync(f, 'utf8'), values)) problems.push(`${f} holds the value of ${path}: a skill names the path, never the person's value`)
   return { text: JSON.stringify(model, null, 2) + '\n', model, problems }
 }
 function readdir(d) { return readdirSync(d).flatMap((n) => { const f = join(d, n); return statSync(f).isDirectory() ? readdir(f) : /\.(md|json|mjs)$/.test(f) ? [f] : [] }) }

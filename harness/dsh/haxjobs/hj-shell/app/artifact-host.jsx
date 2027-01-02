@@ -1,213 +1,147 @@
-// Plan 059 slices 3A to 3D: one artifact host for the Hax conversation. One shelf entry above the composer and one
-// detail sheet in the shell overlay, both driven by the artifact store and one renderer map. No plugin per artifact,
-// no new client plugin and no permanent third column. Empty shelf and empty sheet render nothing at all.
-import React, { useEffect, useRef } from 'react'
-import { useV3, reloadV3 } from './v3/store.js'
-import { useArtifacts, loadArtifacts, refreshArtifacts, closeArtifact, openArtifact, artifactSnapshot } from './artifact-store.js'
-import { artifactLabelOf, liveNeedsShelf, recentTrace, shelfArtifacts, watchNeedsShelf } from './artifact-format.js'
-import { ownSession } from './sessions.js'
-import { personFolder } from './carry.js'
-import { isHaxConversation } from './hax-header.js'
+// Plan 059: the turn-based artifact cards for the Hax conversation. The cards a turn produced sit at the end of that
+// turn, in the conversation flow. Nothing is fixed to the composer. Questions are turn cards too; one-off job and pack
+// records are tool cards and are deliberately not in this renderer map.
+import React, { useEffect, useRef, useState } from 'react'
+import { useV3 } from './v3/store.js'
+import { useArtifacts, loadArtifacts, refreshArtifacts, closeArtifact } from './artifact-store.js'
+import { artifactFocusId, turnArtifacts } from './artifact-format.js'
 import { homeSession } from './store.js'
-import { agentOfSession } from './agent-chats.js'
-import { Icon } from './v3/icons.jsx'
-import { PlanShelfCard, PlanArtifactSheet } from './plan.jsx'
-import { ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle } from './v3/ApprovalArtifact.jsx'
-import { DraftShelfCard, DraftArtifactSheet, draftArtifactTitle } from './v3/DraftArtifact.jsx'
-import { LiveShelfCard, LiveArtifactSheet, liveArtifactTitle } from './v3/LiveArtifact.jsx'
-import { WatchShelfCard, WatchArtifactSheet, watchArtifactTitle } from './v3/WatchArtifact.jsx'
-import CSS_HOST from './artifact-host.css'
+import { PlanTurnCard } from './plan.jsx'
+import { ApprovalTurnCard } from './v3/ApprovalArtifact.jsx'
+import { LiveTurnCard } from './v3/LiveArtifact.jsx'
+import { WatchTurnCard } from './v3/WatchArtifact.jsx'
+import { HaxQuestionComposer } from './v3/HaxQuestion.jsx'
+import { questionReceipt } from './v3/question-card.js'
+import { draftPayload, draftRequest } from './v3/draft-artifact.js'
+import { ComposeCard } from './v3/ComposeCard.jsx'
+import CSS_TURN from './turn-artifacts.css'
 import CSS_TOKENS from './hax-tokens.css'
 
+/** The clean draft card in the turn: the real ComposeCard with fields, words, Copy and Send via Gmail. */
+export function DraftTurnCard({ artifact = null } = {}) {
+  const request = draftRequest(artifact)
+  if (!request) return null
+  const payload = draftPayload(artifact)
+  const variants = Array.isArray(payload?.variants) ? payload.variants : (Array.isArray(artifact?.payload?.variants) ? artifact.payload.variants : null)
+  return <ComposeCard key={request.id} request={request} inline composeKey={artifact.id} showDiscard={false} clean variants={variants} />
+}
+
 /**
- * One map from artifact kind to its real HaxJobs renderers. Questions own the composer above the message box rather
- * than the shelf, so they are deliberately not in this map; a kind with no entry is never shown on the shelf, so a fake
- * or unfinished card can never reach the conversation. One-off job and pack records are turn-bound tool cards and are
- * deliberately not here either, so they never reach the shelf.
+ * One map from artifact kind to its clean card in the turn. Questions use their own component, so they are not in this
+ * map; a kind with no entry is never shown, so a fake or unfinished card can never reach the conversation.
+ * One-off job and pack records are turn-bound tool cards and are deliberately not here either.
  */
 export const ARTIFACT_RENDERERS = Object.freeze({
-  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
-  approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet },
-  draft: { Card: DraftShelfCard, Sheet: DraftArtifactSheet },
-  live: { Card: LiveShelfCard, Sheet: LiveArtifactSheet },
-  watch: { Card: WatchShelfCard, Sheet: WatchArtifactSheet },
+  plan: { TurnCard: PlanTurnCard },
+  approval: { TurnCard: ApprovalTurnCard },
+  draft: { TurnCard: DraftTurnCard },
+  live: { TurnCard: LiveTurnCard },
+  watch: { TurnCard: WatchTurnCard },
 })
 
-const refreshAfterTurn = () => {
-  refreshArtifacts()
-    .then(() => reloadV3(['plan']).catch(() => {}))
-    .catch(() => {})
+const timeOf = (value) => {
+  const at = Date.parse(value ?? '')
+  return Number.isFinite(at) ? at : NaN
 }
 
-/** Whether a link to `approval:<request>` is the send request a draft now owns, so it opens the draft sheet instead. */
-const approvalOwnedByDraft = (draft, artifactId) => {
-  const wanted = String(artifactId ?? '')
-  if (draft?.kind !== 'draft' || !wanted.startsWith('approval:')) return false
-  const request = wanted.slice('approval:'.length)
-  return Boolean(request) && (draft.request_id === request || draft.approval?.id === request)
-}
+const cssValue = (value) => String(value ?? '').replace(/["\\]/g, '\\$&')
 
 /**
- * The shelf above the composer. It shows only active artifacts with a real renderer, plus one quiet cancellation line.
- * The live card is handed the real run controls from entry.jsx so Stop and Retry act on the session itself.
+ * Plan 059 turn-based cards: the artifacts a turn produced sit in that turn, in the conversation flow. A card reads its
+ * real artifact record; the draft uses the clean ComposeCard, the other kinds use their clean turn card. Questions
+ * appear in the turn that asked them while they wait and stay as read-only receipts when resolved.
  */
-export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null } = {}) {
+export function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, runResume = null } = {}) {
   const v3 = useV3()
   const state = useArtifacts()
-  const told = typeof useSession === 'function' ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null
-  const sessionId = seat ?? told
-  const list = typeof useSessions === 'function' ? useSessions((s) => s) : null
-  const workspaces = typeof useWorkspaces === 'function' ? useWorkspaces((s) => s) : null
-  const running = typeof useSessionStatus === 'function'
-    ? useSessionStatus((s) => {
-      if (!sessionId) return false
-      const st = typeof s?.get === 'function' ? s.get(sessionId) : s?.[sessionId]
-      return st?.running === true
-    })
-    : null
-  const mine = Boolean(sessionId) && ownSession({ list, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId)
-  const wasRunning = useRef(false)
+  const listRef = useRef(null)
+  const litTimer = useRef(null)
+  const [lit, setLit] = useState(null)
+  useEffect(() => { loadArtifacts().catch(() => {}) }, [])
   useEffect(() => {
-    if (!mine) return
-    loadArtifacts().catch(() => {})
-  }, [mine])
-  useEffect(() => {
-    if (!mine) return undefined
     const refresh = () => { refreshArtifacts().catch(() => {}) }
+    const timer = globalThis.setInterval?.(refresh, 5000) ?? null
     globalThis.addEventListener?.('focus', refresh)
-    const timer = setInterval(refresh, 15000)
-    return () => { clearInterval(timer); globalThis.removeEventListener?.('focus', refresh) }
-  }, [mine])
-  useEffect(() => {
-    if (!mine) { wasRunning.current = false; return }
-    if (wasRunning.current && running === false) refreshAfterTurn()
-    wasRunning.current = running === true
-  }, [mine, running])
-
-  if (!mine) return null
-  const visible = shelfArtifacts(state.artifacts, ARTIFACT_RENDERERS)
-  const trace = recentTrace(state.traces)
-  if (!visible.length && !trace && !state.error) return null
-  return (
-    <div className="hj3 hja-shelf-host" data-theme={v3.theme} data-hj-theme={v3.themeId}>
-      <style>{CSS_HOST + CSS_TOKENS}</style>
-      <div className="hja-shelf" aria-label="Artifacts">
-        {visible.map((artifact) => {
-          const Card = ARTIFACT_RENDERERS[artifact.kind]?.Card
-          if (typeof Card !== 'function') return null
-          return <Card key={artifact.id} artifact={artifact} onOpen={() => openArtifact(artifact.id)} runStop={runStop} runResume={runResume} />
-        })}
-        {trace ? <p className="hja-trace" role="status">{trace.text}</p> : null}
-        {state.error && !visible.length ? (
-          <p className="hja-trace hja-trace-bad" role="status">Artifacts could not be read just now. <button type="button" className="hja-link" onClick={() => { refreshArtifacts().catch(() => {}) }}>Try again</button></p>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-/** The one detail sheet in the shell overlay: 430px on the right on desktop, a bottom sheet on the phone. */
-export function ArtifactSheet({ usePanelInfo, runStop = null, runResume = null } = {}) {
-  const v3 = useV3()
-  const state = useArtifacts()
-  const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
-  const record = state.openId ? state.artifacts.find((a) => a.id === state.openId) ?? null : null
-  const onConversation = activePanel === null
-  // A live record that is no longer running or needing attention, or a watch with no real control, never shows a ghost
-  // sheet even if a stale read still calls it active; the shelf applies the same rule before drawing its card.
-  const ghost = Boolean(record) && ((record.kind === 'live' && !liveNeedsShelf(record)) || (record.kind === 'watch' && !watchNeedsShelf(record)))
-  // A draft that was sent or put aside leaves the shelf at once, but its sheet stays open on the honest ended state
-  // until the person closes it; every other artifact closes the moment its record is no longer live.
-  const shown = Boolean(record) && (record.active === true || record.kind === 'draft')
-  const closeRef = useRef(null)
-  const wasOpen = useRef(false)
-  const probed = useRef(null)
-  useEffect(() => {
-    if (!state.openId) { probed.current = null; return }
-    if (record && record.active === true) { probed.current = null; return }
-    if (record && record.kind === 'draft') { probed.current = null; return }
-    if (record && record.active !== true) { closeArtifact(); return }
-    // A link can open an artifact before its first read lands (Review in Hax from Needs you). Wait for the read, probe
-    // once when it is missing, and close only after a fresh read still has no live record.
-    if (!state.loaded || state.loading) return
-    const ownedNow = state.artifacts.find((a) => approvalOwnedByDraft(a, state.openId))
-    if (ownedNow) { openArtifact(ownedNow.id); return }
-    if (probed.current === state.openId) { closeArtifact(); return }
-    probed.current = state.openId
-    refreshArtifacts()
-      .then(() => {
-        const next = artifactSnapshot()
-        if (next.openId !== probed.current) return
-        if (next.loading) return
-        const found = next.artifacts.find((a) => a.id === probed.current) ?? null
-        if (found && (found.active === true || found.kind === 'draft')) return
-        // A pending send request a draft now owns opens that draft sheet, never a dead approval card.
-        const owned = next.artifacts.find((a) => approvalOwnedByDraft(a, probed.current))
-        if (owned) openArtifact(owned.id)
-        else closeArtifact()
-      })
-      .catch(() => { closeArtifact() })
-  }, [state.openId, record?.id, record?.active, record?.kind, state.loaded, state.loading])
-  useEffect(() => {
-    if (!shown || !onConversation) return undefined
-    const before = globalThis.document?.activeElement ?? null
-    wasOpen.current = true
-    const timer = setTimeout(() => { closeRef.current?.focus?.({ preventScroll: true }) }, 0)
-    const onKey = (event) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      event.stopPropagation?.()
-      closeArtifact()
-    }
-    globalThis.document?.addEventListener?.('keydown', onKey)
     return () => {
-      clearTimeout(timer)
-      globalThis.document?.removeEventListener?.('keydown', onKey)
-      wasOpen.current = false
-      if (before?.isConnected) before.focus?.({ preventScroll: true })
+      if (timer !== null) globalThis.clearInterval?.(timer)
+      globalThis.removeEventListener?.('focus', refresh)
     }
-  }, [record?.id, record?.kind, shown, onConversation])
-  // An ended draft is shown only while the person still looks at the conversation. Leaving closes it, so a sent or
-  // put-aside draft never reopens later as a ghost sheet.
+  }, [])
+  useEffect(() => () => { if (litTimer.current) clearTimeout(litTimer.current) }, [])
+  const start = Number(turn?.start?.time ?? NaN)
+  const end = turn?.end?.time != null ? Number(turn.end.time) : Infinity
+  const inTurn = (value) => {
+    const at = timeOf(value)
+    return Number.isFinite(start) && Number.isFinite(at) && at >= start - 1500 && at <= end + 1500
+  }
+  const questions = (state.artifacts ?? []).filter((artifact) => artifact?.kind === 'question' && inTurn(artifact.created_at ?? artifact.updated_at))
+  const persistent = turnArtifacts(state.artifacts, ARTIFACT_RENDERERS).filter((artifact) => inTurn(artifact.updated_at ?? artifact.created_at))
+  const items = [
+    ...questions.map((artifact) => ({ kind: 'question', artifact, at: timeOf(artifact.created_at ?? artifact.updated_at) })),
+    ...persistent.map((artifact) => ({ kind: artifact.kind, artifact, at: timeOf(artifact.updated_at ?? artifact.created_at) })),
+  ].sort((a, b) => a.at - b.at)
+
+  // A link such as Needs you Review in Hax sets the focus id. Bring the matching card into view once, then clear the
+  // request; when no mounted turn holds the card, clear it too so the next link can open again.
+  const target = artifactFocusId(state.openId, state.artifacts)
+  const ids = items.map((item) => item.artifact.id).join('|')
   useEffect(() => {
-    if (onConversation) return
-    if (!record || record.kind !== 'draft' || record.active === true) return
-    closeArtifact()
-  }, [onConversation, record?.id, record?.active, record?.kind])
-  useEffect(() => {
-    if (ghost && state.openId) closeArtifact()
-  }, [ghost, state.openId])
-  if (!shown || !onConversation) return null
-  if (ghost) return null
-  const Sheet = ARTIFACT_RENDERERS[record.kind]?.Sheet
-  if (typeof Sheet !== 'function') return null
-  const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, '-')}`
-  const baseTitle = record.kind === 'approval'
-    ? approvalArtifactTitle(record) || record.title
-    : record.kind === 'draft' ? draftArtifactTitle(record) || record.title : record.title
-  const title = record.kind === 'live' ? liveArtifactTitle(record) || baseTitle
-    : record.kind === 'watch' ? watchArtifactTitle(record) || baseTitle
-      : baseTitle
+    if (!target) return
+    if (items.some((item) => item.artifact.id === target)) {
+      const selector = `[data-hj-artifact-card="${cssValue(target)}"]`
+      const node = listRef.current?.querySelector?.(selector) ?? globalThis.document?.querySelector?.(selector)
+      if (node) {
+        if (litTimer.current) clearTimeout(litTimer.current)
+        setLit(target)
+        litTimer.current = setTimeout(() => { setLit(null); litTimer.current = null }, 1800)
+        try {
+          const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true
+          node.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+        } catch { /* an older window still gets the highlight */ }
+        closeArtifact()
+        return
+      }
+    }
+    if (state.loaded && !state.loading && !globalThis.document?.querySelector?.(`[data-hj-artifact-card="${cssValue(target)}"]`)) closeArtifact()
+  }, [target, ids, state.loaded, state.loading])
+
+  if (!items.length) return null
   return (
-    <div className="hj3 hja-overlay" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifact={record.id}>
-      <style>{CSS_HOST + CSS_TOKENS}</style>
-      <div className="hja-scrim" onClick={closeArtifact} aria-hidden="true" />
-      <aside className="hja-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="hja-sheet-head">
-          <div className="hja-sheet-title">
-            <p className="hja-sheet-kind">{artifactLabelOf(record)}<i aria-hidden="true">·</i>Hax</p>
-            <h2 id={titleId}>{title}</h2>
+    <div className="hj3 hja-turn" ref={listRef} data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifacts-turn={turn?.turn ?? ''}>
+      <style>{CSS_TURN + CSS_TOKENS}</style>
+      {items.map(({ kind, artifact }) => {
+        if (kind === 'question' && artifact.state === 'open') {
+          return (
+            <div key={artifact.id} className="hja-turn-card hja-turn-question" data-hj-artifact-card={artifact.id} data-kind="question">
+              <HaxQuestionComposer sessionId={artifact.session_id ?? seat ?? homeSession.chosen()} />
+            </div>
+          )
+        }
+        if (kind === 'question') {
+          const rows = questionReceipt(artifact)
+          if (!rows.length) return null
+          return (
+            <div key={artifact.id} className={`hja-turn-card hja-turn-answered${lit === artifact.id ? ' is-lit' : ''}`} data-hj-artifact-card={artifact.id} data-kind="question-answered">
+              {rows.map((row) => (
+                <div key={row.key} className="hja-qa-row" data-hj-qa-state={row.state || undefined}>
+                  <p className="hja-qa-q">{row.question}</p>
+                  <p className="hja-qa-a">{row.said}</p>
+                </div>
+              ))}
+            </div>
+          )
+        }
+        const TurnCard = ARTIFACT_RENDERERS[kind]?.TurnCard
+        if (typeof TurnCard !== 'function') return null
+        if (kind === 'draft' && !draftRequest(artifact)) return null
+        return (
+          <div key={artifact.id} className={`hja-turn-card hja-turn-${kind}${lit === artifact.id ? ' is-lit' : ''}`} data-hj-artifact-card={artifact.id} data-kind={kind}>
+            <TurnCard artifact={artifact} runStop={runStop} runResume={runResume} />
           </div>
-          <button ref={closeRef} type="button" className="hja-close" onClick={closeArtifact} aria-label="Close artifact">
-            <Icon name="close" size={15} />
-          </button>
-        </header>
-        <div className="hja-sheet-body">
-          <Sheet artifact={record} onClose={closeArtifact} runStop={runStop} runResume={runResume} />
-        </div>
-      </aside>
+        )
+      })}
     </div>
   )
 }
 
-export default { ARTIFACT_RENDERERS, ArtifactShelf, ArtifactSheet }
+export default { ARTIFACT_RENDERERS, DraftTurnCard, TurnArtifacts }

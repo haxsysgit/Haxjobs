@@ -119,7 +119,7 @@ export function workshopTry(root, jobId, { appHome = homeFor(root), now = new Da
     }
     return { ok: true, title, summary: 'Checked again on a made-up example. Nothing in your search changed.', lines }
   }
-  checkExtension(root, job.shape, { [field]: spec }, { now })
+  checkExtension(root, job.shape, { [field]: spec }, { now, home: appHome })
   return { ok: true, title, summary: 'Checked again on a made-up example. Nothing in your search changed.', lines: [{ name: 'The saved version still passes', ok: true, says: 'The existing check accepted it again without changing anything.' }] }
 }
 
@@ -176,7 +176,7 @@ export function workshopOff(root, jobId, { appHome = homeFor(root), now = new Da
   const { field, spec } = specOf(job)
   ensureExtensionRecord(root, job, { appHome, now })
   let out
-  try { out = turnOffExtension(root, job.shape, { [field]: spec }, { now }) } catch (error) {
+  try { out = turnOffExtension(root, job.shape, { [field]: spec }, { now, home: appHome }) } catch (error) {
     throw new Error(String(error?.message ?? error).replace(/^rules: /, '').slice(0, 400))
   }
   recordExtensionAction(appHome, {

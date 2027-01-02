@@ -236,7 +236,7 @@ test('artifacts route: cancel and restore a draft through real host requests, re
   assert.equal(draft.versions.at(-1).snapshot.payload.body, 'One.')
   const declined = readApprovals(p.root, { now: NOW }).requests.find((r) => r.id === current)
   assert.equal(declined.declined_reason, 'Restored an older version')
-  assert.equal(older.body.traces.at(-1).text, 'The draft email is back on the shelf.')
+  assert.equal(older.body.traces.at(-1).text, 'The draft email is back in the conversation.')
   assert.ok(Array.isArray(older.body.artifacts) && Array.isArray(older.body.traces))
 
   const noVersion = await call(route, { method: 'POST', body: { action: 'restore_version', id: out.draft, version: 99 } })

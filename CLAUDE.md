@@ -9,5 +9,5 @@ If anything here seems to contradict `AGENTS.md`, `AGENTS.md` wins and the confl
 ## Claude Code notes
 
 - Record the model you are running as when a record asks for it; never invent a model id.
-- `.claude/skills/` is the synced copy of `.agents/skills/`; edit only `.agents/skills/`.
+- Shipped Hax skills live in `skills/`. Developer skills live in `.agents/skills/`; `.claude/skills/` is their synced copy, made by `node campaign/bin/sync-skills.mjs`.
 - The public repository carries no real campaign data or secrets. Do not work round a refusal or hook.

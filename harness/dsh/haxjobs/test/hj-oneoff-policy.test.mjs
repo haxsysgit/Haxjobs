@@ -1,11 +1,11 @@
 // Plan 059 slice 3E: the one-off policy around the conversation artifacts. Team handover, run receipts and message
-// quotes stay the existing turn-bound cards and never reach the shelf; live work comes only from the host's real live
-// records, never as an ambient card for every running agent; StartCard stays the one start surface. No browser.
+// quotes stay the existing turn-bound cards and never become turn renderers; live work comes only from the host's real
+// live records, never as an ambient card for every running agent; StartCard stays the one start surface. No browser.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { shelfArtifacts } from '../hj-shell/app/artifact-format.js'
+import { turnArtifacts } from '../hj-shell/app/artifact-format.js'
 import { oneOffArtifactCard, toolSay } from '../hj-shell/app/run.js'
 
 const DIR = join(import.meta.dirname, '..', 'hj-shell', 'app')
@@ -29,21 +29,21 @@ function rendererKeys(host) {
   const start = host.indexOf('export const ARTIFACT_RENDERERS = Object.freeze({')
   if (start < 0) return []
   const block = host.slice(start, host.indexOf('\n})', start))
-  return [...block.matchAll(/^\s{2}([a-z]+): \{ Card:/gm)].map((match) => match[1])
+  return [...block.matchAll(/^\s{2}([a-z]+): \{ TurnCard:/gm)].map((match) => match[1])
 }
 
-test('3E one-off policy: only persistent kinds have shelf renderers; one-off records never reach the shelf', () => {
+test('3E one-off policy: only persistent kinds have turn renderers; one-off records never reach the turn cards', () => {
   const host = src('artifact-host.jsx')
-  assert.deepEqual(rendererKeys(host), PERSISTENT, 'the shelf renderer map holds the persistent kinds only')
+  assert.deepEqual(rendererKeys(host), PERSISTENT, 'the turn renderer map holds the persistent kinds only')
   for (const kind of ONE_OFF) {
-    assert.ok(!new RegExp(`\\b${kind}: \\{ Card:`).test(host), `${kind} has no shelf renderer`)
+    assert.ok(!new RegExp(`\\b${kind}: \\{ TurnCard:`).test(host), `${kind} has no turn renderer`)
   }
-  assert.match(host, /One-off job and pack records are turn-bound tool cards and are\s+\*\s+deliberately not here either, so they never reach the shelf/)
+  assert.match(host, /One-off job\s+and pack records are turn-bound tool cards and are deliberately not here either/)
 
-  // Even when a one-off record is active, the shelf only takes persistent kinds with a real renderer.
+  // Even when a one-off record is active, the turn cards only take persistent kinds with a real renderer.
   const renderers = {
-    plan: { Card: () => null }, approval: { Card: () => null }, draft: { Card: () => null },
-    live: { Card: () => null }, watch: { Card: () => null },
+    plan: { TurnCard: () => null }, approval: { TurnCard: () => null }, draft: { TurnCard: () => null },
+    live: { TurnCard: () => null }, watch: { TurnCard: () => null },
   }
   const records = [
     { id: 'plan:a', kind: 'plan', active: true },
@@ -55,8 +55,8 @@ test('3E one-off policy: only persistent kinds have shelf renderers; one-off rec
     { id: 'start:empty', kind: 'start', mode: 'turn', active: true },
     { id: 'question:q-1', kind: 'question', mode: 'turn', active: true },
   ]
-  assert.deepEqual(shelfArtifacts(records, renderers).map((a) => a.id), ['plan:a'])
-  assert.equal(shelfArtifacts(records, renderers).some((a) => ONE_OFF.includes(a.kind)), false)
+  assert.deepEqual(turnArtifacts(records, renderers).map((a) => a.id), ['plan:a'])
+  assert.equal(turnArtifacts(records, renderers).some((a) => ONE_OFF.includes(a.kind)), false)
 })
 
 test('3E one-off cards: TeamMail handover, Run receipt and message quotes stay the existing turn-bound cards', () => {
@@ -84,10 +84,10 @@ test('3E one-off cards: TeamMail handover, Run receipt and message quotes stay t
   assert.match(quote, /export function QuoteCardNode\(\{ node \}\)/)
   assert.match(quote, /export function CarryNode\(\{ node \}\)/)
 
-  // None of the one-off cards is a shelf artifact or opens the artifact sheet.
+  // None of the one-off cards is a turn artifact or opens an artifact card.
   for (const file of ['TeamMail.jsx', 'Run.jsx', 'QuoteCard.jsx', 'QuoteReply.jsx']) {
     const text = src(file)
-    assert.ok(!text.includes('openArtifact') && !text.includes('ARTIFACT_RENDERERS'), `${file} never becomes a shelf artifact`)
+    assert.ok(!text.includes('openArtifact') && !text.includes('ARTIFACT_RENDERERS'), `${file} never becomes a turn artifact`)
     assert.ok(!emDash.test(text), `no em dash in ${file}`)
   }
 
@@ -112,17 +112,16 @@ test('3E no ambient live cards: live and watch records come only from the host a
   }
   const host = src('artifact-host.jsx')
   assert.match(host, /const state = useArtifacts\(\)/)
-  assert.match(host, /const visible = shelfArtifacts\(state\.artifacts, ARTIFACT_RENDERERS\)/, 'the shelf is drawn from the host artifact read and the renderer map only')
-  assert.match(host, /const list = typeof useSessions === 'function' \? useSessions\(\(s\) => s\) : null/, 'sessions are read only to check the open Hax session')
-  assert.match(host, /const running = typeof useSessionStatus === 'function'[\s\S]*?refreshAfterTurn\(\)/, 'session status only refreshes artifacts after a turn')
-  assert.ok(!host.includes('startRun') && !host.includes('sessionRows('), 'the shelf never starts a run or builds a live card from the session list')
+  assert.match(host, /const persistent = turnArtifacts\(state\.artifacts, ARTIFACT_RENDERERS\)/, 'the turn cards are drawn from the host artifact read and the renderer map only')
+  assert.ok(!host.includes('useSessions') && !host.includes('useSessionStatus'), 'the turn cards do not build live cards from the session list')
+  assert.ok(!host.includes('startRun') && !host.includes('sessionRows('), 'the turn cards never start a run or build a live card from the session list')
 
   const live = src('v3/LiveArtifact.jsx')
   assert.ok(!live.includes('useSessions') && !live.includes('useSessionStatus') && !live.includes('sessionRows') && !live.includes('startRun'), 'the live card has no session-list source of its own')
-  assert.match(live, /liveOnShelf\(artifact\)/)
+  assert.match(live, /liveShows\(artifact\)/)
   const watch = src('v3/WatchArtifact.jsx')
   assert.ok(!watch.includes('useSessions') && !watch.includes('sessionRows'), 'the watch card has no session-list source of its own')
-  assert.match(watch, /watchOnShelf\(artifact\)/)
+  assert.match(watch, /watchShows\(artifact\)/)
 
   // The store reads artifacts from the host route only; no local artifact list is seeded.
   const store = src('artifact-store.js')
@@ -132,7 +131,7 @@ test('3E no ambient live cards: live and watch records come only from the host a
   assert.ok(!live.includes('agentOfSession') && !live.includes('agentPlace'), 'an agent chat never draws a live card by itself')
 })
 
-test('3E start: StartCard stays the one start surface; there is no start shelf card', () => {
+test('3E start: StartCard stays the one start surface; there is no start turn card', () => {
   const entry = src('entry.jsx')
   assert.match(entry, /import \{ StartCard \} from '\.\/v3\/StartCard\.jsx'/)
   assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-start', order: 1, locale: NS,\s*\}, StartCard\)\)/)
@@ -149,10 +148,10 @@ test('3E start: StartCard stays the one start surface; there is no start shelf c
   assert.ok(!emDash.test(start), 'no em dash in StartCard.jsx')
 
   const host = src('artifact-host.jsx')
-  assert.ok(!host.includes('StartCard'), 'StartCard is not an artifact shelf renderer')
-  assert.ok(!host.includes('start: { Card'), 'no start shelf card')
-  const renderers = { plan: { Card: () => null }, live: { Card: () => null }, watch: { Card: () => null } }
-  assert.deepEqual(shelfArtifacts([{ id: 'start:empty', kind: 'start', mode: 'turn', active: true }], renderers), [])
+  assert.ok(!host.includes('StartCard'), 'StartCard is not a turn artifact renderer')
+  assert.ok(!host.includes('start: { TurnCard'), 'no start turn card')
+  const renderers = { plan: { TurnCard: () => null }, live: { TurnCard: () => null }, watch: { TurnCard: () => null } }
+  assert.deepEqual(turnArtifacts([{ id: 'start:empty', kind: 'start', mode: 'turn', active: true }], renderers), [])
   assert.equal(oneOffArtifactCard('artifact', { kind: 'start' }), null)
   // The old question surfaces stay gone: the HaxJobs question card owns the answer surface, not the start path.
   assert.ok(!entry.includes("id: 'hj-ask'"), 'the old question dock is still gone')

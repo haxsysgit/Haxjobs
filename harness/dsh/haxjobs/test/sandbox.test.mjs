@@ -29,7 +29,7 @@ test('what is copied: never git, node_modules, logs, the mail store, secrets or 
     assert.equal(shouldCopy(rel), false, rel)
   }
   for (const rel of ['AGENTS.md', 'hax.person.json', 'campaign/timeline.jsonl', 'campaign/applications/x/posting.md',
-    'campaign/cv/base.md', 'documents/cv.pdf', 'model/person/contact.json', 'hj/bin/hj.mjs', '.agents/skills/fit/SKILL.md']) {
+    'campaign/cv/base.md', 'documents/cv.pdf', 'model/person/contact.json', 'hj/bin/hj.mjs', 'skills/fit/SKILL.md']) {
     assert.equal(shouldCopy(rel), true, rel)
   }
 })

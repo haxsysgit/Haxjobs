@@ -6,11 +6,12 @@
 //   node harness/dsh/bin/creator-copy.mjs remove [--number N]
 //
 // A copy lives under <runtime>/creator/<number>, never under app/<number>. It holds the app's code, a private copy of
-// the open person's folder and chats under its own home, and its own DSH home, profile and port. It strips mail,
-// secrets, credentials, approvals, permissions, sending settings, watching and other people. Its profile loads the
-// real HaxJobs and Hax bundles, started through serve.mjs like live-copy.mjs, with both browser rows and site_fill
-// switched off, watchSchedule off, a read-only sandbox and no shell. The copy's tool gate refuses mail, browser,
-// sending and every write; writeInCopy in creator-scope.mjs is the guarded write path for allowed changes.
+// the open person's folder and chats under its own home, the live app home's created guides, and its own DSH home,
+// profile and port. It strips mail, secrets, credentials, approvals, permissions, sending settings, watching, old
+// person-folder skill copies and other people. Its profile loads the real HaxJobs and Hax bundles, started through
+// serve.mjs like live-copy.mjs, with both browser rows and site_fill switched off, watchSchedule off, a read-only
+// sandbox and no shell. The copy's tool gate refuses mail, browser, sending and every write; writeInCopy in
+// creator-scope.mjs is the guarded write path for allowed changes.
 //
 // runInProfile in contract/run.mjs cannot start the full HaxJobs app: it builds a headless @haxsys/dsh-hax profile with
 // @deepseek-ai/dsh-headless, writes the HaxJobs DSH home, and runs one brief through DSH's coding-agent headless mode.
@@ -24,6 +25,7 @@ import { shouldSnapshotCopy } from '../../../hj/lib/data/snapshot.mjs'
 import { initRepo } from '../../../hj/lib/git.mjs'
 import { openPerson, readSettings } from '../../../hj/lib/home.mjs'
 import { loadPerson } from '../../../hj/lib/person.mjs'
+import { createdSkillDirs } from '../../../hj/lib/skill-install.mjs'
 import { rolloverNotesFile } from '../haxjobs/hj-data/rollover.mjs'
 import { dshFolderName } from './chat-store.mjs'
 import { runtimeHome } from './dsh-app.mjs'
@@ -43,7 +45,7 @@ export const LIVE_PROFILE = 'Haxjobs'
 export const PROFILE_PREFIX = 'HaxjobsCreator'
 export const PORT_BASE = 3300
 export const RESERVED_PORTS = Object.freeze([3181, 3182, 3184, 3186])
-export const CODE_PARTS = Object.freeze(['harness', 'hj', 'campaign/bin', '.agents'])
+export const CODE_PARTS = Object.freeze(['harness', 'hj', 'campaign/bin', 'skills'])
 export const CODE_PACKAGES = Object.freeze(['hj/node_modules'])
 
 const posix = (p) => String(p).split(sep).join('/')
@@ -54,11 +56,15 @@ const inside = (parent, child) => {
 const stamp = (date) => (date instanceof Date ? date : new Date(date)).toISOString()
 const profileFor = (number) => `${PROFILE_PREFIX}${number}`
 
-/** The paths that are stripped from the private person copy. Mail, secrets and env files never go in from snapshot rules. */
+/**
+ * The paths that are stripped from the private person copy. Mail, secrets and env files never go in from snapshot
+ * rules; old person-folder skill copies are left out too, because created guides now live in the app home.
+ */
 const STRIP_AT = Object.freeze([
   'campaign/mail', 'campaign/secrets', 'secrets', 'campaign/watch',
   'campaign/actions/approvals.jsonl', 'campaign/actions/signin-rules.json', 'campaign/actions/credential-prompts.jsonl',
   'campaign/permissions.json', 'campaign/settings.json', 'campaign/network/network.json',
+  '.agents/skills', '.claude/skills',
 ])
 const NEVER_NAMES = new Set(['.env', '.secrets.env', 'secrets.env', 'credentials.json', 'gmail-client.json', 'redact.local.txt'])
 const NEVER_PREFIX = [/^\.env\./, /^gmail-token-/, /^credentials\./]
@@ -188,6 +194,30 @@ function copyPerson({ from, to }) {
     rmSync(join(to, at), { recursive: true, force: true })
   }
   rmSync(join(to, 'snapshot.json'), { force: true })
+}
+
+/** Copies the live app home's created guides into the copy's home; shipped skills are installed by the copy's own code. */
+function copyCreatedGuides({ from, to }) {
+  const sourceRoot = join(from, '.agents', 'skills')
+  let st = null
+  try { st = lstatSync(sourceRoot) } catch { st = null }
+  if (!st || st.isSymbolicLink() || !st.isDirectory()) return 0
+  const guides = createdSkillDirs(from)
+  if (!guides.length) return 0
+  const targetRoot = join(to, '.agents', 'skills')
+  mkdirSync(targetRoot, { recursive: true, mode: 0o700 })
+  for (const guide of guides) {
+    const dest = join(targetRoot, guide.name)
+    copyTreeWritable(guide.dir, dest, {
+      filter: (source) => {
+        if (lstatSync(source).isSymbolicLink()) {
+          throw new CreatorRefusal(`creator-copy: the app-home guide holds a symlink (${posix(relative(from, source))}), so it is not copied`, { code: 'escape', target: source })
+        }
+        return true
+      },
+    })
+  }
+  return guides.length
 }
 
 function copyChats({ from, to, live, copy }) {
@@ -393,6 +423,7 @@ export function makeCreatorCopy({ home = homedir(), env = process.env, runtime =
     mkdirSync(join(copyHome, 'people'), { recursive: true, mode: 0o700 })
     const person = join(copyHome, 'people', open.id)
     copyPerson({ from: open.dir, to: person })
+    copyCreatedGuides({ from: liveHome, to: copyHome })
     const sessions = join(copyHome, 'sessions', open.id)
     const chats = copyChats({ from: join(liveHome, 'sessions', open.id), to: sessions, live: open.dir, copy: finalPerson })
     mkdirSync(join(copyHome, 'sessions'), { recursive: true, mode: 0o700 })

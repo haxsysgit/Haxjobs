@@ -25,7 +25,7 @@ import { closePlan } from './plan.js'
 import { holdTalkLook } from './talk-look.js'
 import { isHaxConversation, heroFirstName, heroGreeting, headerWorkState } from './hax-header.js'
 import { useArtifacts } from './artifact-store.js'
-import { liveQuestionPages } from './v3/question-card.js'
+import { openQuestionPages } from './v3/question-card.js'
 import CSS_V3 from './v3/v3.css'
 import CSS_INBOX from './v3/inbox.css'
 import CSS_HEADER from './hax-header.css'
@@ -97,8 +97,8 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   const currentStatus = sessionId ? (typeof statuses?.get === 'function' ? statuses.get(sessionId) : statuses?.[sessionId]) : null
   const working = Boolean((currentStatus?.running ?? current?.running) === true)
   // Plan 059 slice 3C: a live HaxJobs question means the turn is waiting for the person, not working.
-  const liveQuestions = sessionId ? liveQuestionPages(artifacts.artifacts, sessionId).length : 0
-  const headWork = headerWorkState({ running: working, liveQuestions })
+  const openQuestions = sessionId ? openQuestionPages(artifacts.artifacts, sessionId).length : 0
+  const headWork = headerWorkState({ running: working, openQuestions })
 
   useEffect(() => { loadV3().catch(() => {}); reloadV3(['plan']).catch(() => {}) }, [])
   useEffect(() => { if (agentId) rememberPlace(AGENT_PLACE, agentId); else rememberPlace('hj-hax') }, [agentId])

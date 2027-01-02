@@ -1,18 +1,16 @@
-// Plan 059 slice 3C: host approvals on the artifact shelf and in the artifact detail sheet. Real pending approvals only:
-// the host route merges them from its own ledger, Hax can never author or fake one, and none can be cancelled. The
-// sheet reuses ApprovalCard and ComposeCard with the same owner handlers the inline dock used; a host send approval
-// stays a usable draft compose card until 3D gives drafts their own persistent artifact.
+// Plan 059 slice 3C: host approvals as a clean card in the turn. Real pending approvals only: the host route merges
+// them from its own ledger, Hax can never author or fake one, and none can be cancelled. The card reuses the real
+// ApprovalCard, the submission card and ComposeCard with the same owner handlers; only the real object, the consequence and the
+// real decisions show, with no eyebrow, status pill or mechanism note.
 import React, { useState } from 'react'
 import { approvalOwner } from '../live.js'
 import { reloadV3, useV3 } from './store.js'
 import { refreshArtifacts } from '../artifact-store.js'
 import { showUndo } from './undo.js'
-import { ApprovalCard, approvalKind, approvalView } from './ApprovalCard.jsx'
+import { ApprovalCard, approvalView } from './ApprovalCard.jsx'
 import { ComposeCard } from './ComposeCard.jsx'
 import { composeView, isCompose } from './compose.js'
 import { decidedWords } from './NeedsYou.jsx'
-import { CardHead, useFold } from './Fold.jsx'
-import { artifactLabelOf, approvalExpiryWords } from '../artifact-format.js'
 import { clock } from './needs-cards.js'
 import CSS_SETTINGS from './settings.css'
 import CSS_NEEDS from './needs.css'
@@ -30,42 +28,7 @@ function requestOf(artifact) {
   return request && typeof request === 'object' && !Array.isArray(request) ? request : null
 }
 
-/** The real title the detail sheet header shows for an approval artifact. */
-export function approvalArtifactTitle(artifact = null) {
-  const request = requestOf(artifact)
-  if (!request) return String(artifact?.title ?? '')
-  return isComposeArtifact(artifact, request) ? composeView(request).title : approvalView(request).title
-}
-
-/** The compact shelf card: real title, kind, waiting state and expiry, with the fold chevron. */
-export function ApprovalShelfCard({ artifact = null, onOpen = null } = {}) {
-  const request = requestOf(artifact)
-  const [open, fold] = useFold(`artifact:${artifact?.id ?? 'approval'}`, true)
-  if (!artifact?.id || !request) return null
-  const compose = isComposeArtifact(artifact, request)
-  const view = compose ? composeView(request) : approvalView(request)
-  const kind = artifactLabelOf(artifact)
-  const expiry = approvalExpiryWords(artifact.expires_at ?? request.expires_at)
-  const line = compose
-    ? [view.subject, view.who].filter(Boolean).join(' · ') || view.why
-    : view.sub
-  return (
-    <article className="hjf hjf-card hjj hja-approval-card" data-hj-artifact-card={artifact.id} aria-label={view.title}>
-      <CardHead over={<><span>{kind}</span><i aria-hidden="true">·</i><span>Hax</span></>}
-        status={{ label: 'Waiting for you', tone: 'yours', state: 'pending' }}
-        title={view.title} name={view.title} onTitle={onOpen} titleHint="Open the approval"
-        open={open} onFold={fold} />
-      {open ? (
-        <div className="hja-approval-card-body" onClick={(event) => { if (!event.target.closest('button, a')) onOpen?.() }}>
-          {line ? <p className="hja-approval-card-say">{line}</p> : null}
-          <p className="hja-approval-card-meta">{[expiry || 'Single use', 'Cannot be cancelled'].join(' · ')}</p>
-        </div>
-      ) : null}
-    </article>
-  )
-}
-
-/** Words for an approval that left the host's pending list while its artifact record was still on screen. */
+/** Words for an approval that left the host's pending list while its artifact record was still in the turn. */
 export function lapsedApprovalLine(listed = null) {
   if (!listed || !listed.state || listed.state === 'pending') return ''
   if (listed.state === 'expired') return `It ran out${clock(listed.expires_at) ? ` at ${clock(listed.expires_at)}` : ''}. Nothing was sent or changed.`
@@ -74,15 +37,19 @@ export function lapsedApprovalLine(listed = null) {
   return 'It is no longer waiting.'
 }
 
-/** The approval in the detail sheet: the real card and its real host decision. */
-export function ApprovalArtifactSheet({ artifact = null, onClose = null } = {}) {
+const variantsOf = (request, artifact) => {
+  const payload = request?.payload ?? artifact?.payload ?? {}
+  return Array.isArray(payload?.variants) ? payload.variants : null
+}
+
+/** The real approval in the turn: the real card and its real host decision. */
+export function ApprovalTurnCard({ artifact = null } = {}) {
   const state = useV3()
   const [asking, setAsking] = useState(false)
   const request = requestOf(artifact)
   if (!artifact?.id || !request) return null
   const compose = isComposeArtifact(artifact, request)
   const view = compose ? composeView(request) : approvalView(request)
-  const kind = artifactLabelOf(artifact) || approvalKind(request)
   const listed = Array.isArray(state?.data?.approvals?.requests)
     ? state.data.approvals.requests.find((row) => row?.id === request.id) ?? null
     : null
@@ -113,7 +80,7 @@ export function ApprovalArtifactSheet({ artifact = null, onClose = null } = {}) 
   }
 
   return (
-    <article className="hja-approval-sheet" data-hj-artifact-sheet={artifact.id} data-hj-artifact-kind={kind}>
+    <article className="hja-approval-card" data-hj-artifact={artifact.id} data-hj-artifact-kind="approval">
       <style>{CSS_SETTINGS + CSS_NEEDS}</style>
       {lapsedLine ? (
         <section className="hja-approval-lapsed" role="status" aria-label={view.title}>
@@ -124,16 +91,15 @@ export function ApprovalArtifactSheet({ artifact = null, onClose = null } = {}) 
           ) : null}
         </section>
       ) : compose ? (
-        <ComposeCard key={request.id} request={request} inline />
+        <ComposeCard key={request.id} request={request} inline composeKey={artifact.id} showDiscard={false} clean variants={variantsOf(request, artifact)} />
       ) : (
         <ApprovalCard key={request.id} request={request} inline
           onAllow={(req, extra) => decide(req, 'allow', extra)}
           onDecline={(req) => decide(req, 'decline')}
           onAsked={asked} />
       )}
-      <p className="hja-approval-note">This came from the host and waits for your real decision. Hax cannot approve, decline or cancel it.</p>
     </article>
   )
 }
 
-export default { ApprovalShelfCard, ApprovalArtifactSheet }
+export default { ApprovalTurnCard }

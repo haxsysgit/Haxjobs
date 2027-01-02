@@ -13,7 +13,7 @@ const skills = new Map()
 for (const site of registry.sites ?? []) {
   for (const name of [...(site.skills ?? []), ...Object.values(site.actions ?? {}).flatMap((a) => a.skills ?? [])]) {
     if (skills.has(name)) continue
-    const file = join(ROOT, '.agents', 'skills', name, 'SKILL.md')
+    const file = join(ROOT, 'skills', name, 'SKILL.md')
     if (existsSync(file)) skills.set(name, readFileSync(file, 'utf8'))
   }
 }

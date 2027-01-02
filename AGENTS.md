@@ -62,7 +62,8 @@ To run the app, follow [docs/INSTALL.md](docs/INSTALL.md) and use a synthetic de
 - `harness/dsh/hj-conversation/` and `harness/dsh/hj-sidebar/`: the two DSH interface forks.
 - `harness/dsh/hj-policy/`: safety rules and permissions.
 - `harness/browser/`: browser extension, native helper, control bridge and tool server.
-- `.agents/skills/`: playbooks loaded by Hax and the track agents. `.claude/skills/` is a synced copy.
+- `skills/`: shipped Hax skills. They are published as `@haxsys/skills` and installed into the app home's `.agents/skills`, where Hax loads them.
+- `.agents/skills/`: developer and build skills. They are never shipped or loaded by Hax; `.claude/skills/` is a synced copy.
 - `campaign/bin/`: product tooling for a person's folder, such as watch, lint, sources and skills sync.
 - `scripts/`: developer install, doctor, boundary scan and public test runner.
 - `lab/`: synthetic fixtures, recorded public pages and test helpers.
@@ -79,8 +80,9 @@ second runtime.
   Hax runs can change a file. Without `hj-guard`, the app does not open.
 - `harness/dsh/haxjobs/hj-shell/client.js` is generated from the shell sources. Edit the sources and run
   `node harness/dsh/haxjobs/hj-shell/build.mjs`; check it with `--check`. Never edit `client.js` by hand.
-- Skills are edited in `.agents/skills/` and copied to `.claude/skills/` with `node campaign/bin/sync-skills.mjs`.
-  Never edit `.claude/skills/` directly.
+- Shipped Hax skills are edited in `skills/`; never put a build or design skill there. Developer skills are edited in
+  `.agents/skills/` and copied to `.claude/skills/` with `node campaign/bin/sync-skills.mjs`; never edit `.claude/skills/`
+  directly. The same script with `--check` checks the split, the copy and the site registry's skills in CI.
 - The pinned DSH version is in `harness/dsh/proven-dsh.json`. Do not change the pin or silently upgrade DSH as part of
   another change.
 - Person folders live outside the repository, under `~/.haxjobs` by default. HaxJobs' own profiles and DSH data live in

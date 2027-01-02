@@ -1,6 +1,6 @@
-// Plan 059 slice 3C: pure shaping for the HaxJobs question card. No React, no fetch and no colours. A live question
-// (state open and the host still waiting for the answer) owns the composer; an open question the host is no longer
-// waiting for is shown as a plain notice instead. Resolved questions stay in the current session's quiet history.
+// Plan 059 slice 3C: pure shaping for the HaxJobs question card. No React, no fetch and no colours. An open question
+// is a card in the turn where Hax asked it, with numbered options, own words, paging, Skip, Cancel and Send answer. A
+// question that was answered, skipped or cancelled stays in that turn as a read-only receipt built from its answers.
 
 export const QUESTION_KIND = 'question'
 export const MAX_WORDS = 2000
@@ -30,12 +30,11 @@ export function questionRecords(artifacts = [], sessionId = null) {
     .map((entry) => entry.record)
 }
 
-function openPages(artifacts, sessionId, wantLive) {
+/** Every open question for the turn card, one page each in ask order. */
+export function openQuestionPages(artifacts = [], sessionId = null) {
   const pages = []
   for (const record of questionRecords(artifacts, sessionId)) {
     if (record.state !== 'open' || record.active === false) continue
-    const live = record.waiting === true
-    if (live !== wantLive) continue
     const answers = isObject(record.answers) ? record.answers : {}
     for (const question of list(record.questions)) {
       const id = clean(question?.id)
@@ -47,72 +46,32 @@ function openPages(artifacts, sessionId, wantLive) {
         question: typeof question?.question === 'string' ? question.question.trim() : '',
         options: questionOptions(question),
         index: pages.length,
-        waiting: live,
+        waiting: record.waiting === true,
       })
     }
   }
   return pages
 }
 
-/** Open questions whose ask tool call is still blocked, in ask order. The card owns the composer only for these. */
-export function liveQuestionPages(artifacts = [], sessionId = null) {
-  return openPages(artifacts, sessionId, true)
-}
+const stateWord = (state) => (state === 'skipped' ? 'Skipped' : state === 'cancelled' ? 'Cancelled' : '')
 
-/** Open questions whose tool call is no longer waiting (a stopped turn or a restarted app). Never blocks the composer. */
-export function staleQuestionPages(artifacts = [], sessionId = null) {
-  return openPages(artifacts, sessionId, false)
-}
-
-/** The words for a question state. */
-export function questionStateLabel(state) {
-  if (state === 'open') return 'Waiting for you'
-  if (state === 'answered') return 'Answered'
-  if (state === 'skipped') return 'Skipped'
-  if (state === 'cancelled') return 'Cancelled'
-  return 'Question'
-}
-
-/** Every resolved question for one session, most recent first, for the quiet Earlier questions disclosure. */
-export function questionHistory(artifacts = [], sessionId = null) {
-  const rows = []
-  for (const record of questionRecords(artifacts, sessionId)) {
-    if (record.state === 'open') continue
-    const answers = isObject(record.answers) ? record.answers : {}
-    const fallback = record.state === 'answered' || record.state === 'skipped' || record.state === 'cancelled' ? record.state : 'cancelled'
-    for (const question of list(record.questions)) {
-      const id = clean(question?.id)
-      const answer = id && isObject(answers[id]) ? answers[id] : null
-      const state = answer?.state === 'answered' || answer?.state === 'skipped' || answer?.state === 'cancelled' ? answer.state : fallback
-      rows.push({
-        key: `${record.id}:${id || String(rows.length)}`,
-        recordId: record.id,
-        questionId: id,
-        question: typeof question?.question === 'string' ? question.question.trim() : '',
-        state,
-        stateLabel: questionStateLabel(state),
-        selected: list(answer?.selected).filter((label) => typeof label === 'string' && label !== ''),
-        words: clean(answer?.words),
-        at: clean(answer?.at) || clean(record.updated_at) || clean(record.created_at),
-      })
+/** Every question in a resolved ask with its answer, skip or cancel, read-only for the receipt in that turn. */
+export function questionReceipt(artifact) {
+  const questions = Array.isArray(artifact?.questions) ? artifact.questions : []
+  const answers = isObject(artifact?.answers) ? artifact.answers : {}
+  return questions.map((question, index) => {
+    const id = clean(question?.id)
+    const answer = (id && Object.hasOwn(answers, id) ? answers[id] : null) ?? Object.values(answers)[index] ?? null
+    const picked = list(answer?.selected).filter((label) => typeof label === 'string' && label.trim() !== '').join(', ')
+    const words = clean(answer?.words)
+    const said = [picked, words].filter(Boolean).join(' · ') || stateWord(answer?.state) || stateWord(artifact?.state) || 'No answer recorded.'
+    return {
+      key: `${artifact?.id ?? 'question'}:${id || index}`,
+      question: typeof question?.question === 'string' ? question.question.trim() || 'Question' : 'Question',
+      said,
+      state: answer?.state ?? artifact?.state ?? '',
     }
-  }
-  return rows
-    .map((row, index) => ({ row, index }))
-    .sort((a, b) => String(b.row.at ?? '').localeCompare(String(a.row.at ?? '')) || a.index - b.index)
-    .map((entry) => entry.row)
-}
-
-/** The words a resolved question shows: chosen labels, the person's own words, or that there was no answer. */
-export function answerWords(row = {}) {
-  const chosen = list(row?.selected).filter((label) => typeof label === 'string' && label !== '').join(', ')
-  const words = clean(row?.words)
-  if (chosen && words) return `${chosen}. In their own words: ${words}`
-  if (chosen) return chosen
-  if (words) return words
-  if (row?.state === 'skipped') return 'Skipped, no answer.'
-  if (row?.state === 'cancelled') return 'Cancelled, no answer.'
-  return 'No answer recorded.'
+  })
 }
 
 /** The POST body for one answer, or null when neither an option nor the person's own words were given. */

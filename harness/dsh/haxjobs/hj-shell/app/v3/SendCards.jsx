@@ -13,7 +13,7 @@ const folded = new Set()
 const asking = new Set()
 const FOLD_AFTER = 6000
 
-/** Open a host approval in its artifact sheet in Hax. */
+/** Open a host approval in its turn card in Hax. */
 export const openCardById = (id) => {
   if (!id) return
   openArtifact(`approval:${String(id)}`)

@@ -14,6 +14,7 @@ import { checkRegistry, checkEmployers } from './campaign-sources.mjs'
 import { checkBank, QUESTION_ID, AUTONOMY } from '../model/lib/bank.mjs'
 import { commitAll } from './git.mjs'
 import { CODE_ROOT } from './code.mjs'
+import { shippedSkillsSource } from './skill-install.mjs'
 import { registryPath } from './sites.mjs'
 import { isUnderHome } from './home.mjs'
 
@@ -57,8 +58,8 @@ export function siteSet(root, { name, platform, sets = [], add = null, dryRun = 
   const run = () => {
     const registry = readJson(regFile)
     const employers = existsSync(empFile) ? readJson(empFile) : { employers: [] }
-    const skillsDir = join(CODE_ROOT, '.agents', 'skills')
-    const skills = existsSync(skillsDir) ? readdirSync(skillsDir) : []
+    let skills = []
+    try { skills = readdirSync(shippedSkillsSource({ code: CODE_ROOT })) } catch { skills = [] }
     const check = () => [...checkRegistry(registry, skills).map((e) => `registry.json: ${e}`), ...checkEmployers(employers, registry.sites.map((s) => s.platform)).map((e) => `employers.json: ${e}`)]
     const before = check()
     let entry

@@ -42,8 +42,21 @@ function closeOldCard(root, request, now) {
   }
 }
 
+const variantList = (value, fallbackSubject) => {
+  if (value === null || value === undefined) return null
+  if (!Array.isArray(value) || value.length < 2 || value.length > 4) throw new Error(`${TOOL}: give two to four variants, each with a short label and a body`)
+  return value.map((variant, index) => {
+    const label = String(variant?.label ?? '').trim().slice(0, 40) || String.fromCharCode(65 + index)
+    const body = String(variant?.body ?? '').replace(/\r\n?/g, '\n').trim()
+    if (!body) throw new Error(`${TOOL}: variant ${label} has no body`)
+    const subject = variant?.subject !== undefined && variant?.subject !== null ? String(variant.subject).trim() : fallbackSubject
+    if (/[\r\n]/.test(subject)) throw new Error(`${TOOL}: variant subject must be one line`)
+    return { label, subject, body }
+  })
+}
+
 export async function mailCompose(root, {
-  to = null, cc = null, subject = null, body, reply_to_message_id: replyTo = null, why = '', app_id: appId = null, account = null, files = null,
+  to = null, cc = null, subject = null, body, reply_to_message_id: replyTo = null, why = '', app_id: appId = null, account = null, files = null, variants = null,
   draft_id: draftId = null, provider = null, now = new Date(), dryRun = false, dry_run: dryRunAlias = null,
 } = {}) {
   if (mailToolPermission(root, TOOL) === 'never') throw new Error(`${TOOL}: the person set Send an email to Never in the Gmail connector. It is off, so nothing was written.`)
@@ -101,12 +114,14 @@ export async function mailCompose(root, {
     else { try { attached = filesFor(root, before?.files) } catch { attached = [] } }
   } else attached = findFiles(root, files, { app_id: appId ?? snap?.app_id ?? null })
   const ccList = given(cc) ? addresses(cc, `${TOOL}: cc`) : (draft && Array.isArray(snap.cc) ? [...snap.cc] : (before?.cc ?? []))
+  const variantsList = variants !== null && variants !== undefined ? variantList(variants, heading) : (draft && Array.isArray(snap.variants) ? snap.variants : null)
   const whyText = String(why ?? '').replace(/\s+/g, ' ').trim().slice(0, 240)
   const carriedWhy = draft && typeof snap.why === 'string' ? snap.why : null
   const payload = {
     channel: 'email', account: acct.label, from: String(acct.user ?? ''), to: toList, cc: ccList.filter((a) => !toList.includes(a)), subject: heading, body: text,
     reply_to_message_id: messageId, replying, why: whyText || carriedWhy || null,
     app_id: appId || (draft ? snap.app_id ?? null : before?.app_id || null), files: attached,
+    ...(variantsList ? { variants: variantsList } : {}),
   }
   const shown = { to: payload.to, cc: payload.cc, subject: payload.subject, reply: Boolean(messageId), files: attached.map((f) => f.name) }
   if (dryRun || dryRunAlias === true) return { dry_run: true, would_show: shown, ...(draft ? { draft: draft.record.id } : {}) }

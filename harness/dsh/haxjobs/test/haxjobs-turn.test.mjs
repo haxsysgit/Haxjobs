@@ -3,7 +3,7 @@
 // session is copied into the repo.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   KEY,
@@ -331,9 +331,14 @@ test('the Hax persona teaches update_plan and wrap_up, and todo reminders stay o
   const persona = readFileSync(join(HERE, '..', '..', 'hax', 'persona.md'), 'utf8')
   assert.match(persona, /update_plan/)
   assert.match(persona, /wrap_up/)
-  assert.match(persona, /first_task/)
-  assert.match(persona, /continuation/)
-  assert.match(persona, /new_task/)
+  // The parameter meanings live in the tool description, not the persona.
+  const plan = updatePlanTool().description
+  for (const scope of ['first_task', 'continuation', 'new_task']) assert.match(plan, new RegExp(scope))
+  assert.match(plan, /advance/)
+  assert.match(plan, /done/)
+  assert.ok(!persona.includes('first_task'), 'the scope values live in the tool description, not the persona')
+  assert.ok(!persona.includes('`items`'), 'the plan fields live in the tool description, not the persona')
+  assert.match(persona, /call `ask` before it; once it returns,/)
   assert.match(persona, /recommendation/)
   assert.match(persona, /before your final message/)
   assert.match(patch, /reminder:\n\s+enabled: true/)
@@ -359,7 +364,7 @@ test('Plan 039: the Hax persona opens with the get-hired objective, hierarchy an
     'Read the applicant model and proof bank for the evidence that answers the employer\'s need; do not reach for a fixed top-ten list of achievements.',
     'Build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions), draft the reply or outreach, and run the fresh evidence auditor and blind recruiter critic before you call it ready; both are fresh-context on `deepseek-flash`.',
     'Ask the owner only what only they own',
-    'one round of at most two questions through `ask`',
+    'one round of at most three questions through `ask`',
     'Draft freely; nothing is sent. Sending is the owner\'s to name, and applications are always owner-named.',
     'Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned.',
     'Case before bin: an agent-initiated aside (`job_aside` or `not_for_me`) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may still be a fast, named skip, and the owner can override.',
@@ -375,9 +380,8 @@ test('Plan 039: the Hax persona opens with the get-hired objective, hierarchy an
 })
 
 test('Plan 039: the lead skill carries the default workflow, case chain, two reviews and no-send no-bin boundaries', () => {
-  const skill = readFileSync(join(HERE, '..', '..', '..', '..', '.agents', 'skills', 'lead', 'SKILL.md'), 'utf8')
-  const claudeCopy = readFileSync(join(HERE, '..', '..', '..', '..', '.claude', 'skills', 'lead', 'SKILL.md'), 'utf8')
-  assert.equal(claudeCopy, skill, 'the Claude skills copy is in step with .agents/skills')
+  const skill = readFileSync(join(HERE, '..', '..', '..', '..', 'skills', 'lead', 'SKILL.md'), 'utf8')
+  assert.equal(existsSync(join(HERE, '..', '..', '..', '..', '.claude', 'skills', 'lead')), false, 'the lead skill is shipped, not a developer skill')
   assert.match(skill, /^---\nname: lead\ndescription: .*recruiter lead.*\nargument-hint: <app_id or lead message>\n---/)
   const flat = skill.replace(/\s+/g, ' ')
   for (const needed of [
@@ -406,12 +410,12 @@ test('Plan 039: the lead skill carries the default workflow, case chain, two rev
     '`job_aside` / `not_for_me` guard',
     '`lead_ready` task operation',
     // Owner-owned questions and the two fresh reviews.
-    'The card sits above the message box and the turn waits for their answer.',
+    'The card sits in the turn where you asked it and stays there with the answer;',
     'harness/dsh/haxjobs/review/auditor.md',
     'harness/dsh/haxjobs/review/critic.md',
     'fresh `subagent`, never `subagent_fork`',
-    '`hax-auditor` when wired',
-    '`hax-critic` when wired',
+    '`harness/dsh/haxjobs/review/auditor.md`',
+    '`harness/dsh/haxjobs/review/critic.md`',
     'ONLY the role, company research and outgoing materials',
   ]) assert.ok(flat.includes(needed), `lead skill carries: ${needed}`)
   assert.match(skill, /full case with `decision: "pursue"`/)
@@ -581,10 +585,11 @@ test('059 3E: the persona teaches live work on demand, the real watch control an
   const patch = readFileSync(join(HERE, '..', '..', 'hax', 'cordis.patch.yml'), 'utf8')
   assert.match(persona, /kind `live` and reason `asked` or `decision`/)
   assert.match(persona, /omit `id` to show this run/)
-  assert.match(persona, /an ordinary running track agent gets no card/)
+  assert.match(persona, /an ordinary running track agent gets no widget/)
   assert.match(persona, /real watch schedule setting/)
-  assert.match(persona, /Team handovers, receipts and references stay one-off cards in the turn, never on the\s+shelf/)
+  assert.match(persona, /Team handovers, receipts and references stay one-off cards in the turn, never repeated with a\s+second card/)
   assert.match(persona, /never call `artifact` for a start/)
+  assert.ok(!/inline widget|on the shelf|above the composer|side sheet/i.test(persona), 'no retired shelf, sheet or composer wording')
   assert.ok(patch.includes('kind `live` and reason `asked` or `decision`'), 'the bundled preset carries the same instructions')
   assert.equal(persona.includes('\u2014'), false, 'no em dashes in the persona')
 })

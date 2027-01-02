@@ -18,6 +18,7 @@ export const ICON_PATHS = Object.freeze({
   "eye": "<path d=\"M1.4 8s2.3-4.2 6.6-4.2S14.6 8 14.6 8s-2.3 4.2-6.6 4.2S1.4 8 1.4 8Z\"/><circle cx=\"8\" cy=\"8\" r=\"1.9\"/>",
   "chev": "<path d=\"M4 6l4 4 4-4\"/>",
   "chevR": "<path d=\"M6 4l4 4-4 4\"/>",
+  "more": "<circle cx=\"3.4\" cy=\"8\" r=\"1\"/><circle cx=\"8\" cy=\"8\" r=\"1\"/><circle cx=\"12.6\" cy=\"8\" r=\"1\"/>",
   "x": "<path d=\"M4 4l8 8M12 4l-8 8\"/>",
   "back": "<path d=\"M10 3.5 5.5 8l4.5 4.5\"/>",
   "arrow": "<path d=\"M2.5 8h10M9 4.5 12.5 8 9 11.5\"/>",

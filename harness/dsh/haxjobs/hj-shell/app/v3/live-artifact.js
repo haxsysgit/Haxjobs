@@ -1,7 +1,7 @@
-// Plan 059 slice 3E: pure shaping for live work on the artifact shelf and in the detail sheet. No React, no fetch and
-// no colours. The run is a real DSH session: the host resolves its state and the window stops, retries and opens it
-// through the existing real run functions. Nothing here invents a running state or a control the props cannot call.
-import { liveNeedsShelf } from '../artifact-format.js'
+// Plan 059 slice 3E: pure shaping for live work as a clean card in the turn. No React, no fetch and no colours. The
+// run is a real DSH session: the host resolves its state and the window stops, retries and opens it through the
+// existing real run functions. Nothing here invents a running state or a control the props cannot call.
+import { liveShowsInTurn } from '../artifact-format.js'
 
 export const LIVE_KIND = 'live'
 
@@ -50,13 +50,13 @@ export function liveTrigger(artifact) {
   return artifact?.trigger === 'decision' ? 'decision' : 'asked'
 }
 
-/** Whether a live record belongs on the shelf and in the sheet: running, or a decision that needs attention. */
-export function liveOnShelf(artifact) {
-  return liveNeedsShelf(artifact)
+/** Whether a live record shows a card in the turn: running, or a decision that needs attention. */
+export function liveShows(artifact) {
+  return liveShowsInTurn(artifact)
 }
 
 /**
- * The real state the card and the sheet show: running, waiting, a stopped run that needs a look, or ended. The host
+ * The real state the card shows: running, waiting, a stopped run that needs a look, or ended. The host
  * sends state running, waiting, stopped, done or unknown; done and a plain unknown count as ended, never as a ghost.
  */
 export function liveStateKey(artifact) {
@@ -97,7 +97,7 @@ export function liveCurrent(artifact) {
   return clean(live.current ?? '')
 }
 
-/** The real kind, state, title and words the shelf card and the sheet header show for a live run. */
+/** The real kind, state, title and words the live card in the turn shows for a live run. */
 export function liveView(artifact) {
   const live = isObject(artifact?.live) ? artifact.live : {}
   const running = liveRunning(artifact)
@@ -141,7 +141,7 @@ export function liveView(artifact) {
 }
 
 /**
- * Which real controls the sheet may draw for this record and these injected props. Stop and Retry are drawn only
+ * Which real controls the card may draw for this record and these injected props. Stop and Retry are drawn only
  * when the run function passed down can really be called; Open needs a real run id for Under the desk.
  */
 export function liveControls(artifact, { runStop = null, runResume = null } = {}) {
@@ -155,6 +155,6 @@ export function liveControls(artifact, { runStop = null, runResume = null } = {}
 }
 
 export default {
-  LIVE_KIND, liveAttention, liveControls, liveCurrent, liveOnShelf, liveRawState, liveRunId, liveRunning, liveStateKey,
+  LIVE_KIND, liveAttention, liveControls, liveCurrent, liveShows, liveRawState, liveRunId, liveRunning, liveStateKey,
   liveSteps, liveTrigger, liveView,
 }

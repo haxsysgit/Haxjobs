@@ -155,7 +155,8 @@ Not yet built:
 |---|---|
 | `hj/` | Domain engine: CLI and MCP tools, applicant model, profiles and gates, assess, case, draft, pack, mail, watch, state and data audit. |
 | `harness/` | DSH bundles, the app, the interface shell, the HaxJobs browser extension and its native helper, and the Hax lead bundle. |
-| `.agents/skills/` | Playbooks loaded by Hax and the track agents. `.claude/skills/` is a synced copy. |
+| `skills/` | Shipped Hax skills, installed into the app home's `.agents/skills`; published as `@haxsys/skills`. |
+| `.agents/skills/` | Developer and build skills, never shipped to Hax. `.claude/skills/` is a synced copy. |
 | `campaign/bin/` | Product tooling for a person's folder: watch, lint, sources, discovery and skills sync. Code, not campaign data. |
 | `lab/` | Synthetic fixtures, recorded public pages and test helpers. |
 | `scripts/` | Profile installer, doctor, boundary check and public test runner. |

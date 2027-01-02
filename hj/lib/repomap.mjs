@@ -85,14 +85,22 @@ export function mapFacts(root) {
     .map((m) => ({ name: m[1], about: firstSentence(unq(m[2] ?? m[3] ?? m[4] ?? '')) })).sort((a, b) => a.name.localeCompare(b.name))
   const browserTools = [...tryRead(root, 'harness/browser/lib/tools.mjs').matchAll(/tool\('([a-z_]+)',\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)]
     .map((m) => ({ name: m[1], about: firstSentence(unq(m[2] ?? m[3] ?? '')) })).sort((a, b) => a.name.localeCompare(b.name))
-  const skillsDir = join(root, '.agents', 'skills')
-  const skills = existsSync(skillsDir) ? readdirSync(skillsDir).sort().flatMap((d) => {
-    const f = join(skillsDir, d, 'SKILL.md')
-    if (!existsSync(f)) return []
-    const front = readFileSync(f, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
-    const name = front.match(/^name:\s*(.+)$/m)?.[1].trim() ?? d
-    return [{ name, about: firstSentence(front.match(/^description:\s*(.+)$/m)?.[1] ?? '') }]
-  }) : []
+  const skillDirs = [join(root, 'skills'), join(root, '.agents', 'skills')]
+  const seenSkills = new Set()
+  const skills = []
+  for (const skillsDir of skillDirs) {
+    if (!existsSync(skillsDir)) continue
+    for (const d of readdirSync(skillsDir).sort()) {
+      if (seenSkills.has(d)) continue
+      const f = join(skillsDir, d, 'SKILL.md')
+      if (!existsSync(f)) continue
+      const front = readFileSync(f, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? ''
+      const name = front.match(/^name:\s*(.+)$/m)?.[1].trim() ?? d
+      seenSkills.add(d)
+      skills.push({ name, about: firstSentence(front.match(/^description:\s*(.+)$/m)?.[1] ?? '') })
+    }
+  }
+  skills.sort((a, b) => a.name.localeCompare(b.name))
   const binDir = join(root, 'campaign', 'bin')
   const scripts = existsSync(binDir) ? readdirSync(binDir).filter((f) => f.endsWith('.mjs')).sort().map((f) => {
     const line = readFileSync(join(binDir, f), 'utf8').split('\n').find((l) => l.startsWith('// ')) ?? ''
@@ -107,7 +115,7 @@ function children(tracked, folder) {
   return [...new Set(tracked.filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length).split('/')[0]).map((c) => pre + c))]
 }
 
-const PATH_IN_TEXT = /(?:^|[\s,(])((?:campaign|hj|harness|model|plans|deliverables|lab|logs|state|worklog|\.agents|\.claude)\/[^\s,()]*)/g
+const PATH_IN_TEXT = /(?:^|[\s,(])((?:campaign|hj|harness|model|plans|deliverables|lab|logs|state|worklog|skills|\.agents|\.claude)\/[^\s,()]*)/g
 
 /** Every way the map has drifted from the repo, one plain line each. */
 export function mapProblems(root, intent = loadIntent(root), facts = mapFacts(root)) {
@@ -176,7 +184,7 @@ export function renderMap(root, intent = loadIntent(root), facts = mapFacts(root
   for (const t of facts.mcpTools) row(`\`${t.name}\``, t.about)
   L.push('', `## Browser tools (${facts.browserTools.length})`, '', 'The HaxJobs browser, read from `harness/browser/lib/tools.mjs`.', '', '| Tool | What it does |', '|---|---|')
   for (const t of facts.browserTools) row(`\`${t.name}\``, t.about)
-  L.push('', `## Skills (${facts.skills.length})`, '', 'Read from `.agents/skills/*/SKILL.md`.', '', '| Skill | When |', '|---|---|')
+  L.push('', `## Skills (${facts.skills.length})`, '', 'Read from `skills/*/SKILL.md` (shipped for Hax) and `.agents/skills/*/SKILL.md` (developer skills).', '', '| Skill | When |', '|---|---|')
   for (const s of facts.skills) row(`\`${s.name}\``, s.about)
   L.push('', `## Campaign scripts (${facts.scripts.length})`, '', 'Read from the first comment of each file in `campaign/bin/`.', '', '| Script | What it does |', '|---|---|')
   for (const s of facts.scripts) row(`\`${s.path}\``, s.about)

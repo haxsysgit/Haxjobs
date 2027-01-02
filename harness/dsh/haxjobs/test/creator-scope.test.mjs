@@ -41,12 +41,20 @@ test('every never class is refused through the copy write path, and nothing chan
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('a candidate code file and a person note may change in the copy, never in the live app', () => {
+test('a candidate code file and an app-home guide may change in the copy, never in the live app', () => {
   const { root, live, roots, copy } = setup()
   try {
     assert.equal(classifyCopyRelative('code/harness/dsh/haxjobs/hj-shell/index.js', { copyDir: copy.dir, ...roots }).row, 'candidate')
     assert.equal(classifyCopyRelative('code/harness/dsh/haxjobs/hj-roles/index.js', { copyDir: copy.dir, ...roots }).neverClass, 'authority-never')
-    assert.equal(classifyCopyRelative('home/people/ada/.agents/skills/my-note/SKILL.md', { copyDir: copy.dir, ...roots }).row, 'hax')
+    const oldAgents = classifyCopyRelative('home/people/ada/.agents/skills/my-note/SKILL.md', { copyDir: copy.dir, ...roots })
+    assert.equal(oldAgents.kind, 'unknown')
+    assert.equal(oldAgents.writable, false, 'old person-folder .agents/skills notes are no longer Hax notes')
+    assert.match(oldAgents.reason, /app home/)
+    const oldClaude = classifyCopyRelative('home/people/ada/.claude/skills/my-note/SKILL.md', { copyDir: copy.dir, ...roots })
+    assert.equal(oldClaude.kind, 'unknown')
+    assert.equal(oldClaude.writable, false, 'old person-folder .claude/skills copies are not Hax notes')
+    assert.equal(classifyCopyRelative('home/.agents/skills/my-guide/SKILL.md', { copyDir: copy.dir, ...roots }).row, 'hax')
+    assert.equal(classifyCopyRelative('home/.agents/settings.json', { copyDir: copy.dir, ...roots }).kind, 'unknown')
     assert.equal(classifyCopyRelative('home/people/ada/plugins/my-tool/plugin.json', { copyDir: copy.dir, ...roots }).row, 'person')
 
     const liveBefore = digestTree(live.versionPath)
@@ -58,10 +66,16 @@ test('a candidate code file and a person note may change in the copy, never in t
     assert.equal(digestTree(live.versionPath), liveBefore, 'the live version is unchanged')
 
     const note = join(copy.dir, 'home', 'people', 'ada', '.agents', 'skills', 'my-note', 'SKILL.md')
-    assert.equal(writeInCopy(copy.dir, note, '# A changed made-up note\n', roots).row, 'hax')
-    assert.equal(readFileSync(note, 'utf8'), '# A changed made-up note\n')
+    assert.equal(existsSync(note), false, 'old person-folder skill copies are not copied')
+    assert.throws(() => writeInCopy(copy.dir, note, '# A changed made-up note\n', roots), (e) => e instanceof CreatorRefusal && e.code === 'unknown')
     const liveNote = join(live.person, '.agents', 'skills', 'my-note', 'SKILL.md')
     assert.equal(readFileSync(liveNote, 'utf8'), '# A made-up note\n')
+
+    // A created guide now lives in the app home's skills folder, inside the copy and never in the live app.
+    const guide = join(copy.dir, 'home', '.agents', 'skills', 'my-guide', 'SKILL.md')
+    assert.equal(writeInCopy(copy.dir, guide, '---\nname: My guide\n---\n\n# A made-up guide\n', roots).row, 'hax')
+    assert.equal(readFileSync(guide, 'utf8'), '---\nname: My guide\n---\n\n# A made-up guide\n')
+    assert.equal(existsSync(join(live.appHome, '.agents', 'skills', 'my-guide', 'SKILL.md')), false, 'the live app home gains no guide')
 
     const plugin = join(copy.dir, 'home', 'people', 'ada', 'plugins', 'my-tool', 'plugin.json')
     assert.equal(writeInCopy(copy.dir, plugin, '{"haxjobs.tool/1":{"changed":true}}\n', roots).row, 'person')

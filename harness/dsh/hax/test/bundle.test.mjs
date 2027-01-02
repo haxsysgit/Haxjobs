@@ -51,16 +51,21 @@ test('047: Hax carries no goal or workflow tools, only its own skills, and conde
   }
 })
 
-test('the campaign skills folder is on the skill loader, so Hax sees assess, draft and pack', () => {
+test('the app home skills folder is on the skill loader, so Hax sees assess, draft and pack', () => {
   const from = PATCH.indexOf('id: skill-filesystem')
   const to = PATCH.indexOf('id: tool-skill')
   assert.ok(from >= 0 && to > from, 'the skill loader row is present')
   const block = PATCH.slice(from, to)
   assert.match(block, /customSkillDirs:/)
-  const app = block.indexOf(`'@haxsys','skills','skills'`)
-  assert.ok(app >= 0, 'the packaged skills are listed')
-  assert.match(block, /'\.agents','skills'/, 'the checkout skills are listed too')
-  assert.ok(app < block.indexOf('HAXJOBS_WORKSPACE'), 'the app\'s copy of a shared skill wins')
+  const app = block.indexOf('HAXJOBS_HOME')
+  assert.ok(app >= 0, 'the app home skills are listed')
+  assert.match(block, /process\.env\.HAXJOBS_HOME \|\| \(process\.env\.HOME \|\| ''\) \+ '\/\.haxjobs'\) \+ '\/\.agents\/skills'/)
+  assert.match(block, /createRequire\(baseUrl\)\.resolve\('@deepseek-ai\/dsh-agent-preset\/package\.json'\)/)
+  assert.ok(block.indexOf('dsh-agent-preset') < app, 'the preset root comes before the app home skills')
+  assert.equal([...block.matchAll(/^\s+- !!js /gm)].length, 2, 'only the preset root and the app home skills are loaded')
+  assert.doesNotMatch(block, /@haxsys['"],\s*['"]skills/, 'the package or checkout .agents folder is not loaded')
+  assert.doesNotMatch(block, /HAXJOBS_PROFILE_DIR|HAXJOBS_ROOT|HJ_CODE/, 'no repository .agents fallback is loaded')
+  assert.doesNotMatch(block, /HAXJOBS_WORKSPACE|HJ_WORKSPACE|process\.cwd\(\)|people\//, 'no person-folder or working-folder skill fallback is loaded')
 })
 
 test('AGENTS.md and PERSON.md (the person\'s pack, Plan 020) are the instruction files, and no CLAUDE.md is read', () => {
@@ -91,10 +96,19 @@ test('Plan 059 3C: Hax asks through the HaxJobs ask tool, and DSH ask_user_quest
   assert.doesNotMatch(PATCH, /- id: tool-ask-user\n/)
   assert.doesNotMatch(PATCH, /dsh-tool-ask-user/)
   assert.match(PERSONA, /`ask` tool/)
-  assert.match(PERSONA, /card appears above the message box, the turn waits/)
+  assert.match(PERSONA, /card appears in the turn where you asked/)
   assert.match(PERSONA, /never use `ask_user_question`/i)
-  assert.match(PERSONA.replace(/\s+/g, ' '), /One clear self-contained question at a time/)
+  assert.match(PERSONA.replace(/\s+/g, ' '), /one round of at most three questions through `ask`/)
+  assert.match(PERSONA.replace(/\s+/g, ' '), /end the turn with one short sentence and let the answer arrive as the next message/)
+  assert.match(PERSONA.replace(/\s+/g, ' '), /The composer stays free/)
+  assert.ok(!/two to eight/.test(PERSONA), 'the option limits live in the tool description, not the persona')
   assert.doesNotMatch(PERSONA, /timed mode/)
+  // The question shape and limits live in the tool description; the persona owns when and how to ask.
+  const host = readFileSync(join(HERE, '..', '..', 'haxjobs', 'hj-artifacts', 'index.js'), 'utf8')
+  assert.match(host, /Ask the person a real question in a HaxJobs question card in this turn/)
+  assert.match(host, /one to three questions, each with two to eight options/)
+  assert.match(host, /returns at once/)
+  assert.match(host, /answer arrives as the next message/)
   assert.equal(PERSONA.includes('\u2014'), false, 'no em dashes in the persona')
 })
 
@@ -241,15 +255,20 @@ test('Plan 042 S4: DSH Agent Teams is mounted inside runs, off by default', () =
 test('047: every skill header can be read, so no skill is dropped from Hax\'s list without a word', () => {
   // An unquoted value holding ": " is not valid YAML, and DSH skips such a skill silently (assess, lead, modelling, pack
   // and discover-sweep were missing this way).
-  const dir = new URL('../../../../.agents/skills/', import.meta.url)
+  const dir = new URL('../../../../skills/', import.meta.url)
+  let checked = 0
   for (const name of readdirSync(dir)) {
-    const text = readFileSync(new URL(`${name}/SKILL.md`, dir), 'utf8')
+    const file = new URL(`${name}/SKILL.md`, dir)
+    if (!existsSync(file)) continue
+    checked += 1
+    const text = readFileSync(file, 'utf8')
     const header = text.slice(4, text.indexOf('\n---', 4))
     for (const line of header.split('\n')) {
       const m = /^(?:description|argument-hint): (.*)$/.exec(line)
       if (m && !/^["'>|]/.test(m[1])) assert.doesNotMatch(m[1], /: | #/, `${name}: put quotes round "${line.slice(0, 60)}"`)
     }
   }
+  assert.ok(checked >= 36, `checked ${checked} shipped skill headers`)
 })
 
 test('a chat\'s saved log stays on this computer (Plan 053b slice 2)', () => {
