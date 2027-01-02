@@ -136,15 +136,6 @@
     },
     {
       "surface": "hax",
-      "id": "tool-ask-user",
-      "name": "@deepseek-ai/dsh-tool-ask-user",
-      "why": "ask_user_question in timed mode: Hax asks, says what it does meanwhile and carries on (Plan 032 S2)",
-      "kind": "machinery",
-      "label": "Hax's questions",
-      "without": "Hax cannot ask you to choose"
-    },
-    {
-      "surface": "hax",
       "id": "agent-team",
       "name": "@deepseek-ai/dsh-agent-team",
       "why": "agents that write to each other",
