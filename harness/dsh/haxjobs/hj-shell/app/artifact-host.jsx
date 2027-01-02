@@ -11,6 +11,7 @@ import { isHaxConversation } from './hax-header.js'
 import { homeSession } from './store.js'
 import { agentOfSession } from './agent-chats.js'
 import { Icon } from './v3/icons.jsx'
+import { PlanShelfCard, PlanArtifactSheet } from './plan.jsx'
 import CSS_HOST from './artifact-host.css'
 import CSS_TOKENS from './hax-tokens.css'
 
@@ -18,7 +19,9 @@ import CSS_TOKENS from './hax-tokens.css'
  * One map from artifact kind to its real HaxJobs renderers. Later slices add plan, question, approval, draft and live
  * entries here; a kind with no entry is never shown, so a fake or unfinished card can never reach the conversation.
  */
-export const ARTIFACT_RENDERERS = Object.freeze({})
+export const ARTIFACT_RENDERERS = Object.freeze({
+  plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
+})
 
 const refreshAfterTurn = () => {
   refreshArtifacts()
@@ -69,7 +72,8 @@ export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessi
       <style>{CSS_HOST + CSS_TOKENS}</style>
       <div className="hja-shelf" aria-label="Artifacts">
         {visible.map((artifact) => {
-          const Card = ARTIFACT_RENDERERS[artifact.kind]
+          const Card = ARTIFACT_RENDERERS[artifact.kind]?.Card
+          if (typeof Card !== 'function') return null
           return <Card key={artifact.id} artifact={artifact} onOpen={() => openArtifact(artifact.id)} />
         })}
         {trace ? <p className="hja-trace" role="status">{trace.text}</p> : null}
@@ -114,7 +118,7 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
     }
   }, [record?.id, record?.active, onConversation])
   if (!record || record.active !== true || !onConversation) return null
-  const Sheet = ARTIFACT_RENDERERS[record.kind]
+  const Sheet = ARTIFACT_RENDERERS[record.kind]?.Sheet
   if (typeof Sheet !== 'function') return null
   const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, '-')}`
   return (

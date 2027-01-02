@@ -92,26 +92,21 @@ Never plan a step to learn something, or leave jobs out, over a gap they were no
    count: check that `strategy_show` has nothing in `still_needed`, and save it yourself in the reader's words if it is
    missing, with `reader` set to `<model>, fresh context`. If it fails, change the strategy and have a
    new helper read it. If you cannot start a helper, say so and leave it a draft.
-6. **Talk it through.** In the HaxJobs app, say in a sentence or two why this way suits them, then put it in your reply as a
-   card and stop:
-
-   ````
-   ```strategy
-   the-strategy-id
-   ```
-   ````
-
-   The card shows the steps and has the Agree button; the whole plan opens beside the chat. Do not write the steps out as
-   well. Where there is no app, tell them on one screen: the goal, why this way, what you will do, what they will do, and
-   how you will both know.
+6. **Talk it through.** In the HaxJobs app, say in a sentence or two why this way suits them, then call `artifact` with
+   kind `plan`, the plan id and reason `offer` for a new draft (or `result` when you have just saved or changed it), and
+   stop. The plan appears on the shelf above the message box; opening it shows the detail sheet with the real review and
+   their decisions. Do not write the steps out as well, and do not draw a ```strategy block. Where there is no app, tell
+   them on one screen: the goal, why this way, what you will do, what they will do, and how you will both know.
 
    A change to a plan that is running waits beside it. Save it with `strategy_save`; the old plan carries on untouched,
    and a press on "Change it" on a look back, or any earlier yes, is not the person's yes to the new words. Have a fresh
-   reader read the change with `strategy_review`, then show the card again: it lists what would change and has Agree.
-   Until the change is ready the card is only a line saying you are still working on it, so never say it is ready before.
-   Only the person's own press of Agree puts it in place; until then the old plan runs and nothing new starts.
+   reader read the change with `strategy_review`, then call `artifact` for the same plan with reason `decision`: the
+   detail sheet lists what would change and has Agree. Until the change is ready it is only a line saying you are still
+   working on it, so never say it is ready before. Only the person's own press of Agree puts it in place; until then the
+   old plan runs and nothing new starts.
    Then read `team_review`: if a kind of work in it meets the rules there for its own agent, suggest it with `team_propose`.
-7. **Their yes.** In the app it is the Agree button on the card: show the card and stop; you are told when they press it.
+7. **Their yes.** In the app it is the Agree button in the plan artifact's detail sheet: show the plan with `artifact`, or
+   update it with reason `decision`, and stop; you are told when they press it.
    Where there is no app, `strategy_agree` with their words, only after they say yes to a new strategy. What they stopped
    themself, only they start again. A change to a running plan is never agreed with
    `strategy_agree`: it waits for the person's own Agree on the change. Agreeing approves no application, message or
@@ -153,17 +148,18 @@ The app asks when the review date comes, when a change or stop rule is met, and 
 gives `look_back`: each sign with its count, what it cost (only what was recorded), jobs it shares with another strategy,
 what to suggest and why, and what earlier look backs taught.
 
-- Say what the counts show in a line or two, then what you suggest, show its ```strategy card and stop. They press Keep
-  going, Change it, Pause it or Stop it, and choose whether what it showed goes into their record. In the app, change
-  nothing before their press. After they press Change it, save the change with `strategy_save`: it waits beside the plan
-  that is running. Have a fresh reader read it, then show its card. The old plan carries on until they press Agree on
-  the change, or Keep my plan. Where there is no app, ask them to read the change before anything new starts.
+- Say what the counts show in a line or two, then what you suggest, and show the plan artifact with `artifact` reason
+  `decision`; stop there. The detail sheet asks them to keep going, change it, pause it or stop it, and whether what it
+  showed goes into their record. In the app, change nothing before their press. After they press Change it, save the
+  change with `strategy_save`: it waits beside the plan that is running. Have a fresh reader read it, then show the same
+  plan artifact again with reason `decision`. The old plan carries on until they press Agree on the change, or Keep my
+  plan. Where there is no app, ask them to read the change before anything new starts.
 - A look back counts from the day the current version was agreed, not from an older version's days.
 - Too early to tell is a real answer. Before the review date never call it failed unless its own rule says so.
 - Counts come only from proof. A `mail` proof names a message in their read mail and a `file` proof a saved file: record
   those with `strategy_prove`. In the app only their own
-  press says they did something: show a ```strategy block holding `<id>:<name>` (add `:<which one>` when it is about one
-  thing) and they press it. Never record it for them.
+  press says they did something: open the plan page with `app_open` (`page: "plan"`, `id: <plan id>`) and ask them to mark
+  a sign or step, or use the `I did this` control on a once-only step in the detail sheet. Never record it for them.
 - A rule in `review.checks` reads: `{"then": "change", "says": "No audition after twenty tapes", "of": "audition",
   "under": 1, "after": {"of": "tape-sent", "count": 20}}`. `then` is change or stop; `after` can also be `{"days": 30}`.
 - What it showed says something about their record too: call `model_diagnose`. When you research a new way, start from

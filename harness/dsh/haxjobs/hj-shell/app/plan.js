@@ -14,6 +14,13 @@ export function dayWords(value, now = new Date()) {
   return dateFormat('en-GB', { day: 'numeric', month: 'long', ...year }).format(at)
 }
 
+/** 2 January 2027, 13:05 for an artifact version; the full date matters when two versions sit side by side. */
+export function versionWords(value, now = new Date()) {
+  const at = new Date(value)
+  if (!value || Number.isNaN(at.getTime())) return ''
+  return dateFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at)
+}
+
 export function expectWords(expect) {
   if (!expect) return ''
   const { min, max, per } = expect

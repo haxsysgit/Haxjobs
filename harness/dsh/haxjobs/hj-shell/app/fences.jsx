@@ -20,7 +20,7 @@ import { shapeForyou } from './foryou.js'
 import { needWhy } from './v3/NeedsYou.jsx'
 import { plainWords } from './v3/plain.js'
 import { ChatJob, ChatJobs } from './v3/ChatJob.jsx'
-import { StrategyCard, StrategiesCard, QuestionsCard } from './plan.jsx'
+import { LegacyPlanLine, QuestionsCard } from './plan.jsx'
 import CSS_CHAT from './v3/chat.css'
 import CSS_FENCES from './v3/fences.css'
 import CSS_RUN from './run.css'
@@ -123,8 +123,8 @@ function FenceView({ lang, code, meta, sessionId }) {
   }
 
   if (kind === 'choice') return <ChoiceCard parsed={parsed} sessionId={sessionId} code={code} />
-  if (kind === 'strategy') return <StrategyCard id={parsed.id} />
-  if (kind === 'strategies') return <StrategiesCard />
+  if (kind === 'strategy') return <LegacyPlanLine id={parsed.id} />
+  if (kind === 'strategies') return <LegacyPlanLine />
   if (kind === 'improve') return <QuestionsCard ids={parsed.ids} />
 
   if (kind === 'today' || kind === 'deck') {
