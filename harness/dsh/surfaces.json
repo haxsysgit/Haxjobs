@@ -90,6 +90,15 @@
       "without": "you do not see what Hax plans to do"
     },
     {
+      "surface": "app",
+      "id": "hj-artifacts",
+      "name": "harness/dsh/haxjobs/hj-artifacts/index.js",
+      "why": "artifact records, versions, the trigger gate, Hax's artifact tool and the read/action route",
+      "kind": "machinery",
+      "label": "Artifacts in Hax",
+      "without": "Hax cannot put a real plan or other artifact on the conversation shelf"
+    },
+    {
       "surface": "hax",
       "id": "hax-activity",
       "name": "harness/dsh/hax/hax-activity/index.js",
@@ -505,8 +514,8 @@
       "path": "harness/dsh/hj-conversation",
       "package": "@deepseek-ai/dsh-client-ui-conversation",
       "installedVersion": "0.3.0-rc.3",
-      "budgetLines": 340,
-      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15). Plan 047 raised it from 250 for lists that carry on in the message box (owner, 2026-12-22: HaxJobs should own every behaviour)"
+      "budgetLines": 345,
+      "why": "Plan 033: the conversation/composer stack is DSH's, forked and fitted to HaxJobs' compact composer (owner direction 2026-12-15). Plan 047 raised it from 250 for lists that carry on in the message box (owner, 2026-12-22: HaxJobs should own every behaviour). Plan 059 slice 3 raised it from 340 to 345 to remove the conversation's own drag-width handles while keeping the adaptive column in chat.css"
     },
     {
       "path": "harness/dsh/hj-sidebar",

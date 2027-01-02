@@ -43,6 +43,7 @@
     "hj-guard": "never",
     "hj-policy": "never",
     "hj-turn": "candidate",
+    "hj-artifacts": "candidate",
     "hax-activity": "never",
     "hax-label": "candidate",
     "preset-hax": "candidate",

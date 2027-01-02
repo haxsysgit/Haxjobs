@@ -1,0 +1,11 @@
+{
+  "name": "@local/dsh-hj-artifacts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  },
+  "description": "HaxJobs' artifact records, trigger gate, Hax tool and read/action route (Plan 059 slice 3)."
+}
