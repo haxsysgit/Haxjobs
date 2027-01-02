@@ -45,8 +45,8 @@ Pushing a version tag that starts with `v`, for example `v0.2.0`, starts the `re
 3. It creates a GitHub release with generated notes and a short note, builds the direct browser extension zip from
    `harness/browser/extension`, builds the Linux standalone AppImage and update archive with
    `scripts/build-standalone.mjs`, signs the update feed with the `HAXJOBS_UPDATE_SIGNING_KEY` secret, verifies the
-   signature, writes `SHA256SUMS`, and attaches the zip, AppImage, archive, feed, signature and checksum to the
-   release. Tags with a hyphen are marked as pre-releases.
+   signature, writes `SHA256SUMS`, signs it as `SHA256SUMS.sig`, and attaches the zip, AppImage, archive, feed,
+   signatures and checksums to the release. Tags with a hyphen are marked as pre-releases.
 4. If a release for that tag already exists, the job leaves it as it is and still adds or replaces the assets.
 
 To cut a release, a maintainer runs:

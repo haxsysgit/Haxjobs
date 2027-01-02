@@ -18,6 +18,11 @@
 //       Checks a feed signature with the public key; the signature defaults to <feed>.sig and the key to
 //       harness/dsh/update-public.pub.
 //
+//   node scripts/update-feed.mjs sign-file --file <path> [--out <path>] [--key-file <pem>]
+//   node scripts/update-feed.mjs verify-file --file <path> [--signature <path>] [--public-key <pem>]
+//       Signs or checks any release file (for example SHA256SUMS) with the same Ed25519 key and public key. The
+//       signature defaults to <file>.sig and is base64 text.
+//
 // Run from anywhere in the product checkout. The private key is owned by the release owner and stays out of Git,
 // releases and chat.
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto'
@@ -136,6 +141,48 @@ function signFeed() {
   console.log(`Signature verified with public key fingerprint ${fingerprint(derivedPublic)}.`)
 }
 
+function signFile() {
+  const file = flag('--file')
+  if (!file) fail('use --file <path>')
+  const source = resolve(file)
+  if (!existsSync(source)) fail(`the file does not exist: ${source}`)
+  const keyFile = flag('--key-file') ?? join(flag('--key-dir') ?? process.env.HAXJOBS_RELEASE_KEY_DIR ?? DEFAULT_KEY_DIR, PRIVATE_NAME)
+  let privatePem
+  if (process.env.HAXJOBS_UPDATE_SIGNING_KEY?.trim()) privatePem = process.env.HAXJOBS_UPDATE_SIGNING_KEY
+  else {
+    if (!existsSync(keyFile)) fail(`no signing key at ${keyFile}; run setup or pass --key-file or HAXJOBS_UPDATE_SIGNING_KEY`)
+    privatePem = readFileSync(keyFile, 'utf8')
+  }
+  let privateKey
+  try { privateKey = createPrivateKey(privatePem) } catch (error) { fail(`the signing key could not be read: ${error.message}`) }
+  const shippedKey = existsSync(DEFAULT_PUBLIC_OUT) ? readFileSync(DEFAULT_PUBLIC_OUT, 'utf8') : null
+  const publicKeyFile = flag('--public-key')
+  const checkKey = publicKeyFile ? readFileSync(resolve(publicKeyFile), 'utf8') : shippedKey
+  if (checkKey && !sameKey(privatePem, checkKey)) fail('the signing key does not match the shipped public key; the signature would be refused')
+  const bytes = readFileSync(source)
+  const signature = `${sign(null, bytes, privateKey).toString('base64')}\n`
+  const derivedPublic = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' })
+  if (!verify(null, bytes, createPublicKey(derivedPublic), Buffer.from(signature.trim(), 'base64'))) fail('the signature did not verify after signing')
+  const out = resolve(flag('--out') ?? `${source}.sig`)
+  writeFileSync(out, signature)
+  console.log(`Signed ${source} with public key fingerprint ${fingerprint(derivedPublic)}; wrote ${out}.`)
+}
+
+function verifyFile() {
+  const file = flag('--file')
+  if (!file) fail('use --file <path>')
+  const source = resolve(file)
+  const sigPath = resolve(flag('--signature') ?? `${source}.sig`)
+  const publicPath = resolve(flag('--public-key') ?? DEFAULT_PUBLIC_OUT)
+  if (!existsSync(source)) fail(`the file does not exist: ${source}`)
+  if (!existsSync(sigPath)) fail(`the signature does not exist: ${sigPath}`)
+  if (!existsSync(publicPath)) fail(`the public key does not exist: ${publicPath}`)
+  let ok = false
+  try { ok = verify(null, readFileSync(source), createPublicKey(readFileSync(publicPath, 'utf8')), Buffer.from(readFileSync(sigPath, 'utf8').trim(), 'base64')) } catch { ok = false }
+  if (!ok) fail(`the signature is not valid for the public key at ${publicPath}`)
+  console.log(`signature ok: ${source} (public key ${fingerprint(readFileSync(publicPath, 'utf8'))})`)
+}
+
 function verifyFeed() {
   const feed = flag('--feed')
   if (!feed) fail('use --feed <haxjobs-update-feed.json>')
@@ -159,7 +206,9 @@ try {
   if (command === 'setup') setup()
   else if (command === 'sign') signFeed()
   else if (command === 'verify') verifyFeed()
-  else console.log('update-feed: use setup, sign or verify (see the comments at the top of scripts/update-feed.mjs)')
+  else if (command === 'sign-file') signFile()
+  else if (command === 'verify-file') verifyFile()
+  else console.log('update-feed: use setup, sign, verify, sign-file or verify-file (see the comments at the top of scripts/update-feed.mjs)')
 } catch (error) {
   fail(error.message)
 }

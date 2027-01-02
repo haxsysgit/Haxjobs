@@ -16,6 +16,7 @@ if [ ! -x "$TARGET/haxjobs" ]; then
   mv "$TARGET.tmp" "$TARGET"
   rm -f "$DATA/current"
   ln -s "versions/$VERSION" "$DATA/current"
+  mkdir -p "${HAXJOBS_HOME:-$HOME/.haxjobs}"
   "$TARGET/install.sh"
   XDG_DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
   mkdir -p "$XDG_DATA/applications" "$XDG_DATA/icons/hicolor/512x512/apps"

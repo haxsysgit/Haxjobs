@@ -16,6 +16,7 @@ Release tags carry these assets:
 | `haxjobs-update-feed.json.sig` | Ed25519 signature of the feed. |
 | `haxjobs-extension-<version>.zip` | Direct browser extension for Chrome, Edge and Brave. |
 | `SHA256SUMS` | Hashes of the release files. |
+| `SHA256SUMS.sig` | Ed25519 signature of `SHA256SUMS`, using the same update key. |
 
 ```bash
 chmod +x HaxJobs-0.2.0-x86_64.AppImage
@@ -26,13 +27,14 @@ On first run the AppImage copies itself into `$XDG_DATA_HOME/haxjobs/standalone/
 starts the browser helper for Chrome, Edge and Brave, adds a desktop entry and icon, and starts HaxJobs. Later runs start
 the installed version. The helper is registered again when a new version starts.
 
-A person folder is needed under `~/.haxjobs`. The current first-run setup inside the window and clean-slate onboarding
-are still being built; create a person with `node hj/bin/hj.mjs init "Your Name"` from a checkout, or use an existing
-`~/.haxjobs`, before starting the standalone app. This limits the standalone app to people with an existing person
-folder for now.
+The installer creates the data folders and `~/.haxjobs`. On the first run the window opens the HaxJobs setup page
+("Let's get Hax running"), where the person connects DeepSeek or enters an API key; the person folder is made after the
+model is ready. Hax's job-search tools report one part limited until that folder exists. The browser helper is
+registered once a person folder exists, on the next start.
 
 The native helper needs the unpacked extension in each browser: open the extension folder printed by the installer, or
-unzip `haxjobs-extension-<version>.zip`, then use Developer mode and Load unpacked.
+unzip `haxjobs-extension-<version>.zip`, then use Developer mode and Load unpacked. If the first start had no person yet,
+the helper is registered on the next start after setup.
 
 ## Updates and rollback
 
@@ -63,7 +65,7 @@ same URL plus `.sig`. `HAXJOBS_UPDATE_FEED` overrides the feed URL for a rehears
   `~/.config/haxjobs/release/haxjobs-update-signing.pem` (mode 600) and in the GitHub Actions secret
   `HAXJOBS_UPDATE_SIGNING_KEY`. It never enters the repository, an app package or a release asset.
 - The **public key** is `harness/dsh/update-public.pub` (fingerprint `77cb4ef03cf97668`) and is shipped inside every
-  bundle. It can be public; it only verifies signatures.
+  bundle. It can be public; it only verifies signatures. The same key signs `SHA256SUMS` for the first install.
 - The feed lists the release version, release notes line, and the archive URL, size and SHA-256. The signature proves
   the feed came from the holder of the private key. The archive hash proves the archive is the one the feed named.
 - A missing signature, wrong key, tampered feed or wrong archive hash is refused before anything is installed.
@@ -72,6 +74,23 @@ same URL plus `.sig`. `HAXJOBS_UPDATE_FEED` overrides the feed URL for a rehears
   old public key.
 - Back up the private key file in your password manager. If it is lost, make a new pair and ship its public key in a new
   version.
+- **First-install trust on Linux:** the AppImage itself is not code-signed or notarised by an operating-system
+  authority. Linux has no notarisation step like macOS and no standard enforced code-signing check like Windows for a
+  downloaded AppImage. Instead, the release publishes `SHA256SUMS` and `SHA256SUMS.sig`; verify that signature with the
+  public key and then check the hashes before running a first install:
+
+  ```bash
+  curl -fsSLO https://github.com/haxsysgit/Haxjobs/releases/latest/download/SHA256SUMS
+  curl -fsSLO https://github.com/haxsysgit/Haxjobs/releases/latest/download/SHA256SUMS.sig
+  curl -fsSLO https://github.com/haxsysgit/Haxjobs/releases/latest/download/HaxJobs-<version>-x86_64.AppImage
+  # with harness/dsh/update-public.pub from the repository:
+  node scripts/update-feed.mjs verify-file --file SHA256SUMS --public-key harness/dsh/update-public.pub
+  sha256sum -c SHA256SUMS --ignore-missing
+  ```
+
+  This checks the files came from the HaxJobs release key. Trust in that public key still comes from this repository and
+  its fingerprint `77cb4ef03cf97668`. Code signing and notarisation become required when Windows and macOS installers
+  are added; they are not a substitute for the signed update feed on Linux.
 
 ## Build and release
 
@@ -103,7 +122,7 @@ history. The real signing key and the shipped public key were used.
 
 ## Limits
 
-- Linux x64 only. macOS and Windows installers, `.deb`, and code signing or notarisation of the AppImage itself are not
-  built.
-- The in-window update button and clean-slate first-run setup are not built. Updates use the launcher commands above.
+- Linux x64 only. macOS and Windows installers and `.deb` are not built. Code signing and notarisation are not built
+  for the AppImage itself; first-install integrity uses signed `SHA256SUMS`, and updates use the signed feed.
+- The in-window update button is not built. Updates use the launcher commands above.
 - The AppImage is the first-install file; updates use the `.tar.gz` archive and the version-folder layout.

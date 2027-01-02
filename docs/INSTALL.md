@@ -1,9 +1,9 @@
 # Developer install (source checkout)
 
 For Linux, release tags now carry a self-installing AppImage, an update archive and a signed update feed; see
-[STANDALONE.md](STANDALONE.md). Clean-slate first-run setup inside the standalone window is still being built, so a
-person folder under `~/.haxjobs` is needed first. This page covers the source-linked developer install: a DSH profile
-that links the bundles in this checkout. It is for trying the product and working on it.
+[STANDALONE.md](STANDALONE.md). The standalone app opens the first-run setup page and creates the person folder after
+the model is ready. This page covers the source-linked developer install: a DSH profile that links the bundles in this
+checkout. It is for trying the product and working on it.
 
 ## Prerequisites
 
