@@ -57,3 +57,6 @@ tests/cv/
 # Impeccable local hook consent and cache
 .impeccable/config.local.json
 .impeccable/hook.cache.json
+
+# Release build output and local proof records
+dist/
