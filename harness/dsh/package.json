@@ -26,6 +26,7 @@
     "creator-authority.json",
     "proven-dsh.json",
     "dsh-releases.json",
+    "update-public.pub",
     "bin/chat-store.mjs",
     "bin/release.mjs",
     "bin/standalone-update.mjs",
