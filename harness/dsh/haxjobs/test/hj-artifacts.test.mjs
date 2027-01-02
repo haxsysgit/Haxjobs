@@ -262,23 +262,25 @@ test('3C ask tool: validates the shape with a clear reason and needs a live sess
   assert.equal(readArtifactStore(r).records.length, 0)
 })
 
-test('3C apply: the registered ask tool and route share one live wait', async () => {
+test('3C apply: the registered ask tool returns at once and its question card answers through the route', async () => {
   const r = root()
   const ctx = recordingCtx()
   apply(ctx, { root: r, now: NOW })
   const ask = ctx.toolsList.find((tool) => tool.name === 'ask')
   const route = ctx.routes[0].handler
-  const pending = ask.execute({ question: 'Ready to send?', options: [{ label: 'Yes' }, { label: 'No' }] }, { agent: { session: { id: 'session-apply' } } })
-  await tick()
+  const result = await ask.execute({ question: 'Ready to send?', options: [{ label: 'Yes' }, { label: 'No' }] }, { agent: { session: { id: 'session-apply' } } })
+  assert.equal(result.ok, true)
+  assert.equal(result.waiting, true)
+  assert.match(result.record_id, /^question:q_[0-9a-f]{12}$/)
   const got = await call(route)
   assert.equal(got.status, 200)
   const open = got.body.artifacts[0]
-  assert.equal(open.waiting, true)
+  assert.equal(open.state, 'open')
+  assert.equal(open.waiting, false, 'the ask tool no longer holds the turn open')
   assert.equal(open.session_id, 'session-apply')
   const answered = await call(route, { method: 'POST', body: { action: 'answer_question', id: open.id, selected: ['Yes'] } })
   assert.equal(answered.status, 200)
-  assert.equal(answered.body.artifacts[0].waiting, false)
-  assert.deepEqual(await pending, { ok: true, answers: [{ id: 'q1', state: 'answered', selected: ['Yes'], words: '' }], resolved: true })
+  assert.equal(answered.body.artifacts[0].state, 'answered')
   for (const cleanup of ctx.cleanups) cleanup?.()
 })
 

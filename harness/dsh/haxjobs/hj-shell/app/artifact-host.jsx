@@ -552,7 +552,7 @@ export function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = n
     const at = timeOf(value)
     return Number.isFinite(start) && Number.isFinite(at) && at >= start - 1500 && at <= end + 1500
   }
-  const questions = (state.artifacts ?? []).filter((artifact) => artifact?.kind === 'question' && artifact.state === 'open' && artifact.waiting === true && inTurn(artifact.created_at ?? artifact.updated_at))
+  const questions = (state.artifacts ?? []).filter((artifact) => artifact?.kind === 'question' && inTurn(artifact.created_at ?? artifact.updated_at))
   const persistent = shelfArtifacts(state.artifacts, ARTIFACT_RENDERERS).filter((artifact) => inTurn(artifact.updated_at ?? artifact.created_at))
   const items = [
     ...questions.map((artifact) => ({ kind: 'question', artifact, at: timeOf(artifact.created_at ?? artifact.updated_at) })),
@@ -563,10 +563,23 @@ export function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = n
     <div className="hj3 hja-turn" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifacts-turn={turn?.turn ?? ''}>
       <style>{CSS_TURN + CSS_TOKENS}</style>
       {items.map(({ kind, artifact }) => {
-        if (kind === 'question') {
+        if (kind === 'question' && artifact.state === 'open') {
           return (
             <div key={artifact.id} className="hja-turn-card hja-turn-question" data-hj-artifact-card={artifact.id} data-kind="question">
               <HaxQuestionComposer sessionId={artifact.session_id ?? seat ?? homeSession.chosen()} />
+            </div>
+          )
+        }
+        if (kind === 'question') {
+          const question = artifact.questions?.[0] ?? null
+          const answer = question?.id ? artifact.answers?.[question.id] ?? null : Object.values(artifact.answers ?? {})[0] ?? null
+          const picked = Array.isArray(answer?.selected) && answer.selected.length ? answer.selected.join(', ') : ''
+          const words = typeof answer?.words === 'string' ? answer.words.trim() : ''
+          const said = answer?.state === 'skipped' ? 'Skipped' : answer?.state === 'cancelled' ? 'Cancelled' : ([picked, words].filter(Boolean).join(' · ') || (artifact.state === 'cancelled' ? 'Cancelled' : 'Answered'))
+          return (
+            <div key={artifact.id} className="hja-turn-card hja-turn-answered" data-hj-artifact-card={artifact.id} data-kind="question-answered">
+              <p className="hja-qa-q">{question?.question ?? 'Question'}</p>
+              <p className="hja-qa-a">{said}</p>
             </div>
           )
         }

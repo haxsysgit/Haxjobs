@@ -315,6 +315,7 @@ export function createLiveResolver({ ctx = null, root = null, workspace = root, 
 
 function askWords(args, value) {
   if (!value?.ok) return value?.message || `No question was shown: ${value?.reason ?? 'the request was refused'}`
+  if (value?.waiting) return value.message || 'The question is in this turn. End the turn and wait for the answer; it will arrive as the next message.'
   const asked = Array.isArray(args?.questions) ? args.questions : null
   const textFor = (answer, index) => {
     if (asked) {
@@ -338,23 +339,23 @@ function askWords(args, value) {
 }
 
 /**
- * Hax's one HaxJobs question tool. It creates one open question record, shows the HaxJobs question card above the
- * conversation and waits until the person answers, skips or cancels every question in the call. No timeout, no fake
+ * Hax's one HaxJobs question tool. It creates one open question record, shows the HaxJobs question card in the turn and
+ * can return at once so Hax ends its turn; the answer then arrives as the next message. No timeout, no fake
  * answer and no auto-continue. The answer, skip or cancel is returned to Hax as plain tool output.
  */
-export function askTool({ root, now = () => new Date(), waiters = questionWaiters(root) } = {}) {
+export function askTool({ root, now = () => new Date(), waiters = questionWaiters(root), waitForAnswer = true } = {}) {
   return {
     name: 'ask',
     description: [
-      'Ask the person a real question in the HaxJobs inline question card above the composer, and wait for their answer.',
+      'Ask the person a real question in a HaxJobs question card in this turn. After calling it, make no more tool calls except `wrap_up`, write one short sentence and end your turn; the answer arrives as the next message.',
       'Use it only when the answer is needed to proceed or will materially change the plan, record or next action, and real options exist.',
       'Do not ask when the answer is known or not needed, when it was already asked, or when a card action already asks the same thing.',
       'Pass `questions` with one to three questions, each with two to eight options (a short `label`, optional one-line `description`),',
       'or a single `question` with `options`. Question ids are optional and unique; missing ones become q1, q2 and q3.',
-      'The person can pick an option, write their own words, skip or cancel. The call waits until every question in it is',
-      'answered, skipped or cancelled, then returns those answers. There is no timeout and no auto-continue.',
-      'A skipped or cancelled question has no answer: proceed with what you have, never invent an answer, and you may ask again later.',
-      'While the question is open the turn is waiting for the person. The composer stays free, so they may keep talking; do not rely on the answer before it returns.',
+      'The person can pick an option, write their own words, skip or cancel in the card. Do not assume an answer and do not',
+      'continue work that depends on it in this turn; it will arrive as the next message. There is no timeout and no auto-continue.',
+      'A skipped or cancelled question has no answer: proceed with what you have, never invent an answer, and do not re-ask it.',
+      'The question stays in the turn as a persisted card after it is answered, skipped or cancelled. The composer stays free.',
     ].join(' '),
     parameters: {
       type: 'object',
@@ -415,6 +416,15 @@ export function askTool({ root, now = () => new Date(), waiters = questionWaiter
       const created = createQuestionRecord(root, checked.questions, { now: clockOf(now), sessionId })
       if (!created.ok) return created
       if (created.record?.state !== 'open') return questionResult(created.record)
+      if (!waitForAnswer) {
+        return {
+          ok: true,
+          waiting: true,
+          record_id: created.id,
+          questions: checked.questions,
+          message: 'The question is in this turn. End the turn now and wait; the answer will arrive as the next message.',
+        }
+      }
       return waiters.wait(created.id, { signal: exec?.signal ?? null })
     },
     presentCall: (args) => ({ card: 'generic', title: 'Ask the person a question', kind: 'other', rawInput: args }),
@@ -572,7 +582,7 @@ export function apply(ctx, config = {}) {
       : createLiveResolver({ ctx, root, workspace: config.workspace ?? root })
     ctx.effect(() => {
       const offArtifact = ctx.tools.register(artifactTool({ root, now, liveResolver }))
-      const offAsk = ctx.tools.register(askTool({ root, now, waiters }))
+      const offAsk = ctx.tools.register(askTool({ root, now, waiters, waitForAnswer: false }))
       return () => {
         try { offAsk?.() } catch { /* already gone */ }
         try { offArtifact?.() } catch { /* already gone */ }

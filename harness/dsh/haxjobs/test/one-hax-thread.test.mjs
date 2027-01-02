@@ -255,7 +255,7 @@ test('Plan 033 thread: the shell fills the seat with lazy earlier days, quiet di
   assert.match(css, /\.hj-earlier-day button,[\s\S]*pointer-events: none !important;/)
   // Plan 059 3C: Hax's question card is scoped to the open session only, and never reaches into another chat's history.
   const ask = src('v3/HaxQuestion.jsx')
-  assert.match(ask, /liveQuestionPages\(state\.artifacts, sessionId\)/)
+  assert.match(ask, /openQuestionPages\(state\.artifacts, sessionId\)/)
   assert.match(ask, /questionHistory\(state\.artifacts, sessionId\)/)
   assert.match(ask, /staleQuestionPages\(state\.artifacts, seat\)/)
   const fences = src('fences.jsx')

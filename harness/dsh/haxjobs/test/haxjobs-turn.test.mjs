@@ -359,7 +359,7 @@ test('Plan 039: the Hax persona opens with the get-hired objective, hierarchy an
     'Read the applicant model and proof bank for the evidence that answers the employer\'s need; do not reach for a fixed top-ten list of achievements.',
     'Build the hiring case (needs, evidence map, positioning, narrative, objections, honest gaps and targeted questions), draft the reply or outreach, and run the fresh evidence auditor and blind recruiter critic before you call it ready; both are fresh-context on `deepseek-flash`.',
     'Ask the owner only what only they own',
-    'one round of at most two questions through `ask`',
+    'one round of at most three questions through `ask`',
     'Draft freely; nothing is sent. Sending is the owner\'s to name, and applications are always owner-named.',
     'Tier the effort: a full case for a named or strong lead, a quick case for the rest, so nothing is silently binned.',
     'Case before bin: an agent-initiated aside (`job_aside` or `not_for_me`) is refused unless there is a completed case, a named negative reason and a current passing auditor record; a hard gate or hard rule failure may still be a fast, named skip, and the owner can override.',

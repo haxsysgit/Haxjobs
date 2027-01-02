@@ -10863,7 +10863,7 @@ var require_artifact_inline = __commonJS({
 // app/turn-artifacts.css
 var require_turn_artifacts = __commonJS({
   "app/turn-artifacts.css"(exports, module2) {
-    module2.exports = "/* Plan 059 turn-based artifacts: the widgets a turn produced sit in that turn, in the conversation flow. Clean, compact\n   and usable in place; no shelf and no side sheet. Tokens only from the HaxJobs themes. */\n.hj3.hja-turn { display: grid; gap: 10px; box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 8px auto 12px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-turn-card { min-width: 0; }\n.hja-turn-card > .cmp.clean,\n.hja-turn-card > .hja-plan-sheet,\n.hja-turn-card > .hja-draft-sheet,\n.hja-turn-card > .hja-approval-sheet {\n  width: 100%;\n  max-width: 100%;\n  margin: 0;\n  border: 1px solid var(--rule);\n  border-radius: 16px;\n  background: var(--card);\n  color: var(--ink);\n  box-shadow: 0 1px 2px var(--shadow);\n}\n\n/* The Claude-style draft email. One clean card: tabs, fields, words, Copy and Send. No mechanism text in it. */\n.hja-turn .cmp.clean { max-height: none; overflow: hidden; animation: none; }\n.hja-turn .cmp.clean .cmp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px 0; }\n.hja-turn .cmp.clean .cmp-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 12px 4px 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 13px/1.35 var(--font-ui); cursor: pointer; }\n.hja-turn .cmp.clean .cmp-tab b { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: var(--wash); color: var(--ink-3); font: 600 10.5px/1 var(--font-ui); }\n.hja-turn .cmp.clean .cmp-tab:hover { color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active { border-color: var(--rule-2); background: var(--paper-2); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active b { background: var(--card); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-turn .cmp.clean .cmp-lines { margin: 0 18px; border-top: 0; }\n.hja-turn .cmp.clean .cmp-first { border-bottom: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-line { min-height: 40px; padding: 5px 0; }\n.hja-turn .cmp.clean .cmp-label { width: 62px; color: var(--ink-3); font-size: 13px; }\n.hja-turn .cmp.clean .cmp-subject { font-weight: 600; }\n.hja-turn .cmp.clean .cmp-sheet { padding: 0 18px 6px; overflow: visible; }\n.hja-turn .cmp.clean .cmp-text { min-height: 168px; padding: 15px 0 12px; font-size: 15px; line-height: 1.65; resize: vertical; }\n.hja-turn .cmp.clean .cmp-foot-clean { justify-content: flex-start; gap: 10px; padding: 10px 14px 14px 18px; border-top: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-clean-space { flex: 1; }\n.hja-turn .cmp.clean .cmp-copy { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 11px; background: transparent; color: var(--ink); font: 600 13px/1.3 var(--font-ui); cursor: pointer; }\n.hja-turn .cmp.clean .cmp-copy:hover:not(:disabled) { background: var(--wash); }\n.hja-turn .cmp.clean .cmp-send { height: 36px; border-radius: 11px; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line { min-height: 38px; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }\n\n/* The question widget belongs to the turn that asked it. No composer takeover, no shelf. */\n.hja-turn .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-turn .hjq-card { max-width: none; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-turn .hjq-head { display: none; }\n.hja-turn .hjq-body { padding: 16px 18px 8px; }\n.hja-turn .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-turn .hjq-history { display: none; }\n\n/* The live question while Hax waits sits above the composer, not over it: the composer stays free and usable. */\n.hj3.hja-question-dock { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-question-dock .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-question-dock .hjq-card { max-width: 100%; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-question-dock .hjq-head { display: none; }\n.hja-question-dock .hjq-body { padding: 16px 18px 8px; }\n.hja-question-dock .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-question-dock .hjq-history { display: none; }\n\n/* A plan, approval, live or watch widget keeps its real body; the turn card is the only frame. */\n.hja-turn .hja-plan-sheet,\n.hja-turn .hja-draft-sheet,\n.hja-turn .hja-approval-sheet { padding: 0; }\n.hja-turn .hja-plan-sheet > *,\n.hja-turn .hja-approval-sheet > * { max-width: none; }\n\n@media (max-width: 600px) {\n  .hja-turn { width: calc(100% - 24px); padding-left: 0; margin: 6px auto 10px; }\n  .hj3.hja-question-dock { width: calc(100% - 24px); padding-left: 0; }\n  .hja-turn .cmp.clean .cmp-tabs { padding: 10px 10px 0; }\n  .hja-turn .cmp.clean .cmp-lines { margin: 0 12px; }\n  .hja-turn .cmp.clean .cmp-sheet { padding: 0 12px 4px; }\n  .hja-turn .cmp.clean .cmp-foot-clean { padding: 10px 12px 12px; }\n  .hja-turn .hjq-body { padding: 14px 14px 8px; }\n  .hja-turn .hjq-foot { padding: 8px 12px 12px 14px; }\n}\n";
+    module2.exports = "/* Plan 059 turn-based artifacts: the widgets a turn produced sit in that turn, in the conversation flow. Clean, compact\n   and usable in place; no shelf and no side sheet. Tokens only from the HaxJobs themes. */\n.hj3.hja-turn { display: grid; gap: 10px; box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 8px auto 12px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-turn-card { min-width: 0; }\n.hja-turn-card > .cmp.clean,\n.hja-turn-card > .hja-plan-sheet,\n.hja-turn-card > .hja-draft-sheet,\n.hja-turn-card > .hja-approval-sheet {\n  width: 100%;\n  max-width: 100%;\n  margin: 0;\n  border: 1px solid var(--rule);\n  border-radius: 16px;\n  background: var(--card);\n  color: var(--ink);\n  box-shadow: 0 1px 2px var(--shadow);\n}\n\n/* The Claude-style draft email. One clean card: tabs, fields, words, Copy and Send. No mechanism text in it. */\n.hja-turn .cmp.clean { max-height: none; overflow: hidden; animation: none; }\n.hja-turn .cmp.clean .cmp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px 0; }\n.hja-turn .cmp.clean .cmp-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 12px 4px 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 13px/1.35 var(--font-ui); cursor: pointer; }\n.hja-turn .cmp.clean .cmp-tab b { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: var(--wash); color: var(--ink-3); font: 600 10.5px/1 var(--font-ui); }\n.hja-turn .cmp.clean .cmp-tab:hover { color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active { border-color: var(--rule-2); background: var(--paper-2); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active b { background: var(--card); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-turn .cmp.clean .cmp-lines { margin: 0 18px; border-top: 0; }\n.hja-turn .cmp.clean .cmp-first { border-bottom: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-line { min-height: 40px; padding: 5px 0; }\n.hja-turn .cmp.clean .cmp-label { width: 62px; color: var(--ink-3); font-size: 13px; }\n.hja-turn .cmp.clean .cmp-subject { font-weight: 600; }\n.hja-turn .cmp.clean .cmp-sheet { padding: 0 18px 6px; overflow: visible; }\n.hja-turn .cmp.clean .cmp-text { min-height: 168px; padding: 15px 0 12px; font-size: 15px; line-height: 1.65; resize: none; }\n.hja-turn .cmp.clean .cmp-foot-clean { justify-content: flex-start; gap: 10px; padding: 10px 14px 14px 18px; border-top: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-clean-space { flex: 1; }\n.hja-turn .cmp.clean .cmp-copy { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 15px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper-2); color: var(--ink); font: 600 13px/1.3 var(--font-ui); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }\n.hja-turn .cmp.clean .cmp-copy:hover:not(:disabled) { background: var(--wash); border-color: var(--rule); }\n.hja-turn .cmp.clean .cmp-copy:active:not(:disabled) { transform: translateY(1px); }\n.hja-turn .cmp.clean .cmp-copy svg { flex: none; }\n.hja-turn .cmp.clean .cmp-send { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; }\n.hja-turn .cmp.clean .cmp-send svg { flex: none; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line { min-height: 38px; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }\n\n/* The question widget belongs to the turn that asked it. No composer takeover, no shelf. */\n.hja-turn .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-turn .hjq-card { max-width: none; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-turn .hjq-head { display: none; }\n.hja-turn .hjq-body { padding: 16px 18px 8px; }\n.hja-turn .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-turn .hjq-history { display: none; }\n.hja-turn .hjq-earlier { display: none; }\n.hja-turn-answered { padding: 12px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); }\n.hja-turn-answered .hja-qa-q { margin: 0 0 4px; color: var(--ink-2); font: 500 12.5px/1.45 var(--font-ui); }\n.hja-turn-answered .hja-qa-a { margin: 0; color: var(--ink); font: 600 14px/1.45 var(--font-ui); overflow-wrap: anywhere; }\n\n/* The live question while Hax waits sits above the composer, not over it: the composer stays free and usable. */\n.hj3.hja-question-dock { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-question-dock .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-question-dock .hjq-card { max-width: 100%; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-question-dock .hjq-head { display: none; }\n.hja-question-dock .hjq-body { padding: 16px 18px 8px; }\n.hja-question-dock .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-question-dock .hjq-history { display: none; }\n\n/* A plan, approval, live or watch widget keeps its real body; the turn card is the only frame. */\n.hja-turn .hja-plan-sheet,\n.hja-turn .hja-draft-sheet,\n.hja-turn .hja-approval-sheet { padding: 0; }\n.hja-turn .hja-plan-sheet > *,\n.hja-turn .hja-approval-sheet > * { max-width: none; }\n\n@media (max-width: 600px) {\n  .hja-turn { width: calc(100% - 24px); padding-left: 0; margin: 6px auto 10px; }\n  .hj3.hja-question-dock { width: calc(100% - 24px); padding-left: 0; }\n  .hja-turn .cmp.clean .cmp-tabs { padding: 10px 10px 0; }\n  .hja-turn .cmp.clean .cmp-lines { margin: 0 12px; }\n  .hja-turn .cmp.clean .cmp-sheet { padding: 0 12px 4px; }\n  .hja-turn .cmp.clean .cmp-foot-clean { padding: 10px 12px 12px; }\n  .hja-turn .hjq-body { padding: 14px 14px 8px; }\n  .hja-turn .hjq-foot { padding: 8px 12px 12px 14px; }\n}\n";
   }
 });
 
@@ -70259,6 +70259,12 @@ function TheirEmail({ request, wrote }) {
   return /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-theirs" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-theirs-head", "aria-expanded": state5.open, onClick: toggle }, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "chevR", size: 13 }), /* @__PURE__ */ import_react24.default.createElement("span", null, "What ", wrote.name, " wrote"), wrote.when ? /* @__PURE__ */ import_react24.default.createElement("em", null, wrote.when) : null), state5.open ? /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-theirs-text" }, state5.error ? `It could not be read. ${state5.error}` : state5.mail ? state5.mail.text || "There are no words in it." : "Reading it\u2026") : null);
 }
 var QUICK = ["Shorter", "Warmer", "More formal", "More direct"];
+function GmailMark({ size = 17 } = {}) {
+  return /* @__PURE__ */ import_react24.default.createElement("svg", { width: size, height: Math.round(size * 0.78), viewBox: "0 0 24 18", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ import_react24.default.createElement("path", { fill: "#4285F4", d: "M2.4 17.5h3.4V9.1L0 4.4v10.7c0 1.3 1 2.4 2.4 2.4z" }), /* @__PURE__ */ import_react24.default.createElement("path", { fill: "#34A853", d: "M18.2 17.5h3.4c1.3 0 2.4-1.1 2.4-2.4V4.4l-5.8 4.7z" }), /* @__PURE__ */ import_react24.default.createElement("path", { fill: "#FBBC04", d: "M18.2 1.6v7.5L24 4.4V2.7c0-2.2-2.5-3.4-4.2-1.9z" }), /* @__PURE__ */ import_react24.default.createElement("path", { fill: "#EA4335", d: "M5.8 9.1V1.6L12 6.2l6.2-4.6v7.5L12 13.7z" }), /* @__PURE__ */ import_react24.default.createElement("path", { fill: "#C5221F", d: "M0 2.7v1.7l5.8 4.7V1.6z" }));
+}
+function CopyMark({ size = 15 } = {}) {
+  return /* @__PURE__ */ import_react24.default.createElement("svg", { width: size, height: size, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.35", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", focusable: "false" }, /* @__PURE__ */ import_react24.default.createElement("rect", { x: "5.3", y: "5.3", width: "7.7", height: "8.2", rx: "1.6" }), /* @__PURE__ */ import_react24.default.createElement("path", { d: "M10.7 5.3V3.9c0-.9-.7-1.6-1.6-1.6H4.4c-.9 0-1.6.7-1.6 1.6v5.4c0 .9.7 1.6 1.6 1.6h.9" }));
+}
 function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true, clean: clean23 = false, variants = null }) {
   const view = composeView(request);
   const storeKey = composeKey || request.id;
@@ -70400,7 +70406,7 @@ function ComposeCard({ request, onLeave, inline = false, composeKey = null, show
       }
     ), view.wrote ? /* @__PURE__ */ import_react24.default.createElement(TheirEmail, { request, wrote: view.wrote }) : null),
     error2 ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "cmp-say bad", role: "alert" }, error2) : null,
-    clean23 ? /* @__PURE__ */ import_react24.default.createElement("footer", { className: "cmp-foot cmp-foot-clean" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-copy", disabled: Boolean(busy), onClick: copy }, copied ? "Copied" : "Copy"), /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-clean-space" }), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-send", disabled: Boolean(busy) || Boolean(stop), onClick: send }, busy === "send" ? "Sending\u2026" : view.send, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "send", size: 15 }))) : asking2 ? /* @__PURE__ */ import_react24.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
+    clean23 ? /* @__PURE__ */ import_react24.default.createElement("footer", { className: "cmp-foot cmp-foot-clean" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-copy", disabled: Boolean(busy), onClick: copy }, /* @__PURE__ */ import_react24.default.createElement(CopyMark, null), copied ? "Copied" : "Copy"), /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-clean-space" }), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-send", disabled: Boolean(busy) || Boolean(stop), onClick: send }, view.email ? /* @__PURE__ */ import_react24.default.createElement(GmailMark, null) : null, busy === "send" ? "Sending\u2026" : view.email ? "Send via Gmail" : view.send, view.email ? null : /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "send", size: 15 }))) : asking2 ? /* @__PURE__ */ import_react24.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
       e.preventDefault();
       if (words5.trim()) ask(words5.trim());
     } }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-quick" }, QUICK.map((q) => /* @__PURE__ */ import_react24.default.createElement("button", { key: q, type: "button", disabled: Boolean(busy), onClick: () => ask(q) }, q))), /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-ask-row" }, /* @__PURE__ */ import_react24.default.createElement("input", { type: "text", autoFocus: true, "aria-label": "What should Hax change?", placeholder: "What should Hax change?", maxLength: 400, value: words5, disabled: Boolean(busy), onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "hjs-btn", disabled: Boolean(busy), onClick: () => setAsking(false) }, "Back"), /* @__PURE__ */ import_react24.default.createElement("button", { type: "submit", className: "hjs-btn pri", disabled: Boolean(busy) || !words5.trim() }, busy === "ask" ? "Asking\u2026" : "Ask Hax"))) : /* @__PURE__ */ import_react24.default.createElement("footer", { className: "cmp-foot" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: () => setAsking(true) }, "Ask Hax to change it"), showDiscard ? /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: discard }, "Discard") : null, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-state" }, stop ?? (edit ? /* @__PURE__ */ import_react24.default.createElement(import_react24.default.Fragment, null, "Changed by you. ", /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-undo", disabled: Boolean(busy), onClick: () => {
@@ -72316,6 +72322,27 @@ function openPages(artifacts, sessionId, wantLive) {
 function liveQuestionPages(artifacts = [], sessionId = null) {
   return openPages(artifacts, sessionId, true);
 }
+function openQuestionPages(artifacts = [], sessionId = null) {
+  const pages = [];
+  for (const record of questionRecords(artifacts, sessionId)) {
+    if (record.state !== "open" || record.active === false) continue;
+    const answers = isObject4(record.answers) ? record.answers : {};
+    for (const question of list5(record.questions)) {
+      const id = clean15(question?.id);
+      if (id && Object.hasOwn(answers, id)) continue;
+      pages.push({
+        key: `${record.id}:${id || String(pages.length)}`,
+        recordId: record.id,
+        questionId: id,
+        question: typeof question?.question === "string" ? question.question.trim() : "",
+        options: questionOptions(question),
+        index: pages.length,
+        waiting: record.waiting === true
+      });
+    }
+  }
+  return pages;
+}
 function questionStateLabel(state5) {
   if (state5 === "open") return "Waiting for you";
   if (state5 === "answered") return "Answered";
@@ -72438,7 +72465,7 @@ function usePaging(pages, resetKey = null) {
 function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   const state5 = useArtifacts();
   const sessionId = matched?.sessionId ?? seat ?? null;
-  const pages = liveQuestionPages(state5.artifacts, sessionId);
+  const pages = openQuestionPages(state5.artifacts, sessionId);
   const history = questionHistory(state5.artifacts, sessionId);
   const { index, page, goTo } = usePaging(pages, sessionId);
   const [drafts, setDrafts] = (0, import_react33.useState)({});
@@ -72452,7 +72479,7 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   const draft = drafts[page.key] ?? emptyDraft();
   const change = (patch) => setDrafts((prev) => ({ ...prev, [page.key]: { ...prev[page.key] ?? emptyDraft(), ...patch } }));
   const canSend2 = Boolean(draft.selected) || draft.words.trim() !== "";
-  const act2 = async (kind, body) => {
+  const act2 = async (kind, body, tell = null) => {
     if (busy) return;
     if (!body) {
       setError("Choose an answer or write your own words first.");
@@ -72462,6 +72489,8 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
     setError(null);
     try {
       await artifactAction(body);
+      if (tell) await sendReply(tell, sessionId).catch(() => {
+      });
       setDrafts((prev) => {
         if (!(page.key in prev)) return prev;
         const next = { ...prev };
@@ -72479,9 +72508,9 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
     questionId: page.questionId,
     selected: draft.selected ? [draft.selected] : [],
     words: draft.words
-  }));
-  const skip = () => act2("skip", skipQuestionAction(page.recordId, page.questionId));
-  const cancel = () => act2("cancel", cancelQuestionAction(page.recordId));
+  }), [draft.selected ?? "", draft.words.trim()].filter(Boolean).join(", ") || "Answered.");
+  const skip = () => act2("skip", skipQuestionAction(page.recordId, page.questionId), "Skip this question.");
+  const cancel = () => act2("cancel", cancelQuestionAction(page.recordId), "Cancel this question.");
   return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-seat", "data-hax-question": page.key }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react33.default.createElement("section", { className: "hjq-card", role: "group", "aria-labelledby": titleIdOf(page), "aria-busy": busy !== null }, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react33.default.createElement(Topline, { waiting: true })), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react33.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react33.default.createElement(OptionList, { options: page.options, selected: draft.selected, disabled: busy !== null, onPick: (label) => change({ selected: label }) }) : null, /* @__PURE__ */ import_react33.default.createElement("label", { className: "hjq-own" }, /* @__PURE__ */ import_react33.default.createElement("span", { className: "hjq-own-label" }, "Or answer in my own words"), /* @__PURE__ */ import_react33.default.createElement(
     "textarea",
     {
@@ -72561,35 +72590,6 @@ var callDefinition = (kind, tool) => ({
 });
 var artifactCallDefinition = callDefinition(ARTIFACT_CALL_KIND, "artifact");
 var askCallDefinition = callDefinition(ASK_CALL_KIND, "ask");
-function useArtifactRefresh(intervalMs = 5e3) {
-  const state5 = useArtifacts();
-  (0, import_react34.useEffect)(() => {
-    loadArtifacts().catch(() => {
-    });
-  }, []);
-  (0, import_react34.useEffect)(() => {
-    const refresh2 = () => {
-      refreshArtifacts().catch(() => {
-      });
-    };
-    const timer2 = globalThis.setInterval?.(refresh2, intervalMs) ?? null;
-    globalThis.addEventListener?.("focus", refresh2);
-    return () => {
-      if (timer2 !== null) globalThis.clearInterval?.(timer2);
-      globalThis.removeEventListener?.("focus", refresh2);
-    };
-  }, [intervalMs]);
-  return state5;
-}
-function LiveQuestionDock({ useSession } = {}) {
-  const v32 = useV3();
-  const state5 = useArtifactRefresh(1500);
-  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
-  const session = told ?? homeSession.chosen();
-  const open3 = (state5.artifacts ?? []).some((artifact) => artifact?.kind === "question" && artifact.state === "open" && artifact.waiting === true && artifact.session_id === session);
-  if (!open3) return null;
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-question-dock", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-question-dock": true }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_turn_artifacts.default + import_hax_tokens.default), /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId: session }));
-}
 function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, runResume = null } = {}) {
   const v32 = useV3();
   const state5 = useArtifacts();
@@ -72615,7 +72615,7 @@ function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, ru
     const at2 = timeOf2(value);
     return Number.isFinite(start) && Number.isFinite(at2) && at2 >= start - 1500 && at2 <= end + 1500;
   };
-  const questions = (state5.artifacts ?? []).filter((artifact) => artifact?.kind === "question" && artifact.state === "open" && artifact.waiting === true && inTurn(artifact.created_at ?? artifact.updated_at));
+  const questions = (state5.artifacts ?? []).filter((artifact) => artifact?.kind === "question" && inTurn(artifact.created_at ?? artifact.updated_at));
   const persistent = shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS).filter((artifact) => inTurn(artifact.updated_at ?? artifact.created_at));
   const items = [
     ...questions.map((artifact) => ({ kind: "question", artifact, at: timeOf2(artifact.created_at ?? artifact.updated_at) })),
@@ -72623,8 +72623,16 @@ function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, ru
   ].sort((a, b) => a.at - b.at);
   if (!items.length) return null;
   return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-turn", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifacts-turn": turn?.turn ?? "" }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_turn_artifacts.default + import_hax_tokens.default), items.map(({ kind, artifact }) => {
-    if (kind === "question") {
+    if (kind === "question" && artifact.state === "open") {
       return /* @__PURE__ */ import_react34.default.createElement("div", { key: artifact.id, className: "hja-turn-card hja-turn-question", "data-hj-artifact-card": artifact.id, "data-kind": "question" }, /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId: artifact.session_id ?? seat ?? homeSession.chosen() }));
+    }
+    if (kind === "question") {
+      const question = artifact.questions?.[0] ?? null;
+      const answer2 = question?.id ? artifact.answers?.[question.id] ?? null : Object.values(artifact.answers ?? {})[0] ?? null;
+      const picked2 = Array.isArray(answer2?.selected) && answer2.selected.length ? answer2.selected.join(", ") : "";
+      const words5 = typeof answer2?.words === "string" ? answer2.words.trim() : "";
+      const said = answer2?.state === "skipped" ? "Skipped" : answer2?.state === "cancelled" ? "Cancelled" : [picked2, words5].filter(Boolean).join(" \xB7 ") || (artifact.state === "cancelled" ? "Cancelled" : "Answered");
+      return /* @__PURE__ */ import_react34.default.createElement("div", { key: artifact.id, className: "hja-turn-card hja-turn-answered", "data-hj-artifact-card": artifact.id, "data-kind": "question-answered" }, /* @__PURE__ */ import_react34.default.createElement("p", { className: "hja-qa-q" }, question?.question ?? "Question"), /* @__PURE__ */ import_react34.default.createElement("p", { className: "hja-qa-a" }, said));
     }
     if (kind === "draft") {
       const request = draftRequest(artifact);
@@ -84463,12 +84471,6 @@ function apply(ctx, config = {}) {
     name: "conversation.chat.node",
     key: MORNING_KIND
   }, MorningNode)));
-  ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-    name: "conversation.input.dock",
-    id: "hj-question-live",
-    order: 24,
-    locale: NS
-  }, LiveQuestionDock)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.mark", () => ctx.slots.register({ name: "sidebar.brand.mark", priority: OURS }, V3BrandMark)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.name", () => ctx.slots.register({ name: "sidebar.brand.name", priority: OURS }, V3BrandName)));
   ctx.effect(() => ctx.slots.inject("conversation.input.permission", () => ctx.slots.register({

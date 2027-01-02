@@ -157,8 +157,8 @@ export function wrapUpTool() {
     description: [
       'Close a work turn. Call it BEFORE your final message on any turn that did real work (more than one tool call, edits,',
       'a form, a sweep, a check, an application step). It ticks the step in progress and records the recap for your next',
-      'session. It never asks the person anything: when something waits on them, use the `ask` tool, wait for their',
-      'answer, skip or cancel, then close with `wrap_up`.',
+      'session. It never asks the person anything: when something waits on them, call `ask` first; once it returns,',
+      'close with `wrap_up`. The answer arrives as the next message.',
       'Any other step you finished but have not ticked goes in `done` by number; a step left unticked is shown to the person',
       'as not done, so never tick what you did not do.',
       '`recap` in two or three sentences (about forty words) saying what is now true and what is not done or not checked;',
@@ -181,7 +181,7 @@ export function wrapUpTool() {
       schema: { type: 'object', additionalProperties: true },
       render: (_args, value) => [{
         type: 'text',
-        text: `Turn closed. Recap: ${value.recap}${value.open?.length ? ` Shown as not done: ${value.open.join('; ')}. If you did finish one, tick it now with update_plan { done: [number] }, then write your message.` : ''}`,
+        text: `Turn closed. Recap: ${value.recap}${value.open?.length ? ` Shown as not done: ${value.open.join('; ')}.` : ''}`,
       }],
     },
     async execute(rawArgs, exec) {

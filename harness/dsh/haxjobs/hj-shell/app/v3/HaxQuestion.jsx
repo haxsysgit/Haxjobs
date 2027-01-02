@@ -4,9 +4,10 @@
 // notice above the normal composer, never a fake blocking card. No page link and no invented answer anywhere.
 import React, { useEffect, useState } from 'react'
 import { useArtifacts, artifactAction } from '../artifact-store.js'
+import { sendReply } from '../live.js'
 import {
   answerQuestionAction, cancelQuestionAction, skipQuestionAction,
-  liveQuestionPages, staleQuestionPages, questionHistory, answerWords, MAX_WORDS,
+  liveQuestionPages, openQuestionPages, staleQuestionPages, questionHistory, answerWords, MAX_WORDS,
 } from './question-card.js'
 import { Icon } from './icons.jsx'
 import CSS from './hax-question.css'
@@ -110,7 +111,7 @@ function usePaging(pages, resetKey = null) {
 export function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
   const state = useArtifacts()
   const sessionId = matched?.sessionId ?? seat ?? null
-  const pages = liveQuestionPages(state.artifacts, sessionId)
+  const pages = openQuestionPages(state.artifacts, sessionId)
   const history = questionHistory(state.artifacts, sessionId)
   const { index, page, goTo } = usePaging(pages, sessionId)
   const [drafts, setDrafts] = useState({})
@@ -122,12 +123,13 @@ export function HaxQuestionComposer({ matched = null, sessionId: seat = null } =
   const draft = drafts[page.key] ?? emptyDraft()
   const change = (patch) => setDrafts((prev) => ({ ...prev, [page.key]: { ...(prev[page.key] ?? emptyDraft()), ...patch } }))
   const canSend = Boolean(draft.selected) || draft.words.trim() !== ''
-  const act = async (kind, body) => {
+  const act = async (kind, body, tell = null) => {
     if (busy) return
     if (!body) { setError('Choose an answer or write your own words first.'); return }
     setBusy(kind); setError(null)
     try {
       await artifactAction(body)
+      if (tell) await sendReply(tell, sessionId).catch(() => {})
       setDrafts((prev) => {
         if (!(page.key in prev)) return prev
         const next = { ...prev }
@@ -145,9 +147,9 @@ export function HaxQuestionComposer({ matched = null, sessionId: seat = null } =
     questionId: page.questionId,
     selected: draft.selected ? [draft.selected] : [],
     words: draft.words,
-  }))
-  const skip = () => act('skip', skipQuestionAction(page.recordId, page.questionId))
-  const cancel = () => act('cancel', cancelQuestionAction(page.recordId))
+  }), [draft.selected ?? '', draft.words.trim()].filter(Boolean).join(', ') || 'Answered.')
+  const skip = () => act('skip', skipQuestionAction(page.recordId, page.questionId), 'Skip this question.')
+  const cancel = () => act('cancel', cancelQuestionAction(page.recordId), 'Cancel this question.')
   return (
     <div className="hjq-seat" data-hax-question={page.key}>
       <style>{CSS}</style>

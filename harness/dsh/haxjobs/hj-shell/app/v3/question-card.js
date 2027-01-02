@@ -59,6 +59,29 @@ export function liveQuestionPages(artifacts = [], sessionId = null) {
   return openPages(artifacts, sessionId, true)
 }
 
+/** Every open question for the turn-based card, whether or not an ask tool is still blocked on it. */
+export function openQuestionPages(artifacts = [], sessionId = null) {
+  const pages = []
+  for (const record of questionRecords(artifacts, sessionId)) {
+    if (record.state !== 'open' || record.active === false) continue
+    const answers = isObject(record.answers) ? record.answers : {}
+    for (const question of list(record.questions)) {
+      const id = clean(question?.id)
+      if (id && Object.hasOwn(answers, id)) continue
+      pages.push({
+        key: `${record.id}:${id || String(pages.length)}`,
+        recordId: record.id,
+        questionId: id,
+        question: typeof question?.question === 'string' ? question.question.trim() : '',
+        options: questionOptions(question),
+        index: pages.length,
+        waiting: record.waiting === true,
+      })
+    }
+  }
+  return pages
+}
+
 /** Open questions whose tool call is no longer waiting (a stopped turn or a restarted app). Never blocks the composer. */
 export function staleQuestionPages(artifacts = [], sessionId = null) {
   return openPages(artifacts, sessionId, false)

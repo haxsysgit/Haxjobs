@@ -149,6 +149,29 @@ function TheirEmail({ request, wrote }) {
 
 const QUICK = ['Shorter', 'Warmer', 'More formal', 'More direct']
 
+/** The Gmail mark, for the button that sends through the connected Gmail account. */
+function GmailMark({ size = 17 } = {}) {
+  return (
+    <svg width={size} height={Math.round(size * 0.78)} viewBox="0 0 24 18" aria-hidden="true" focusable="false">
+      <path fill="#4285F4" d="M2.4 17.5h3.4V9.1L0 4.4v10.7c0 1.3 1 2.4 2.4 2.4z" />
+      <path fill="#34A853" d="M18.2 17.5h3.4c1.3 0 2.4-1.1 2.4-2.4V4.4l-5.8 4.7z" />
+      <path fill="#FBBC04" d="M18.2 1.6v7.5L24 4.4V2.7c0-2.2-2.5-3.4-4.2-1.9z" />
+      <path fill="#EA4335" d="M5.8 9.1V1.6L12 6.2l6.2-4.6v7.5L12 13.7z" />
+      <path fill="#C5221F" d="M0 2.7v1.7l5.8 4.7V1.6z" />
+    </svg>
+  )
+}
+
+/** The copy mark, quiet and monochrome like the Claude card's Copy button. */
+function CopyMark({ size = 15 } = {}) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <rect x="5.3" y="5.3" width="7.7" height="8.2" rx="1.6" />
+      <path d="M10.7 5.3V3.9c0-.9-.7-1.6-1.6-1.6H4.4c-.9 0-1.6.7-1.6 1.6v5.4c0 .9.7 1.6 1.6 1.6h.9" />
+    </svg>
+  )
+}
+
 export function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true, clean = false, variants = null }) {
   const view = composeView(request)
   // A draft artifact keeps the person's unsent edits under its stable id, so they survive a later Hax version whose
@@ -269,9 +292,9 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
       {error ? <p className="cmp-say bad" role="alert">{error}</p> : null}
       {clean ? (
         <footer className="cmp-foot cmp-foot-clean">
-          <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+          <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}><CopyMark />{copied ? 'Copied' : 'Copy'}</button>
           <span className="cmp-clean-space" />
-          <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{busy === 'send' ? 'Sending…' : view.send}<Icon name="send" size={15} /></button>
+          <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{view.email ? <GmailMark /> : null}{busy === 'send' ? 'Sending…' : view.email ? 'Send via Gmail' : view.send}{view.email ? null : <Icon name="send" size={15} />}</button>
         </footer>
       ) : asking ? (
         <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); if (words.trim()) ask(words.trim()) }}>

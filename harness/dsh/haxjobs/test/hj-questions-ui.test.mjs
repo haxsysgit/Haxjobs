@@ -190,13 +190,13 @@ test('3C question card: real question, numbered options, own words, paging, Skip
   assert.ok(!emDash.test(css), 'no em dash in the question card CSS')
 })
 
-test('3C question seam: the live question is an inline card above the composer and the composer stays free', () => {
+test('3C question seam: the question is a turn-based persisted card and the composer stays free', () => {
   const entry = src('entry.jsx')
   assert.ok(!entry.includes('HaxQuestionComposer'), 'the question is no longer elected into the composer')
   assert.ok(!entry.includes('question-carriers'), 'the pending-interaction carrier is retired')
   assert.ok(!entry.includes('registerPendingInteraction'), 'the composer is never taken for a question')
-  assert.match(entry, /import \{ LiveQuestionDock, TurnArtifacts \} from '\.\/artifact-host\.jsx'/)
-  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-question-live', order: 24, locale: NS,\s*\}, LiveQuestionDock\)/)
+  assert.match(entry, /import \{ TurnArtifacts \} from '\.\/artifact-host\.jsx'/)
+  assert.ok(!entry.includes('hj-question-live'), 'no question card is mounted above the composer')
   assert.ok(!entry.includes('AskBox'), 'AskBox is no longer imported or registered')
   assert.ok(!entry.includes('ApprovalDock'), 'the approval dock is no longer imported or registered')
   assert.ok(!entry.includes("id: 'hj-ask'"), 'the old question dock entry is gone')
@@ -204,7 +204,8 @@ test('3C question seam: the live question is an inline card above the composer a
   const host = src('artifact-host.jsx')
   assert.match(host, /import \{ HaxQuestionComposer \} from '\.\/v3\/HaxQuestion\.jsx'/)
   assert.match(host, /<HaxQuestionComposer sessionId=\{sessionId\} \/>/)
-  assert.match(host, /export function LiveQuestionDock/)
+  assert.match(host, /<HaxQuestionComposer sessionId=\{artifact\.session_id \?\? seat \?\? homeSession\.chosen\(\)\} \/>/)
+  assert.match(host, /hja-turn-answered/)
   assert.deepEqual(toolSay('ask', { questions: [] }), { say: 'Asked you a question', write: false, kind: null }, 'the ask tool row speaks plainly')
   assert.ok(toolTools().includes('ask'), 'the HaxJobs ask tool has a tool row')
   assert.ok(!toolTools().includes('ask_user_question'), 'DSH ask_user_question still has no HaxJobs row')

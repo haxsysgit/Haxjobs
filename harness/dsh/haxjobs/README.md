@@ -97,7 +97,8 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
   artifact side sheet and no widget area fixed to the composer. A draft email is one clean Claude-style card: A/B
   variant tabs when there are alternatives, To, Subject, body, Copy and Send, with no mechanism text; plans, approvals,
   live work and an active watch use their real body as a clean card in the turn. A HaxJobs question appears as a clean
-  inline card above the composer while Hax waits and leaves the composer free; it pages inside the card. Job and pack
+  card in the turn where Hax asked, stays there persisted after it is answered, skipped or cancelled, and leaves the
+  composer free; the ask tool returns at once so Hax ends its turn and the answer arrives as the next message. Job and pack
   cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app and pages, not
   in the card. The old AskBox, the inline approval dock, DSH's
   `ui-user-questions` card, the timed `tool-ask-user` row, the `wrap_up` question fields and the old job-card fences are

@@ -4,7 +4,7 @@ import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { WorkingStep } from './TurnPlan.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
-import { LiveQuestionDock, TurnArtifacts } from './artifact-host.jsx'
+import { TurnArtifacts } from './artifact-host.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
 import { StartCard } from './v3/StartCard.jsx'
@@ -412,11 +412,6 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: MORNING_KIND,
   }, MorningNode)))
-  // A live question while Hax waits stays an inline widget above the composer; it never takes the composer or a side
-  // panel, so the person can answer in place or keep typing.
-  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-    name: 'conversation.input.dock', id: 'hj-question-live', order: 24, locale: NS,
-  }, LiveQuestionDock)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, V3BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, V3BrandName)))
   // Plan 041 S2: HaxJobs' own access picker in the composer. Switching still runs DSH's /permission command and the

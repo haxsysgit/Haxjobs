@@ -13,13 +13,13 @@ const emDash = /\u2014/
 
 test('artifact host: turn-based widgets and a live question dock, no shelf and no side sheet', () => {
   const entry = src('entry.jsx')
-  assert.match(entry, /import \{ LiveQuestionDock, TurnArtifacts \} from '\.\/artifact-host\.jsx'/)
+  assert.match(entry, /import \{ TurnArtifacts \} from '\.\/artifact-host\.jsx'/)
   assert.ok(!entry.includes('ArtifactShelf'), 'the stacked shelf is no longer mounted')
   assert.ok(!entry.includes('ArtifactSheet'), 'the side sheet is no longer mounted')
   assert.ok(!entry.includes('ArtifactInline'), 'no artifact widget is fixed to the composer')
   assert.ok(!entry.includes("id: 'hj-artifact-sheet'"), 'there is no artifact overlay seat')
   assert.match(entry, /name: 'conversation\.chat\.turnTail', id: 'hj-artifacts', order: 45, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, TurnArtifacts\)/)
-  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-question-live', order: 24, locale: NS,\s*\}, LiveQuestionDock\)/)
+  assert.ok(!entry.includes('hj-question-live'), 'no question card is mounted above the composer')
   const host = src('artifact-host.jsx')
   assert.match(host, /import \{ ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle \} from '\.\/v3\/ApprovalArtifact\.jsx'/)
   assert.match(host, /import \{ DraftShelfCard, DraftArtifactSheet, draftArtifactTitle \} from '\.\/v3\/DraftArtifact\.jsx'/)
