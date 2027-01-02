@@ -36,6 +36,24 @@ html.hax-conversation [data-conversation-content] {
 html.hax-conversation [data-conversation-content] {
   font-family: var(--font-ui);
 }
+/* Plan 059 slice 3A: the conversation has no drag-width handles of its own. The rail stays adjustable, so the
+   content column still follows the space it leaves: 64% of the conversation body, clamped between 680px and
+   880px, and phone widths keep filling through the existing max-width: 100% rules. The body is the measured
+   container; the scroll body resolves the shared width once against it, so nested query containers (the chat
+   frame, the composer row) cannot change the answer. DSH's embedded side chat keeps its own width rule. */
+@property --hj-chat-content-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 680px;
+}
+html.hax-conversation [data-conversation-content][data-conversation-variant='main'] {
+  container-type: inline-size;
+}
+html.hax-conversation [data-conversation-content][data-conversation-variant='main'] [data-conversation-scroll] {
+  --hj-chat-content-width: clamp(680px, 64cqi, 880px);
+  --dsh-chat-content-width: var(--hj-chat-content-width);
+  --dsh-composer-card-max-width: calc(var(--hj-chat-content-width) + 32px);
+}
 html.hax-conversation ::selection { background: var(--blue-wash); color: var(--ink); }
 /* Plan 059: the composer is the Kimi card: plus, input and send on one row, with the HaxJobs access row under it. */
 html.hax-conversation [class*="InputBar_root"] { padding-bottom: 42px !important; }

@@ -6,6 +6,7 @@ import { WorkingStep } from './TurnPlan.jsx'
 import { AskBox } from './AskBox.jsx'
 import { ApprovalDock } from './v3/ApprovalDock.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
+import { ArtifactShelf, ArtifactSheet } from './artifact-host.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
 import { StartCard } from './v3/StartCard.jsx'
@@ -308,6 +309,10 @@ export function apply(ctx, config = {}) {
     inject: () => ({ retain }),
   }, SideChat)))
   ctx.effect(() => ctx.slots.inject('hj-side.chat', () => ctx.slots.register({ name: 'hj-side.chat', locale: NS }, SideChatView)))
+  // Plan 059 slice 3: one artifact detail sheet over every place, hidden unless the Hax conversation is open.
+  ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay', id: 'hj-artifact-sheet', order: 20, locale: NS,
+  }, ArtifactSheet)))
 
   for (const place of PLACES) {
     if (place.id === SEARCH.id) continue
@@ -375,6 +380,10 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-ask', order: 30, locale: NS,
   }, AskBox)))
+  // Plan 059 slice 3: one artifact shelf above the composer. Empty until a real artifact is on it.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-artifacts', order: 25, locale: NS,
+  }, ArtifactShelf)))
   // Plan 047 (owner, 22 December): the moving line under the turn that says what Hax is doing this moment.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-live', order: 21, locale: NS,

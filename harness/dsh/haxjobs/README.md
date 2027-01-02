@@ -20,6 +20,7 @@ presets, tools, permissions, schedule, files and models.
 | `dev.patch.yml` | HaxjobsDev's overrides: every tool, log, read and chat on the sandbox copy |
 | `hj-shell/` | The window of 017j: the rail, one page per place, our composer bar and the conversation seats. Plan 033 rewrites it for v3's places; kept running for the live app until then |
 | `hj-data/` | Host half: `GET /haxjobs/read` (read-only `hj --json` commands, a role's papers and story), `POST /haxjobs/answer`, `POST /haxjobs/op` (an `hj` operation, or Hax started on one), the CV PDFs. Plan 033 S1 extends the reads: full `readModel`, `readBank` and a new `readRules`, with the server-side privacy scrub and no raw contact email |
+| `hj-artifacts/` | Host half of conversation artifacts (Plan 059 slice 3): per-person artifact records and versions, the trigger gate, Hax's `artifact` tool, Hax's HaxJobs question tool (from slice 3C) and the `/haxjobs/artifacts` read and action route. Domain stores stay authoritative |
 | `hj-tasks/` | Session projections: `haxjobs.task` (a chat as steps) and `haxjobs.receipt` (each turn's hj writes). Plan 033 S3 ports it as the basis for Under the desk's run view |
 | `hj-context/` | Gives Hax the site guidance for the action in hand, by URL |
 | `hj-sites/` | `site_fill` and the site workflows |
@@ -90,6 +91,11 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
   team member (past, messages, what is happening now), `TeamBoard.jsx` the job columns and Hax's suggestions,
   `TeamDetails.jsx` the right-hand column, and `team-page.js` the words and layout, tested without a browser. Model and
   tokens (`q=team_usage`) are read only when Settings, Appearance, "Technical details on the Team page" is on.
+- **Conversation artifacts** (Plan 059 slice 3): one host plugin, `hj-artifacts`, owns records, versions and the trigger
+  gate in the person's `artifacts/` folder; one artifact host in `hj-shell` mounts the shelf in `conversation.input.dock`
+  and the 430 px detail sheet in `shell.overlay` over one renderer map. The plan is the first vertical: Hax presents or
+  updates it through `artifact`, and the shelf and sheet read it from the real plan. History stays in the sheet; there is
+  no version chrome in the thread.
 - **Reads are kept** (Plan 047): `hj-data/read-cache.mjs` answers a repeated read from memory until a file in the person's
   folder changes, so opening and switching places do not start the same programs again.
 - **Presets:** `hax-lead`; `hax-track-<track>` one per active track; run presets `hax-run-watch`, `hax-run-check`,

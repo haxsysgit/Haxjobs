@@ -34,10 +34,11 @@ export function chatJob(view) {
   const header = Array.isArray(view.headerFacts) ? view.headerFacts : []
   const where = clean((header.find((f) => /^(where|place|location)$/i.test(String(f.label ?? ''))) || {}).value)
   const facts = factsOf(view).filter((f) => f.text !== where)
+  const stands = kept ? 'Kept for later' : aside ? 'Put aside' : view.ended ? [clean(view.ended.words), clean(view.ended.when)].filter(Boolean).join(', ') : alert || statusLine(view) || clean(view.stageLabel)
   const summary = last.length ? last.join(' ') : ask || stands
   return {
     yes, no, later: undecided && Boolean(no), ask,
-    stands: kept ? 'Kept for later' : aside ? 'Put aside' : view.ended ? [clean(view.ended.words), clean(view.ended.when)].filter(Boolean).join(', ') : alert || statusLine(view) || clean(view.stageLabel),
+    stands,
     short: aside ? 'Put aside' : view.ended ? 'Ended' : kept ? 'Kept for later' : alert ? 'Stopped' : clean(view.tabLabel) || clean(view.stageLabel),
     facts, where, summary,
     reasons: undecided && view.fit?.shown ? { good: view.fit.good.slice(0, 2), worry: view.fit.worry.slice(0, 2), unknown: view.fit.unknown.slice(0, 1) } : null,

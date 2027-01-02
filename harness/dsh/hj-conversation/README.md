@@ -22,6 +22,10 @@ fork the client plugin pieces we need, fit them to HaxJobs, and mount them").
   is hidden once a workspace is known (kept only as the no-workspace recovery); DSH's preview badge and
   fish brand fallback are not drawn, leaving the `conversation.hero.brand.mark` seat for HaxJobs.
 - **Copy (`locales.ts`)**: English composer placeholders changed to `Message Hax` / `Ask Hax anything`.
+- **Width axis (`ConversationMainPanel.tsx`)**: the main occurrence passes no `widthControls` local component, so
+  the conversation renders no drag-width handles of its own. `ConversationWidthControls.tsx` stays identical to
+  upstream and unused; the adaptive column (64% of the conversation body, clamped between 680px and 880px) comes
+  from CSS in `harness/dsh/haxjobs/hj-shell/app/v3/chat.css` (Plan 059 slice 3A). The rail keeps its own adjustment.
 
 ## Mount
 

@@ -1,0 +1,35 @@
+/* Plan 059 slice 3: the conversation artifact host. One shelf above the composer and one detail sheet in the shell
+   overlay. Tokens only, from the HaxJobs themes; no literal colour and no green theme of its own. */
+.hj3.hja-shelf-host { background: transparent; color: var(--ink); overflow: visible; }
+.hja-shelf { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }
+.hja-shelf > * { max-width: 700px; }
+.hja-trace { margin: 6px 0 0; font: 400 12.5px/1.45 var(--font-ui); color: var(--ink-3); }
+.hja-trace-bad { color: var(--ink-2); }
+.hja-link { appearance: none; padding: 0; border: 0; background: none; color: var(--blue-ink, var(--action)); font: 600 inherit; cursor: pointer; }
+.hja-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.hja-link:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+
+.hj3.hja-overlay { position: absolute; inset: 0; z-index: 6; background: transparent; color: var(--ink); overflow: hidden; }
+.hja-scrim { position: absolute; inset: 0; background: var(--scrim); }
+.hja-sheet { position: absolute; top: 0; right: 0; bottom: 0; width: 430px; max-width: 100%; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); animation: hja-sheet-in .2s cubic-bezier(.22, 1, .36, 1); }
+.hja-sheet-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 18px 14px 22px; border-bottom: 1px solid var(--rule); }
+.hja-sheet-title { min-width: 0; }
+.hja-sheet-kind { margin: 0 0 4px; display: flex; align-items: center; gap: 6px; font: 500 10px/1.4 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.hja-sheet-kind i { font-style: normal; opacity: .55; }
+.hja-sheet-head h2 { margin: 0; font: 650 19px/1.25 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.hja-close { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin: -4px -6px 0 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.hja-close:hover { background: var(--wash); color: var(--ink); }
+.hja-close:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hja-sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; }
+@keyframes hja-sheet-in { from { transform: translateX(18px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (max-width: 700px) {
+  .hja-sheet { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: min(88vh, 760px); border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 18px 18px 0 0; }
+  .hja-sheet-head { padding: 16px 14px 12px 18px; }
+  .hja-sheet-body { padding: 14px 18px 24px; }
+}
+@media (max-width: 600px) {
+  .hja-shelf { width: calc(100% - 24px); padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hja-sheet { animation: none; }
+}

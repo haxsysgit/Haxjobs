@@ -10,6 +10,7 @@ import { test } from 'node:test'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..', '..', '..')
 const NEEDED = ['hj-sites', 'hj-context']
+const APP_NEEDED = ['hj-sites', 'hj-context', 'hj-artifacts']
 const read = (rel) => readFileSync(join(REPO, rel), 'utf8').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
 
 /** The plugin rows of ours a patch file loads by id, with the file each names, read from beside the patch as DSH does. */
@@ -19,16 +20,16 @@ function plugins(rel) {
   return out
 }
 
-function assertLoads(rel) {
+function assertLoads(rel, needed = NEEDED) {
   const rows = plugins(rel)
-  for (const id of NEEDED) {
+  for (const id of needed) {
     assert.ok(rows[id], `${rel} does not load ${id}`)
     assert.ok(existsSync(rows[id]), `${rel} loads ${id} from ${rows[id]}, which does not exist`)
   }
 }
 
-test('the app (the HaxJobs bundle) loads site_fill and the site guidance from this checkout', () => {
-  assertLoads('harness/dsh/haxjobs/cordis.patch.yml')
+test('the app (the HaxJobs bundle) loads site_fill, the site guidance and artifacts from this checkout', () => {
+  assertLoads('harness/dsh/haxjobs/cordis.patch.yml', APP_NEEDED)
 })
 
 test('a headless Hax live run (hax-live.sh) loads site_fill and the site guidance', () => {

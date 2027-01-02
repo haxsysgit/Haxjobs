@@ -59,6 +59,10 @@
     # Plan 033 S6: the same automatic watch clock as the live app (08:00 and 20:00 London); the sheet can also Run now.
     watchSchedule: true
 
+- id: hj-artifacts
+  config:
+    root: !!js "process.env.HAXJOBS_WORKSPACE || process.env.HOME + '/.haxjobs-dev'"
+
 - id: hj-shell
   config:
     callKey: null

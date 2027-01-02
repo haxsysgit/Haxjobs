@@ -23620,7 +23620,7 @@ function EnterBehaviorRow({ useBusyEnter, setBusyEnter, t: t2 }) {
 }
 
 // src/client/skeleton/ConversationMainPanel.tsx
-var import_react5 = require("react");
+var import_react4 = require("react");
 
 // src/client/contract/snapshot.ts
 var EMPTY_CONVERSATION_SNAPSHOT = {
@@ -23631,9 +23631,6 @@ function conversationPhase(session, conversation) {
   const active = conversation.activeTargets.size > 0 || !session.blank && !session.awaitingFirstTurn || session.running;
   return active ? "active" : session.promptAttempted ? "engaging" : "blank";
 }
-
-// src/client/skeleton/ConversationWidthControls.tsx
-var import_react4 = require("react");
 
 // src/client/skeleton/ConversationRoot.module.css
 var ConversationRoot_default = {
@@ -23672,180 +23669,8 @@ var ConversationRoot_default = {
   heroOptions: "ConversationRoot_heroOptions"
 };
 
-// src/client/skeleton/ConversationWidthControls.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
-var WIDTH_PREF_KEY = "dsh.conversation.contentWidth";
-var CONTENT_MIN = 640;
-var CONTENT_EDGE_BUDGET = 176;
-var WHEEL_DELTA_LINE = 1;
-var WHEEL_DELTA_PAGE = 2;
-var FALLBACK_WHEEL_LINE_PX = 16;
-function readWidthPreference() {
-  const raw = localStorage.getItem(WIDTH_PREF_KEY);
-  if (raw === null) return null;
-  const value = Number(raw);
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
-function resolveContentWidth(columnWidth, preference) {
-  const max = Math.max(CONTENT_MIN, columnWidth - CONTENT_EDGE_BUDGET);
-  if (preference !== null) return Math.min(Math.max(preference, CONTENT_MIN), max);
-  return Math.max(680, Math.min(columnWidth * 0.64, 880));
-}
-function widthPerPixel(body) {
-  const scrollport = body.querySelector("[data-conversation-scroll]");
-  if (scrollport === null) return 2;
-  return Number.parseFloat(getComputedStyle(scrollport).paddingInlineEnd) > 0 ? 1 : 2;
-}
-function wheelDeltaY(event, scrollport) {
-  if (event.deltaMode === WHEEL_DELTA_LINE) {
-    const lineHeight = Number.parseFloat(getComputedStyle(scrollport).lineHeight);
-    return event.deltaY * (Number.isFinite(lineHeight) ? lineHeight : FALLBACK_WHEEL_LINE_PX);
-  }
-  if (event.deltaMode === WHEEL_DELTA_PAGE) return event.deltaY * scrollport.clientHeight;
-  return event.deltaY;
-}
-function WidthHandle(props) {
-  const dragging = (0, import_react4.useRef)(false);
-  const width = (0, import_react4.useRef)(0);
-  const origin = (0, import_react4.useRef)(0);
-  const latest = (0, import_react4.useRef)(0);
-  const applied = (0, import_react4.useRef)(0);
-  const frame = (0, import_react4.useRef)(null);
-  const callbacks = (0, import_react4.useRef)(props);
-  callbacks.current = props;
-  const outwardWidth = () => {
-    const dx = latest.current - applied.current;
-    applied.current = latest.current;
-    const outward = callbacks.current.side === "right" ? dx : -dx;
-    width.current += outward * callbacks.current.scale();
-    return width.current;
-  };
-  const cancelFrame = () => {
-    if (frame.current !== null) {
-      cancelAnimationFrame(frame.current);
-      frame.current = null;
-    }
-  };
-  const onPointerDown = (0, import_react4.useCallback)((event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    origin.current = event.clientX;
-    latest.current = event.clientX;
-    applied.current = event.clientX;
-    width.current = callbacks.current.onStart();
-    dragging.current = true;
-    event.currentTarget.toggleAttribute("data-dragging", true);
-  }, []);
-  const onPointerMove = (0, import_react4.useCallback)((event) => {
-    if (!dragging.current) return;
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--dsh-width-handle-pointer-y", `${event.clientY - box.top}px`);
-    latest.current = event.clientX;
-    frame.current ??= requestAnimationFrame(() => {
-      frame.current = null;
-      callbacks.current.onDrag(outwardWidth());
-    });
-  }, []);
-  const onPointerUp = (0, import_react4.useCallback)((event) => {
-    if (!dragging.current) return;
-    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-    dragging.current = false;
-    event.currentTarget.toggleAttribute("data-dragging", false);
-    event.currentTarget.releasePointerCapture(event.pointerId);
-    cancelFrame();
-    latest.current = event.clientX;
-    if (latest.current !== origin.current) callbacks.current.onCommit(outwardWidth());
-    callbacks.current.onEnd();
-  }, []);
-  const onPointerCancel = (0, import_react4.useCallback)((event) => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    event.currentTarget.toggleAttribute("data-dragging", false);
-    cancelFrame();
-    callbacks.current.onEnd();
-  }, []);
-  const onWheel = (0, import_react4.useCallback)((event) => {
-    const body = event.currentTarget.closest("[data-conversation-content]");
-    if (body === null) return;
-    const scrollport = body.querySelector("[data-conversation-scroll]");
-    if (scrollport === null) return;
-    if (event.ctrlKey || event.deltaY === 0) return;
-    scrollport.scrollBy({ top: wheelDeltaY(event, scrollport) });
-  }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
-    "div",
-    {
-      className: ConversationRoot_default.widthHandle,
-      "data-side": props.side,
-      "data-width-handle": props.side,
-      onPointerDown,
-      onPointerMove,
-      onPointerUp,
-      onPointerCancel,
-      onLostPointerCapture: onPointerCancel,
-      onWheel
-    }
-  );
-}
-function WidthHandles({ container, onStart, onDrag, onCommit, onEnd }) {
-  const scale = (0, import_react4.useCallback)(() => widthPerPixel(container), [container]);
-  return ["left", "right"].map((side) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
-    WidthHandle,
-    {
-      side,
-      onStart,
-      scale,
-      onDrag,
-      onCommit,
-      onEnd
-    },
-    side
-  ));
-}
-function ConversationWidthControls({ container, phase }) {
-  const publishWidths = (0, import_react4.useCallback)((container2, column) => {
-    container2.style.setProperty("--dsh-conversation-column-width", `${column}px`);
-    const preference = readWidthPreference();
-    if (preference === null) container2.style.removeProperty("--dsh-chat-user-width");
-    else container2.style.setProperty("--dsh-chat-user-width", `${resolveContentWidth(column, preference)}px`);
-  }, []);
-  (0, import_react4.useLayoutEffect)(() => {
-    if (container === null) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        for (const size of entry.borderBoxSize) publishWidths(container, Math.round(size.inlineSize));
-      }
-    });
-    observer.observe(container, { box: "border-box" });
-    publishWidths(container, container.offsetWidth);
-    return () => {
-      observer.disconnect();
-    };
-  }, [container, publishWidths]);
-  const onStart = (0, import_react4.useCallback)(() => {
-    if (container === null) return 680;
-    return resolveContentWidth(container.offsetWidth, readWidthPreference());
-  }, [container]);
-  const onDrag = (0, import_react4.useCallback)((width) => {
-    if (container === null) return;
-    container.style.setProperty("--dsh-chat-user-width", `${resolveContentWidth(container.offsetWidth, width)}px`);
-  }, [container]);
-  const onCommit = (0, import_react4.useCallback)((width) => {
-    if (container === null) return;
-    localStorage.setItem(WIDTH_PREF_KEY, `${resolveContentWidth(container.offsetWidth, width)}`);
-  }, [container]);
-  const onEnd = (0, import_react4.useCallback)(() => {
-    if (container !== null) publishWidths(container, container.offsetWidth);
-  }, [container, publishWidths]);
-  if (container === null || phase !== "active") return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(WidthHandles, { container, onStart, onDrag, onCommit, onEnd });
-}
-
 // src/client/skeleton/ConversationMainPanel.tsx
-var import_jsx_runtime10 = require("react/jsx-runtime");
-var CONTENT_SLOTS = { widthControls: ConversationWidthControls };
+var import_jsx_runtime9 = require("react/jsx-runtime");
 var historyOf = (id) => globalThis.__HAXJOBS_HISTORY__?.[id] === true;
 var subscribeHistory = (notify) => {
   window.addEventListener("haxjobs:history", notify);
@@ -23861,30 +23686,28 @@ function ConversationMainPanel(props) {
   const openState = session?.openState;
   const summaryBlank = useSessions((s3) => sessionId === void 0 ? void 0 : s3.byId[sessionId]?.blank);
   const settling = sessionId !== void 0 && shellPhase === "blank" && openState === "loading" && summaryBlank !== true;
-  const hasHistory = (0, import_react5.useSyncExternalStore)(subscribeHistory, () => sessionId !== void 0 && historyOf(sessionId));
+  const hasHistory = (0, import_react4.useSyncExternalStore)(subscribeHistory, () => sessionId !== void 0 && historyOf(sessionId));
   const hero = sessionId === void 0 || shellPhase === "blank" && (openState === "open" || summaryBlank === true) && !hasHistory;
   const phase = settling ? "settling" : hero ? "hero" : "active";
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: ConversationRoot_default.root, "data-phase": phase, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: ConversationRoot_default.root, "data-phase": phase, children: [
     renderSlot("conversation.header", {}),
     renderFactorySlot("conversation.content", {
       variant: "main",
       phase,
       hero,
       onWorkspaceSelected: openWorkspace
-    }, {
-      slots: CONTENT_SLOTS
     })
   ] });
 }
 
 // src/client/skeleton/ConversationRoot.tsx
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function ConversationRoot(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(ConversationMainPanel, { ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(ConversationMainPanel, { ...props });
 }
 
 // src/client/skeleton/ConversationContent.tsx
-var import_react7 = require("react");
+var import_react6 = require("react");
 
 // .vendor/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/types/default-workspace.js
 var DEFAULT_WORKSPACE_DIRECTORY = "default-workspace";
@@ -23893,7 +23716,7 @@ function workspaceDisplayTitle(title, localizedDefault) {
 }
 
 // src/client/skeleton/EmptyHero.tsx
-var import_react6 = require("react");
+var import_react5 = require("react");
 var import_client10 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/skeleton/HeroShell.module.css
@@ -23918,13 +23741,13 @@ var HeroShell_default = {
 };
 
 // src/client/skeleton/EmptyHero.tsx
-var import_jsx_runtime12 = require("react/jsx-runtime");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 function workspaceLabel(cwd) {
   const base = workspaceTitleOf(cwd);
   return base !== "" ? base : cwd;
 }
 function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t: t2 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)(
     "button",
     {
       ref: buttonRef,
@@ -23935,17 +23758,17 @@ function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t: t2 }) {
       "aria-expanded": menuOpen,
       onClick,
       children: [
-        label === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_client10.IconFolderCloseRegular, { className: HeroShell_default.folder, size: 16 }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_client10.IconFolderOpenRegular, { className: HeroShell_default.folder, size: 16 }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: HeroShell_default.workspaceLabel, children: label ?? t2("hero.chooseWorkspace") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(import_client10.IconChevronDownOutlineRegular, { className: HeroShell_default.chevron, size: 12 })
+        label === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_client10.IconFolderCloseRegular, { className: HeroShell_default.folder, size: 16 }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_client10.IconFolderOpenRegular, { className: HeroShell_default.folder, size: 16 }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: HeroShell_default.workspaceLabel, children: label ?? t2("hero.chooseWorkspace") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(import_client10.IconChevronDownOutlineRegular, { className: HeroShell_default.chevron, size: 12 })
       ]
     }
   );
 }
 function HeroShell({ t: t2, renderSlot, headline, children }) {
-  const [hovering, setHovering] = (0, import_react6.useState)(false);
-  const [personRev, setPersonRev] = (0, import_react6.useState)(0);
-  (0, import_react6.useEffect)(() => {
+  const [hovering, setHovering] = (0, import_react5.useState)(false);
+  const [personRev, setPersonRev] = (0, import_react5.useState)(0);
+  (0, import_react5.useEffect)(() => {
     const onPerson = () => {
       setPersonRev((value) => value + 1);
     };
@@ -23958,10 +23781,10 @@ function HeroShell({ t: t2, renderSlot, headline, children }) {
   void personRev;
   const custom = globalThis.__HAXJOBS_HERO__;
   const greeting = typeof custom === "string" && custom.trim() !== "" ? custom.trim() : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.root, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.stack, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: HeroShell_default.headline, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: HeroShell_default.root, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: HeroShell_default.stack, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: HeroShell_default.headline, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           "span",
           {
             className: HeroShell_default.fishHitbox,
@@ -23976,16 +23799,16 @@ function HeroShell({ t: t2, renderSlot, headline, children }) {
             children: renderSlot("conversation.hero.brand.mark", { size: 40 })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: HeroShell_default.titleGroup, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: headline ?? greeting ?? t2("hero.headline") }) })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: HeroShell_default.titleGroup, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { children: headline ?? greeting ?? t2("hero.headline") }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: HeroShell_default.body })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: HeroShell_default.body })
     ] }),
     children
   ] });
 }
 
 // src/client/skeleton/ConversationContent.tsx
-var import_jsx_runtime13 = require("react/jsx-runtime");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function ConversationSessionView({ renderSlot }) {
   return renderSlot("conversation.session", {});
 }
@@ -24013,17 +23836,17 @@ function ConversationContent(props) {
   const session = useSession((snapshot2) => snapshot2);
   const Views = useFactorySlot("views", ConversationSessionView);
   const WidthControls = useFactorySlot("widthControls", NoConversationWidthControls);
-  const [body, setBody] = (0, import_react7.useState)(null);
+  const [body, setBody] = (0, import_react6.useState)(null);
   const pendingInteraction = useSessionStatus((snapshot2) => sessionId === void 0 ? void 0 : snapshot2.get(sessionId)?.pendingInteraction);
   const inputState = useInput((s3) => s3);
   const cwd = useSessions((s3) => sessionId === void 0 ? void 0 : s3.byId[sessionId]?.cwd);
   const workspaces = useWorkspaces((s3) => s3);
   const composerBlock = useComposerBlock((block) => block);
-  const [pickerOpen, setPickerOpen] = (0, import_react7.useState)(false);
-  const [pendingWorkspaceId, setPendingWorkspaceId] = (0, import_react7.useState)();
-  const pickerAnchor = (0, import_react7.useRef)(null);
-  const seatObserver = (0, import_react7.useRef)(null);
-  const seatResizeRef = (0, import_react7.useCallback)((seat) => {
+  const [pickerOpen, setPickerOpen] = (0, import_react6.useState)(false);
+  const [pendingWorkspaceId, setPendingWorkspaceId] = (0, import_react6.useState)();
+  const pickerAnchor = (0, import_react6.useRef)(null);
+  const seatObserver = (0, import_react6.useRef)(null);
+  const seatResizeRef = (0, import_react6.useCallback)((seat) => {
     seatObserver.current?.disconnect();
     seatObserver.current = null;
     const scroller = seat?.parentElement ?? null;
@@ -24053,7 +23876,7 @@ function ConversationContent(props) {
   const pendingWorkspace = workspaces.items.find(
     (workspace) => workspace.workspaceId === pendingWorkspaceId
   );
-  (0, import_react7.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (pendingWorkspaceId === void 0) return;
     if (sessionWorkspace?.workspaceId === pendingWorkspaceId || workspaces.phase === "ready" && pendingWorkspace === void 0) {
       setPendingWorkspaceId(void 0);
@@ -24062,11 +23885,11 @@ function ConversationContent(props) {
   const zone = session === void 0 || inputState === void 0 ? void 0 : { session, input: inputState };
   const storedChipTitle = pendingWorkspace?.title ?? (sessionId === void 0 ? void 0 : sessionWorkspace?.title ?? (workspaces.phase === "ready" || cwd === void 0 || cwd === "" ? void 0 : workspaceLabel(cwd)));
   const chipTitle = storedChipTitle === void 0 ? void 0 : workspaceDisplayTitle(storedChipTitle, t2("workspace.defaultName"));
-  const toggleWorkspacePicker = (0, import_react7.useCallback)(() => {
+  const toggleWorkspacePicker = (0, import_react6.useCallback)(() => {
     setPickerOpen((open) => !open);
   }, []);
-  const heroWorkspaceRow = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: ConversationRoot_default.heroWorkspaceRow, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
+  const heroWorkspaceRow = /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: ConversationRoot_default.heroWorkspaceRow, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
       WorkspaceChip,
       {
         buttonRef: pickerAnchor,
@@ -24106,8 +23929,8 @@ function ConversationContent(props) {
       }
     } : blocked ? { blocked: composerBlock, placeholder: composerBlock.reason } : hero ? { placeholder: t2("placeholder.hero") } : {}
   });
-  const composerBar = /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: clsx_default(ConversationRoot_default.composerStack, hero && ConversationRoot_default.composerHero), children: [
-    hero && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(HeroShell, { t: t2, renderSlot, headline: props.headline }),
+  const composerBar = /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: clsx_default(ConversationRoot_default.composerStack, hero && ConversationRoot_default.composerHero), children: [
+    hero && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(HeroShell, { t: t2, renderSlot, headline: props.headline }),
     hero && inert && heroWorkspaceRow,
     zone !== void 0 && renderSlot("conversation.input.dock", zone),
     inputBar
@@ -24117,8 +23940,8 @@ function ConversationContent(props) {
     { sessionId, session, pendingInteraction },
     { fallback: composerBar, fallbackOnly: sessionId === void 0, overlay: true }
   );
-  const composerSeat = /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { ref: seatResizeRef, className: ConversationRoot_default.composerSeat, "data-composer-seat": "", "data-conversation-region": "composer", children: composer });
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(
+  const composerSeat = /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { ref: seatResizeRef, className: ConversationRoot_default.composerSeat, "data-composer-seat": "", "data-conversation-region": "composer", children: composer });
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(
     "div",
     {
       ref: setBody,
@@ -24130,16 +23953,16 @@ function ConversationContent(props) {
       "data-content-phase": phase,
       children: [
         renderSlot("conversation.hero.frame", { hero: hero && props.variant !== "embedded" }, {
-          children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: ConversationRoot_default.scrollBody, "data-conversation-scroll": "", children: [
+          children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: ConversationRoot_default.scrollBody, "data-conversation-scroll": "", children: [
             sessionId === void 0 ? null : renderSlot("conversation.history.before", {
               renderSessionView: () => renderSlot("conversation.session", {}),
               scopeProvider: SessionProvider
             }),
-            sessionId === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(Views, {}),
+            sessionId === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(Views, {}),
             composerSeat
           ] })
         }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(WidthControls, { container: body, phase })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(WidthControls, { container: body, phase })
       ]
     }
   );
@@ -24151,21 +23974,21 @@ function ConversationPanel({ renderSlot }) {
 }
 
 // src/client/skeleton/ConversationHeader.tsx
-var import_jsx_runtime14 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 function ConversationHeader({ sessionId, useSession, useConversation, renderSlot }) {
   const session = useSession((s3) => s3);
   const conversation = useConversation((s3) => s3);
   const blank = session === void 0 || conversation === void 0 || session.blank && conversationPhase(session, conversation) === "blank";
   return renderSlot("conversation.header.frame", {}, {
-    children: /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("header", { className: clsx_default(ConversationRoot_default.header, blank && ConversationRoot_default.headerBlank), "data-window-drag": true, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.headerLeading, "data-conversation-header-leading": "", children: renderSlot("conversation.header.leading", {}) }),
-      sessionId === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.titleRow }) : renderSlot("conversation.session.header", { hideChrome: blank })
+    children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("header", { className: clsx_default(ConversationRoot_default.header, blank && ConversationRoot_default.headerBlank), "data-window-drag": true, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: ConversationRoot_default.headerLeading, "data-conversation-header-leading": "", children: renderSlot("conversation.header.leading", {}) }),
+      sessionId === void 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: ConversationRoot_default.titleRow }) : renderSlot("conversation.session.header", { hideChrome: blank })
     ] })
   });
 }
 
 // src/client/skeleton/ConversationSession.tsx
-var import_react9 = require("react");
+var import_react8 = require("react");
 var import_client11 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/view-selection.ts
@@ -24193,8 +24016,8 @@ function createViewPins() {
 }
 
 // src/client/skeleton/DefaultConversationViews.tsx
-var import_react8 = require("react");
-var import_jsx_runtime15 = require("react/jsx-runtime");
+var import_react7 = require("react");
+var import_jsx_runtime14 = require("react/jsx-runtime");
 function DefaultConversationViews({
   view,
   useSession,
@@ -24217,7 +24040,7 @@ function DefaultConversationViews({
   const session = useSession((s3) => s3);
   const conversation = useConversation((s3) => s3);
   const viewRequest = useStore((s3) => restoredViewRequest(s3.viewRequest));
-  (0, import_react8.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     const unbindDraftPersistence = bindDraftPersistence(actions.setDraft);
     inputActions.persistDraft();
     return () => {
@@ -24226,7 +24049,7 @@ function DefaultConversationViews({
   }, [inputActions]);
   if (session.blank && conversationPhase(session, conversation) === "blank") return null;
   const viewId = view ?? active?.id;
-  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: ConversationRoot_default.viewArea, children: viewId !== void 0 && renderSlot("conversation.view", {
+  return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: ConversationRoot_default.viewArea, children: viewId !== void 0 && renderSlot("conversation.view", {
     inspectCall,
     inspectRequest,
     viewRequest,
@@ -24236,16 +24059,16 @@ function DefaultConversationViews({
 }
 
 // src/client/skeleton/ConversationSession.tsx
-var import_jsx_runtime16 = require("react/jsx-runtime");
+var import_jsx_runtime15 = require("react/jsx-runtime");
 function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, renderSlot }) {
-  const [open, setOpen] = (0, import_react9.useState)(false);
-  const onDismiss = (0, import_react9.useCallback)(() => {
+  const [open, setOpen] = (0, import_react8.useState)(false);
+  const onDismiss = (0, import_react8.useCallback)(() => {
     setOpen(false);
   }, []);
-  const toggleMenu = (0, import_react9.useCallback)(() => {
+  const toggleMenu = (0, import_react8.useCallback)(() => {
     setOpen((value) => !value);
   }, []);
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
     import_client11.Menu,
     {
       open,
@@ -24254,7 +24077,7 @@ function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, render
       autoFocus: true,
       className: ConversationRoot_default.viewsMoreAnchor,
       listClassName: ConversationRoot_default.viewsMoreMenu,
-      anchor: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_client11.Tooltip, { label, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+      anchor: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_client11.Tooltip, { label, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         import_client11.Button,
         {
           size: "sm",
@@ -24263,7 +24086,7 @@ function ViewsMoreMenu({ label, current, entries, onOpen, onPinnedChange, render
           "aria-haspopup": "menu",
           "aria-expanded": open,
           onClick: toggleMenu,
-          children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_client11.IconEllipsisOutlineRegular, { size: 13 })
+          children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_client11.IconEllipsisOutlineRegular, { size: 13 })
         }
       ) }),
       children: renderSlot("conversation.session.header.views.actions", { entries, onOpen, onPinnedChange, onDismiss })
@@ -24280,7 +24103,7 @@ function labelNeedsTooltip(label) {
   return width > TAB_LABEL_MAX_WIDTH;
 }
 function ViewTabLabel({ label }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(import_client11.Tooltip, { label, portal: true, disabled: !labelNeedsTooltip(label), children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: ConversationRoot_default.tabLabel, children: label }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(import_client11.Tooltip, { label, portal: true, disabled: !labelNeedsTooltip(label), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: ConversationRoot_default.tabLabel, children: label }) });
 }
 function deriveAncestry(list, id) {
   const chain = [];
@@ -24331,13 +24154,13 @@ function ConversationSessionHeader({
   const unpinned = useEntryPins((ids) => ids);
   const hasEntryActions = useEntryActions((registered) => registered);
   const showTabs = !hideChrome && tabs.length > 1;
-  const tabRow = (0, import_react9.useRef)(null);
-  const [visibleViewLimit, setVisibleViewLimit] = (0, import_react9.useState)(Number.POSITIVE_INFINITY);
-  (0, import_react9.useEffect)(() => {
+  const tabRow = (0, import_react8.useRef)(null);
+  const [visibleViewLimit, setVisibleViewLimit] = (0, import_react8.useState)(Number.POSITIVE_INFINITY);
+  (0, import_react8.useEffect)(() => {
     const row = tabRow.current;
     if (row === null || !hasEntryActions || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
-      (0, import_react9.startTransition)(() => {
+      (0, import_react8.startTransition)(() => {
         for (const entry of entries) {
           for (const size of entry.borderBoxSize) setVisibleViewLimit(Math.max(1, Math.floor((Math.round(size.inlineSize) - 48) / 120)));
         }
@@ -24348,7 +24171,7 @@ function ConversationSessionHeader({
       observer.disconnect();
     };
   }, [showTabs, hasEntryActions]);
-  const { visibleTabs, moreTabs } = (0, import_react9.useMemo)(() => {
+  const { visibleTabs, moreTabs } = (0, import_react8.useMemo)(() => {
     const preferred = [
       ...tabs.filter((tab) => tab.id === FIXED_VIEW_ID),
       ...tabs.filter((tab) => tab.id !== FIXED_VIEW_ID && !unpinned.includes(tab.id))
@@ -24358,14 +24181,14 @@ function ConversationSessionHeader({
     return { visibleTabs: visibleTabs2, moreTabs: tabs.filter((tab) => !visibleIds.has(tab.id)) };
   }, [tabs, unpinned, hasEntryActions, visibleViewLimit]);
   const currentInMore = moreTabs.some((tab) => tab.id === active?.id);
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: ConversationRoot_default.titleRow, children: [
-      !hideChrome && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: ConversationRoot_default.titleCluster, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("nav", { className: ConversationRoot_default.crumbs, "aria-label": t2("session.hierarchy"), children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: ConversationRoot_default.titleRow, children: [
+      !hideChrome && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: ConversationRoot_default.titleCluster, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("nav", { className: ConversationRoot_default.crumbs, "aria-label": t2("session.hierarchy"), children: [
             ancestry.map((summary, index) => {
               const last = index === ancestry.length - 1;
-              const title = last ? /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: clsx_default(ConversationRoot_default.crumb, ConversationRoot_default.crumbCurrent), children: summary.displayTitle }) : /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+              const title = last ? /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: clsx_default(ConversationRoot_default.crumb, ConversationRoot_default.crumbCurrent), children: summary.displayTitle }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
                 "button",
                 {
                   type: "button",
@@ -24384,13 +24207,13 @@ function ConversationSessionHeader({
                   open(summary.id);
                 } }
               };
-              return /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("span", { className: ConversationRoot_default.crumbSeg, ...getTriggerProps({ kind: "session", value: { sessionId: summary.id, displayTitle: summary.displayTitle } }), children: [
-                index > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: ConversationRoot_default.crumbSep, children: "/" }),
+              return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("span", { className: ConversationRoot_default.crumbSeg, ...getTriggerProps({ kind: "session", value: { sessionId: summary.id, displayTitle: summary.displayTitle } }), children: [
+                index > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: ConversationRoot_default.crumbSep, children: "/" }),
                 lineage ? summary.subagent ? renderSlot(
                   "conversation.session.header.lineage",
                   lineageOwner,
                   { fallback: title }
-                ) : /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
+                ) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
                   title,
                   renderSlot(
                     "conversation.session.header.lineage",
@@ -24400,11 +24223,11 @@ function ConversationSessionHeader({
                 ] }) : title
               ] }, summary.id);
             }),
-            ancestry.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("span", { className: ConversationRoot_default.crumbCurrent, children: sessionId })
+            ancestry.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: ConversationRoot_default.crumbCurrent, children: sessionId })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: ConversationRoot_default.headerActions, children: renderSlot("conversation.session.header.actions", {}) })
+          /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: ConversationRoot_default.headerActions, children: renderSlot("conversation.session.header.actions", {}) })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: ConversationRoot_default.headerUtilities, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: ConversationRoot_default.headerUtilities, children: [
           renderSlot("conversation.session.header.utilities", {}),
           renderFactorySlot("contextMenu.button", {
             target: { kind: "sessionHeader", value: { sessionId } },
@@ -24413,12 +24236,12 @@ function ConversationSessionHeader({
           })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: ConversationRoot_default.headerCorner, "data-conversation-header-corner": "", children: renderSlot("conversation.session.header.corner", {}) })
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: ConversationRoot_default.headerCorner, "data-conversation-header-corner": "", children: renderSlot("conversation.session.header.corner", {}) })
     ] }),
     showTabs && // data-conversation-tabs: marks the tab strip, which the window-chrome
     // geometry and the browser coverage lane anchor on.
-    /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { ref: tabRow, className: ConversationRoot_default.tabs, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: ConversationRoot_default.viewTabs, role: "tablist", "data-conversation-tabs": "", children: visibleTabs.map((viewTab) => /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { ref: tabRow, className: ConversationRoot_default.tabs, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: ConversationRoot_default.viewTabs, role: "tablist", "data-conversation-tabs": "", children: visibleTabs.map((viewTab) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         "button",
         {
           type: "button",
@@ -24428,11 +24251,11 @@ function ConversationSessionHeader({
           onClick: () => {
             selectView(viewTab.id);
           },
-          children: /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(ViewTabLabel, { label: viewTab.label })
+          children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(ViewTabLabel, { label: viewTab.label })
         },
         viewTab.id
       )) }),
-      hasEntryActions && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
+      hasEntryActions && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
         ViewsMoreMenu,
         {
           label: t2("session.moreViews"),
@@ -24452,23 +24275,23 @@ function ConversationSessionHeader({
   ] });
 }
 function ConversationSession(props) {
-  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(DefaultConversationViews, { ...props });
+  return /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(DefaultConversationViews, { ...props });
 }
 
 // src/client/skeleton/InputBar.tsx
-var import_react12 = require("react");
+var import_react11 = require("react");
 var import_client14 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/input/editor/DraftEditor.tsx
-var import_react11 = require("react");
+var import_react10 = require("react");
 var import_client12 = require("@deepseek-ai/dsh-client-ui-primitives/client");
 
 // src/client/input/editor/ComposerContentEditable.tsx
-var import_react10 = require("react");
-var import_jsx_runtime17 = require("react/jsx-runtime");
+var import_react9 = require("react");
+var import_jsx_runtime16 = require("react/jsx-runtime");
 function ComposerContentEditable({ editor, editable, ...rest }) {
-  const ref = (0, import_react10.useRef)(null);
-  (0, import_react10.useLayoutEffect)(() => {
+  const ref = (0, import_react9.useRef)(null);
+  (0, import_react9.useLayoutEffect)(() => {
     const el2 = ref.current;
     if (editor === null || el2 === null) return;
     editor.setRootElement(el2);
@@ -24476,10 +24299,10 @@ function ComposerContentEditable({ editor, editable, ...rest }) {
       editor.setRootElement(null);
     };
   }, [editor]);
-  (0, import_react10.useLayoutEffect)(() => {
+  (0, import_react9.useLayoutEffect)(() => {
     if (editor !== null) editor.setEditable(editable);
   }, [editor, editable]);
-  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime16.jsx)(
     "div",
     {
       ref,
@@ -24496,7 +24319,7 @@ function ComposerContentEditable({ editor, editable, ...rest }) {
 // src/client/input/editor/DecoratorPortals.tsx
 var React = __toESM(require("react"), 1);
 var import_react_dom = require("react-dom");
-var import_jsx_runtime18 = require("react/jsx-runtime");
+var import_jsx_runtime17 = require("react/jsx-runtime");
 function DecoratorPortals({ editor }) {
   const [decorators, setDecorators] = React.useState(
     () => editor === null ? {} : editor.getDecorators()
@@ -24509,14 +24332,14 @@ function DecoratorPortals({ editor }) {
     });
   }, [editor]);
   if (editor === null) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(import_jsx_runtime18.Fragment, { children: Object.entries(decorators).map(([key, jsx20]) => {
+  return /* @__PURE__ */ (0, import_jsx_runtime17.jsx)(import_jsx_runtime17.Fragment, { children: Object.entries(decorators).map(([key, jsx19]) => {
     const el2 = editor.getElementByKey(key);
-    return el2 === null ? null : (0, import_react_dom.createPortal)(jsx20, el2, key);
+    return el2 === null ? null : (0, import_react_dom.createPortal)(jsx19, el2, key);
   }) });
 }
 
 // src/client/input/editor/DraftEditor.tsx
-var import_jsx_runtime19 = require("react/jsx-runtime");
+var import_jsx_runtime18 = require("react/jsx-runtime");
 function DraftEditor({
   classNames: css,
   editor,
@@ -24534,9 +24357,9 @@ function DraftEditor({
   placeholderSessionId,
   renderSlotChain
 }) {
-  const placeholderId = (0, import_react11.useId)();
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { ref: scrollRef, className: css.scroll, "data-input-scroll": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(import_client12.HoverCardGroup, { className: css.grow, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+  const placeholderId = (0, import_react10.useId)();
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { ref: scrollRef, className: css.scroll, "data-input-scroll": true, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_client12.HoverCardGroup, { className: css.grow, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
       ComposerContentEditable,
       {
         editor: workspaceTrigger ? null : editor,
@@ -24554,8 +24377,8 @@ function DraftEditor({
         style: hint === null ? void 0 : { "--dsh-composer-hint": JSON.stringify(hint) }
       }
     ),
-    showPlaceholder && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { id: placeholderId, "aria-hidden": true, className: css.placeholder, "data-composer-placeholder": true, children: placeholderSessionId === void 0 ? placeholderText : renderSlotChain("conversation.input.placeholder", { sessionId: placeholderSessionId }, { fallback: placeholderText }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(DecoratorPortals, { editor: workspaceTrigger ? null : editor })
+    showPlaceholder && /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { id: placeholderId, "aria-hidden": true, className: css.placeholder, "data-composer-placeholder": true, children: placeholderSessionId === void 0 ? placeholderText : renderSlotChain("conversation.input.placeholder", { sessionId: placeholderSessionId }, { fallback: placeholderText }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(DecoratorPortals, { editor: workspaceTrigger ? null : editor })
   ] }) });
 }
 
@@ -25072,8 +24895,8 @@ var InputBar_default = {
 };
 
 // src/client/skeleton/InputBar.tsx
-var import_jsx_runtime20 = require("react/jsx-runtime");
-var InputBar = (0, import_react12.memo)(function InputBar2({
+var import_jsx_runtime19 = require("react/jsx-runtime");
+var InputBar = (0, import_react11.memo)(function InputBar2({
   useSession,
   useInput,
   inputActions,
@@ -25118,8 +24941,8 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
   const stopAction = cancelDenied ? void 0 : stop;
   void useLexicon;
   const commandMenuOpen = useMenuLauncher((source) => source === "command");
-  const [activity, setActivity] = (0, import_react12.useState)(false);
-  (0, import_react12.useEffect)(() => {
+  const [activity, setActivity] = (0, import_react11.useState)(false);
+  (0, import_react11.useEffect)(() => {
     setActivity(false);
   }, [sessionId]);
   const promptError = useSession((s3) => s3.promptError) ?? null;
@@ -25135,26 +24958,26 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
   const live = input !== void 0 && keyboard !== void 0 && inputActions !== void 0;
   const draft = input?.draft ?? "";
   const editor = keyboard?.editor ?? null;
-  const attachments = (0, import_react12.useMemo)(
+  const attachments = (0, import_react11.useMemo)(
     () => input === void 0 || resolveDraftAttachments === void 0 ? [] : resolveDraftAttachments(input.attachmentIds),
     [resolveDraftAttachments, input?.attachmentIds]
   );
   const empty = draft.trim() === "" && attachments.length === 0;
   const uploads = useFileUploads((snapshot2) => snapshot2);
   const uploadsPending = attachments.some((attachment) => attachment.kind === "file" ? uploads[attachment.id]?.status !== "ready" : uploads[attachment.id] !== void 0 && uploads[attachment.id]?.status !== "ready");
-  const [toast, setToast] = (0, import_react12.useState)(null);
-  const toastSeq = (0, import_react12.useRef)(0);
-  const showToast = (0, import_react12.useCallback)((text) => {
+  const [toast, setToast] = (0, import_react11.useState)(null);
+  const toastSeq = (0, import_react11.useRef)(0);
+  const showToast = (0, import_react11.useCallback)((text) => {
     toastSeq.current += 1;
     setToast({ seq: toastSeq.current, text });
   }, []);
-  const dismissToast = (0, import_react12.useCallback)(() => {
+  const dismissToast = (0, import_react11.useCallback)(() => {
     setToast(null);
   }, []);
   const imageLimits = useProjection("imageLimits");
   const failedUpload = attachments.map((attachment) => uploads[attachment.id]).find((upload) => upload?.status === "error");
   const uploadsHeldText = failedUpload?.status !== "error" ? t2("file.stillUploading") : failedUpload.reason === void 0 ? t2("file.uploadFailed") : attachmentErrorText(t2, failedUpload.reason, imageLimits);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (promptError === null) return;
     const { error } = promptError;
     if (error.code === "session/writer-held") {
@@ -25163,17 +24986,17 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
     }
     showToast(error.code === "session/attachment-invalid" || error.code === "subagent/attachment-invalid" ? attachmentErrorText(t2, error.details.reason, imageLimits) : `${error.message} (${error.code})`);
   }, [promptError, showToast, t2, imageLimits]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (notice?.level === "error") showToast(notice.text);
   }, [notice, showToast]);
-  const rowRef = (0, import_react12.useRef)(null);
-  (0, import_react12.useLayoutEffect)(() => {
+  const rowRef = (0, import_react11.useRef)(null);
+  (0, import_react11.useLayoutEffect)(() => {
     const row = rowRef.current;
     if (row === null) return;
     return observeControlRow(row);
   }, []);
-  const cardRef = (0, import_react12.useRef)(null);
-  const scrollRef = (0, import_react12.useRef)(null);
+  const cardRef = (0, import_react11.useRef)(null);
+  const scrollRef = (0, import_react11.useRef)(null);
   const continuable = subagent?.address.mode === "continuable";
   const disabled = removed || inert || !live || blocked !== void 0;
   const locked = disabled;
@@ -25184,7 +25007,7 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
   const editable = live && !locked && !machineBusy;
   const steeringAvailable = subagent === null || subagent.address.mode === "continuable";
   const canSteerQueue = !locked && !machineBusy && !commandMenuOpen && empty && running && steeringAvailable && input.queue.length > 0;
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (input === void 0 || inputActions === void 0) return;
     if (attachments.length !== input.attachmentIds.length) {
       inputActions.pruneAttachments(attachments.map((attachment) => attachment.id));
@@ -25193,13 +25016,13 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
   const revealSelection = () => {
     revealDraftSelection(scrollRef);
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (locked || editor === null) return;
     if (mobile) return;
     focusDraftEditor(editor, revealSelection);
   }, [locked, sessionId, editor, mobile]);
-  const busyPhaseSeen = (0, import_react12.useRef)(false);
-  (0, import_react12.useEffect)(() => {
+  const busyPhaseSeen = (0, import_react11.useRef)(false);
+  (0, import_react11.useEffect)(() => {
     if (machineBusy) {
       busyPhaseSeen.current = true;
       return;
@@ -25214,14 +25037,14 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
       focusDraftEditor(editor, revealSelection);
     }
   }, [machineBusy]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (locked || draft === "") return;
     revealSelection();
   }, [draft !== ""]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     return installDraftWheel(scrollRef);
   }, []);
-  const intakeFiles = (0, import_react12.useCallback)((files, directories) => {
+  const intakeFiles = (0, import_react11.useCallback)((files, directories) => {
     if (uploadDenied || locked || machineBusy || subagent !== null && !continuable || addFiles === void 0 || files.length === 0) return;
     const rejected = (() => {
       if (continuable && files.some((file) => directories?.has(file) || !isImageMediaType(file.type))) {
@@ -25247,13 +25070,13 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
     if (rejected !== null) showToast(rejected);
   }, [uploadDenied, locked, machineBusy, subagent, continuable, addFiles, attachments, imageLimits, showToast, t2]);
   const canAcceptDrop = !uploadDenied && (subagent === null || continuable) && !locked && !machineBusy && addFiles !== void 0;
-  const fileInputRef = (0, import_react12.useRef)(null);
+  const fileInputRef = (0, import_react11.useRef)(null);
   const onPickFiles = (e2) => {
     const picked = e2.target.files === null ? [] : [...e2.target.files];
     e2.target.value = "";
     if (picked.length > 0) intakeFiles(picked);
   };
-  const gate = (0, import_react12.useRef)({
+  const gate = (0, import_react11.useRef)({
     locked,
     machineBusy,
     canSteerQueue,
@@ -25279,19 +25102,19 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
     showToast,
     canAcceptDrop
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (keyboard === void 0) return;
     return installDraftFilePicker(keyboard, gate, fileInputRef);
   }, [keyboard]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (editor === null || keyboard === void 0) return;
     return installDraftKeymap(editor, keyboard, gate);
   }, [editor, keyboard]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (editor === null) return;
     return installDraftKeyboardDismissal(editor, cardRef);
   }, [editor]);
-  (0, import_react12.useEffect)(() => registerFileIntake({
+  (0, import_react11.useEffect)(() => registerFileIntake({
     // The card is an unconditional descendant attached before this effect.
     card: cardRef.current,
     occurrence,
@@ -25314,7 +25137,7 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
     e2.preventDefault();
     if (document.activeElement !== editor.getRootElement()) focusDraftEditor(editor, revealSelection);
   };
-  const onWorkspaceKeyDown = (0, import_react12.useCallback)((e2) => {
+  const onWorkspaceKeyDown = (0, import_react11.useCallback)((e2) => {
     if (!workspaceTrigger) return;
     if (e2.key === "Enter" || e2.key === " ") {
       e2.preventDefault();
@@ -25350,19 +25173,19 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
     return translated !== hintKey ? translated : rawHint;
   })();
   const placeholderText = placeholder ?? (disabled ? t2("placeholder.unavailable") : canSteerQueue ? t2("placeholder.steerQueue") : planActive ? t2("placeholder.plan") : t2("placeholder.default"));
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: clsx_default(InputBar_default.root, variant === "hero" && InputBar_default.hero), "data-hj-composer": variant ?? "composer", children: [
-    toast !== null && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: clsx_default(InputBar_default.root, variant === "hero" && InputBar_default.hero), "data-hj-composer": variant ?? "composer", children: [
+    toast !== null && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
       import_client14.Toast,
       {
         text: toast.text,
-        icon: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.IconWarningOutlineRegular, {}),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.IconWarningOutlineRegular, {}),
         anchor: cardRef.current,
         onDone: dismissToast
       },
       toast.seq
     ),
-    notice?.level === "info" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.notice, role: "status", children: notice.text }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+    notice?.level === "info" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: InputBar_default.notice, role: "status", children: notice.text }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
       "div",
       {
         ref: cardRef,
@@ -25375,8 +25198,8 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
         } : void 0,
         onMouseDown: onCardMouseDown,
         children: [
-          sessionId !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.overlayAnchor, "data-composer-overlay": true, children: renderSlot("conversation.input.overlay", {}) }),
-          accessory !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.accessory, children: accessory }),
+          sessionId !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: InputBar_default.overlayAnchor, "data-composer-overlay": true, children: renderSlot("conversation.input.overlay", {}) }),
+          accessory !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: InputBar_default.accessory, children: accessory }),
           renderSlot("conversation.input.attachments", {
             attachments,
             canAcceptDrop,
@@ -25394,7 +25217,7 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
               size: imageSizeText(imageLimits.maxImageBytes)
             }
           }),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
             DraftEditor,
             {
               classNames: InputBar_default,
@@ -25414,9 +25237,9 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
               showPlaceholder: draft === "" && attachments.length === 0 && !claimActive
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { ref: rowRef, className: InputBar_default.row, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: InputBar_default.tools, hidden: activity, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.Tooltip, { label: "Attach files or images", side: "top", delayMs: 500, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { ref: rowRef, className: InputBar_default.row, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: InputBar_default.tools, hidden: activity, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.Tooltip, { label: "Attach files or images", side: "top", delayMs: 500, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 "button",
                 {
                   type: "button",
@@ -25427,10 +25250,10 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
                   onClick: () => {
                     fileInputRef.current?.click();
                   },
-                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.IconPlusOutlineMedium, { size: 14 })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.IconPlusOutlineMedium, { size: 14 })
                 }
               ) }),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 "input",
                 {
                   ref: fileInputRef,
@@ -25442,12 +25265,12 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
                   onChange: onPickFiles
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.modes, children: sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }) })
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: InputBar_default.modes, children: sessionId === void 0 ? null : renderSlot("conversation.input.permission", { locked }) })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: clsx_default(InputBar_default.trailing, activity && InputBar_default.trailingActive), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: InputBar_default.standardControls, hidden: activity, children: input === void 0 || sessionId === void 0 ? null : renderSlot("conversation.input.right", {}) }),
-              input === void 0 || sessionId === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: activity ? InputBar_default.activityExpanded : InputBar_default.activity, children: renderSlot("conversation.input.activity", { locked, onActiveChange: setActivity }) }),
-              interruptible && !cancelDenied && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.Tooltip, { label: t2("input.stop"), shortcutKeys: stopKeys, side: "top", delayMs: 500, disabled: stopAction === void 0, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: clsx_default(InputBar_default.trailing, activity && InputBar_default.trailingActive), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: InputBar_default.standardControls, hidden: activity, children: input === void 0 || sessionId === void 0 ? null : renderSlot("conversation.input.right", {}) }),
+              input === void 0 || sessionId === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: activity ? InputBar_default.activityExpanded : InputBar_default.activity, children: renderSlot("conversation.input.activity", { locked, onActiveChange: setActivity }) }),
+              interruptible && !cancelDenied && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.Tooltip, { label: t2("input.stop"), shortcutKeys: stopKeys, side: "top", delayMs: 500, disabled: stopAction === void 0, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 "button",
                 {
                   type: "button",
@@ -25456,10 +25279,10 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
                   disabled: stopAction === void 0,
                   onMouseDown: keepFocus,
                   onClick: stopAction,
-                  children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("rect", { x: "3", y: "3", width: "10", height: "10", rx: "3", fill: "currentColor" }) })
+                  children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("rect", { x: "3", y: "3", width: "10", height: "10", rx: "3", fill: "currentColor" }) })
                 }
               ) }),
-              (primaryStops ? cancelDenied : promptDenied) ? null : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.Tooltip, { label: primaryStops ? t2("input.stop") : primaryLabel, shortcutKeys: primaryStops ? stopKeys : void 0, side: "top", delayMs: 500, disabled: primaryDisabled, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+              (primaryStops ? cancelDenied : promptDenied) ? null : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.Tooltip, { label: primaryStops ? t2("input.stop") : primaryLabel, shortcutKeys: primaryStops ? stopKeys : void 0, side: "top", delayMs: 500, disabled: primaryDisabled, portal: true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
                 "button",
                 {
                   type: "button",
@@ -25470,10 +25293,10 @@ var InputBar = (0, import_react12.memo)(function InputBar2({
                   disabled: primaryDisabled,
                   onMouseDown: keepFocus,
                   onClick: onPrimary,
-                  children: primaryStops ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("rect", { x: "3", y: "3", width: "10", height: "10", rx: "3", fill: "currentColor" }) }) : sending ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("svg", { className: InputBar_default.sendingSpinner, viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("circle", { cx: "8", cy: "8", r: "6", fill: "none", stroke: "currentColor", strokeOpacity: "0.35", strokeWidth: "2" }),
-                    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M8 2a6 6 0 0 1 6 6", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" })
-                  ] }) : primaryRetries ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(import_client14.IconTriangleRightFillRegular, { size: 16, className: InputBar_default.continueIcon }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("path", { d: "M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z", fill: "currentColor" }) })
+                  children: primaryStops ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("rect", { x: "3", y: "3", width: "10", height: "10", rx: "3", fill: "currentColor" }) }) : sending ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("svg", { className: InputBar_default.sendingSpinner, viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("circle", { cx: "8", cy: "8", r: "6", fill: "none", stroke: "currentColor", strokeOpacity: "0.35", strokeWidth: "2" }),
+                    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M8 2a6 6 0 0 1 6 6", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round" })
+                  ] }) : primaryRetries ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(import_client14.IconTriangleRightFillRegular, { size: 16, className: InputBar_default.continueIcon }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("svg", { viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": true, children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M8.3125 0.980183C8.66767 1.0531 8.97902 1.20418 9.2627 1.43233C9.48724 1.61297 9.73029 1.85793 9.97949 2.10714L14.707 6.83468L13.293 8.24874L9 3.95577V15.0417H7V3.95577L2.70703 8.24874L1.29297 6.83468L6.02051 2.10714C6.26971 1.85793 6.51277 1.61297 6.7373 1.43233C6.97662 1.23986 7.28445 1.04402 7.6875 0.980183C7.8973 0.947006 8.1031 0.95516 8.3125 0.980183Z", fill: "currentColor" }) })
                 }
               ) })
             ] })

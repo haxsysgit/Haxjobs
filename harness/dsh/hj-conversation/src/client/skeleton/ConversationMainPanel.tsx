@@ -1,10 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ConversationSlotProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
-import { ConversationWidthControls } from './ConversationWidthControls.tsx'
 import css from './ConversationRoot.module.css'
-
-const CONTENT_SLOTS = { widthControls: ConversationWidthControls }
 
 // HaxJobs: EarlierDays publishes which sessions have earlier days above them.
 const historyOf = (id: string): boolean => (globalThis as { __HAXJOBS_HISTORY__?: Record<string, boolean> }).__HAXJOBS_HISTORY__?.[id] === true
@@ -16,7 +13,7 @@ const subscribeHistory = (notify: () => void): (() => void) => {
 /**
  * Render the existing main Conversation frame around the extracted content.
  * @param props - the original `main.conversation` Slot props.
- * @returns the unchanged root, Header, content, and width-control subtree.
+ * @returns the unchanged root, Header, and content (no width-control subtree).
  */
 export function ConversationMainPanel(props: ConversationSlotProps) {
   const { sessionId, useSession, useSessions, useConversation, renderSlot, renderFactorySlot, openWorkspace } = props
@@ -52,8 +49,6 @@ export function ConversationMainPanel(props: ConversationSlotProps) {
         phase,
         hero,
         onWorkspaceSelected: openWorkspace,
-      }, {
-        slots: CONTENT_SLOTS,
       })}
     </div>
   )
