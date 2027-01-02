@@ -1,0 +1,76 @@
+/* Plan 059 turn-based artifacts: the widgets a turn produced sit in that turn, in the conversation flow. Clean, compact
+   and usable in place; no shelf and no side sheet. Tokens only from the HaxJobs themes. */
+.hj3.hja-turn { display: grid; gap: 10px; box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 8px auto 12px; padding-left: var(--hj-turn-indent, 38px); }
+.hja-turn-card { min-width: 0; }
+.hja-turn-card > .cmp.clean,
+.hja-turn-card > .hja-plan-sheet,
+.hja-turn-card > .hja-draft-sheet,
+.hja-turn-card > .hja-approval-sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 2px var(--shadow);
+}
+
+/* The Claude-style draft email. One clean card: tabs, fields, words, Copy and Send. No mechanism text in it. */
+.hja-turn .cmp.clean { max-height: none; overflow: hidden; animation: none; }
+.hja-turn .cmp.clean .cmp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px 0; }
+.hja-turn .cmp.clean .cmp-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 12px 4px 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 13px/1.35 var(--font-ui); cursor: pointer; }
+.hja-turn .cmp.clean .cmp-tab b { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: var(--wash); color: var(--ink-3); font: 600 10.5px/1 var(--font-ui); }
+.hja-turn .cmp.clean .cmp-tab:hover { color: var(--ink); }
+.hja-turn .cmp.clean .cmp-tab.is-active { border-color: var(--rule-2); background: var(--paper-2); color: var(--ink); }
+.hja-turn .cmp.clean .cmp-tab.is-active b { background: var(--card); color: var(--ink); }
+.hja-turn .cmp.clean .cmp-tab:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.hja-turn .cmp.clean .cmp-lines { margin: 0 18px; border-top: 0; }
+.hja-turn .cmp.clean .cmp-first { border-bottom: 1px solid var(--rule); }
+.hja-turn .cmp.clean .cmp-line { min-height: 40px; padding: 5px 0; }
+.hja-turn .cmp.clean .cmp-label { width: 62px; color: var(--ink-3); font-size: 13px; }
+.hja-turn .cmp.clean .cmp-subject { font-weight: 600; }
+.hja-turn .cmp.clean .cmp-sheet { padding: 0 18px 6px; overflow: visible; }
+.hja-turn .cmp.clean .cmp-text { min-height: 168px; padding: 15px 0 12px; font-size: 15px; line-height: 1.65; resize: vertical; }
+.hja-turn .cmp.clean .cmp-foot-clean { justify-content: flex-start; gap: 10px; padding: 10px 14px 14px 18px; border-top: 1px solid var(--rule); }
+.hja-turn .cmp.clean .cmp-clean-space { flex: 1; }
+.hja-turn .cmp.clean .cmp-copy { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 11px; background: transparent; color: var(--ink); font: 600 13px/1.3 var(--font-ui); cursor: pointer; }
+.hja-turn .cmp.clean .cmp-copy:hover:not(:disabled) { background: var(--wash); }
+.hja-turn .cmp.clean .cmp-send { height: 36px; border-radius: 11px; }
+.hja-turn .cmp.clean .cmp-files > .cmp-line { min-height: 38px; }
+.hja-turn .cmp.clean .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }
+
+/* The question widget belongs to the turn that asked it. No composer takeover, no shelf. */
+.hja-turn .hjq-seat { margin: 0; padding: 0; background: transparent; }
+.hja-turn .hjq-card { max-width: none; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }
+.hja-turn .hjq-head { display: none; }
+.hja-turn .hjq-body { padding: 16px 18px 8px; }
+.hja-turn .hjq-foot { padding: 8px 16px 14px 18px; }
+.hja-turn .hjq-history { display: none; }
+
+/* The live question while Hax waits sits above the composer, not over it: the composer stays free and usable. */
+.hj3.hja-question-dock { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }
+.hja-question-dock .hjq-seat { margin: 0; padding: 0; background: transparent; }
+.hja-question-dock .hjq-card { max-width: 100%; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }
+.hja-question-dock .hjq-head { display: none; }
+.hja-question-dock .hjq-body { padding: 16px 18px 8px; }
+.hja-question-dock .hjq-foot { padding: 8px 16px 14px 18px; }
+.hja-question-dock .hjq-history { display: none; }
+
+/* A plan, approval, live or watch widget keeps its real body; the turn card is the only frame. */
+.hja-turn .hja-plan-sheet,
+.hja-turn .hja-draft-sheet,
+.hja-turn .hja-approval-sheet { padding: 0; }
+.hja-turn .hja-plan-sheet > *,
+.hja-turn .hja-approval-sheet > * { max-width: none; }
+
+@media (max-width: 600px) {
+  .hja-turn { width: calc(100% - 24px); padding-left: 0; margin: 6px auto 10px; }
+  .hj3.hja-question-dock { width: calc(100% - 24px); padding-left: 0; }
+  .hja-turn .cmp.clean .cmp-tabs { padding: 10px 10px 0; }
+  .hja-turn .cmp.clean .cmp-lines { margin: 0 12px; }
+  .hja-turn .cmp.clean .cmp-sheet { padding: 0 12px 4px; }
+  .hja-turn .cmp.clean .cmp-foot-clean { padding: 10px 12px 12px; }
+  .hja-turn .hjq-body { padding: 14px 14px 8px; }
+  .hja-turn .hjq-foot { padding: 8px 12px 12px 14px; }
+}

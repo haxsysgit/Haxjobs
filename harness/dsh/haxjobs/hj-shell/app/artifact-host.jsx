@@ -19,9 +19,11 @@ import { LiveShelfCard, LiveArtifactSheet, liveArtifactTitle } from './v3/LiveAr
 import { WatchShelfCard, WatchArtifactSheet, watchArtifactTitle } from './v3/WatchArtifact.jsx'
 import { liveQuestionPages } from './v3/question-card.js'
 import { HaxQuestionComposer } from './v3/HaxQuestion.jsx'
-import { draftView } from './v3/draft-artifact.js'
+import { draftPayload, draftRequest, draftView } from './v3/draft-artifact.js'
+import { ComposeCard } from './v3/ComposeCard.jsx'
 import CSS_HOST from './artifact-host.css'
 import CSS_INLINE from './artifact-inline.css'
+import CSS_TURN from './turn-artifacts.css'
 import CSS_TOKENS from './hax-tokens.css'
 
 /**
@@ -357,4 +359,238 @@ export function ArtifactInline({ useSession, useSessions, useWorkspaces, useSess
   )
 }
 
-export default { ARTIFACT_RENDERERS, ArtifactShelf, ArtifactSheet, ArtifactInline }
+const timeOf = (value) => {
+  const at = Date.parse(value ?? '')
+  return Number.isFinite(at) ? at : NaN
+}
+
+export const ARTIFACT_CALL_KIND = 'haxjobs-artifact-call'
+export const ASK_CALL_KIND = 'haxjobs-ask-call'
+
+const eventCallId = (data = {}) => String(data?.subCallId ?? data?.callId ?? data?.id ?? '')
+const isCallStart = (type) => type === 'tool/ptc-dispatch-start' || type === 'tool/call'
+const isCallResult = (type) => type === 'tool/ptc-dispatch' || type === 'tool/result'
+
+const callDefinition = (kind, tool) => ({
+  kind,
+  target: 'chat',
+  match(event) {
+    const data = event?.data
+    if (!data || data.name !== tool) return null
+    const id = eventCallId(data)
+    if (!id) return null
+    if (isCallStart(event.type)) return { id, role: 'start' }
+    if (isCallResult(event.type)) return { id, role: 'update' }
+    return null
+  },
+  start(_context, match) {
+    const data = match.event.data
+    return { id: eventCallId(data), args: data.arguments && typeof data.arguments === 'object' ? data.arguments : {}, at: Number(match.event.time ?? 0), result: null }
+  },
+  update(context, match) {
+    const data = match.event.data
+    return {
+      ...(context.state ?? {}),
+      args: data.arguments && typeof data.arguments === 'object' ? data.arguments : context.state?.args ?? {},
+      result: data.content ?? data.result ?? context.state?.result ?? null,
+    }
+  },
+  buildViewNode(context) {
+    const state = context.state
+    if (!state) return null
+    const first = context.start ?? context.matches?.[0] ?? null
+    const location = first?.location ?? { kind: 'unresolved' }
+    return {
+      key: context.key,
+      kind,
+      id: context.id,
+      target: 'chat',
+      anchorSeq: first?.event?.seq ?? 0,
+      location,
+      visibility: 'visible',
+      data: { args: state.args ?? {}, at: state.at ?? 0, result: state.result ?? null },
+    }
+  },
+})
+
+/** Custom conversation rows for the artifact and ask tool calls, so widgets render in the turn where Hax calls them. */
+export const artifactCallDefinition = callDefinition(ARTIFACT_CALL_KIND, 'artifact')
+export const askCallDefinition = callDefinition(ASK_CALL_KIND, 'ask')
+
+const resultText = (result) => {
+  if (typeof result === 'string') return result
+  if (Array.isArray(result)) return result.map((part) => (typeof part === 'string' ? part : part?.text ?? '')).join('')
+  if (result && typeof result === 'object' && typeof result.text === 'string') return result.text
+  return ''
+}
+
+const resultIdOf = (result) => {
+  try {
+    const text = resultText(result)
+    const start = text.indexOf('{')
+    const end = text.lastIndexOf('}')
+    if (start < 0 || end <= start) return ''
+    const value = JSON.parse(text.slice(start, end + 1))
+    return typeof value?.id === 'string' ? value.id : ''
+  } catch { return '' }
+}
+
+function useArtifactRefresh(intervalMs = 5000) {
+  const state = useArtifacts()
+  useEffect(() => { loadArtifacts().catch(() => {}) }, [])
+  useEffect(() => {
+    const refresh = () => { refreshArtifacts().catch(() => {}) }
+    const timer = globalThis.setInterval?.(refresh, intervalMs) ?? null
+    globalThis.addEventListener?.('focus', refresh)
+    return () => {
+      if (timer !== null) globalThis.clearInterval?.(timer)
+      globalThis.removeEventListener?.('focus', refresh)
+    }
+  }, [intervalMs])
+  return state
+}
+
+/** One artifact widget at the turn position where Hax called the artifact tool. */
+export function ArtifactCallNode({ node = null, sessionId: seat = null, runStop = null, runResume = null } = {}) {
+  const v3 = useV3()
+  const state = useArtifactRefresh(5000)
+  const args = node?.data?.args ?? {}
+  const at = Number(node?.data?.at ?? 0)
+  const kind = args.kind ?? ''
+  const wanted = typeof args.id === 'string' && args.id.trim() && args.id !== 'current' && args.id !== 'active' ? args.id.trim() : resultIdOf(node?.data?.result)
+  const near = (artifact) => {
+    if (!at) return true
+    const when = timeOf(artifact?.updated_at ?? artifact?.created_at)
+    return Number.isFinite(when) && Math.abs(when - at) <= 120000
+  }
+  let artifact = wanted ? (state.artifacts ?? []).find((item) => item?.id === wanted) ?? null : null
+  if (!artifact && (kind === 'live' || kind === 'watch' || kind === 'plan' || kind === 'draft')) {
+    artifact = shelfArtifacts(state.artifacts, ARTIFACT_RENDERERS).find((item) => item.kind === kind && near(item)) ?? null
+  }
+  if (!artifact || !near(artifact)) return null
+  if (artifact.kind === 'draft') {
+    const request = draftRequest(artifact)
+    if (!request) return null
+    const payload = draftPayload(artifact)
+    const variants = Array.isArray(payload?.variants) ? payload.variants : (Array.isArray(artifact?.payload?.variants) ? artifact.payload.variants : null)
+    return (
+      <div className="hj3 hja-turn" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifacts-turn={node?.location?.turn?.turn ?? ''} data-hj-artifact-call={node?.id ?? ''}>
+        <style>{CSS_TURN + CSS_TOKENS}</style>
+        <div className="hja-turn-card hja-turn-draft" data-hj-artifact-card={artifact.id} data-kind="draft">
+          <ComposeCard key={request.id} request={request} inline composeKey={artifact.id} showDiscard={false} clean variants={variants} />
+        </div>
+      </div>
+    )
+  }
+  const Sheet = ARTIFACT_RENDERERS[artifact.kind]?.Sheet
+  if (typeof Sheet !== 'function') return null
+  return (
+    <div className="hj3 hja-turn" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifacts-turn={node?.location?.turn?.turn ?? ''} data-hj-artifact-call={node?.id ?? ''}>
+      <style>{CSS_TURN + CSS_TOKENS}</style>
+      <div className={`hja-turn-card hja-turn-${artifact.kind}`} data-hj-artifact-card={artifact.id} data-kind={artifact.kind}>
+        <Sheet artifact={artifact} onClose={() => {}} runStop={runStop} runResume={runResume} />
+      </div>
+    </div>
+  )
+}
+
+/** The question widget at the turn position of Hax's ask call, while the question waits. The composer stays free. */
+export function AskCallNode({ node = null, sessionId: seat = null } = {}) {
+  const v3 = useV3()
+  const state = useArtifactRefresh(2000)
+  const session = seat ?? homeSession.chosen()
+  const open = (state.artifacts ?? []).some((artifact) => artifact?.kind === 'question' && artifact.state === 'open' && artifact.waiting === true && artifact.session_id === session)
+  if (!open) return null
+  return (
+    <div className="hj3 hja-turn" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-ask-call={node?.id ?? ''}>
+      <style>{CSS_TURN + CSS_TOKENS}</style>
+      <div className="hja-turn-card hja-turn-question" data-kind="question">
+        <HaxQuestionComposer sessionId={session} />
+      </div>
+    </div>
+  )
+}
+
+/** The live question widget while Hax waits: inline above the composer, never taking the composer or the page. */
+export function LiveQuestionDock({ useSession } = {}) {
+  const v3 = useV3()
+  const state = useArtifactRefresh(1500)
+  const told = typeof useSession === 'function' ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null
+  const session = told ?? homeSession.chosen()
+  const open = (state.artifacts ?? []).some((artifact) => artifact?.kind === 'question' && artifact.state === 'open' && artifact.waiting === true && artifact.session_id === session)
+  if (!open) return null
+  return (
+    <div className="hj3 hja-question-dock" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-question-dock>
+      <style>{CSS_TURN + CSS_TOKENS}</style>
+      <HaxQuestionComposer sessionId={session} />
+    </div>
+  )
+}
+
+/**
+ * Plan 059 turn-based widgets: the artifacts a turn produced sit in that turn, in the conversation flow, like the
+ * clean draft widget in the Claude reference. Not fixed to the composer, no shelf, no side sheet. A widget reads its
+ * real artifact record; the draft uses the clean ComposeCard, the other kinds use their real sheet body with no
+ * outer card shell. Questions appear in the turn that asked them while they wait.
+ */
+export function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, runResume = null } = {}) {
+  const v3 = useV3()
+  const state = useArtifacts()
+  useEffect(() => { loadArtifacts().catch(() => {}) }, [])
+  useEffect(() => {
+    const refresh = () => { refreshArtifacts().catch(() => {}) }
+    const timer = globalThis.setInterval?.(refresh, 5000) ?? null
+    globalThis.addEventListener?.('focus', refresh)
+    return () => {
+      if (timer !== null) globalThis.clearInterval?.(timer)
+      globalThis.removeEventListener?.('focus', refresh)
+    }
+  }, [])
+  const start = Number(turn?.start?.time ?? NaN)
+  const end = turn?.end?.time != null ? Number(turn.end.time) : Infinity
+  const inTurn = (value) => {
+    const at = timeOf(value)
+    return Number.isFinite(start) && Number.isFinite(at) && at >= start - 1500 && at <= end + 1500
+  }
+  const questions = (state.artifacts ?? []).filter((artifact) => artifact?.kind === 'question' && artifact.state === 'open' && artifact.waiting === true && inTurn(artifact.created_at ?? artifact.updated_at))
+  const persistent = shelfArtifacts(state.artifacts, ARTIFACT_RENDERERS).filter((artifact) => inTurn(artifact.updated_at ?? artifact.created_at))
+  const items = [
+    ...questions.map((artifact) => ({ kind: 'question', artifact, at: timeOf(artifact.created_at ?? artifact.updated_at) })),
+    ...persistent.map((artifact) => ({ kind: artifact.kind, artifact, at: timeOf(artifact.updated_at ?? artifact.created_at) })),
+  ].sort((a, b) => a.at - b.at)
+  if (!items.length) return null
+  return (
+    <div className="hj3 hja-turn" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifacts-turn={turn?.turn ?? ''}>
+      <style>{CSS_TURN + CSS_TOKENS}</style>
+      {items.map(({ kind, artifact }) => {
+        if (kind === 'question') {
+          return (
+            <div key={artifact.id} className="hja-turn-card hja-turn-question" data-hj-artifact-card={artifact.id} data-kind="question">
+              <HaxQuestionComposer sessionId={artifact.session_id ?? seat ?? homeSession.chosen()} />
+            </div>
+          )
+        }
+        if (kind === 'draft') {
+          const request = draftRequest(artifact)
+          if (!request) return null
+          const payload = draftPayload(artifact)
+          const variants = Array.isArray(payload?.variants) ? payload.variants : (Array.isArray(artifact?.payload?.variants) ? artifact.payload.variants : null)
+          return (
+            <div key={artifact.id} className="hja-turn-card hja-turn-draft" data-hj-artifact-card={artifact.id} data-kind="draft">
+              <ComposeCard key={request.id} request={request} inline composeKey={artifact.id} showDiscard={false} clean variants={variants} />
+            </div>
+          )
+        }
+        const Sheet = ARTIFACT_RENDERERS[kind]?.Sheet
+        if (typeof Sheet !== 'function') return null
+        return (
+          <div key={artifact.id} className={`hja-turn-card hja-turn-${kind}`} data-hj-artifact-card={artifact.id} data-kind={kind}>
+            <Sheet artifact={artifact} onClose={() => {}} runStop={runStop} runResume={runResume} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export default { ARTIFACT_RENDERERS, ArtifactShelf, ArtifactSheet, ArtifactInline, TurnArtifacts }

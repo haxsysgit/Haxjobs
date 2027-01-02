@@ -149,7 +149,7 @@ function TheirEmail({ request, wrote }) {
 
 const QUICK = ['Shorter', 'Warmer', 'More formal', 'More direct']
 
-export function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true }) {
+export function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true, clean = false, variants = null }) {
   const view = composeView(request)
   // A draft artifact keeps the person's unsent edits under its stable id, so they survive a later Hax version whose
   // send request has a new id. A plain approval card keeps them under the request id, as before.
@@ -162,10 +162,26 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
   const [error, setError] = useState(null)
   const [over, setOver] = useState(false)
   const [dropped, setDropped] = useState(null)
+  const [variantIndex, setVariantIndex] = useState(0)
+  const [copied, setCopied] = useState(false)
   const card = useRef(null)
   useEffect(() => { if (!inline) card.current?.focus?.({ preventScroll: true }) }, [inline])
   const edit = editOf(request, draft), stop = notReady(request, draft), aside = elsewhere(request, draft), missing = view.email ? forgotten(draft) : null
   const change = (part) => setDraft((d) => { const next = { ...d, ...part }; keep(storeKey, editOf(request, next)); return next })
+  const tabs = clean && Array.isArray(variants) && variants.length > 1 ? variants : []
+  const pickTab = (index) => {
+    if (index === variantIndex) return
+    setVariantIndex(index)
+    const next = tabs[index]
+    if (next) change({ subject: next.subject ?? draft.subject, body: next.body ?? draft.body })
+  }
+  const copy = async () => {
+    try {
+      await globalThis.navigator?.clipboard?.writeText(view.email ? draft.body : draft.text)
+      setCopied(true)
+      globalThis.setTimeout?.(() => setCopied(false), 1600)
+    } catch { /* the clipboard is not available in this window */ }
+  }
 
   const run = async (kind, act) => {
     if (busy) return
@@ -210,38 +226,54 @@ export function ComposeCard({ request, onLeave, inline = false, composeKey = nul
   })
 
   return (
-    <section className={`cmp${over ? ' over' : ''}${inline ? ' inline' : ''}`} ref={card} tabIndex={-1} role={inline ? 'region' : 'dialog'} aria-labelledby={`cmp-${request.id}`}
+    <section className={`cmp${over ? ' over' : ''}${inline ? ' inline' : ''}${clean ? ' clean' : ''}`} ref={card} tabIndex={-1} role={inline ? 'region' : 'dialog'} aria-labelledby={`cmp-${request.id}`}
       onDragOver={(e) => { if (view.email && !busy && [...(e.dataTransfer?.types ?? [])].includes('Files')) { e.preventDefault(); setOver(true) } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
       onDrop={(e) => { if (!view.email || busy || !e.dataTransfer?.files?.length) return; e.preventDefault(); setOver(false); setDropped([...e.dataTransfer.files]) }}>
       <style>{CSS}</style>
-      <header className="cmp-head">
+      {clean ? null : <header className="cmp-head">
         <div className="cmp-heading">
           <div className="cmp-top"><span>{view.email ? 'Draft email' : 'Draft message'}<i aria-hidden="true">·</i>Hax</span><span className="cmp-status">Draft · not sent</span></div>
           <h3 id={`cmp-${request.id}`}>{view.title}</h3>
           <p>{view.why || (view.email ? 'Hax wrote it. Change anything you like.' : `Hax wrote it. It goes on ${view.site}.`)}</p>
         </div>
         {onLeave ? <button type="button" className="cmp-x" aria-label="Leave it for later" title="Leave it for later" onClick={onLeave}><Icon name="close" size={16} /></button> : null}
-      </header>
+      </header>}
+      {tabs.length ? (
+        <div className="cmp-tabs" role="tablist" aria-label="Versions">
+          {tabs.map((variant, index) => (
+            <button key={`${index}-${variant.label ?? ''}`} type="button" role="tab" aria-selected={index === variantIndex}
+              className={`cmp-tab${index === variantIndex ? ' is-active' : ''}`} onClick={() => pickTab(index)}>
+              <b>{String.fromCharCode(65 + index)}</b><span>{variant.label || `Version ${index + 1}`}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {view.problem && !error ? <p className="cmp-say bad" role="alert">{view.problem}</p> : null}
       {view.email ? (
         <div className="cmp-lines">
-          <div className="cmp-first"><Addresses label="To" value={draft.to} onChange={(to) => change({ to })} disabled={Boolean(busy)} />{cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}</div>
-          {cc ? <Addresses label="Cc" value={draft.cc} onChange={(v) => change({ cc: v })} disabled={Boolean(busy)} autoFocus={!draft.cc.length} /> : null}
-          <label className="cmp-line"><span className="cmp-label">Subject</span><input type="text" className="cmp-subject" value={draft.subject} maxLength={300} disabled={Boolean(busy)} onChange={(e) => change({ subject: e.target.value })} /></label>
-          <Files request={request} value={draft.files} onChange={(files) => change({ files })} disabled={Boolean(busy)} dropped={dropped} />
+          <div className="cmp-first"><Addresses label="To" value={draft.to} onChange={(to) => change({ to })} disabled={Boolean(busy)} />{clean || cc ? null : <button type="button" className="cmp-cc" onClick={() => setCc(true)}>Cc</button>}</div>
+          {(clean ? Boolean(draft.cc?.length) : cc) ? <Addresses label="Cc" value={draft.cc} onChange={(v) => change({ cc: v })} disabled={Boolean(busy)} autoFocus={!clean && !draft.cc.length} /> : null}
+          <label className="cmp-line"><span className="cmp-label">Subject{clean ? ':' : ''}</span><input type="text" className="cmp-subject" value={draft.subject} maxLength={300} disabled={Boolean(busy)} onChange={(e) => change({ subject: e.target.value })} /></label>
+          {clean && !draft.files?.length ? null : <Files request={request} value={draft.files} onChange={(files) => change({ files })} disabled={Boolean(busy)} dropped={dropped} />}
         </div>
       ) : (
         <div className="cmp-lines"><div className="cmp-line"><span className="cmp-label">To</span><b className="cmp-who">{view.who}</b>{view.page ? <a className="cmp-link" href={view.page} target="_blank" rel="noopener noreferrer">Open the conversation<Icon name="external" size={12} /></a> : null}</div></div>
       )}
-      {[aside, missing].filter(Boolean).map((t) => <p className="cmp-say" role="status" key={t}>{t}</p>)}
+      {clean ? null : [aside, missing].filter(Boolean).map((t) => <p className="cmp-say" role="status" key={t}>{t}</p>)}
       <div className="cmp-sheet">
-        <textarea className="cmp-text" aria-label={view.email ? 'The email' : 'The message'} rows={view.email ? 9 : 5} value={view.email ? draft.body : draft.text} disabled={Boolean(busy)}
+        <textarea className={`cmp-text${clean ? ' clean' : ''}`} aria-label={view.email ? 'The email' : 'The message'} rows={view.email ? (clean ? 7 : 9) : 5} value={view.email ? draft.body : draft.text} disabled={Boolean(busy)}
           onChange={(e) => change(view.email ? { body: e.target.value } : { text: e.target.value })} />
         {view.wrote ? <TheirEmail request={request} wrote={view.wrote} /> : null}
       </div>
       {error ? <p className="cmp-say bad" role="alert">{error}</p> : null}
-      {asking ? (
+      {clean ? (
+        <footer className="cmp-foot cmp-foot-clean">
+          <button type="button" className="cmp-copy" disabled={Boolean(busy)} onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+          <span className="cmp-clean-space" />
+          <button type="button" className="cmp-send" disabled={Boolean(busy) || Boolean(stop)} onClick={send}>{busy === 'send' ? 'Sending…' : view.send}<Icon name="send" size={15} /></button>
+        </footer>
+      ) : asking ? (
         <form className="cmp-ask" onSubmit={(e) => { e.preventDefault(); if (words.trim()) ask(words.trim()) }}>
           <div className="cmp-quick">{QUICK.map((q) => <button key={q} type="button" disabled={Boolean(busy)} onClick={() => ask(q)}>{q}</button>)}</div>
           <div className="cmp-ask-row">

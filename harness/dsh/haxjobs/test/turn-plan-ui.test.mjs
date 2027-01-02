@@ -18,7 +18,7 @@ test('033 turn plan: the plan is a DSH conversation seat, and the question is an
   assert.ok(!entry.includes("id: 'hj-ask'"), 'the old message-box question dock is gone')
   assert.ok(!entry.includes('HaxQuestionComposer'), 'the question no longer takes the composer')
   assert.ok(!entry.includes('selectQuestionInteraction'), 'the question carrier is retired')
-  assert.match(entry, /import \{ HaxQuestionStale \} from '\.\/v3\/HaxQuestion\.jsx'/)
+  assert.match(entry, /import \{ LiveQuestionDock, TurnArtifacts \} from '\.\/artifact-host\.jsx'/)
   assert.ok(!entry.includes('AskBox'))
   assert.match(plan, /export function WorkingStep\(\{ useProjection \}\)/, 'Plan 047: the dock seat only passes the plan on')
   assert.match(plan, /publishPlan\(plan\)/)

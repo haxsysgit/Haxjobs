@@ -91,7 +91,7 @@ test('Plan 059 3C: Hax asks through the HaxJobs ask tool, and DSH ask_user_quest
   assert.doesNotMatch(PATCH, /- id: tool-ask-user\n/)
   assert.doesNotMatch(PATCH, /dsh-tool-ask-user/)
   assert.match(PERSONA, /`ask` tool/)
-  assert.match(PERSONA, /widget appears inline in the conversation, the turn waits/)
+  assert.match(PERSONA, /card appears above the composer while Hax waits, the turn waits/)
   assert.match(PERSONA, /never use `ask_user_question`/i)
   assert.match(PERSONA.replace(/\s+/g, ' '), /One clear self-contained question at a time/)
   assert.doesNotMatch(PERSONA, /timed mode/)

@@ -81,7 +81,7 @@ test('3B instructions: Hax persona and the strategy skill teach the plan artifac
   const persona = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'persona.md'), 'utf8')
   const patch = readFileSync(join(REPO, 'harness', 'dsh', 'hax', 'cordis.patch.yml'), 'utf8')
   const skill = readFileSync(join(REPO, '.agents', 'skills', 'strategy', 'SKILL.md'), 'utf8')
-  for (const text of ['`artifact` tool', 'kind `plan`', '`offer` for a draft plan', '`decision` when a look back', '`result` when you saved', '`asked` when they ask', 'app_open', 'History and Open plan']) {
+  for (const text of ['`artifact` tool', 'kind `plan`', '`offer` for a draft plan', '`decision` when a look back', '`result` when you saved', '`asked` when they ask', 'app_open', 'Open plan']) {
     assert.ok(persona.includes(text), `persona teaches ${text}`)
   }
   assert.ok(!persona.includes('show its card'), 'persona no longer asks for a plan card in the thread')

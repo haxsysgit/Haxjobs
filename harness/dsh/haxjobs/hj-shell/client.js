@@ -10860,6 +10860,13 @@ var require_artifact_inline = __commonJS({
   }
 });
 
+// app/turn-artifacts.css
+var require_turn_artifacts = __commonJS({
+  "app/turn-artifacts.css"(exports, module2) {
+    module2.exports = "/* Plan 059 turn-based artifacts: the widgets a turn produced sit in that turn, in the conversation flow. Clean, compact\n   and usable in place; no shelf and no side sheet. Tokens only from the HaxJobs themes. */\n.hj3.hja-turn { display: grid; gap: 10px; box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 8px auto 12px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-turn-card { min-width: 0; }\n.hja-turn-card > .cmp.clean,\n.hja-turn-card > .hja-plan-sheet,\n.hja-turn-card > .hja-draft-sheet,\n.hja-turn-card > .hja-approval-sheet {\n  width: 100%;\n  max-width: 100%;\n  margin: 0;\n  border: 1px solid var(--rule);\n  border-radius: 16px;\n  background: var(--card);\n  color: var(--ink);\n  box-shadow: 0 1px 2px var(--shadow);\n}\n\n/* The Claude-style draft email. One clean card: tabs, fields, words, Copy and Send. No mechanism text in it. */\n.hja-turn .cmp.clean { max-height: none; overflow: hidden; animation: none; }\n.hja-turn .cmp.clean .cmp-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px 0; }\n.hja-turn .cmp.clean .cmp-tab { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 12px 4px 9px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--ink-2); font: 500 13px/1.35 var(--font-ui); cursor: pointer; }\n.hja-turn .cmp.clean .cmp-tab b { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 5px; background: var(--wash); color: var(--ink-3); font: 600 10.5px/1 var(--font-ui); }\n.hja-turn .cmp.clean .cmp-tab:hover { color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active { border-color: var(--rule-2); background: var(--paper-2); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab.is-active b { background: var(--card); color: var(--ink); }\n.hja-turn .cmp.clean .cmp-tab:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }\n.hja-turn .cmp.clean .cmp-lines { margin: 0 18px; border-top: 0; }\n.hja-turn .cmp.clean .cmp-first { border-bottom: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-line { min-height: 40px; padding: 5px 0; }\n.hja-turn .cmp.clean .cmp-label { width: 62px; color: var(--ink-3); font-size: 13px; }\n.hja-turn .cmp.clean .cmp-subject { font-weight: 600; }\n.hja-turn .cmp.clean .cmp-sheet { padding: 0 18px 6px; overflow: visible; }\n.hja-turn .cmp.clean .cmp-text { min-height: 168px; padding: 15px 0 12px; font-size: 15px; line-height: 1.65; resize: vertical; }\n.hja-turn .cmp.clean .cmp-foot-clean { justify-content: flex-start; gap: 10px; padding: 10px 14px 14px 18px; border-top: 1px solid var(--rule); }\n.hja-turn .cmp.clean .cmp-clean-space { flex: 1; }\n.hja-turn .cmp.clean .cmp-copy { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: 11px; background: transparent; color: var(--ink); font: 600 13px/1.3 var(--font-ui); cursor: pointer; }\n.hja-turn .cmp.clean .cmp-copy:hover:not(:disabled) { background: var(--wash); }\n.hja-turn .cmp.clean .cmp-send { height: 36px; border-radius: 11px; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line { min-height: 38px; }\n.hja-turn .cmp.clean .cmp-files > .cmp-line > .cmp-label { line-height: 28px; }\n\n/* The question widget belongs to the turn that asked it. No composer takeover, no shelf. */\n.hja-turn .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-turn .hjq-card { max-width: none; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-turn .hjq-head { display: none; }\n.hja-turn .hjq-body { padding: 16px 18px 8px; }\n.hja-turn .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-turn .hjq-history { display: none; }\n\n/* The live question while Hax waits sits above the composer, not over it: the composer stays free and usable. */\n.hj3.hja-question-dock { box-sizing: border-box; width: var(--dsh-chat-content-width, 742px); max-width: 100%; margin: 0 auto 8px; padding-left: var(--hj-turn-indent, 38px); }\n.hja-question-dock .hjq-seat { margin: 0; padding: 0; background: transparent; }\n.hja-question-dock .hjq-card { max-width: 100%; border: 1px solid var(--rule); border-radius: 16px; background: var(--card); box-shadow: 0 1px 2px var(--shadow); }\n.hja-question-dock .hjq-head { display: none; }\n.hja-question-dock .hjq-body { padding: 16px 18px 8px; }\n.hja-question-dock .hjq-foot { padding: 8px 16px 14px 18px; }\n.hja-question-dock .hjq-history { display: none; }\n\n/* A plan, approval, live or watch widget keeps its real body; the turn card is the only frame. */\n.hja-turn .hja-plan-sheet,\n.hja-turn .hja-draft-sheet,\n.hja-turn .hja-approval-sheet { padding: 0; }\n.hja-turn .hja-plan-sheet > *,\n.hja-turn .hja-approval-sheet > * { max-width: none; }\n\n@media (max-width: 600px) {\n  .hja-turn { width: calc(100% - 24px); padding-left: 0; margin: 6px auto 10px; }\n  .hj3.hja-question-dock { width: calc(100% - 24px); padding-left: 0; }\n  .hja-turn .cmp.clean .cmp-tabs { padding: 10px 10px 0; }\n  .hja-turn .cmp.clean .cmp-lines { margin: 0 12px; }\n  .hja-turn .cmp.clean .cmp-sheet { padding: 0 12px 4px; }\n  .hja-turn .cmp.clean .cmp-foot-clean { padding: 10px 12px 12px; }\n  .hja-turn .hjq-body { padding: 14px 14px 8px; }\n  .hja-turn .hjq-foot { padding: 8px 12px 12px 14px; }\n}\n";
+  }
+});
+
 // app/hax-tokens.css
 var require_hax_tokens = __commonJS({
   "app/hax-tokens.css"(exports, module2) {
@@ -63038,12 +63045,6 @@ var same = (a, b) => String(a ?? "").replace(/\/+$/, "") === String(b ?? "").rep
 function inFolder(session, folder) {
   return !session?.cwd || same(session.cwd, folder);
 }
-function ownSession({ list: list6, workspaces, folder, id } = {}) {
-  const session = list6?.byId?.[id];
-  if (!session || !folder) return false;
-  if (session.cwd) return same(session.cwd, folder);
-  return appWorkspace(workspaces?.items, folder)?.sessionIds?.includes(id) === true;
-}
 var isSideSession = (id) => String(id ?? "").startsWith("side-");
 function appWorkspace(items, path) {
   return (items ?? []).find((w) => same(w.path, path) || same(w.folder, path) || same(w.cwd, path)) ?? null;
@@ -68891,11 +68892,6 @@ function openArtifact(id) {
   state3 = { ...state3, openId: value };
   emit4();
 }
-function closeArtifact() {
-  if (state3.openId === null) return;
-  state3 = { ...state3, openId: null };
-  emit4();
-}
 
 // app/artifact-format.js
 var KIND_WORD = Object.freeze({
@@ -69208,7 +69204,6 @@ var owner = "";
 function setSentOwner(folder) {
   owner = typeof folder === "string" ? folder.replace(/\/+$/, "") : "";
 }
-var personFolder = () => owner;
 var personKey = (name) => `${name}.${owner}`;
 var sentKey = () => personKey("haxjobs.sent.v2");
 var readSent = () => {
@@ -70264,7 +70259,7 @@ function TheirEmail({ request, wrote }) {
   return /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-theirs" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-theirs-head", "aria-expanded": state5.open, onClick: toggle }, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "chevR", size: 13 }), /* @__PURE__ */ import_react24.default.createElement("span", null, "What ", wrote.name, " wrote"), wrote.when ? /* @__PURE__ */ import_react24.default.createElement("em", null, wrote.when) : null), state5.open ? /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-theirs-text" }, state5.error ? `It could not be read. ${state5.error}` : state5.mail ? state5.mail.text || "There are no words in it." : "Reading it\u2026") : null);
 }
 var QUICK = ["Shorter", "Warmer", "More formal", "More direct"];
-function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true }) {
+function ComposeCard({ request, onLeave, inline = false, composeKey = null, showDiscard = true, clean: clean23 = false, variants = null }) {
   const view = composeView(request);
   const storeKey = composeKey || request.id;
   const [draft, setDraft] = (0, import_react24.useState)(() => ({ ...startOf(request), ...kept2(storeKey) ?? {} }));
@@ -70275,6 +70270,8 @@ function ComposeCard({ request, onLeave, inline = false, composeKey = null, show
   const [error2, setError] = (0, import_react24.useState)(null);
   const [over, setOver] = (0, import_react24.useState)(false);
   const [dropped, setDropped] = (0, import_react24.useState)(null);
+  const [variantIndex, setVariantIndex] = (0, import_react24.useState)(0);
+  const [copied, setCopied] = (0, import_react24.useState)(false);
   const card = (0, import_react24.useRef)(null);
   (0, import_react24.useEffect)(() => {
     if (!inline) card.current?.focus?.({ preventScroll: true });
@@ -70285,6 +70282,21 @@ function ComposeCard({ request, onLeave, inline = false, composeKey = null, show
     keep(storeKey, editOf(request, next));
     return next;
   });
+  const tabs = clean23 && Array.isArray(variants) && variants.length > 1 ? variants : [];
+  const pickTab = (index) => {
+    if (index === variantIndex) return;
+    setVariantIndex(index);
+    const next = tabs[index];
+    if (next) change({ subject: next.subject ?? draft.subject, body: next.body ?? draft.body });
+  };
+  const copy = async () => {
+    try {
+      await globalThis.navigator?.clipboard?.writeText(view.email ? draft.body : draft.text);
+      setCopied(true);
+      globalThis.setTimeout?.(() => setCopied(false), 1600);
+    } catch {
+    }
+  };
   const run = async (kind, act2) => {
     if (busy) return;
     setBusy(kind);
@@ -70337,7 +70349,7 @@ function ComposeCard({ request, onLeave, inline = false, composeKey = null, show
   return /* @__PURE__ */ import_react24.default.createElement(
     "section",
     {
-      className: `cmp${over ? " over" : ""}${inline ? " inline" : ""}`,
+      className: `cmp${over ? " over" : ""}${inline ? " inline" : ""}${clean23 ? " clean" : ""}`,
       ref: card,
       tabIndex: -1,
       role: inline ? "region" : "dialog",
@@ -70359,23 +70371,36 @@ function ComposeCard({ request, onLeave, inline = false, composeKey = null, show
       }
     },
     /* @__PURE__ */ import_react24.default.createElement("style", null, import_compose3.default),
-    /* @__PURE__ */ import_react24.default.createElement("header", { className: "cmp-head" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-heading" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-top" }, /* @__PURE__ */ import_react24.default.createElement("span", null, view.email ? "Draft email" : "Draft message", /* @__PURE__ */ import_react24.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-status" }, "Draft \xB7 not sent")), /* @__PURE__ */ import_react24.default.createElement("h3", { id: `cmp-${request.id}` }, view.title), /* @__PURE__ */ import_react24.default.createElement("p", null, view.why || (view.email ? "Hax wrote it. Change anything you like." : `Hax wrote it. It goes on ${view.site}.`))), onLeave ? /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-x", "aria-label": "Leave it for later", title: "Leave it for later", onClick: onLeave }, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "close", size: 16 })) : null),
+    clean23 ? null : /* @__PURE__ */ import_react24.default.createElement("header", { className: "cmp-head" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-heading" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-top" }, /* @__PURE__ */ import_react24.default.createElement("span", null, view.email ? "Draft email" : "Draft message", /* @__PURE__ */ import_react24.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-status" }, "Draft \xB7 not sent")), /* @__PURE__ */ import_react24.default.createElement("h3", { id: `cmp-${request.id}` }, view.title), /* @__PURE__ */ import_react24.default.createElement("p", null, view.why || (view.email ? "Hax wrote it. Change anything you like." : `Hax wrote it. It goes on ${view.site}.`))), onLeave ? /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-x", "aria-label": "Leave it for later", title: "Leave it for later", onClick: onLeave }, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "close", size: 16 })) : null),
+    tabs.length ? /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-tabs", role: "tablist", "aria-label": "Versions" }, tabs.map((variant, index) => /* @__PURE__ */ import_react24.default.createElement(
+      "button",
+      {
+        key: `${index}-${variant.label ?? ""}`,
+        type: "button",
+        role: "tab",
+        "aria-selected": index === variantIndex,
+        className: `cmp-tab${index === variantIndex ? " is-active" : ""}`,
+        onClick: () => pickTab(index)
+      },
+      /* @__PURE__ */ import_react24.default.createElement("b", null, String.fromCharCode(65 + index)),
+      /* @__PURE__ */ import_react24.default.createElement("span", null, variant.label || `Version ${index + 1}`)
+    ))) : null,
     view.problem && !error2 ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "cmp-say bad", role: "alert" }, view.problem) : null,
-    view.email ? /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-first" }, /* @__PURE__ */ import_react24.default.createElement(Addresses, { label: "To", value: draft.to, onChange: (to) => change({ to }), disabled: Boolean(busy) }), cc ? null : /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-cc", onClick: () => setCc(true) }, "Cc")), cc ? /* @__PURE__ */ import_react24.default.createElement(Addresses, { label: "Cc", value: draft.cc, onChange: (v) => change({ cc: v }), disabled: Boolean(busy), autoFocus: !draft.cc.length }) : null, /* @__PURE__ */ import_react24.default.createElement("label", { className: "cmp-line" }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-label" }, "Subject"), /* @__PURE__ */ import_react24.default.createElement("input", { type: "text", className: "cmp-subject", value: draft.subject, maxLength: 300, disabled: Boolean(busy), onChange: (e) => change({ subject: e.target.value }) })), /* @__PURE__ */ import_react24.default.createElement(Files, { request, value: draft.files, onChange: (files) => change({ files }), disabled: Boolean(busy), dropped })) : /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-label" }, "To"), /* @__PURE__ */ import_react24.default.createElement("b", { className: "cmp-who" }, view.who), view.page ? /* @__PURE__ */ import_react24.default.createElement("a", { className: "cmp-link", href: view.page, target: "_blank", rel: "noopener noreferrer" }, "Open the conversation", /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "external", size: 12 })) : null)),
-    [aside, missing].filter(Boolean).map((t) => /* @__PURE__ */ import_react24.default.createElement("p", { className: "cmp-say", role: "status", key: t }, t)),
+    view.email ? /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-first" }, /* @__PURE__ */ import_react24.default.createElement(Addresses, { label: "To", value: draft.to, onChange: (to) => change({ to }), disabled: Boolean(busy) }), clean23 || cc ? null : /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-cc", onClick: () => setCc(true) }, "Cc")), (clean23 ? Boolean(draft.cc?.length) : cc) ? /* @__PURE__ */ import_react24.default.createElement(Addresses, { label: "Cc", value: draft.cc, onChange: (v) => change({ cc: v }), disabled: Boolean(busy), autoFocus: !clean23 && !draft.cc.length }) : null, /* @__PURE__ */ import_react24.default.createElement("label", { className: "cmp-line" }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-label" }, "Subject", clean23 ? ":" : ""), /* @__PURE__ */ import_react24.default.createElement("input", { type: "text", className: "cmp-subject", value: draft.subject, maxLength: 300, disabled: Boolean(busy), onChange: (e) => change({ subject: e.target.value }) })), clean23 && !draft.files?.length ? null : /* @__PURE__ */ import_react24.default.createElement(Files, { request, value: draft.files, onChange: (files) => change({ files }), disabled: Boolean(busy), dropped })) : /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-lines" }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-line" }, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-label" }, "To"), /* @__PURE__ */ import_react24.default.createElement("b", { className: "cmp-who" }, view.who), view.page ? /* @__PURE__ */ import_react24.default.createElement("a", { className: "cmp-link", href: view.page, target: "_blank", rel: "noopener noreferrer" }, "Open the conversation", /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "external", size: 12 })) : null)),
+    clean23 ? null : [aside, missing].filter(Boolean).map((t) => /* @__PURE__ */ import_react24.default.createElement("p", { className: "cmp-say", role: "status", key: t }, t)),
     /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-sheet" }, /* @__PURE__ */ import_react24.default.createElement(
       "textarea",
       {
-        className: "cmp-text",
+        className: `cmp-text${clean23 ? " clean" : ""}`,
         "aria-label": view.email ? "The email" : "The message",
-        rows: view.email ? 9 : 5,
+        rows: view.email ? clean23 ? 7 : 9 : 5,
         value: view.email ? draft.body : draft.text,
         disabled: Boolean(busy),
         onChange: (e) => change(view.email ? { body: e.target.value } : { text: e.target.value })
       }
     ), view.wrote ? /* @__PURE__ */ import_react24.default.createElement(TheirEmail, { request, wrote: view.wrote }) : null),
     error2 ? /* @__PURE__ */ import_react24.default.createElement("p", { className: "cmp-say bad", role: "alert" }, error2) : null,
-    asking2 ? /* @__PURE__ */ import_react24.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
+    clean23 ? /* @__PURE__ */ import_react24.default.createElement("footer", { className: "cmp-foot cmp-foot-clean" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-copy", disabled: Boolean(busy), onClick: copy }, copied ? "Copied" : "Copy"), /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-clean-space" }), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-send", disabled: Boolean(busy) || Boolean(stop), onClick: send }, busy === "send" ? "Sending\u2026" : view.send, /* @__PURE__ */ import_react24.default.createElement(Icon2, { name: "send", size: 15 }))) : asking2 ? /* @__PURE__ */ import_react24.default.createElement("form", { className: "cmp-ask", onSubmit: (e) => {
       e.preventDefault();
       if (words5.trim()) ask(words5.trim());
     } }, /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-quick" }, QUICK.map((q) => /* @__PURE__ */ import_react24.default.createElement("button", { key: q, type: "button", disabled: Boolean(busy), onClick: () => ask(q) }, q))), /* @__PURE__ */ import_react24.default.createElement("div", { className: "cmp-ask-row" }, /* @__PURE__ */ import_react24.default.createElement("input", { type: "text", autoFocus: true, "aria-label": "What should Hax change?", placeholder: "What should Hax change?", maxLength: 400, value: words5, disabled: Boolean(busy), onChange: (e) => setWords(e.target.value) }), /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "hjs-btn", disabled: Boolean(busy), onClick: () => setAsking(false) }, "Back"), /* @__PURE__ */ import_react24.default.createElement("button", { type: "submit", className: "hjs-btn pri", disabled: Boolean(busy) || !words5.trim() }, busy === "ask" ? "Asking\u2026" : "Ask Hax"))) : /* @__PURE__ */ import_react24.default.createElement("footer", { className: "cmp-foot" }, /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: () => setAsking(true) }, "Ask Hax to change it"), showDiscard ? /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-quiet", disabled: Boolean(busy), onClick: discard }, "Discard") : null, /* @__PURE__ */ import_react24.default.createElement("span", { className: "cmp-state" }, stop ?? (edit ? /* @__PURE__ */ import_react24.default.createElement(import_react24.default.Fragment, null, "Changed by you. ", /* @__PURE__ */ import_react24.default.createElement("button", { type: "button", className: "cmp-undo", disabled: Boolean(busy), onClick: () => {
@@ -71473,11 +71498,6 @@ function requestOf(artifact) {
   const request = artifact?.approval;
   return request && typeof request === "object" && !Array.isArray(request) ? request : null;
 }
-function approvalArtifactTitle(artifact = null) {
-  const request = requestOf(artifact);
-  if (!request) return String(artifact?.title ?? "");
-  return isComposeArtifact(artifact, request) ? composeView(request).title : approvalView(request).title;
-}
 function ApprovalShelfCard({ artifact = null, onOpen = null } = {}) {
   const request = requestOf(artifact);
   const [open3, fold] = useFold(`artifact:${artifact?.id ?? "approval"}`, true);
@@ -71739,9 +71759,6 @@ function restoreVersionAction(id, version) {
 // app/v3/DraftArtifact.jsx
 var import_draft_artifact2 = __toESM(require_draft_artifact(), 1);
 var say = (error2) => String(error2?.message ?? error2).trim() || "That did not go through. Try again.";
-function draftArtifactTitle(artifact = null) {
-  return draftView(artifact).title;
-}
 function DraftShelfCard({ artifact = null, onOpen = null } = {}) {
   const [open3, fold] = useFold(`artifact:${artifact?.id ?? "draft"}`, true);
   const view = draftView(artifact);
@@ -71936,9 +71953,6 @@ function liveControls(artifact, { runStop = null, runResume = null } = {}) {
 // app/v3/LiveArtifact.jsx
 var import_live_artifact2 = __toESM(require_live_artifact(), 1);
 var say2 = (error2) => String(error2?.message ?? error2).trim() || "That did not go through. Try again.";
-function liveArtifactTitle(artifact = null) {
-  return liveView(artifact).title;
-}
 function LiveShelfCard({ artifact = null, onOpen = null } = {}) {
   const [open3, fold] = useFold(`artifact:${artifact?.id ?? "live"}`, true);
   const view = liveView(artifact);
@@ -72197,9 +72211,6 @@ function watchView(artifact) {
 // app/v3/WatchArtifact.jsx
 var import_watch_artifact2 = __toESM(require_watch_artifact(), 1);
 var say3 = (error2) => String(error2?.message ?? error2).trim() || "That did not go through. Try again.";
-function watchArtifactTitle(artifact = null) {
-  return watchView(artifact).title;
-}
 function WatchShelfCard({ artifact = null, onOpen = null } = {}) {
   const [open3, fold] = useFold(`artifact:${artifact?.id ?? "watch"}`, true);
   const view = watchView(artifact);
@@ -72304,9 +72315,6 @@ function openPages(artifacts, sessionId, wantLive) {
 }
 function liveQuestionPages(artifacts = [], sessionId = null) {
   return openPages(artifacts, sessionId, true);
-}
-function staleQuestionPages(artifacts = [], sessionId = null) {
-  return openPages(artifacts, sessionId, false);
 }
 function questionStateLabel(state5) {
   if (state5 === "open") return "Waiting for you";
@@ -72487,36 +72495,11 @@ function HaxQuestionComposer({ matched = null, sessionId: seat = null } = {}) {
     }
   ))), error2 ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react33.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Skip this question. Hax carries on with what it has.", onClick: skip }, busy === "skip" ? "Skipping\u2026" : "Skip"), /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy !== null, title: "Cancel this ask. Hax carries on with what it has.", onClick: cancel }, busy === "cancel" ? "Cancelling\u2026" : "Cancel"), /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-send", disabled: busy !== null || !canSend2, onClick: answer2 }, busy === "answer" ? "Sending\u2026" : "Send answer")))), /* @__PURE__ */ import_react33.default.createElement(EarlierQuestions, { rows: history }));
 }
-function HaxQuestionStale({ sessionId: seat = null } = {}) {
-  const state5 = useArtifacts();
-  const pages = staleQuestionPages(state5.artifacts, seat);
-  const history = questionHistory(state5.artifacts, seat);
-  const { index, page, goTo } = usePaging(pages, seat);
-  const [busy, setBusy] = (0, import_react33.useState)(false);
-  const [error2, setError] = (0, import_react33.useState)(null);
-  const pageKey = page?.key ?? null;
-  (0, import_react33.useEffect)(() => {
-    setError(null);
-  }, [pageKey]);
-  if (!page) return null;
-  const putAside = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await artifactAction(cancelQuestionAction(page.recordId));
-    } catch (err) {
-      setError(say4(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-stale-host", "data-hax-question-stale": page.key }, /* @__PURE__ */ import_react33.default.createElement("style", null, import_hax_question.default), /* @__PURE__ */ import_react33.default.createElement("section", { className: "hjq-card hjq-card-stale", role: "group", "aria-labelledby": titleIdOf(page) }, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-head" }, /* @__PURE__ */ import_react33.default.createElement(Topline, { waiting: false })), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-body" }, /* @__PURE__ */ import_react33.default.createElement("h3", { id: titleIdOf(page), className: "hjq-q" }, page.question), page.options.length ? /* @__PURE__ */ import_react33.default.createElement(OptionList, { options: page.options, readOnly: true }) : null, /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-stale-say", role: "status" }, "Hax is no longer waiting for this answer. The turn ended or the app restarted, so a reply here cannot reach Hax. Reply in the message box below, or ask Hax to ask again.")), error2 ? /* @__PURE__ */ import_react33.default.createElement("p", { className: "hjq-error", role: "alert" }, error2) : null, /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-foot" }, /* @__PURE__ */ import_react33.default.createElement(Pager, { index, count: pages.length, onIndex: goTo }), /* @__PURE__ */ import_react33.default.createElement("div", { className: "hjq-acts" }, /* @__PURE__ */ import_react33.default.createElement("button", { type: "button", className: "hjq-quiet", disabled: busy, title: "Put this old question aside. Nothing is sent and Hax is not waiting.", onClick: putAside }, busy ? "Putting aside\u2026" : "Put it aside")))), /* @__PURE__ */ import_react33.default.createElement(EarlierQuestions, { rows: history }));
-}
 
 // app/artifact-host.jsx
 var import_artifact_host = __toESM(require_artifact_host(), 1);
 var import_artifact_inline = __toESM(require_artifact_inline(), 1);
+var import_turn_artifacts = __toESM(require_turn_artifacts(), 1);
 var import_hax_tokens = __toESM(require_hax_tokens(), 1);
 var ARTIFACT_RENDERERS = Object.freeze({
   plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
@@ -72525,127 +72508,136 @@ var ARTIFACT_RENDERERS = Object.freeze({
   live: { Card: LiveShelfCard, Sheet: LiveArtifactSheet },
   watch: { Card: WatchShelfCard, Sheet: WatchArtifactSheet }
 });
-var refreshAfterTurn = () => {
-  refreshArtifacts().then(() => reloadV3(["plan"]).catch(() => {
-  })).catch(() => {
-  });
-};
 var INLINE_TABS = Object.freeze({ plan: "Plan", approval: "Approval", draft: "Draft", live: "Live", watch: "Watch", question: "Question" });
-function inlineTitleOf(item) {
-  if (item.kind === "question") return item.question;
-  const a = item.artifact;
-  if (item.kind === "plan") return String(a?.title ?? "").trim() || "Plan";
-  if (item.kind === "approval") return approvalArtifactTitle(a);
-  if (item.kind === "draft") return draftArtifactTitle(a);
-  if (item.kind === "live") return liveArtifactTitle(a);
-  if (item.kind === "watch") return watchArtifactTitle(a);
-  return String(a?.title ?? "").trim() || "Artifact";
-}
-function inlineStatusOf(item) {
-  if (item.kind === "question") return "Waiting for you";
-  const a = item.artifact;
-  if (item.kind === "approval") return "Needs your decision";
-  if (item.kind === "plan") return a?.trigger === "decision" ? "Time to decide what happens next" : a?.state === "open" ? "Open" : "Plan";
-  if (item.kind === "draft") return draftView(a)?.statusLabel || "Waiting for you";
-  if (item.kind === "live") return a?.live?.running ? "Running" : a?.live?.attention ? "Stopped needing a look" : "Live work";
-  if (item.kind === "watch") return a?.control === "resume" ? "Paused" : "Needs a look";
-  return "";
-}
-function ArtifactInline({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null } = {}) {
-  const v32 = useV3();
+var timeOf2 = (value) => {
+  const at2 = Date.parse(value ?? "");
+  return Number.isFinite(at2) ? at2 : NaN;
+};
+var ARTIFACT_CALL_KIND = "haxjobs-artifact-call";
+var ASK_CALL_KIND = "haxjobs-ask-call";
+var eventCallId = (data = {}) => String(data?.subCallId ?? data?.callId ?? data?.id ?? "");
+var isCallStart = (type) => type === "tool/ptc-dispatch-start" || type === "tool/call";
+var isCallResult = (type) => type === "tool/ptc-dispatch" || type === "tool/result";
+var callDefinition = (kind, tool) => ({
+  kind,
+  target: "chat",
+  match(event) {
+    const data = event?.data;
+    if (!data || data.name !== tool) return null;
+    const id = eventCallId(data);
+    if (!id) return null;
+    if (isCallStart(event.type)) return { id, role: "start" };
+    if (isCallResult(event.type)) return { id, role: "update" };
+    return null;
+  },
+  start(_context2, match) {
+    const data = match.event.data;
+    return { id: eventCallId(data), args: data.arguments && typeof data.arguments === "object" ? data.arguments : {}, at: Number(match.event.time ?? 0), result: null };
+  },
+  update(context, match) {
+    const data = match.event.data;
+    return {
+      ...context.state ?? {},
+      args: data.arguments && typeof data.arguments === "object" ? data.arguments : context.state?.args ?? {},
+      result: data.content ?? data.result ?? context.state?.result ?? null
+    };
+  },
+  buildViewNode(context) {
+    const state5 = context.state;
+    if (!state5) return null;
+    const first = context.start ?? context.matches?.[0] ?? null;
+    const location = first?.location ?? { kind: "unresolved" };
+    return {
+      key: context.key,
+      kind,
+      id: context.id,
+      target: "chat",
+      anchorSeq: first?.event?.seq ?? 0,
+      location,
+      visibility: "visible",
+      data: { args: state5.args ?? {}, at: state5.at ?? 0, result: state5.result ?? null }
+    };
+  }
+});
+var artifactCallDefinition = callDefinition(ARTIFACT_CALL_KIND, "artifact");
+var askCallDefinition = callDefinition(ASK_CALL_KIND, "ask");
+function useArtifactRefresh(intervalMs = 5e3) {
   const state5 = useArtifacts();
-  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
-  const sessionId = seat ?? told;
-  const list6 = typeof useSessions === "function" ? useSessions((s) => s) : null;
-  const workspaces = typeof useWorkspaces === "function" ? useWorkspaces((s) => s) : null;
-  const running = typeof useSessionStatus === "function" ? useSessionStatus((s) => {
-    if (!sessionId) return false;
-    const st = typeof s?.get === "function" ? s.get(sessionId) : s?.[sessionId];
-    return st?.running === true;
-  }) : null;
-  const mine = Boolean(sessionId) && ownSession({ list: list6, workspaces, folder: personFolder(), id: sessionId }) && isHaxConversation(sessionId, homeSession.chosen()) && !agentOfSession(sessionId);
-  const wasRunning = (0, import_react34.useRef)(false);
-  const [selectedId, setSelectedId] = (0, import_react34.useState)(null);
-  const [expandedId, setExpandedId] = (0, import_react34.useState)(null);
   (0, import_react34.useEffect)(() => {
-    if (!mine) return;
     loadArtifacts().catch(() => {
     });
-  }, [mine]);
+  }, []);
   (0, import_react34.useEffect)(() => {
-    if (!mine) return void 0;
     const refresh2 = () => {
       refreshArtifacts().catch(() => {
       });
     };
+    const timer2 = globalThis.setInterval?.(refresh2, intervalMs) ?? null;
     globalThis.addEventListener?.("focus", refresh2);
-    const timer2 = setInterval(refresh2, 15e3);
     return () => {
-      clearInterval(timer2);
+      if (timer2 !== null) globalThis.clearInterval?.(timer2);
       globalThis.removeEventListener?.("focus", refresh2);
     };
-  }, [mine]);
+  }, [intervalMs]);
+  return state5;
+}
+function LiveQuestionDock({ useSession } = {}) {
+  const v32 = useV3();
+  const state5 = useArtifactRefresh(1500);
+  const told = typeof useSession === "function" ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null;
+  const session = told ?? homeSession.chosen();
+  const open3 = (state5.artifacts ?? []).some((artifact) => artifact?.kind === "question" && artifact.state === "open" && artifact.waiting === true && artifact.session_id === session);
+  if (!open3) return null;
+  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-question-dock", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-question-dock": true }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_turn_artifacts.default + import_hax_tokens.default), /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId: session }));
+}
+function TurnArtifacts({ turn = null, sessionId: seat = null, runStop = null, runResume = null } = {}) {
+  const v32 = useV3();
+  const state5 = useArtifacts();
   (0, import_react34.useEffect)(() => {
-    if (!mine) {
-      wasRunning.current = false;
-      return;
-    }
-    if (wasRunning.current && running === false) refreshAfterTurn();
-    wasRunning.current = running === true;
-  }, [mine, running]);
-  const questionsByRecord = /* @__PURE__ */ new Map();
-  if (mine) {
-    for (const page of liveQuestionPages(state5.artifacts, sessionId)) {
-      if (!questionsByRecord.has(page.recordId)) questionsByRecord.set(page.recordId, { id: page.recordId, kind: "question", question: page.question, pages: 1 });
-      else questionsByRecord.get(page.recordId).pages += 1;
-    }
-  }
-  const questionItems = mine ? [...questionsByRecord.values()].map((q) => ({ ...q, id: q.id })) : [];
-  const artifactItems = mine ? shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS).map((a) => ({ id: a.id, kind: a.kind, artifact: a })) : [];
-  const items = [...questionItems, ...artifactItems];
-  const tabCount = {};
-  for (const item of items) tabCount[item.kind] = (tabCount[item.kind] ?? 0) + 1;
-  const runningTabs = {};
-  for (const item of items) {
-    runningTabs[item.kind] = (runningTabs[item.kind] ?? 0) + 1;
-    item.tab = tabCount[item.kind] > 1 ? `${INLINE_TABS[item.kind] ?? "Item"} ${runningTabs[item.kind]}` : INLINE_TABS[item.kind] ?? "Item";
-    item.title = inlineTitleOf(item);
-    item.status = inlineStatusOf(item);
-  }
-  const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
-  const expanded = Boolean(selected) && expandedId === selected.id;
+    loadArtifacts().catch(() => {
+    });
+  }, []);
   (0, import_react34.useEffect)(() => {
-    if (!state5.openId) return;
-    const item = items.find((entry) => entry.id === state5.openId || entry.artifact?.id === state5.openId);
-    if (item) {
-      setSelectedId(item.id);
-      setExpandedId(item.id);
-      closeArtifact();
+    const refresh2 = () => {
+      refreshArtifacts().catch(() => {
+      });
+    };
+    const timer2 = globalThis.setInterval?.(refresh2, 5e3) ?? null;
+    globalThis.addEventListener?.("focus", refresh2);
+    return () => {
+      if (timer2 !== null) globalThis.clearInterval?.(timer2);
+      globalThis.removeEventListener?.("focus", refresh2);
+    };
+  }, []);
+  const start = Number(turn?.start?.time ?? NaN);
+  const end = turn?.end?.time != null ? Number(turn.end.time) : Infinity;
+  const inTurn = (value) => {
+    const at2 = timeOf2(value);
+    return Number.isFinite(start) && Number.isFinite(at2) && at2 >= start - 1500 && at2 <= end + 1500;
+  };
+  const questions = (state5.artifacts ?? []).filter((artifact) => artifact?.kind === "question" && artifact.state === "open" && artifact.waiting === true && inTurn(artifact.created_at ?? artifact.updated_at));
+  const persistent = shelfArtifacts(state5.artifacts, ARTIFACT_RENDERERS).filter((artifact) => inTurn(artifact.updated_at ?? artifact.created_at));
+  const items = [
+    ...questions.map((artifact) => ({ kind: "question", artifact, at: timeOf2(artifact.created_at ?? artifact.updated_at) })),
+    ...persistent.map((artifact) => ({ kind: artifact.kind, artifact, at: timeOf2(artifact.updated_at ?? artifact.created_at) }))
+  ].sort((a, b) => a.at - b.at);
+  if (!items.length) return null;
+  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-turn", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifacts-turn": turn?.turn ?? "" }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_turn_artifacts.default + import_hax_tokens.default), items.map(({ kind, artifact }) => {
+    if (kind === "question") {
+      return /* @__PURE__ */ import_react34.default.createElement("div", { key: artifact.id, className: "hja-turn-card hja-turn-question", "data-hj-artifact-card": artifact.id, "data-kind": "question" }, /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId: artifact.session_id ?? seat ?? homeSession.chosen() }));
     }
-  }, [state5.openId, items.length]);
-  if (!mine || !selected) return null;
-  const Sheet2 = selected.kind === "question" ? null : ARTIFACT_RENDERERS[selected.kind]?.Sheet;
-  const choose = (item) => {
-    setSelectedId(item.id);
-    setExpandedId(null);
-  };
-  const toggle = () => {
-    setSelectedId(selected.id);
-    setExpandedId(expanded ? null : selected.id);
-  };
-  return /* @__PURE__ */ import_react34.default.createElement("div", { className: "hj3 hja-inline-host", "data-theme": v32.theme, "data-hj-theme": v32.themeId, "data-hj-artifact-inline": selected.id }, /* @__PURE__ */ import_react34.default.createElement("style", null, import_artifact_inline.default + import_hax_tokens.default), /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline", "aria-label": "Artifacts" }, items.length > 1 ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-tabs", role: "tablist", "aria-label": "Artifacts" }, items.map((item) => /* @__PURE__ */ import_react34.default.createElement(
-    "button",
-    {
-      key: item.id,
-      type: "button",
-      role: "tab",
-      "aria-selected": item.id === selected.id,
-      className: "hja-inline-tab",
-      onClick: () => choose(item)
-    },
-    item.tab,
-    item.kind === "question" ? /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-dot", "aria-hidden": "true" }) : null
-  ))) : null, /* @__PURE__ */ import_react34.default.createElement("section", { className: `hja-inline-card${expanded ? " is-open" : ""}`, "data-hj-artifact-card": selected.id, "data-kind": selected.kind }, /* @__PURE__ */ import_react34.default.createElement("button", { type: "button", className: "hja-inline-head", "aria-expanded": expanded, onClick: toggle, title: expanded ? "Fold this widget" : "Open this widget inline" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-heading" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-kind" }, selected.kind === "question" ? "Question" : artifactLabelOf(selected.artifact) || INLINE_TABS[selected.kind] || "Artifact", /* @__PURE__ */ import_react34.default.createElement("i", { "aria-hidden": "true" }, "\xB7"), "Hax"), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-title" }, selected.title)), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-side" }, /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-state" }, selected.status), /* @__PURE__ */ import_react34.default.createElement("span", { className: "hja-inline-chev", "aria-hidden": "true" }, /* @__PURE__ */ import_react34.default.createElement(Icon2, { name: "chev", size: 16, className: expanded ? "is-up" : "" })))), expanded ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-body" }, selected.kind === "question" ? /* @__PURE__ */ import_react34.default.createElement("div", { className: "hja-inline-question", "data-hj-inline-question": selected.id }, /* @__PURE__ */ import_react34.default.createElement(HaxQuestionComposer, { sessionId })) : Sheet2 ? /* @__PURE__ */ import_react34.default.createElement(Sheet2, { artifact: selected.artifact, onClose: () => setExpandedId(null), runStop, runResume }) : null) : null)));
+    if (kind === "draft") {
+      const request = draftRequest(artifact);
+      if (!request) return null;
+      const payload = draftPayload(artifact);
+      const variants = Array.isArray(payload?.variants) ? payload.variants : Array.isArray(artifact?.payload?.variants) ? artifact.payload.variants : null;
+      return /* @__PURE__ */ import_react34.default.createElement("div", { key: artifact.id, className: "hja-turn-card hja-turn-draft", "data-hj-artifact-card": artifact.id, "data-kind": "draft" }, /* @__PURE__ */ import_react34.default.createElement(ComposeCard, { key: request.id, request, inline: true, composeKey: artifact.id, showDiscard: false, clean: true, variants }));
+    }
+    const Sheet2 = ARTIFACT_RENDERERS[kind]?.Sheet;
+    if (typeof Sheet2 !== "function") return null;
+    return /* @__PURE__ */ import_react34.default.createElement("div", { key: artifact.id, className: `hja-turn-card hja-turn-${kind}`, "data-hj-artifact-card": artifact.id, "data-kind": kind }, /* @__PURE__ */ import_react34.default.createElement(Sheet2, { artifact, onClose: () => {
+    }, runStop, runResume }));
+  }));
 }
 
 // app/fences.jsx
@@ -73591,7 +73583,7 @@ function iconForTrack(id, name, chosen = null) {
 function titleCase(value) {
   return String(value ?? "").split(/[-_\s]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
 }
-function timeOf2(ms) {
+function timeOf3(ms) {
   if (!Number.isFinite(ms)) return "";
   try {
     return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -73644,7 +73636,7 @@ function sessionRow({ summary, task, status, stoppedIds = /* @__PURE__ */ new Se
     item: typeof task?.item === "string" ? task.item : null,
     updatedAt,
     startedAt,
-    time: timeOf2(updatedAt),
+    time: timeOf3(updatedAt),
     day: dayKey4(updatedAt),
     current: (summary?.retainedBy?.mainView ?? 0) > 0,
     trackName,
@@ -73865,7 +73857,7 @@ function messagesBetween(events = [], { agentName = "the agent", writer = "Hax",
     seen.add(key);
     const first = from === writer ? cleanText2.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? "" : "";
     const short = first && first.length < cleanText2.length ? clip5(first, 260) : clip5(cleanText2, 260);
-    out.push({ time: timeOf2(time), from, to, text: short, ...short !== cleanText2 ? { full: String(text2).trim() } : {} });
+    out.push({ time: timeOf3(time), from, to, text: short, ...short !== cleanText2 ? { full: String(text2).trim() } : {} });
   };
   for (const e of events) {
     if (!e || typeof e !== "object") continue;
@@ -84404,6 +84396,13 @@ function apply(ctx, config = {}) {
     order: 50,
     locale: NS
   }, Receipt)));
+  ctx.effect(() => ctx.slots.inject("conversation.chat.turnTail", () => ctx.slots.register({
+    name: "conversation.chat.turnTail",
+    id: "hj-artifacts",
+    order: 45,
+    locale: NS,
+    inject: () => ({ runStop, runResume })
+  }, TurnArtifacts)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
     id: "hj-working",
@@ -84416,19 +84415,6 @@ function apply(ctx, config = {}) {
     order: 1,
     locale: NS
   }, StartCard)));
-  ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-    name: "conversation.input.dock",
-    id: "hj-question-stale",
-    order: 26,
-    locale: NS
-  }, HaxQuestionStale)));
-  ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-    name: "conversation.input.dock",
-    id: "hj-artifacts",
-    order: 25,
-    locale: NS,
-    inject: () => ({ runStop, runResume })
-  }, ArtifactInline)));
   ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
     name: "conversation.input.dock",
     id: "hj-live",
@@ -84477,6 +84463,12 @@ function apply(ctx, config = {}) {
     name: "conversation.chat.node",
     key: MORNING_KIND
   }, MorningNode)));
+  ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
+    name: "conversation.input.dock",
+    id: "hj-question-live",
+    order: 24,
+    locale: NS
+  }, LiveQuestionDock)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.mark", () => ctx.slots.register({ name: "sidebar.brand.mark", priority: OURS }, V3BrandMark)));
   ctx.effect(() => ctx.slots.inject("sidebar.brand.name", () => ctx.slots.register({ name: "sidebar.brand.name", priority: OURS }, V3BrandName)));
   ctx.effect(() => ctx.slots.inject("conversation.input.permission", () => ctx.slots.register({

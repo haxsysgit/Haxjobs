@@ -256,14 +256,14 @@ test('3E live controls: Stop and Retry are drawn only when the injected run func
 
   const entry = src('entry.jsx')
   assert.ok(!entry.includes("id: 'hj-artifact-sheet'"), 'the side sheet is retired')
-  assert.match(entry, /name: 'conversation\.input\.dock', id: 'hj-artifacts', order: 25, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, ArtifactInline\)/, 'the inline widget receives the real run controls')
+  assert.match(entry, /name: 'conversation\.chat\.turnTail', id: 'hj-artifacts', order: 45, locale: NS,\s*inject: \(\) => \(\{ runStop, runResume \}\),\s*\}, TurnArtifacts\)/, 'the turn widget receives the real run controls')
   assert.match(entry, /const runStop = async \(sessionId\)/)
   assert.match(entry, /const runResume = async \(sessionId\)/)
 
   const host = src('artifact-host.jsx')
   assert.match(host, /runStop = null, runResume = null/)
-  assert.match(host, /<Sheet artifact=\{selected\.artifact\} onClose=\{\(\) => setExpandedId\(null\)\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
-  assert.match(host, /export function ArtifactInline\(\{ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null \} = \{\}\)/)
+  assert.match(host, /<Sheet artifact=\{artifact\} onClose=\{\(\) => \{\}\} runStop=\{runStop\} runResume=\{runResume\} \/>/)
+  assert.match(host, /export function TurnArtifacts\(\{ turn = null, sessionId: seat = null, runStop = null, runResume = null \} = \{\}\)/)
 
   const css = src('v3/live-artifact.css')
   for (const needed of [

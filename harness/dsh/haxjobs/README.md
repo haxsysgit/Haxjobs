@@ -92,13 +92,14 @@ the handoff and design docs are in `plans/discussion/haxjobs-v3/`. The plan is `
   `TeamDetails.jsx` the right-hand column, and `team-page.js` the words and layout, tested without a browser. Model and
   tokens (`q=team_usage`) are read only when Settings, Appearance, "Technical details on the Team page" is on.
 - **Conversation artifacts** (Plan 059 slice 3): one host plugin, `hj-artifacts`, owns records, versions, answer history
-  and the trigger gate in the person's `artifacts/` folder; one artifact host in `hj-shell` mounts a compact inline
-  widget area in `conversation.input.dock` over one renderer map. There is no shelf of stacked cards and no artifact
-  side sheet: one folded widget is shown at a time, with a small tab row when several are active, and it expands and is
-  used in place. Plans, draft email and messages, host approvals, the active watch control and on-demand live work use
-  that area; a HaxJobs question is an inline widget too, paged inside the widget and leaving the composer free. Job and
-  pack cards, team handover, receipts and references stay one-off cards in the turn. History stays in the expanded
-  widget and there is no version chrome in the thread. The old AskBox, the inline approval dock, DSH's
+  and the trigger gate in the person's `artifacts/` folder; one artifact host in `hj-shell` renders the widgets a turn
+  produced in that turn, in the conversation flow, through one renderer map. There is no shelf of stacked cards, no
+  artifact side sheet and no widget area fixed to the composer. A draft email is one clean Claude-style card: A/B
+  variant tabs when there are alternatives, To, Subject, body, Copy and Send, with no mechanism text; plans, approvals,
+  live work and an active watch use their real body as a clean card in the turn. A HaxJobs question appears as a clean
+  inline card above the composer while Hax waits and leaves the composer free; it pages inside the card. Job and pack
+  cards, team handover, receipts and references stay one-off cards in the turn. History stays in the app and pages, not
+  in the card. The old AskBox, the inline approval dock, DSH's
   `ui-user-questions` card, the timed `tool-ask-user` row, the `wrap_up` question fields and the old job-card fences are
   retired; old plan and job blocks keep only a quiet line with a real Open link. Host approvals, sends, permissions and
   credentials stay host-owned.

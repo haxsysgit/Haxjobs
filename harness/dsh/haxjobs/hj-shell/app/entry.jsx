@@ -4,8 +4,7 @@ import { MorningNode } from './Morning.jsx'
 import { RunHeader, ToolRowView, Receipt } from './Run.jsx'
 import { WorkingStep } from './TurnPlan.jsx'
 import { LiveLineDock } from './LiveLine.jsx'
-import { ArtifactInline } from './artifact-host.jsx'
-import { HaxQuestionStale } from './v3/HaxQuestion.jsx'
+import { LiveQuestionDock, TurnArtifacts } from './artifact-host.jsx'
 import { registerFences } from './fences.jsx'
 import { HaxHeaderLayer } from './HaxHeader.jsx'
 import { StartCard } from './v3/StartCard.jsx'
@@ -360,6 +359,12 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
     name: 'conversation.chat.turnTail', id: 'hj-receipt', order: 50, locale: NS,
   }, Receipt)))
+  // Plan 059 turn-based artifacts: the widgets a turn produced sit in that turn, in the conversation flow, not on the
+  // composer. Empty for a turn that produced no artifact; no shelf and no side sheet.
+  ctx.effect(() => ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
+    name: 'conversation.chat.turnTail', id: 'hj-artifacts', order: 45, locale: NS,
+    inject: () => ({ runStop, runResume }),
+  }, TurnArtifacts)))
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-working', order: 20, locale: NS,
   }, WorkingStep)))
@@ -367,17 +372,6 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-start', order: 1, locale: NS,
   }, StartCard)))
-  // Plan 059 slice 3C: a question whose ask is no longer waiting stays visible above the normal composer as a quiet
-  // notice. A live question is an inline widget in the artifact area and leaves the composer free.
-  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-    name: 'conversation.input.dock', id: 'hj-question-stale', order: 26, locale: NS,
-  }, HaxQuestionStale)))
-  // Plan 059 inline artifacts: one compact widget above the composer, one at a time, expandable in place. No shelf
-  // stack and no side sheet; empty until a real artifact or question is active.
-  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-    name: 'conversation.input.dock', id: 'hj-artifacts', order: 25, locale: NS,
-    inject: () => ({ runStop, runResume }),
-  }, ArtifactInline)))
   // Plan 047 (owner, 22 December): the moving line under the turn that says what Hax is doing this moment.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-live', order: 21, locale: NS,
@@ -418,6 +412,11 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node', key: MORNING_KIND,
   }, MorningNode)))
+  // A live question while Hax waits stays an inline widget above the composer; it never takes the composer or a side
+  // panel, so the person can answer in place or keep typing.
+  ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'hj-question-live', order: 24, locale: NS,
+  }, LiveQuestionDock)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.mark', () => ctx.slots.register({ name: 'sidebar.brand.mark', priority: OURS }, V3BrandMark)))
   ctx.effect(() => ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({ name: 'sidebar.brand.name', priority: OURS }, V3BrandName)))
   // Plan 041 S2: HaxJobs' own access picker in the composer. Switching still runs DSH's /permission command and the
