@@ -9,8 +9,10 @@ import { test } from 'node:test'
 import { addStrategy, updateStrategy } from '../../../../hj/lib/strategy.mjs'
 import { artifactDir, artifactStorePath, createQuestionRecord, readArtifactStore } from '../../../../hj/lib/artifacts.mjs'
 import { decideApproval, readApprovals, requestApproval } from '../../../../hj/lib/approvals.mjs'
+import { setUserSettings } from '../../../../hj/lib/user-settings.mjs'
+import { writeScheduleState } from '../../../../hj/lib/watchstate.mjs'
 import { writePerson } from '../../../../hj/test/helpers.mjs'
-import { apply, artifactTool, askTool, createQuestionWaiters, guard, makeArtifactsRoute, ROUTE } from '../hj-artifacts/index.js'
+import { apply, artifactTool, askTool, createLiveResolver, createQuestionWaiters, foldLiveEvents, guard, makeArtifactsRoute, ROUTE } from '../hj-artifacts/index.js'
 
 const HERE = import.meta.dirname
 const REPO = join(HERE, '..', '..', '..', '..')
@@ -623,4 +625,281 @@ test('3C approvals: GET merges real pending host approvals as host-owned artifac
   const expiredRoute = makeArtifactsRoute({ port: 3199, root: r, now: () => later })
   got = await call(expiredRoute)
   assert.equal(got.body.artifacts.filter((a) => a.kind === 'approval').length, 0)
+})
+
+function liveSession(id, { cwd, preset = 'hax', origin, running = false, events = [], title = '' } = {}) {
+  return {
+    id, running, title,
+    header: { id, cwd, agentPreset: preset, createdAt: 1, ...(origin ? { origin } : {}) },
+    readEvents: async () => events,
+  }
+}
+
+function liveHost(r, { sessions = {}, cold = {}, running = [], tasks = {}, titles = {} } = {}) {
+  const ctx = recordingCtx()
+  const live = { ...sessions }
+  const coldSessions = { ...cold }
+  const runningIds = new Set(running)
+  const sessionsService = { get: (id) => live[id] ?? undefined, list: () => Object.values(live) }
+  const query = { readSession: async (id) => (coldSessions[id] ? { session: coldSessions[id].header, events: coldSessions[id].events ?? [] } : null) }
+  const projections = { getProjections: (session) => ({ values: { 'haxjobs.task': tasks[session.id] ?? null } }) }
+  const sessionTitle = { get: (session) => ({ title: titles[session.id] ?? session?.title ?? '' }) }
+  const agents = { get: (id) => ({ status: runningIds.has(id) ? 'running' : 'idle' }) }
+  ctx.get = (name) => ({ sessions: sessionsService, sessionQuery: query, sessionProjections: projections, sessionTitle, agents }[name] ?? null)
+  return { ctx, live, coldSessions, runningIds, tasks, titles }
+}
+
+test('3E live: the tool shows this run, the route reads real running state, ending clears the shelf and a decision stays for a look', async () => {
+  const r = root()
+  const events = [{ type: 'turn/start', data: { turn: 1 } }, { type: 'user/message', data: { content: 'Plan the week' } }]
+  const host = liveHost(r, {
+    sessions: { 'run-1': liveSession('run-1', { cwd: r, events, title: 'Plan the week' }) },
+    running: ['run-1'],
+  })
+  apply(host.ctx, { root: r, now: NOW, workspace: r })
+  const tool = host.ctx.toolsList.find((t) => t.name === 'artifact')
+  const route = host.ctx.routes[0].handler
+  const exec = { agent: { session: { header: { id: 'run-1' } } } }
+
+  const out = await tool.execute({ kind: 'live', reason: 'asked' }, exec)
+  assert.equal(out.ok, true)
+  assert.equal(out.id, 'live:run-1')
+  assert.equal(out.version, 1)
+  assert.equal(out.active, true)
+  assert.equal(out.trigger, 'asked')
+  assert.equal(out.run_id, 'run-1')
+  assert.equal(out.session_id, 'run-1')
+  assert.equal(out.live.running, true)
+  assert.equal(out.live.state, 'running')
+  assert.equal(out.live.status, 'running')
+  assert.equal(out.live.title, 'Plan the week')
+  assert.equal(out.live.available, true)
+  assert.deepEqual(out.links, [{ kind: 'run', id: 'run-1' }])
+  assert.match(tool.output.render({}, out)[0].text, /live work is now on the shelf/)
+
+  let got = await call(route)
+  assert.equal(got.status, 200)
+  let live = got.body.artifacts.find((a) => a.id === 'live:run-1')
+  assert.ok(live)
+  assert.equal(live.active, true)
+  assert.equal(live.state, 'open')
+  assert.equal(live.live.running, true)
+  assert.equal(live.live.title, 'Plan the week')
+  assert.deepEqual(live.links, [{ kind: 'run', id: 'run-1' }])
+  assert.equal(live.live.waiting, false)
+
+  // id "current" updates the same record when the run has moved, and one run stays one record.
+  host.tasks['run-1'] = { title: 'Plan the week', running: true, steps: [{ text: 'Read the first posting', status: 'in_progress' }, { text: 'Send the note', status: 'pending' }], ended: null }
+  const moved = await tool.execute({ kind: 'live', id: 'current', reason: 'asked' }, exec)
+  assert.equal(moved.ok, true)
+  assert.equal(moved.outcome, 'update')
+  assert.equal(moved.id, 'live:run-1')
+  assert.equal(moved.version, 2)
+  assert.equal(moved.live.current, 'Read the first posting')
+  assert.deepEqual(moved.live.steps, [{ text: 'Read the first posting', status: 'in_progress' }, { text: 'Send the note', status: 'pending' }])
+  assert.equal(readArtifactStore(r).records.filter((x) => x.id === 'live:run-1').length, 1)
+
+  // The run stops with an error: an asked run leaves the shelf with no ghost.
+  host.runningIds.delete('run-1')
+  host.tasks['run-1'] = { title: 'Plan the week', running: false, steps: [], ended: { reason: 'error' } }
+  host.live['run-1'].readEvents = async () => [{ type: 'turn/start', data: { turn: 1 } }, { type: 'turn/end', data: { turn: 1, reason: { kind: 'error' } } }]
+  got = await call(route)
+  live = got.body.artifacts.find((a) => a.id === 'live:run-1')
+  assert.equal(live.active, false, 'an asked run that stopped leaves the shelf')
+  assert.equal(live.live.running, false)
+  assert.equal(live.live.state, 'stopped')
+  assert.equal(live.live.attention, true)
+  assert.equal(live.live.ended.reason, 'error')
+
+  // A decision card stays on the shelf while the stopped run needs a look.
+  const decided = await tool.execute({ kind: 'live', reason: 'decision' }, exec)
+  assert.equal(decided.ok, true)
+  assert.equal(decided.outcome, 'update')
+  assert.equal(decided.version, 3)
+  assert.equal(decided.active, true)
+  assert.equal(decided.live.attention, true)
+  assert.equal(decided.live.running, false)
+  got = await call(route)
+  live = got.body.artifacts.find((a) => a.id === 'live:run-1')
+  assert.equal(live.active, true)
+  assert.equal(live.state, 'open')
+  assert.equal(live.trigger, 'decision')
+
+  // Retried and completed normally: it leaves the shelf.
+  host.tasks['run-1'] = { title: 'Plan the week', running: false, steps: [], ended: { reason: 'completed' } }
+  host.live['run-1'].readEvents = async () => [{ type: 'turn/start', data: { turn: 1 } }, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } }]
+  got = await call(route)
+  live = got.body.artifacts.find((a) => a.id === 'live:run-1')
+  assert.equal(live.active, false)
+  assert.equal(live.live.attention, false)
+
+  const cancel = await call(route, { method: 'POST', body: { action: 'cancel', id: 'live:run-1' } })
+  assert.equal(cancel.status, 409)
+  assert.equal(cancel.body.code, 'not-cancellable')
+  const restore = await call(route, { method: 'POST', body: { action: 'restore', id: 'live:run-1' } })
+  assert.equal(restore.status, 409)
+  assert.equal(restore.body.code, 'not-restorable')
+  const restoreVersion = await call(route, { method: 'POST', body: { action: 'restore_version', id: 'live:run-1', version: 1 } })
+  assert.equal(restoreVersion.status, 409)
+  assert.equal(restoreVersion.body.code, 'not-restorable')
+  assert.equal(readArtifactStore(r).traces.length, 0, 'live actions add no cancellation trace')
+  for (const cleanup of host.ctx.cleanups) cleanup?.()
+})
+
+test('3E live resolver: root Hax in this workspace only, cold runs resolve for a look, and missing services refuse explicit ids', async () => {
+  const r = root()
+  const events = [
+    { type: 'turn/start', data: { turn: 1 } },
+    { type: 'user/message', data: { content: 'Sweep the boards' } },
+    { type: 'todo/write', data: { todos: [{ content: 'Read boards', status: 'in_progress' }] } },
+    { type: 'turn/end', data: { turn: 1, reason: { kind: 'error' } } },
+  ]
+  const host = liveHost(r, {
+    sessions: {
+      'run-1': liveSession('run-1', { cwd: r, title: 'Live run' }),
+      'sub-1': liveSession('sub-1', { cwd: r, origin: 'subagent' }),
+      'side-1': liveSession('side-1', { cwd: r, origin: 'side' }),
+      'track-1': liveSession('track-1', { cwd: r, preset: 'hax-track-ai' }),
+      'other-1': liveSession('other-1', { cwd: '/tmp/somewhere-else' }),
+    },
+    cold: { 'cold-1': { header: { id: 'cold-1', cwd: r, agentPreset: 'hax', createdAt: 1 }, events } },
+    tasks: { 'run-1': { title: 'Projected title', running: true, steps: [{ text: 'Read boards', status: 'in_progress' }, { text: 'Send a note', status: 'pending' }], ended: null } },
+    running: ['run-1'],
+    titles: { 'run-1': 'Service title' },
+  })
+  const resolver = createLiveResolver({ ctx: host.ctx, root: r, workspace: r })
+  const live = await resolver('run-1')
+  assert.equal(live.ok, true)
+  assert.equal(live.title, 'Service title')
+  assert.equal(live.running, true)
+  assert.equal(live.state, 'running')
+  assert.equal(live.exists, true)
+  assert.equal(live.attention, false)
+  assert.equal(live.current, 'Read boards')
+  assert.deepEqual(live.steps, [{ text: 'Read boards', status: 'in_progress' }, { text: 'Send a note', status: 'pending' }])
+
+  const cold = await resolver('cold-1')
+  assert.equal(cold.ok, true)
+  assert.equal(cold.sessionId, 'cold-1')
+  assert.equal(cold.title, 'Sweep the boards')
+  assert.equal(cold.running, false)
+  assert.equal(cold.exists, true)
+  assert.equal(cold.attention, true)
+  assert.equal(cold.state, 'stopped')
+  assert.equal(cold.ended.reason, 'error')
+  assert.deepEqual(cold.steps, [{ text: 'Read boards', status: 'in_progress' }])
+
+  assert.equal((await resolver('sub-1')).code, 'not-hax')
+  assert.equal((await resolver('side-1')).code, 'not-hax')
+  assert.equal((await resolver('track-1')).code, 'not-hax', 'a track agent run is never a root Hax run')
+  assert.equal((await resolver('other-1')).code, 'foreign')
+  assert.equal((await resolver('run-9')).code, 'missing')
+  assert.equal((await resolver('bad id')).code, 'invalid')
+  const noServices = createLiveResolver({ ctx: {}, root: r, workspace: r })
+  assert.equal((await noServices('run-1')).code, 'unavailable')
+  assert.deepEqual(foldLiveEvents(events), { openTurn: false, endedReason: 'error', steps: [{ text: 'Read boards', status: 'in_progress' }], firstUser: 'Sweep the boards' })
+  assert.equal(foldLiveEvents([{ type: 'turn/start', data: { turn: 1 } }]).openTurn, true)
+
+  const refusedHost = liveHost(r, { sessions: { 'sub-1': liveSession('sub-1', { cwd: r, origin: 'subagent' }) } })
+  apply(refusedHost.ctx, { root: r, now: NOW, workspace: r })
+  const refusedTool = refusedHost.ctx.toolsList.find((t) => t.name === 'artifact')
+  const exec = { agent: { session: { header: { id: 'hax-1' } } } }
+  const sub = await refusedTool.execute({ kind: 'live', id: 'sub-1', reason: 'asked' }, exec)
+  assert.equal(sub.ok, false)
+  assert.equal(sub.code, 'not-hax')
+  assert.match(refusedTool.output.render({}, sub)[0].text, /^No card was shown:/)
+  const absent = await refusedTool.execute({ kind: 'live', id: 'run-9', reason: 'asked' }, exec)
+  assert.equal(absent.ok, false)
+  assert.equal(absent.code, 'missing')
+  assert.equal(existsSync(artifactStorePath(r)), false, 'refused live runs write nothing')
+
+  // A host without the sessions service refuses an explicit run but still lets this run show itself.
+  const bare = recordingCtx()
+  apply(bare, { root: r, now: NOW, workspace: r })
+  const bareTool = bare.toolsList.find((t) => t.name === 'artifact')
+  const explicit = await bareTool.execute({ kind: 'live', id: 'run-1', reason: 'asked' }, exec)
+  assert.equal(explicit.ok, false)
+  assert.equal(explicit.code, 'unavailable')
+  const current = await bareTool.execute({ kind: 'live', reason: 'asked' }, exec)
+  assert.equal(current.ok, true)
+  assert.equal(current.id, 'live:hax-1')
+  assert.equal(current.live.running, true)
+  assert.equal(current.live.available, false)
+  for (const cleanup of refusedHost.ctx.cleanups) cleanup?.()
+  for (const cleanup of bare.cleanups) cleanup?.()
+})
+
+test('3E watch and start: one real watch control shows only while needed, refused when fine, and start stays refused', async () => {
+  const r = root()
+  const ctx = recordingCtx()
+  apply(ctx, { root: r, now: NOW })
+  const tool = ctx.toolsList.find((t) => t.name === 'artifact')
+  const route = ctx.routes[0].handler
+  const exec = { agent: { session: { header: { id: 'hax-1' } } } }
+
+  let got = await call(route)
+  assert.equal(got.status, 200)
+  assert.equal(got.body.artifacts.some((a) => a.kind === 'watch'), false)
+  const refused = await tool.execute({ kind: 'watch', reason: 'asked' }, exec)
+  assert.equal(refused.ok, false)
+  assert.equal(refused.code, 'no-control')
+  assert.match(refused.reason, /open the watch/i)
+  assert.match(tool.output.render({}, refused)[0].text, /^No card was shown:/)
+
+  const start = await tool.execute({ kind: 'start', reason: 'asked' }, exec)
+  assert.equal(start.ok, false)
+  assert.equal(start.code, 'not-artifact')
+  assert.match(start.message, /Start is the empty conversation card, not an artifact/)
+  assert.match(tool.output.render({}, start)[0].text, /^No card was shown:/)
+
+  setUserSettings(r, { watch: { schedule: false } }, { now: NOW, by: 'owner' })
+  got = await call(route)
+  let watch = got.body.artifacts.find((a) => a.kind === 'watch')
+  assert.ok(watch)
+  assert.equal(watch.id, 'watch:active')
+  assert.equal(watch.title, 'Watch paused')
+  assert.equal(watch.control, 'resume')
+  assert.equal(watch.active, true)
+  assert.equal(watch.snapshot.schedule, false)
+  assert.equal(watch.snapshot.paused, true)
+  assert.deepEqual(watch.snapshot.hours, [8, 20])
+  assert.deepEqual(watch.snapshot.times, ['08:00', '20:00'])
+  assert.equal(watch.snapshot.zone, 'Europe/London')
+  assert.deepEqual(watch.links, [{ kind: 'watch', id: 'active' }])
+  assert.equal(existsSync(artifactStorePath(r)), false, 'the watch is never stored')
+
+  const shown = await tool.execute({ kind: 'watch', reason: 'asked' }, exec)
+  assert.equal(shown.ok, true)
+  assert.equal(shown.id, 'watch:active')
+  assert.equal(shown.title, 'Watch paused')
+  assert.equal(shown.control, 'resume')
+  assert.equal(shown.active, true)
+  assert.match(shown.message, /Watch paused is on the shelf/)
+  const cancel = await call(route, { method: 'POST', body: { action: 'cancel', id: 'watch:active' } })
+  assert.equal(cancel.status, 409)
+  assert.equal(cancel.body.code, 'not-cancellable')
+  const restore = await call(route, { method: 'POST', body: { action: 'restore', id: 'watch:active' } })
+  assert.equal(restore.status, 409)
+  assert.equal(restore.body.code, 'not-restorable')
+
+  setUserSettings(r, { watch: { schedule: true } }, { now: NOW, by: 'owner' })
+  writeScheduleState(r, { last_slot: '2027-01-02T08', last_at: '2027-01-02T08:00:00Z', last_ok: false, found: null, morning_id: null })
+  got = await call(route)
+  watch = got.body.artifacts.find((a) => a.kind === 'watch')
+  assert.ok(watch)
+  assert.equal(watch.title, 'Watch needs a look')
+  assert.equal(watch.control, 'retry')
+  assert.equal(watch.snapshot.last_ok, false)
+  assert.equal(watch.snapshot.last_run, '2027-01-02T08:00:00Z')
+  const retry = await tool.execute({ kind: 'watch', reason: 'decision' }, exec)
+  assert.equal(retry.ok, true)
+  assert.equal(retry.control, 'retry')
+  assert.match(retry.message, /open the watch and retry/)
+
+  writeScheduleState(r, { last_slot: '2027-01-02T20', last_at: '2027-01-02T20:00:00Z', last_ok: true, found: 1, morning_id: null })
+  got = await call(route)
+  assert.equal(got.body.artifacts.some((a) => a.kind === 'watch'), false, 'no watch ghost once the watch is fine')
+  assert.equal((await tool.execute({ kind: 'watch', reason: 'asked' }, exec)).code, 'no-control')
+  assert.equal(existsSync(artifactStorePath(r)), false)
+  for (const cleanup of ctx.cleanups) cleanup?.()
 })

@@ -4,7 +4,7 @@
 import React, { useEffect, useRef } from 'react'
 import { useV3, reloadV3 } from './v3/store.js'
 import { useArtifacts, loadArtifacts, refreshArtifacts, closeArtifact, openArtifact, artifactSnapshot } from './artifact-store.js'
-import { artifactLabelOf, recentTrace, shelfArtifacts } from './artifact-format.js'
+import { artifactLabelOf, liveNeedsShelf, recentTrace, shelfArtifacts, watchNeedsShelf } from './artifact-format.js'
 import { ownSession } from './sessions.js'
 import { personFolder } from './carry.js'
 import { isHaxConversation } from './hax-header.js'
@@ -14,6 +14,8 @@ import { Icon } from './v3/icons.jsx'
 import { PlanShelfCard, PlanArtifactSheet } from './plan.jsx'
 import { ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle } from './v3/ApprovalArtifact.jsx'
 import { DraftShelfCard, DraftArtifactSheet, draftArtifactTitle } from './v3/DraftArtifact.jsx'
+import { LiveShelfCard, LiveArtifactSheet, liveArtifactTitle } from './v3/LiveArtifact.jsx'
+import { WatchShelfCard, WatchArtifactSheet, watchArtifactTitle } from './v3/WatchArtifact.jsx'
 import CSS_HOST from './artifact-host.css'
 import CSS_TOKENS from './hax-tokens.css'
 
@@ -27,6 +29,8 @@ export const ARTIFACT_RENDERERS = Object.freeze({
   plan: { Card: PlanShelfCard, Sheet: PlanArtifactSheet },
   approval: { Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet },
   draft: { Card: DraftShelfCard, Sheet: DraftArtifactSheet },
+  live: { Card: LiveShelfCard, Sheet: LiveArtifactSheet },
+  watch: { Card: WatchShelfCard, Sheet: WatchArtifactSheet },
 })
 
 const refreshAfterTurn = () => {
@@ -43,8 +47,11 @@ const approvalOwnedByDraft = (draft, artifactId) => {
   return Boolean(request) && (draft.request_id === request || draft.approval?.id === request)
 }
 
-/** The shelf above the composer. It shows only active artifacts with a real renderer, plus one quiet cancellation line. */
-export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null } = {}) {
+/**
+ * The shelf above the composer. It shows only active artifacts with a real renderer, plus one quiet cancellation line.
+ * The live card is handed the real run controls from entry.jsx so Stop and Retry act on the session itself.
+ */
+export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessionStatus, sessionId: seat = null, runStop = null, runResume = null } = {}) {
   const v3 = useV3()
   const state = useArtifacts()
   const told = typeof useSession === 'function' ? useSession((s) => s?.id ?? s?.sessionId ?? null) : null
@@ -88,7 +95,7 @@ export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessi
         {visible.map((artifact) => {
           const Card = ARTIFACT_RENDERERS[artifact.kind]?.Card
           if (typeof Card !== 'function') return null
-          return <Card key={artifact.id} artifact={artifact} onOpen={() => openArtifact(artifact.id)} />
+          return <Card key={artifact.id} artifact={artifact} onOpen={() => openArtifact(artifact.id)} runStop={runStop} runResume={runResume} />
         })}
         {trace ? <p className="hja-trace" role="status">{trace.text}</p> : null}
         {state.error && !visible.length ? (
@@ -100,12 +107,15 @@ export function ArtifactShelf({ useSession, useSessions, useWorkspaces, useSessi
 }
 
 /** The one detail sheet in the shell overlay: 430px on the right on desktop, a bottom sheet on the phone. */
-export function ArtifactSheet({ usePanelInfo } = {}) {
+export function ArtifactSheet({ usePanelInfo, runStop = null, runResume = null } = {}) {
   const v3 = useV3()
   const state = useArtifacts()
   const activePanel = typeof usePanelInfo === 'function' ? usePanelInfo((s) => s?.activePanelId ?? null) : null
   const record = state.openId ? state.artifacts.find((a) => a.id === state.openId) ?? null : null
   const onConversation = activePanel === null
+  // A live record that is no longer running or needing attention, or a watch with no real control, never shows a ghost
+  // sheet even if a stale read still calls it active; the shelf applies the same rule before drawing its card.
+  const ghost = Boolean(record) && ((record.kind === 'live' && !liveNeedsShelf(record)) || (record.kind === 'watch' && !watchNeedsShelf(record)))
   // A draft that was sent or put aside leaves the shelf at once, but its sheet stays open on the honest ended state
   // until the person closes it; every other artifact closes the moment its record is no longer live.
   const shown = Boolean(record) && (record.active === true || record.kind === 'draft')
@@ -164,13 +174,20 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
     if (!record || record.kind !== 'draft' || record.active === true) return
     closeArtifact()
   }, [onConversation, record?.id, record?.active, record?.kind])
+  useEffect(() => {
+    if (ghost && state.openId) closeArtifact()
+  }, [ghost, state.openId])
   if (!shown || !onConversation) return null
+  if (ghost) return null
   const Sheet = ARTIFACT_RENDERERS[record.kind]?.Sheet
   if (typeof Sheet !== 'function') return null
   const titleId = `hja-sheet-title-${String(record.id).replace(/[^A-Za-z0-9_-]/g, '-')}`
-  const title = record.kind === 'approval'
+  const baseTitle = record.kind === 'approval'
     ? approvalArtifactTitle(record) || record.title
     : record.kind === 'draft' ? draftArtifactTitle(record) || record.title : record.title
+  const title = record.kind === 'live' ? liveArtifactTitle(record) || baseTitle
+    : record.kind === 'watch' ? watchArtifactTitle(record) || baseTitle
+      : baseTitle
   return (
     <div className="hj3 hja-overlay" data-theme={v3.theme} data-hj-theme={v3.themeId} data-hj-artifact={record.id}>
       <style>{CSS_HOST + CSS_TOKENS}</style>
@@ -186,7 +203,7 @@ export function ArtifactSheet({ usePanelInfo } = {}) {
           </button>
         </header>
         <div className="hja-sheet-body">
-          <Sheet artifact={record} onClose={closeArtifact} />
+          <Sheet artifact={record} onClose={closeArtifact} runStop={runStop} runResume={runResume} />
         </div>
       </aside>
     </div>

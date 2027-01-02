@@ -184,6 +184,8 @@ function artifactSay(args, roles) {
   if (kind === 'draft') return 'Showed the draft'
   if (kind === 'plan') return 'Showed the plan'
   if (kind === 'approval') return 'Showed the approval'
+  if (kind === 'live') return 'Showed the live work'
+  if (kind === 'watch') return 'Showed the watch'
   return 'Showed an artifact'
 }
 

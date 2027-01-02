@@ -575,3 +575,16 @@ test('059 3D: the persona teaches draft ids and one-off job/pack artifacts, not 
   assert.ok(patch.includes('same `draft_id`'), 'the bundled Hax preset carries the same instructions')
   assert.equal(persona.includes('\u2014'), false, 'no em dashes in the persona')
 })
+
+test('059 3E: the persona teaches live work on demand, the real watch control and the one-off policy', () => {
+  const persona = readFileSync(join(HERE, '..', '..', 'hax', 'persona.md'), 'utf8')
+  const patch = readFileSync(join(HERE, '..', '..', 'hax', 'cordis.patch.yml'), 'utf8')
+  assert.match(persona, /kind `live` and reason `asked` or `decision`/)
+  assert.match(persona, /omit `id` to show this run/)
+  assert.match(persona, /an ordinary running track agent gets no card/)
+  assert.match(persona, /real watch schedule setting/)
+  assert.match(persona, /Team handovers, receipts and references stay one-off cards in the turn, never on the\s+shelf/)
+  assert.match(persona, /never call `artifact` for a start/)
+  assert.ok(patch.includes('kind `live` and reason `asked` or `decision`'), 'the bundled preset carries the same instructions')
+  assert.equal(persona.includes('\u2014'), false, 'no em dashes in the persona')
+})

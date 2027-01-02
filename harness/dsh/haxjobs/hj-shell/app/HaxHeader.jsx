@@ -9,6 +9,7 @@ import { Icon, Mark, ICON_PATHS } from './v3/icons.jsx'
 import { NeedsButton, NeedsSidebar } from './v3/NeedsYou.jsx'
 import { ElicitationPanel } from './v3/ElicitationPanel.jsx'
 import { NotificationsSheet } from './v3/Notifications.jsx'
+import { WatchSheet } from './v3/WatchSheet.jsx'
 import { useV3, getV3, loadV3, reloadV3, rememberPlace, openDeskRun } from './v3/store.js'
 import { shapeNotifications } from './foryou.js'
 import { homeSession } from './store.js'
@@ -85,6 +86,8 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
   const [notificationNonce, setNotificationNonce] = useState(0)
   const [needsFocus, setNeedsFocus] = useState(null)
   const [learningOpen, setLearningOpen] = useState(false)
+  // Plan 059 slice 3E: the real watch tower opens from the watch artifact on the conversation, as it does on a page.
+  const [watchOpen, setWatchOpen] = useState(false)
   const notifShape = shapeNotifications(state.data.foryou)
   const notifUnread = notifShape.notificationCounts.unread || 0
   // Plan 048: the plan takes the side of the window while it is open; Needs you comes back when it closes.
@@ -148,6 +151,8 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
       setNeedsFocus({ id: typeof d.id === 'string' && d.id ? d.id : null, nonce: Date.now(), toggle: d.toggle === true })
     }
     const openNotifications = () => { setNotificationNonce(Date.now()); setNotifications(true) }
+    // Plan 059 slice 3E: the watch artifact's Open watch calls the real store action; the tower sheet reads the watch.
+    const openWatchSheet = () => { setWatchOpen(true); reloadV3(['watch']).catch(() => {}) }
     const openLearning = () => setLearningOpen(true)
     const openForYou = () => {
       if (needsWaitingCount(getV3().data).count > 0) openNeeds()
@@ -156,11 +161,13 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
     globalThis.addEventListener?.('haxjobs:open-foryou', openForYou)
     globalThis.addEventListener?.('haxjobs:open-needs', openNeeds)
     globalThis.addEventListener?.('haxjobs:open-notifications', openNotifications)
+    globalThis.addEventListener?.('haxjobs:open-watch', openWatchSheet)
     globalThis.addEventListener?.('haxjobs:open-learning', openLearning)
     return () => {
       globalThis.removeEventListener?.('haxjobs:open-foryou', openForYou)
       globalThis.removeEventListener?.('haxjobs:open-needs', openNeeds)
       globalThis.removeEventListener?.('haxjobs:open-notifications', openNotifications)
+      globalThis.removeEventListener?.('haxjobs:open-watch', openWatchSheet)
       globalThis.removeEventListener?.('haxjobs:open-learning', openLearning)
     }
   }, [])
@@ -201,6 +208,7 @@ export function HaxHeader({ theme, select = null, agentId = null, list = null, s
       {!planOpen ? <NeedsSidebar focus={needsFocus} /> : null}
       {learningOpen && elicitation ? <ElicitationPanel elicitation={elicitation} onClose={() => setLearningOpen(false)} /> : null}
       {notifications ? <NotificationsSheet key={notificationNonce} onClose={() => setNotifications(false)} /> : null}
+      {watchOpen ? <WatchSheet onClose={() => setWatchOpen(false)} /> : null}
       <HaxMobileNav place="search" />
       <UndoHost />
     </div>

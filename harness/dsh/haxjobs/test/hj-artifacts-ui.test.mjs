@@ -21,7 +21,7 @@ test('artifact host: one shelf entry and one detail sheet registered in the exis
   const host = src('artifact-host.jsx')
   assert.match(host, /import \{ ApprovalShelfCard, ApprovalArtifactSheet, approvalArtifactTitle \} from '\.\/v3\/ApprovalArtifact\.jsx'/)
   assert.match(host, /import \{ DraftShelfCard, DraftArtifactSheet, draftArtifactTitle \} from '\.\/v3\/DraftArtifact\.jsx'/)
-  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*approval: \{ Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet \},\s*draft: \{ Card: DraftShelfCard, Sheet: DraftArtifactSheet \},\s*\}\)/)
+  assert.match(host, /export const ARTIFACT_RENDERERS = Object\.freeze\(\{\s*plan: \{ Card: PlanShelfCard, Sheet: PlanArtifactSheet \},\s*approval: \{ Card: ApprovalShelfCard, Sheet: ApprovalArtifactSheet \},\s*draft: \{ Card: DraftShelfCard, Sheet: DraftArtifactSheet \},\s*live: \{ Card: LiveShelfCard, Sheet: LiveArtifactSheet \},\s*watch: \{ Card: WatchShelfCard, Sheet: WatchArtifactSheet \},\s*\}\)/)
   assert.ok(!host.includes('question: {'), 'questions own the composer, not the shelf')
   assert.match(host, /export function ArtifactShelf/)
   assert.match(host, /export function ArtifactSheet/)

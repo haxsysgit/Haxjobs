@@ -3,6 +3,8 @@
 // keeps the record, the append-only versions, the gate rules, the question records and the per-person store. The
 // route and Hax's tools live in haxjobs/hj-artifacts. Pending host approvals are merged in on read from the approvals
 // ledger; they are never written to the artifact store.
+// Live work records point at one real root Hax run and get their running state from the host resolver on every read;
+// the active watch record is synthesised from the real schedule and last look and is never stored either.
 import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -12,6 +14,8 @@ import { cardFor, DRAFT_REASONS, twinOf } from './outbox.mjs'
 import { planView } from './planview.mjs'
 import { paths } from './root.mjs'
 import { JOB_EVENTS, readTimeline } from './timeline.mjs'
+import { readUserSettings } from './user-settings.mjs'
+import { readScheduleState, readWatchState } from './watchstate.mjs'
 
 export const SCHEMA = 'haxjobs.artifact/1'
 export const STORE_SCHEMA = 'haxjobs.artifacts/1'
@@ -46,8 +50,8 @@ export const KINDS = Object.freeze({
   draft: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: true, restorable: true, triggers: ['asked', 'result', 'offer'], refType: 'draft', needsId: true, label: 'Draft email' },
   job: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result', 'offer'], refType: 'job', needsId: true, label: 'Job' },
   pack: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result', 'offer'], refType: 'pack', needsId: true, label: 'Pack' },
-  live: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'run', needsId: true, label: 'Live work' },
-  watch: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'watch', needsId: true, label: 'Watch' },
+  live: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'run', needsId: false, label: 'Live work' },
+  watch: { mode: 'persistent', owner: 'app', blocking: 'none', cancellable: false, restorable: false, triggers: ['asked', 'decision'], refType: 'watch', needsId: false, label: 'Watch' },
   team: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result'], refType: 'team', needsId: true, label: 'Team' },
   receipt: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result'], refType: 'receipt', needsId: true, label: 'Receipt' },
   reference: { mode: 'turn', owner: 'app', blocking: 'none', cancellable: true, restorable: false, triggers: ['asked', 'result'], refType: 'reference', needsId: true, label: 'Reference' },
@@ -508,11 +512,14 @@ const planFingerprint = (s) => createHash('sha1').update(JSON.stringify({
 })).digest('hex')
 
 /** Resolve a real HaxJobs object for one artifact kind. Only built kinds resolve; the rest refuse with a short reason. */
-export function resolveArtifact(root, kind, id, { now = new Date() } = {}) {
+export function resolveArtifact(root, kind, id, { now = new Date(), liveResolver = null } = {}) {
   if (!has(KINDS, kind)) return { ok: false, code: 'kind', reason: `There is no artifact kind "${kind}".` }
   if (kind === 'approval') return { ok: false, code: 'host-only', reason: 'Approvals are host-owned and appear only from a real pending host approval. Hax never authors, approves or fakes one.' }
   if (kind === 'send') return { ok: false, code: 'host-only', reason: 'Hax never sends with an artifact.' }
   if (kind === 'question') return { ok: false, code: 'use-ask', reason: 'Questions are asked with the ask tool and shown above the composer, not on the artifact shelf.' }
+  if (kind === 'start') return { ok: false, code: 'not-artifact', reason: 'Start is the empty conversation card, not an artifact. The start card shows by itself when the conversation is empty.' }
+  if (kind === 'live') return resolveLive(root, id, { now, liveResolver })
+  if (kind === 'watch') return resolveWatch(root, id, { now })
   if (kind === 'draft') {
     const draft = readDraft(root, id, { now })
     if (!draft) return { ok: false, code: 'missing', reason: 'There is no draft with that id.' }
@@ -896,6 +903,9 @@ function closeDraftRecord(store, root, record, { at, by, action }) {
 
 /** The objective checks HaxJobs can make. Returns the outcome or a short refusal. No card is rendered on a refusal. */
 export function gateArtifact({ request, existing = null, domain = null, now = new Date() } = {}) {
+  if (request?.kind === 'start') {
+    return refusal('not-artifact', 'Start is the empty conversation card, not an artifact. The start card shows by itself when the conversation is empty.')
+  }
   if (!domain || domain.ok !== true) return refusal(domain?.code ?? 'missing', domain?.reason ?? 'There is no real object to show.')
   if (domain.live === false) return refusal('ended', domain.reason ?? 'That object is no longer live, so it cannot be shown on the shelf.')
   if (domain.hasOutcome === false) return refusal('no-outcome', 'That artifact would give the person nothing to act on, answer or open.')
@@ -909,7 +919,9 @@ export function gateArtifact({ request, existing = null, domain = null, now = ne
   if (request.reason === 'offer' && request.kind === 'plan' && !domain.offer) {
     return refusal('not-offer', 'Only a draft plan waiting for the person\'s yes is shown as an offer.')
   }
-  if (request.kind === 'start' && domain.empty !== true) return refusal('not-empty', 'A start card appears only while the conversation is empty.')
+  if (request.kind === 'live' && request.reason === 'asked' && domain.running !== true) {
+    return refusal('ended', 'That run has finished, so it is not shown on the shelf. Open Under the desk to read it.')
+  }
   if (existing) {
     if (existing.active) {
       if (existing.fingerprint && domain.fingerprint && existing.fingerprint === domain.fingerprint) {
@@ -955,6 +967,425 @@ function findExisting(store, kind, ref) {
   return store.records.find((r) => r.kind === kind && r.ref?.type === ref.type && r.ref?.id === ref.id)
     ?? store.records.find((r) => r.id === `${kind}:${ref.id}` || r.id === artifactId(kind, ref))
     ?? null
+}
+
+// ----- live work records -----
+// A live record is an app-owned persistent card for one real root Hax run in this workspace. The record stores when
+// and why Hax showed it; the running state is always read fresh from the live resolver on every read, so a finished
+// asked run leaves the shelf without a ghost. One run has one record. A live run is never ambient: only an explicit
+// artifact call for a real run creates one, and Stop, Retry and Open stay the existing client run controls.
+
+export const LIVE_STATES = Object.freeze(['running', 'waiting', 'stopped', 'done', 'unknown'])
+const LIVE_SESSION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+const liveUnavailable = (reason = 'The run list is not available right now.') => ({ ok: false, code: 'unavailable', reason })
+
+function cleanLiveSteps(steps) {
+  if (!Array.isArray(steps)) return []
+  return steps.slice(0, 12).map((step) => {
+    const text = cleanText(step?.text ?? step?.label ?? step?.content ?? '', 200)
+    const status = cleanText(step?.status ?? '', 40)
+    return text ? { text, status } : null
+  }).filter(Boolean)
+}
+
+/** Clean and check one live resolution. A missing or malformed resolution is refused rather than guessed. */
+function normalizeLiveState(runId, raw) {
+  if (!plain(raw)) return { ok: false, code: 'missing', reason: 'There is no live Hax run with that id in this workspace.' }
+  const plainState = raw.ok === undefined && (typeof raw.running === 'boolean' || typeof raw.exists === 'boolean' || typeof raw.state === 'string' || typeof raw.sessionId === 'string')
+  if (raw.ok !== true && !plainState) {
+    return {
+      ok: false,
+      code: cleanText(raw.code, 40) || 'missing',
+      reason: cleanText(raw.reason, 240) || 'That run cannot be shown.',
+    }
+  }
+  const running = raw.running === true
+  const endedReason = typeof raw.ended === 'string' ? raw.ended : typeof raw.ended?.reason === 'string' ? raw.ended.reason : null
+  const ended = endedReason ? { reason: cleanText(endedReason, 40) || 'unknown' } : null
+  const attention = raw.attention === true || (raw.attention === undefined && !running && Boolean(ended && ended.reason !== 'completed'))
+  const steps = cleanLiveSteps(raw.steps)
+  const waiting = raw.waiting === true
+  const fallbackState = running ? (waiting ? 'waiting' : 'running') : attention ? 'stopped' : 'done'
+  const state = LIVE_STATES.includes(raw.state) ? raw.state : fallbackState
+  return {
+    ok: true,
+    sessionId: cleanId(raw.sessionId) || runId,
+    title: cleanText(raw.title, 200) || cleanText(raw.prompt, 120) || KINDS.live.label,
+    running,
+    state,
+    status: state,
+    exists: raw.exists !== false,
+    attention,
+    waiting,
+    current: cleanText(raw.current, 200) || steps.find((step) => step.status === 'in_progress')?.text || steps.at(-1)?.text || null,
+    steps,
+    ended,
+    available: raw.available !== false,
+  }
+}
+
+function openQuestionSessionsOf(store) {
+  const open = new Set()
+  for (const record of store?.records ?? []) {
+    if (record?.kind !== 'question') continue
+    if (questionRecordState(record) !== 'open' || record.active === false) continue
+    const sessionId = cleanId(record.session_id)
+    if (sessionId) open.add(sessionId)
+  }
+  return open
+}
+
+/** An open HaxJobs question for the running conversation makes the run read as waiting for the person. */
+function withLiveWaiting(root, live, openSessions = null) {
+  if (!live?.ok || !live.running || live.waiting) return live
+  const open = openSessions ?? (() => { try { return openQuestionSessionsOf(readArtifactStore(root)) } catch { return new Set() } })()
+  if (!open.has(live.sessionId)) return live
+  return { ...live, waiting: true, state: 'waiting', status: 'waiting' }
+}
+
+const liveFingerprint = (live) => createHash('sha1').update(JSON.stringify({
+  id: live.sessionId, title: live.title, running: live.running, state: live.state,
+  attention: live.attention, waiting: live.waiting, current: live.current, steps: live.steps, ended: live.ended,
+})).digest('hex')
+
+/** The real-object domain for one live run. `live` is false when the run has finished and is not waiting for a look. */
+function liveDomain(live) {
+  const running = live.running === true
+  const attention = live.attention === true && live.exists !== false
+  const showable = running || attention
+  return {
+    ok: true,
+    kind: 'live',
+    ref: artifactRef('live', live.sessionId),
+    id: live.sessionId,
+    title: live.title,
+    live: showable,
+    running,
+    attention,
+    hasOutcome: true,
+    links: [{ kind: 'run', id: live.sessionId }],
+    snapshot: {
+      session_id: live.sessionId,
+      title: live.title,
+      running: live.running,
+      state: live.state,
+      attention: live.attention,
+      waiting: live.waiting,
+      current: live.current,
+      steps: clone(live.steps),
+      ended: clone(live.ended),
+    },
+    fingerprint: liveFingerprint(live),
+    ...(showable ? {} : { reason: 'That run has finished, so it is not shown on the shelf. Open Under the desk to read it.' }),
+  }
+}
+
+function findLiveRecord(store, runId) {
+  return store.records.find((r) => r.kind === 'live' && r.id === `live:${runId}`)
+    ?? store.records.find((r) => r.kind === 'live' && (r.run_id === runId || r.ref?.id === runId))
+    ?? null
+}
+
+function resolveLive(root, rawId, { now = new Date(), liveResolver = null } = {}) {
+  const runId = resolveRealId('live', rawId)
+  if (!runId || !LIVE_SESSION_ID.test(runId) || runId.includes('..')) {
+    return { ok: false, code: 'invalid', reason: 'That is not a run id.' }
+  }
+  if (typeof liveResolver !== 'function') return liveUnavailable('The run list is not available right now, so that run cannot be shown.')
+  const finish = (value) => {
+    const live = normalizeLiveState(runId, value)
+    if (!live.ok) return live
+    const waited = withLiveWaiting(root, live)
+    return liveDomain(waited)
+  }
+  let raw
+  try { raw = liveResolver(runId, { now }) } catch { return liveUnavailable('The run list could not be read just now, so that run cannot be shown.') }
+  if (raw && typeof raw.then === 'function') {
+    return raw.then(finish, () => liveUnavailable('The run list could not be read just now, so that run cannot be shown.'))
+  }
+  return finish(raw)
+}
+
+function presentLive(root, parsed, { now = new Date(), by = 'hax', sessionId = null, callId = null, liveResolver = null } = {}) {
+  const at = atIso(now)
+  const rawId = cleanId(parsed.id)
+  const caller = cleanId(sessionId) || null
+  const wantsCurrent = !rawId || rawId === 'current'
+  const runId = wantsCurrent ? caller : resolveRealId('live', rawId)
+  if (!runId) {
+    return { ...refusal('session', 'A live card needs the run id, or a live Hax conversation session. No card was shown.'), changed: false }
+  }
+  if (!LIVE_SESSION_ID.test(runId) || runId.includes('..')) return { ...refusal('invalid', 'That is not a run id.'), changed: false }
+  // The calling run is running right now, so a current-run card can still be stored when the session list is briefly
+  // unavailable. An explicit run id is never guessed: it is refused until the run list can confirm it.
+  const currentFallback = () => ({
+    ok: true, sessionId: runId, title: cleanText(parsed.title, 200) || KINDS.live.label,
+    running: true, state: 'running', status: 'running', exists: true, attention: false, waiting: false,
+    current: null, steps: [], ended: null, available: false,
+  })
+  const resolved = (() => {
+    if (typeof liveResolver !== 'function') {
+      return wantsCurrent ? currentFallback() : liveUnavailable('The run list is not available right now, so that run cannot be shown.')
+    }
+    let raw
+    try { raw = liveResolver(runId, { now }) } catch { raw = liveUnavailable('The run list could not be read just now, so no card was shown.') }
+    const finish = (value) => {
+      const live = normalizeLiveState(runId, value)
+      if (live.ok) return live
+      if (wantsCurrent && live.code === 'unavailable') return currentFallback()
+      return live
+    }
+    if (raw && typeof raw.then === 'function') {
+      return raw.then(finish, () => (wantsCurrent ? currentFallback() : liveUnavailable('The run list could not be read just now, so no card was shown.')))
+    }
+    return finish(raw)
+  })()
+  const after = (out) => {
+    if (!out?.ok) return { ...refusal(out?.code ?? 'missing', out?.reason ?? 'That run cannot be shown.'), changed: false }
+    const live = withLiveWaiting(root, out)
+    const domain = liveDomain(live)
+    return updateStore(root, (store) => {
+      const existing = findLiveRecord(store, runId)
+      const gate = gateArtifact({ request: { ...parsed, id: runId }, existing, domain, now })
+      if (!gate.ok) return { ...gate, changed: false }
+      const meta = KINDS.live
+      const id = `live:${runId}`
+      const version = (existing?.version ?? 0) + 1
+      const createdAt = existing?.created_at ?? at
+      const title = cleanText(live.title, 200) || cleanText(existing?.title ?? parsed.title ?? meta.label, 200) || meta.label
+      const summary = existing ? 'Live work updated' : 'Live work shown'
+      const snapshot = clone(domain.snapshot)
+      const versionEntry = { version, at, by, trigger: parsed.reason, summary, snapshot, fingerprint: domain.fingerprint }
+      const record = {
+        schema: SCHEMA,
+        id,
+        kind: 'live',
+        mode: meta.mode,
+        owner: meta.owner,
+        ref: domain.ref,
+        state: 'open',
+        version,
+        active: true,
+        blocking: meta.blocking,
+        cancellable: false,
+        restorable: false,
+        trigger: parsed.reason,
+        title,
+        links: clone(domain.links),
+        fingerprint: domain.fingerprint,
+        snapshot,
+        run_id: runId,
+        session_id: caller ?? runId,
+        call_id: cleanId(callId) || null,
+        created_at: createdAt,
+        updated_at: at,
+        versions: existing ? [...(existing.versions ?? []), versionEntry] : [versionEntry],
+        audit: existing
+          ? [...(existing.audit ?? []), auditEntry('updated', by, at, summary, version, { trigger: parsed.reason })]
+          : [auditEntry('created', by, at, summary, version, { trigger: parsed.reason })],
+      }
+      const atIndex = store.records.findIndex((r) => r.kind === 'live' && (r.id === id || r.run_id === runId))
+      if (atIndex >= 0) store.records[atIndex] = record
+      else store.records = [...store.records, record]
+      const stateWords = { running: 'running', waiting: 'waiting for the person', stopped: 'stopped and needs a look', done: 'finished', unknown: 'not available' }
+      const stateWord = stateWords[live.state] ?? cleanText(live.state, 40)
+      return {
+        ok: true,
+        outcome: gate.outcome,
+        updated: Boolean(existing),
+        id,
+        kind: 'live',
+        version,
+        active: true,
+        state: 'open',
+        trigger: parsed.reason,
+        title,
+        links: clone(record.links),
+        run_id: runId,
+        session_id: record.session_id,
+        live: clone(live),
+        snapshot: clone(snapshot),
+        summary,
+        message: existing
+          ? `Updated the live work on the shelf (version ${version}); "${title}" is ${stateWord}.`
+          : `The live work is now on the shelf (version ${version}); "${title}" is ${stateWord}.`,
+      }
+    })
+  }
+  if (resolved && typeof resolved.then === 'function') return resolved.then(after)
+  return after(resolved)
+}
+
+function liveRecordArtifact(root, record, { now, liveResolver, openQuestionSessions }) {
+  const runId = cleanId(record.run_id ?? record.ref?.id)
+  const base = {
+    ...record,
+    run_id: runId,
+    links: Array.isArray(record.links) && record.links.length ? clone(record.links) : (runId ? [{ kind: 'run', id: runId }] : []),
+    versions: Array.isArray(record.versions) ? record.versions : [],
+    audit: Array.isArray(record.audit) ? record.audit : [],
+  }
+  const unavailable = (code) => ({
+    sessionId: runId,
+    title: cleanText(record.title, 200) || KINDS.live.label,
+    running: false,
+    state: code === 'unavailable' ? 'unknown' : 'done',
+    status: code === 'unavailable' ? 'unknown' : 'done',
+    exists: false,
+    attention: false,
+    waiting: false,
+    current: null,
+    steps: [],
+    ended: null,
+    available: false,
+  })
+  const finish = (out) => {
+    if (!runId) return { ...base, state: 'ended', active: false, live: unavailable('invalid') }
+    const live = normalizeLiveState(runId, out)
+    if (!live.ok) return { ...base, state: 'ended', active: false, live: unavailable(live.code) }
+    const waited = withLiveWaiting(root, live, openQuestionSessions)
+    const active = waited.running === true || (record.trigger === 'decision' && waited.exists === true && waited.attention === true)
+    return {
+      ...base,
+      state: active ? 'open' : 'ended',
+      active,
+      title: waited.title || record.title,
+      live: waited,
+    }
+  }
+  if (!runId || typeof liveResolver !== 'function') return finish(liveUnavailable())
+  let raw
+  try { raw = liveResolver(runId, { now }) } catch { return finish(liveUnavailable()) }
+  if (raw && typeof raw.then === 'function') return raw.then(finish, () => finish(liveUnavailable()))
+  return finish(raw)
+}
+
+// ----- active watch control -----
+// The watch is real host state, not a stored artifact. An active watch record appears on the shelf only while the
+// schedule is off or the last scheduled look failed; when the schedule is on and the last look is fine it is absent,
+// never a ghost. Pause and resume go through the real Settings owner route, and the watch page opens the details.
+
+const WATCH_HOUR = (hours) => (Array.isArray(hours) ? hours : []).filter((h) => Number.isInteger(h) && h >= 0 && h <= 23)
+
+/** The active watch artifact for this person, or null when there is no pending watch control. Never writes. */
+export function watchArtifactOf(root, { now = new Date() } = {}) {
+  const at = atIso(now)
+  let user
+  try { user = readUserSettings(root) } catch { return null }
+  const scheduleOn = user?.watch?.schedule !== false
+  const hours = WATCH_HOUR(user?.watch?.hours)
+  const slots = hours.length ? [...new Set(hours)].sort((a, b) => a - b) : [8, 20]
+  let scheduleState
+  try { scheduleState = readScheduleState(root) } catch { scheduleState = { last_slot: null, last_at: null, last_ok: null, found: null, morning_id: null } }
+  const paused = !scheduleOn
+  const failed = scheduleState?.last_ok === false
+  if (!paused && !failed) return null
+  let view = null
+  try { view = readWatchState(root, { now, hours: slots, auto: false }) } catch { view = null }
+  const control = paused ? 'resume' : 'retry'
+  const title = paused ? 'Watch paused' : 'Watch needs a look'
+  const pad = (n) => String(n).padStart(2, '0')
+  const snapshot = {
+    schedule: scheduleOn,
+    paused,
+    control,
+    hours: slots,
+    times: slots.map((h) => `${pad(h)}:00`),
+    zone: view?.schedule?.zone ?? 'UTC',
+    next_run: view?.next_run ?? null,
+    next_run_when: view?.next_run_when ?? null,
+    last_run: view?.last_run ?? scheduleState?.last_at ?? null,
+    last_run_when: view?.last_run_when ?? null,
+    last_day: view?.last_day ?? null,
+    last_ok: scheduleState?.last_ok ?? null,
+    last_found: Number.isFinite(view?.last_found) ? view.last_found : (Number.isFinite(scheduleState?.found) ? scheduleState.found : null),
+    schedule_state: {
+      last_slot: scheduleState?.last_slot ?? null,
+      last_at: scheduleState?.last_at ?? null,
+      last_ok: scheduleState?.last_ok ?? null,
+      found: scheduleState?.found ?? null,
+      morning_id: scheduleState?.morning_id ?? null,
+    },
+  }
+  return {
+    schema: SCHEMA,
+    id: 'watch:active',
+    kind: 'watch',
+    mode: KINDS.watch.mode,
+    owner: KINDS.watch.owner,
+    ref: artifactRef('watch', 'active'),
+    state: 'open',
+    version: 1,
+    active: true,
+    blocking: KINDS.watch.blocking,
+    cancellable: false,
+    restorable: false,
+    trigger: 'decision',
+    title,
+    control,
+    links: [{ kind: 'watch', id: 'active' }],
+    fingerprint: `watch:${control}:${snapshot.last_run ?? ''}:${snapshot.last_ok}:${slots.join(',')}`,
+    snapshot,
+    created_at: at,
+    updated_at: at,
+    versions: [],
+    audit: [],
+  }
+}
+
+const WATCH_IDS = new Set(['active', 'current', 'watch', 'watch:active'])
+
+function resolveWatch(root, rawId, { now = new Date() } = {}) {
+  const id = cleanId(rawId)
+  if (id && !WATCH_IDS.has(id)) {
+    return { ok: false, code: 'missing', reason: 'There is only one active watch control, under id "active". Open the watch to see its state.' }
+  }
+  const watch = watchArtifactOf(root, { now })
+  if (!watch) {
+    return { ok: false, code: 'no-control', reason: 'The watch is running on its schedule and its last look was fine, so there is nothing to control; open the watch to see its state.' }
+  }
+  return {
+    ok: true,
+    kind: 'watch',
+    ref: watch.ref,
+    id: 'active',
+    title: watch.title,
+    live: true,
+    hasOutcome: true,
+    links: clone(watch.links),
+    snapshot: clone(watch.snapshot),
+    control: watch.control,
+    fingerprint: watch.fingerprint,
+  }
+}
+
+function presentWatch(root, parsed, { now = new Date() } = {}) {
+  const id = cleanId(parsed.id)
+  if (id && !WATCH_IDS.has(id)) {
+    return { ...refusal('missing', 'There is only one active watch control, under id "active". Open the watch to see its state.'), changed: false }
+  }
+  let watch
+  try { watch = watchArtifactOf(root, { now }) } catch { watch = null }
+  if (!watch) {
+    return { ...refusal('no-control', 'The watch is running on its schedule and its last look was fine, so there is nothing to control; open the watch to see its state.'), changed: false }
+  }
+  return {
+    ok: true,
+    outcome: 'show',
+    updated: false,
+    id: watch.id,
+    kind: 'watch',
+    version: 1,
+    active: true,
+    state: 'open',
+    trigger: parsed.reason,
+    title: watch.title,
+    control: watch.control,
+    links: clone(watch.links),
+    snapshot: clone(watch.snapshot),
+    summary: `${watch.title} is on the shelf`,
+    message: `${watch.title} is on the shelf. Use the card to ${watch.control === 'resume' ? 'resume the schedule' : 'open the watch and retry'}.`,
+  }
 }
 
 // ----- one-off job and pack cards -----
@@ -1100,12 +1531,15 @@ function presentOneOff(root, parsed, { now, by, sessionId, callId }) {
 }
 
 /** Present one real object on the shelf, or update the same artifact by id. */
-export function presentArtifact(root, input, { now = new Date(), by = 'hax', domain: givenDomain = null, sessionId = null, callId = null } = {}) {
+export function presentArtifact(root, input, { now = new Date(), by = 'hax', domain: givenDomain = null, sessionId = null, callId = null, liveResolver = null } = {}) {
   const parsed = parseArtifactRequest(input)
   if (!parsed.ok) return parsed
   if (parsed.action === 'withdraw') return withdrawArtifact(root, parsed, { now, by })
+  if (parsed.kind === 'start') return { ...gateArtifact({ request: parsed, domain: null, now }), changed: false }
   if (parsed.kind === 'draft' && givenDomain === null) return presentDraft(root, parsed, { now, by })
   if ((parsed.kind === 'job' || parsed.kind === 'pack') && givenDomain === null) return presentOneOff(root, parsed, { now, by, sessionId, callId })
+  if (parsed.kind === 'watch') return presentWatch(root, parsed, { now })
+  if (parsed.kind === 'live') return presentLive(root, parsed, { now, by, sessionId, callId, liveResolver })
   const meta = KINDS[parsed.kind]
   const realId = resolveRealId(parsed.kind, parsed.id)
   const at = atIso(now)
@@ -1185,6 +1619,8 @@ export function withdrawArtifact(root, input, { now = new Date(), by = 'hax' } =
       ?? null
     if (!record) {
       if (kind === 'approval') return { ...refusal('not-cancellable', 'Approvals are host-owned and cannot be withdrawn by Hax. Only the person\'s real decision or expiry resolves one.'), changed: false }
+      if (kind === 'watch' || rawId.startsWith('watch:')) return { ...refusal('not-cancellable', 'The watch is not Hax\'s to withdraw. It leaves the shelf when the schedule is on and the last look is fine.'), changed: false }
+      if (kind === 'live' || rawId.startsWith('live:')) return { ...refusal('not-cancellable', 'Live work is not Hax\'s to withdraw. The person stops or retries the run with its real controls.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
     if (kind && record.kind !== kind) return { ...refusal('shape', 'That id belongs to another kind of artifact.'), changed: false }
@@ -1196,7 +1632,11 @@ export function withdrawArtifact(root, input, { now = new Date(), by = 'hax' } =
         ? 'Approvals are host-owned and cannot be withdrawn. Only the person\'s real decision or expiry resolves one.'
         : record.kind === 'plan'
           ? 'The plan is not Hax\'s to withdraw. It stays until the person decides or changes it.'
-          : `The ${labelOf(record.kind).toLowerCase()} cannot be withdrawn. Use its own controls.`
+          : record.kind === 'live'
+            ? 'Live work is not Hax\'s to withdraw. The person stops or retries the run with its real controls.'
+            : record.kind === 'watch'
+              ? 'The watch is not Hax\'s to withdraw. It leaves the shelf when the schedule is on and the last look is fine.'
+              : `The ${labelOf(record.kind).toLowerCase()} cannot be withdrawn. Use its own controls.`
       return { ...refusal('not-cancellable', why), changed: false }
     }
     record.state = 'withdrawn'
@@ -1217,9 +1657,17 @@ export function cancelArtifact(root, id, { now = new Date(), by = 'person' } = {
     const record = store.records.find((r) => r.id === rawId)
     if (!record) {
       if (rawId.startsWith('approval:')) return { ...refusal('not-cancellable', 'Approvals are host-owned and cannot be cancelled. Only a real approval, decline or expiry resolves one.'), changed: false }
+      if (rawId.startsWith('watch:')) return { ...refusal('not-cancellable', 'The watch is controlled by its schedule in Settings, not cancelled. Change the schedule or open the watch.'), changed: false }
+      if (rawId.startsWith('live:')) return { ...refusal('not-cancellable', 'Live work cannot be cancelled. Use Stop on the run, or retry a stopped run.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
     if (record.kind === 'draft') return closeDraftRecord(store, root, record, { at, by, action: 'cancelled' })
+    if (record.kind === 'live' || record.kind === 'watch') {
+      const why = record.kind === 'live'
+        ? 'Live work cannot be cancelled. Use Stop on the run, or retry a stopped run.'
+        : 'The watch is controlled by its schedule in Settings, not cancelled. Change the schedule or open the watch.'
+      return { ...refusal('not-cancellable', why), changed: false }
+    }
     if (!record.active) return { ...refusal('inactive', 'That artifact is not on the shelf.'), changed: false }
     if (!record.cancellable || record.owner !== 'app') {
       const why = record.kind === 'approval'
@@ -1254,9 +1702,17 @@ export function restoreArtifact(root, id, { now = new Date(), by = 'person', dom
     const record = store.records.find((r) => r.id === rawId)
     if (!record) {
       if (rawId.startsWith('approval:')) return { ...refusal('not-restorable', 'Approvals are host-owned decisions and cannot be restored from history.'), changed: false }
+      if (rawId.startsWith('watch:')) return { ...refusal('not-restorable', 'A watch control is not restored from history; it appears whenever the watch is paused or a look needs attention.'), changed: false }
+      if (rawId.startsWith('live:')) return { ...refusal('not-restorable', 'Live runs cannot be restored from history; retry starts a new run.'), changed: false }
       return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
     }
     if (record.kind === 'draft') return restoreDraftRecord(store, root, record, { at, by })
+    if (record.kind === 'live' || record.kind === 'watch') {
+      const why = record.kind === 'live'
+        ? 'Live runs cannot be restored from history; retry starts a new run.'
+        : 'A watch control is not restored from history; it appears whenever the watch is paused or a look needs attention.'
+      return { ...refusal('not-restorable', why), changed: false }
+    }
     if (record.active) return { ...refusal('active', 'That artifact is already on the shelf.'), changed: false }
     if (!record.cancellable || !record.restorable) return { ...refusal('not-restorable', `The ${labelOf(record.kind).toLowerCase()} cannot be restored from history.`), changed: false }
     const version = record.version + 1
@@ -1339,7 +1795,14 @@ export function restoreArtifactVersion(root, id, version, { now = new Date(), by
     const record = store.records.find((r) => r.id === rawId)
       ?? store.records.find((r) => r.kind === 'draft' && (r.ref?.id === resolveRealId('draft', rawId) || r.id === `draft:${resolveRealId('draft', rawId)}`))
       ?? null
-    if (!record) return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
+    if (!record) {
+      if (rawId.startsWith('watch:')) return { ...refusal('not-restorable', 'A watch control is not restored from history; it appears whenever the watch is paused or a look needs attention.'), changed: false }
+      if (rawId.startsWith('live:')) return { ...refusal('not-restorable', 'Live runs cannot be restored from history; retry starts a new run.'), changed: false }
+      return { ...refusal('missing', 'There is no artifact with that id.'), changed: false }
+    }
+    if (record.kind === 'live' || record.kind === 'watch') {
+      return { ...refusal('not-restorable', record.kind === 'live' ? 'Live runs cannot be restored from history; retry starts a new run.' : 'A watch control is not restored from history; it appears whenever the watch is paused or a look needs attention.'), changed: false }
+    }
     if (record.kind !== 'draft') return { ...refusal('not-draft', 'Only a draft email keeps versions that can be restored.'), changed: false }
     const looked = requestLookup(root, at)
     if (!looked.valid) return { ...refusal('ledger', 'The approval record cannot be trusted, so that version was not restored.'), changed: false }
@@ -1420,11 +1883,14 @@ function approvalArtifactOf(request) {
 }
 
 /**
- * What the window reads: records with the effective shelf state, the recent cancellation traces, and the real
- * pending host approvals merged in as ephemeral host-owned records. Never writes. A decided or expired approval
- * leaves on the next read, and a stored approval record is ignored because the approvals ledger is authoritative.
+ * What the window reads: records with the effective shelf state, the recent cancellation traces, the live state read
+ * fresh for each live record, the active watch control when one exists, and the real pending host approvals merged in
+ * as ephemeral host-owned records. Never writes. A decided or expired approval leaves on the next read, a finished
+ * asked run leaves the shelf, the watch leaves when it needs no control, and a stored approval or watch record is
+ * ignored because the real host state is authoritative. When the live resolver is asynchronous this returns a
+ * Promise of the same view; a synchronous or missing resolver keeps it synchronous.
  */
-export function artifactState(root, { now = new Date() } = {}) {
+export function artifactState(root, { now = new Date(), liveResolver = null } = {}) {
   let store
   try { store = readArtifactStore(root) } catch (error) { return { ok: false, error: String(error?.message ?? error) } }
   let approvalView = null
@@ -1441,59 +1907,73 @@ export function artifactState(root, { now = new Date() } = {}) {
       if (typeof entry?.request_id === 'string' && entry.request_id) draftRequestIds.add(entry.request_id)
     }
   }
-  const stored = store.records
-    .filter((record) => record.kind !== 'approval')
-    .map((record) => {
-      let active = record.active === true
-      if (record.kind === 'plan') {
-        const state = resolvePlan(root, record.ref?.id, { now })
-        if (!state.ok || state.live === false) active = false
-      } else if (record.kind === 'draft') {
-        const request = typeof record.request_id === 'string' ? requestById.get(record.request_id) ?? null : null
-        const state = draftStateOf(record, request)
-        const payload = draftPayloadOf(record)
-        const title = payload ? draftTitle(payload) : record.title
-        const links = payload ? draftLinks(payload) : clone(record.links ?? [])
-        return {
-          ...record,
-          state,
-          active: state === 'open',
-          title,
-          links,
-          payload: payload ? clone(payload) : null,
-          approval: request ? clone(request) : null,
-          compose: true,
-          versions: Array.isArray(record.versions) ? record.versions : [],
-          audit: Array.isArray(record.audit) ? record.audit : [],
-        }
-      } else if (record.kind === 'question') {
-        const state = questionRecordState(record)
-        return {
-          ...record,
-          state,
-          active: state === 'open',
-          questions: Array.isArray(record.questions) ? record.questions : [],
-          answers: plain(record.answers) ? record.answers : {},
-          history: Array.isArray(record.history) ? record.history : [],
-          versions: [],
-          audit: Array.isArray(record.audit) ? record.audit : [],
-        }
-      }
-      return { ...record, active, versions: Array.isArray(record.versions) ? record.versions : [], audit: Array.isArray(record.audit) ? record.audit : [] }
-    })
+  const openQuestionSessions = openQuestionSessionsOf(store)
+  const liveRecords = []
+  const stored = []
+  for (const record of store.records) {
+    // Approvals come only from the approvals ledger and the watch only from real host state; stored copies are ignored.
+    if (record.kind === 'approval' || record.kind === 'watch') continue
+    if (record.kind === 'live') { liveRecords.push(record); continue }
+    let active = record.active === true
+    if (record.kind === 'plan') {
+      const state = resolvePlan(root, record.ref?.id, { now })
+      if (!state.ok || state.live === false) active = false
+    } else if (record.kind === 'draft') {
+      const request = typeof record.request_id === 'string' ? requestById.get(record.request_id) ?? null : null
+      const state = draftStateOf(record, request)
+      const payload = draftPayloadOf(record)
+      const title = payload ? draftTitle(payload) : record.title
+      const links = payload ? draftLinks(payload) : clone(record.links ?? [])
+      stored.push({
+        ...record,
+        state,
+        active: state === 'open',
+        title,
+        links,
+        payload: payload ? clone(payload) : null,
+        approval: request ? clone(request) : null,
+        compose: true,
+        versions: Array.isArray(record.versions) ? record.versions : [],
+        audit: Array.isArray(record.audit) ? record.audit : [],
+      })
+      continue
+    } else if (record.kind === 'question') {
+      const state = questionRecordState(record)
+      stored.push({
+        ...record,
+        state,
+        active: state === 'open',
+        questions: Array.isArray(record.questions) ? record.questions : [],
+        answers: plain(record.answers) ? record.answers : {},
+        history: Array.isArray(record.history) ? record.history : [],
+        versions: [],
+        audit: Array.isArray(record.audit) ? record.audit : [],
+      })
+      continue
+    }
+    stored.push({ ...record, active, versions: Array.isArray(record.versions) ? record.versions : [], audit: Array.isArray(record.audit) ? record.audit : [] })
+  }
+  const liveParts = liveRecords.map((record) => liveRecordArtifact(root, record, { now, liveResolver, openQuestionSessions }))
+  let watch = null
+  try { watch = watchArtifactOf(root, { now }) } catch { watch = null }
   // A pending send request a draft already owns stays on that draft; only legacy send requests with no draft record
   // remain as host approval artifacts.
   const approvals = pending.filter(plain).filter((request) => !(request.type === 'send' && draftRequestIds.has(request.id))).map(approvalArtifactOf)
-  const artifacts = [...stored, ...approvals].sort((a, b) => Number(b.active) - Number(a.active) || String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
-  return { ok: true, artifacts, traces: store.traces }
+  const finish = (parts) => {
+    const artifacts = [...stored, ...parts.filter(Boolean), ...(watch ? [watch] : []), ...approvals]
+      .sort((a, b) => Number(b.active) - Number(a.active) || String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? '')))
+    return { ok: true, artifacts, traces: store.traces }
+  }
+  if (liveParts.some((part) => part && typeof part.then === 'function')) return Promise.all(liveParts).then(finish)
+  return finish(liveParts)
 }
-
 export default {
-  SCHEMA, STORE_SCHEMA, TRIGGERS, ACTIONS, KINDS, QUESTION_STATES, ASK_LIMITS, APPROVAL_TYPE_LABELS,
+  SCHEMA, STORE_SCHEMA, TRIGGERS, ACTIONS, KINDS, QUESTION_STATES, ASK_LIMITS, APPROVAL_TYPE_LABELS, LIVE_STATES,
   artifactId, artifactRef, artifactDir, artifactStorePath, emptyArtifactStore, readArtifactStore,
   parseArtifactRequest, parseAskRequest, resolveArtifact, gateArtifact, presentArtifact, withdrawArtifact,
   cancelArtifact, restoreArtifact, restoreArtifactVersion, artifactState, planSnapshot,
   draftTitle, draftLinks, draftChangeSummary, draftStateOf, readDraft, sameDraftPayload,
   saveNewComposeDraft, updateDraft, markDraftSent, markDraftSendFailed, markDraftAskedChange, draftKeptFiles,
   createQuestionRecord, answerQuestion, skipQuestion, cancelQuestion, questionRecordState, questionResult,
+  watchArtifactOf,
 }

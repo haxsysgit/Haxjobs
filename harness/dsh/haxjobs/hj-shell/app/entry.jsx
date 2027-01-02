@@ -359,6 +359,7 @@ export function apply(ctx, config = {}) {
   // Plan 059 slice 3: one artifact detail sheet over every place, hidden unless the Hax conversation is open.
   ctx.effect(() => ctx.slots.inject('shell.overlay', () => ctx.slots.register({
     name: 'shell.overlay', id: 'hj-artifact-sheet', order: 20, locale: NS,
+    inject: () => ({ runStop, runResume }),
   }, ArtifactSheet)))
 
   for (const place of PLACES) {
@@ -427,6 +428,7 @@ export function apply(ctx, config = {}) {
   // Plan 059 slice 3: one artifact shelf above the composer. Empty until a real artifact is on it.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
     name: 'conversation.input.dock', id: 'hj-artifacts', order: 25, locale: NS,
+    inject: () => ({ runStop, runResume }),
   }, ArtifactShelf)))
   // Plan 047 (owner, 22 December): the moving line under the turn that says what Hax is doing this moment.
   ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
