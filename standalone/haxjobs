@@ -1,0 +1,44 @@
+#!/bin/sh
+# HaxJobs standalone launcher (Plan 044). Reads the version folder it lives in, installs or refreshes the browser helper
+# when the version changes, starts HaxJobs, or runs the signed updater with the bundled public key.
+set -eu
+APP_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/haxjobs/standalone"
+UPDATE_FEED="${HAXJOBS_UPDATE_FEED:-https://github.com/haxsysgit/Haxjobs/releases/latest/download/haxjobs-update-feed.json}"
+UPDATE_KEY="$APP_DIR/resources/update-public.pub"
+UPDATE_SCRIPT="$APP_DIR/resources/update/standalone-update.mjs"
+
+run_update() {
+  command="$1"
+  shift
+  mkdir -p "$DATA"
+  ELECTRON_RUN_AS_NODE=1 "$APP_DIR/electron/electron" "$UPDATE_SCRIPT" "$command" --feed "$UPDATE_FEED" --public-key "$UPDATE_KEY" --data "$DATA" "$@"
+}
+
+case "${1:-}" in
+  --check-updates) shift; run_update check "$@"; exit $? ;;
+  --update) shift; run_update apply "$@"; exit $? ;;
+  --rollback) shift; run_update rollback "$@"; exit $? ;;
+  --update-status) shift; run_update status "$@"; exit $? ;;
+esac
+
+mkdir -p "$DATA/dsh-home/profiles" "$DATA/chats" "$DATA/runtime"
+PROFILE="$DATA/dsh-home/profiles/HaxjobsSolo"
+if [ ! -d "$PROFILE" ]; then cp -a "$APP_DIR/resources/profile" "$PROFILE"; fi
+VERSION=$(cat "$APP_DIR/VERSION" 2>/dev/null || true)
+if [ -n "$VERSION" ] && [ -x "$APP_DIR/install.sh" ] && [ "$(cat "$DATA/helper-version" 2>/dev/null || true)" != "$VERSION" ]; then
+  "$APP_DIR/install.sh" >> "$DATA/helper-refresh.log" 2>&1 || true
+fi
+unset ELECTRON_RUN_AS_NODE
+export DSH_HOME="$DATA/dsh-home"
+export DSH_APP="$APP_DIR/resources/dsh-kernel/app"
+export HAXJOBS_PROFILE=HaxjobsSolo
+export HAXJOBS_PROFILE_DIR="$PROFILE"
+export HJ_CODE="$PROFILE/node_modules/@haxsys"
+export HAXJOBS_RUNTIME="$DATA/runtime"
+export HAXJOBS_SESSIONS="$DATA/chats"
+export HAXJOBS_HOME="${HAXJOBS_HOME:-$HOME/.haxjobs}"
+export HAXJOBS_UPDATE_FEED="$UPDATE_FEED"
+export HAXJOBS_UPDATE_PUBLIC_KEY="$UPDATE_KEY"
+export HAXJOBS_STANDALONE_DATA="$DATA"
+exec "$APP_DIR/electron/electron" "$APP_DIR/resources/app" "$@"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=HaxJobs
+Comment=Your job search, with Hax
+Exec=AppRun %U
+Icon=haxjobs
+Categories=Utility;
+Terminal=false

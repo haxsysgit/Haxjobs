@@ -42,11 +42,12 @@ Pushing a version tag that starts with `v`, for example `v0.2.0`, starts the `re
 
 1. The `verify` job calls the same `ci` workflow at the tagged commit. If any check fails, no release is made.
 2. The `release` job checks that the tag looks like `vX.Y.Z` or a pre-release such as `vX.Y.Z-rc.1`.
-3. It creates a GitHub release with generated notes and a short note, then builds the direct browser extension zip from
-   `harness/browser/extension` and attaches the zip and `SHA256SUMS` to the release. Tags with a hyphen are marked as
-   pre-releases.
-4. If a release for that tag already exists, the job leaves it as it is and still adds or replaces the extension zip
-   and checksum.
+3. It creates a GitHub release with generated notes and a short note, builds the direct browser extension zip from
+   `harness/browser/extension`, builds the Linux standalone AppImage and update archive with
+   `scripts/build-standalone.mjs`, signs the update feed with the `HAXJOBS_UPDATE_SIGNING_KEY` secret, verifies the
+   signature, writes `SHA256SUMS`, and attaches the zip, AppImage, archive, feed, signature and checksum to the
+   release. Tags with a hyphen are marked as pre-releases.
+4. If a release for that tag already exists, the job leaves it as it is and still adds or replaces the assets.
 
 To cut a release, a maintainer runs:
 
@@ -57,10 +58,11 @@ git tag -a v0.2.0 -m "HaxJobs v0.2.0"
 git push origin v0.2.0
 ```
 
-Releases carry the source snapshot and the direct browser extension zip. HaxJobs still runs on the DSH Next desktop app
-through the developer install in [INSTALL.md](INSTALL.md); a standalone desktop app and installer are not shipped yet.
-The ten npm packages are published separately through trusted publishing (`.github/workflows/publish.yml`). The tags
-`v0.1.0` and `v0.1.1` are older tags from before this workflow and have no GitHub release.
+Releases carry the source snapshot, the direct browser extension zip, the Linux standalone AppImage and update archive,
+and the signed update feed. See [STANDALONE.md](STANDALONE.md) for the download, updates and signing. The DSH Next
+developer install in [INSTALL.md](INSTALL.md) still works. The ten npm packages are published separately through trusted
+publishing (`.github/workflows/publish.yml`). The tags `v0.1.0` and `v0.1.1` are older tags from before this workflow
+and have no GitHub release.
 
 ## Security
 
@@ -89,6 +91,6 @@ that need an installed DSH profile or a local Chrome skip when those are not ava
 ## Current limits
 
 - The checks run only on Ubuntu with Node 24. Other operating systems and Node versions are not in the matrix yet.
-- The release job creates a source release. It does not build or sign an installer, publish an npm package, or deploy
-  a service. HaxJobs is a local-first app and these come with packaging work.
+- The release job builds and signs the Linux standalone assets and update feed, but does not publish npm packages or
+  deploy a service. The npm packages are published separately by `publish.yml`.
 - Tags can be pushed by anyone with write access to the repository. There is no separate tag approval yet.
